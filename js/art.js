@@ -135,6 +135,8 @@ function litterBox(x,y,w,h,lift){const k=1+lift*.035,W=w*k,H=h*k,X=x-(W-w)/2-lif
 /* stink lines over a litter box at (x,y) */
 const stink=(x,y)=>`<g class="stink">${[-9,0,9].map((d,k)=>`<path d="M${x+d} ${y} q-3 -5 0 -10 q3 -5 0 -10" style="animation-delay:${k*.4}s"/>`).join('')}</g>`;
 /* sl = the stall's slot: sl.uses = cats that used its litter since it was changed */
+/* where the litter sits in a stall (120×120 drawing) for this cat's stage; the tap-to-clean button sits here too */
+const litterSpot=c=>{const st=c?c.stage:0;return st===0?[35,70]:st===1?[36,64]:st===2?[45,40]:[84,44];};
 function stallArt(c,locked,sl){
   let s=`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="3" y="3" width="114" height="114" rx="20" class="tile"/><rect x="11" y="11" width="98" height="98" rx="14" class="tilein"/>`;
   if(locked)return s+`<g class="lock"><rect x="48" y="58" width="24" height="20" rx="4"/><path d="M53 58 v-6 a7 7 0 0 1 14 0 v6" fill="none" stroke-width="3.5"/></g></svg>`;
@@ -153,7 +155,7 @@ function stallArt(c,locked,sl){
     if(r)s+=`<ellipse cx="84" cy="64" rx="${r}" ry="${(r*1.3).toFixed(1)}" class="bowl"/>`;}
   if(c)s+=`<circle cx="22" cy="22" r="6.5" fill="${c.color}" class="tagdot"/>`;
   /* litter: a pip per visit since it was changed; dirty litter gets brown clumps and stink lines */
-  const uses=sl&&sl.uses||0,dirty=uses>=LITTER.dirtyAfter,at=c&&c.blocked?null:st===0?[35,70]:st===1?[36,64]:st===2?[45,40]:[84,44];
+  const uses=sl&&sl.uses||0,dirty=uses>=LITTER.dirtyAfter,at=c&&c.blocked?null:litterSpot(c);
   if(dirty&&at)s+=`<circle cx="${at[0]-6}" cy="${at[1]+12}" r="2.6" class="clump"/><circle cx="${at[0]+5}" cy="${at[1]+17}" r="2.2" class="clump"/>`+stink(at[0],at[1]+2);
   for(let k=0;k<LITTER.dirtyAfter;k++)s+=`<circle cx="${36+k*9}" cy="22" r="3.2" class="pip${k<uses?' on':''}${dirty?' dirty':''}"/>`;
   return s+'</svg>';

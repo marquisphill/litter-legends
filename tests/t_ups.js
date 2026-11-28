@@ -1,4 +1,4 @@
-// the four upgrades, Level 1 complete, old-save refunds, the litter-use bar
+// the three upgrades, Level 1 complete, old-save refunds, the litter-use bar
 const { open, setup, audit, OUT } = require('./lib');
 const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
 (async () => {
@@ -7,11 +7,10 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     const { browser, page, errors } = await open(size);
     if (size === 'phone') await page.evaluate(() => { $('side').dataset.tab = 'ups'; });
     const tiles = await page.evaluate(() => [...document.querySelectorAll('#ups .up')].map(b => ({ id: b.id, txt: b.textContent.replace(/\s+/g, ' ').trim(), dis: b.disabled })));
-    ok(tiles.length === 4, 'four shop tiles: ' + tiles.map(t => t.txt).join(' | '));
-    ok(tiles.map(t => t.id).join() === 'b-treats,b-bath,b-whisper,b-litter', 'Treats, Stall, Whisper, Litter');
+    ok(tiles.length === 3, 'three shop tiles: ' + tiles.map(t => t.txt).join(' | '));
+    ok(tiles.map(t => t.id).join() === 'b-treats,b-bath,b-whisper', 'Treats, Stall, Whisper (no Change litter)');
     ok(/500/.test(tiles[2].txt), 'Whisper costs 500');
-    ok(tiles[3].dis && /10/.test(tiles[3].txt), 'Change litter costs 10 and is off while every stall is fresh');
-    ok(await page.evaluate(() => !buy('litter') && !buy('flush')), 'buying Litter or the old Auto-flush does nothing');
+    ok(await page.evaluate(() => { const c = S.coins; S.slots[0].uses = 3; const r = !buy('litter') && !buy('flush') && S.coins === c && S.slots[0].uses === 3; S.slots[0].uses = 0; return r; }), 'buying the old Change litter or Auto-flush does nothing');
     // buy both stalls
     await page.evaluate(() => { S.coins = 2000; lastKey = ''; render(); });
     await page.click('#b-bath'); await page.waitForTimeout(400);

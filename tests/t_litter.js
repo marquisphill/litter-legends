@@ -1,4 +1,4 @@
-// dirty litter: uses per stall, less confidence, smell complaints, Change litter; practice cats safe from the dog
+// dirty litter: uses per stall, less confidence, smell complaints + lower price, tap 5 times to clean; practice cats safe from the dog
 const { open, setup, audit, OUT } = require('./lib');
 const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
 (async () => {
@@ -26,15 +26,26 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => { S.slots.forEach(s => { s.uses = 2; }); hushOff(); const o = newOffer(); o.smell = true; o.upset = true; S.queue[2] = o; lastKey = ''; render(); });
     await page.waitForTimeout(2000);
     const c = await page.evaluate(() => { const o = S.queue[2]; return { pill: $('phone').classList.contains('show') && $('phone').querySelector('.notetext').textContent, upset: o.upset, chat: (o.chat || []).map(m => m.text).join(' | '), pending: !!o.smell }; });
-    ok(c.pill && /smell|litter|zoo/i.test(c.pill) && c.upset && !c.pending && c.chat.includes(c.pill), `they complain: "${c.pill}" (upset: ${c.upset})`);
+    ok(c.pill && /smell|litter|litière|sent|zoo/i.test(c.pill) && c.upset && !c.pending && c.chat.includes(c.pill), `they complain: "${c.pill}" (upset: ${c.upset})`);
     await page.screenshot({ path: `${OUT}/litter-smell-${size}.png` });
-    // Change litter: off while everything is fresh, cleans every stall, costs 10
+    // a client who smells it lowers their price
+    const fee = await page.evaluate(() => { const avg = d => { S.slots.forEach(s => { s.uses = d ? 2 : 0; }); let t = 0, m = 0; for (let j = 0; j < 3000; j++) { const o = newOffer(); if (!o.dog && (!d || o.smell)) { t += o.fee; m++; } } return [t / m, m]; };
+      const [clean] = avg(false), [smelly, m] = avg(true); return { clean, smelly, m, cut: LITTER.smellFeeCut }; });
+    ok(fee.m > 50 && fee.smelly < fee.clean * .9 && fee.smelly > fee.clean * .75, `clients who smell it ask less: ${Math.round(fee.smelly)} vs ${Math.round(fee.clean)} coins on average (cut ${Math.round(fee.cut * 100)}%)`);
+    // cleaning: no shop tile; tap a dirty litter 5 times, free
     if (size === 'phone') await page.evaluate(() => { $('side').dataset.tab = 'ups'; });
-    const t0 = await page.evaluate(() => ({ badge: ($('b-litter').querySelector('.upbadge') || {}).textContent, dis: $('b-litter').disabled, coins: S.coins }));
-    ok(t0.badge === '3' && !t0.dis, `the shop's Litter tile shows ${t0.badge} dirty stalls`);
-    await page.click('#b-litter'); await page.waitForTimeout(300);
-    const t1 = await page.evaluate(() => ({ uses: S.slots.map(s => s.uses), coins: S.coins, dis: $('b-litter').disabled, badge: !!$('b-litter').querySelector('.upbadge'), stink: document.querySelectorAll('.stall .stink').length, log: S.log[0] }));
-    ok(t1.uses.every(u => u === 0) && t1.coins === t0.coins - 10 && t1.dis && !t1.badge && !t1.stink, `Change litter cleans every stall for 10 coins (${t0.coins} → ${t1.coins}); the tile is off until a cat uses one again`);
+    const t0 = await page.evaluate(() => { S.slots.forEach((s, i) => { s.uses = i === 1 ? 0 : 2; s.scrub = 0; }); hushOff(); lastKey = ''; render(); return { tile: !!$('b-litter'), btns: document.querySelectorAll('.scrub').length, coins: S.coins, label: (document.querySelector('.stall .scrub') || {}).textContent }; });
+    if (size === 'phone') await page.evaluate(() => { $('side').dataset.tab = 'cats'; });
+    ok(!t0.tile && t0.btns === 2 && /🧽\s*5/.test(t0.label), `no Change litter in the shop; each dirty stall has a sponge showing "${t0.label}" (${t0.btns} sponges for 2 dirty stalls)`);
+    await page.screenshot({ path: `${OUT}/litter-sponge-${size}.png` });
+    const taps = [];
+    for (let k = 0; k < 5; k++) { await page.click('.stall:nth-child(1) .scrub', { force: true }); await page.waitForTimeout(120);
+      taps.push(await page.evaluate(() => ({ uses: S.slots[0].uses, left: (document.querySelector('.stall:nth-child(1) .scrub b') || {}).textContent || '-' }))); }
+    const t1 = await page.evaluate(() => ({ coins: S.coins, stink0: !!document.querySelectorAll('.stall')[0].querySelector('.stink'), dirty2: S.slots[2].uses, sponges: document.querySelectorAll('.scrub').length, snd: _sounds.filter(x => /litter(scrub|change)/.test(x)), log: S.log[0] }));
+    ok(taps.slice(0, 4).every(t => t.uses === 2) && taps.map(t => t.left).slice(0, 4).join() === '4,3,2,1', `taps 1–4 count down: ${taps.map(t => t.left).join(' → ')}`);
+    ok(taps[4].uses === 0 && !t1.stink0 && t1.dirty2 === 2 && t1.sponges === 1 && t1.coins === t0.coins, `the 5th tap cleans only that stall, free (coins ${t0.coins} → ${t1.coins}): "${t1.log}"`);
+    ok(t1.snd.join() === 'litterscrub,litterscrub,litterscrub,litterscrub,litterchange', 'sound slots called: ' + t1.snd.join(', '));
+    ok(await page.evaluate(() => scrubLitter(1) === -1), 'tapping a fresh stall does nothing');
     console.log('   audit:', (await audit(page)).join(' | ') || 'clean');
     ok(!errors.length, 'no page errors ' + errors.join(' | '));
     await browser.close();

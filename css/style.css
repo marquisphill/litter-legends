@@ -667,3 +667,24 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .yardwrap.expanded{cursor:grab}.yardwrap.expanded.dragging{cursor:grabbing;user-select:none}
 /* phones with lots of cats: slimmer stack cards (the stack scrolls) */
 .rail.many .stackcard{padding:4px 2px}.rail.many .stackcard .rart{width:34px;height:38px}.rail.many .smeta{display:none}
+
+.rushdot{position:absolute;left:-4px;top:-6px;font-size:14px;line-height:1;filter:drop-shadow(0 0 2px #fff)}
+
+/* ===== THE DOOR PAGE: everyone waiting in line, stacked ===== */
+.doorstack{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding:2px}
+.doorstack .door{background:var(--paper2);box-shadow:0 3px 0 var(--line)}
+.doorstack .door.sel{box-shadow:0 0 0 2px var(--gold2),0 3px 0 var(--line)}
+.side[data-tab=door] [data-p=door]{min-height:0;overflow-y:auto}
+#catdetail>.doorstack{flex:1}
+.doornav{grid-template-columns:auto 1fr;align-items:center}.doornav b{font:600 17px Fredoka,Nunito,sans-serif;color:var(--blue3);padding-left:6px}
+/* unfolded foldables: the door is a button that opens the door page */
+.doorbar{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 12px;border-radius:20px;background:var(--paper);box-shadow:var(--stack),var(--sh)}
+.doorbar b{font:600 17px Fredoka,Nunito,sans-serif;white-space:nowrap}.doorbar small{margin-left:auto;font:800 13px Nunito,sans-serif;color:var(--blue3);white-space:nowrap}
+.doorbar .minis{display:flex;gap:2px;min-width:0;overflow:hidden}.doorbar .minis i{width:30px;height:34px;flex:none}.doorbar .minis svg{width:100%;height:100%}
+.doorbar.on{box-shadow:0 0 0 3px var(--gold2),var(--sh)}
+/* phones: the cat sits on the left, its pills stack down the right (no overlap) */
+.stackmain .portrait .walker{left:32%}
+.stackmain .ptags{position:absolute;top:0;right:0;flex-direction:column;align-items:flex-end;gap:6px}
+.stackmain .pname{max-width:calc(100% - 100px)}
+.doorstack{container-type:inline-size} /* its cards put their buttons on their own row when narrow */
+@media (max-width:359px){.stackmain .portrait .walker{left:26%;height:min(52%,calc(100% - 50px))}.stackmain .ptags>*{font-size:11px;padding:2px 7px;min-height:26px}.stackmain .pname{max-width:calc(100% - 80px)}}

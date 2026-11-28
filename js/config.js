@@ -8,7 +8,8 @@ const CFG={
   growBase:18,           // confidence gained per game day at stage 1 (later stages are slower)
   startComfort:15,maxOdds:.95,
   cleanup:8,regressChance:.35,
-  feeBase:80,feePerStar:30,tipPerDay:5,tutorialPay:60,
+  feeBase:80,feePerStar:30,feeSpread:40, // a client pays feeBase + feePerStar × stars + a random 0–feeSpread
+  tipPerDay:5,tutorialPay:60,
   tutorialPerDay:200,    // Corner and Panela gain this much confidence per day, a little every hour (~8 hours/stage, both graduate in ~3 days);
                          // their accidents are free with no slip-back
   deadlineMin:28,deadlineMax:36,
@@ -34,11 +35,14 @@ const SIGNS={
   tenseBelow:.35,eagerAbove:.7 // crouch/flat ears below this; eager hop above this
 };
 
+/* weight = how often a new client's cat has this personality (bigger = more common; they don't need to add up to anything).
+   fromStars = the academy rating needed before this personality shows up. fee / days = extra pay / shorter deadline.
+   bias = looks readier (+) or more nervous (−) than it is; noise = how hard it is to read; grow = learning speed */
 const PERS={
-  steady:{name:'Steady',hint:'What you see is what you get.',bias:0,noise:0,grow:1},
-  diva:{name:'Diva',hint:'Always looks more ready than they really are.',bias:1,noise:0,grow:1},
-  scaredy:{name:'Scaredy',hint:'Looks nervous even when they have it down. Learns fast.',bias:-1,noise:0,grow:1.3},
-  gremlin:{name:'Gremlin',hint:'Hard to read, and trouble follows them.',bias:0,noise:1,grow:1,chaos:true}};
+  steady:{name:'Steady',hint:'What you see is what you get.',bias:0,noise:0,grow:1,weight:2,fromStars:0},
+  diva:{name:'Diva',hint:'Always looks more ready than they really are.',bias:1,noise:0,grow:1,weight:1,fromStars:0},
+  scaredy:{name:'Scaredy',hint:'Looks nervous even when they have it down. Learns fast.',bias:-1,noise:0,grow:1.3,weight:1,fromStars:0},
+  gremlin:{name:'Gremlin',hint:'Hard to read, and trouble follows them.',bias:0,noise:1,grow:1,chaos:true,weight:1,fromStars:2,fee:40,days:2}};
 
 const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
@@ -302,13 +306,15 @@ const TREAT_RUSH={
   holdSec:12                   // the treated cat stays put at most this long
 };
 
-/* ===== THE LATE GAME — from day 100 your cats are old pros ===== */
+/* ===== THE LATE GAME — from day 100 your cats are old pros, and every 100 days is a ⚡ Rush day ===== */
 const LATE={
-  day:100,                     // the day it starts
-  grow:2.5,                    // every cat learns this many times faster
-  rushSteps:3,                 // ⚡ Rush: tries to advance a cat this many stages in rapid succession
+  day:100,                     // from this day on every cat learns faster
+  grow:2.5,                    // ...this many times faster
+  rushEvery:100,               // ⚡ Rush day comes around every this many days (day 100, 200, 300...)
+  rushDays:1,                  // ...and lasts this many game days
+  rushCats:2,                  // on a Rush day this many cats (picked at random) get one Rush each
+  rushSteps:3,                 // a Rush tries to advance the cat this many stages in rapid succession
   rushChance:.4,               // ...and works this often
-  rushPerDay:2,                // rushes per game day (so up to 2 cats a day)
   rushGap:380,                 // ms between the rapid stage-ups
   fail:["Whoa, too fast!","Slow down, boss!","Nope. Too much, too soon."]
 };

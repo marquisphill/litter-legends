@@ -25,8 +25,11 @@ function newCat(o,tutorial){const visits=o.visits||1;return{id:uid(),name:o.name
   blocked:false,tutorial:!!tutorial,fee:o.fee||0,due:tutorial?null:S.day+o.days,start:S.day,cue:0};}
 /* home practice: how far ahead a client's cat arrives, from how happy the chat in line left them */
 function headStart(o){const p=Math.max(0,Math.min(1,(o.mood||0)/MOOD.max));return{p,stages:Math.floor(p*PREP.maxStages+1e-9),comfort:Math.round(p*PREP.comfort)};}
-const feeFor=(pers,french)=>CFG.feeBase+stars()*CFG.feePerStar+rand(0,40)+(pers==='gremlin'?40:0)+(french?FRENCH.feeBonus:0);
-const daysFor=pers=>Math.round(rand(CFG.deadlineMin,CFG.deadlineMax))-(pers==='gremlin'?2:0);
+const feeFor=(pers,french)=>CFG.feeBase+stars()*CFG.feePerStar+rand(0,CFG.feeSpread)+(PERS[pers].fee||0)+(french?FRENCH.feeBonus:0);
+const daysFor=pers=>Math.round(rand(CFG.deadlineMin,CFG.deadlineMax))-(PERS[pers].days||0);
+/* a new client's cat: personalities by weight, once the academy has the stars for them */
+function pickPers(){const st=stars(),opts=Object.entries(PERS).filter(([,p])=>st>=(p.fromStars||0)&&p.weight>0);
+  let r=Math.random()*opts.reduce((t,[,p])=>t+p.weight,0);for(const[k,p]of opts){if((r-=p.weight)<0)return k;}return opts[0][0];}
 /* ===== IDENTICAL TWINS: same personality + same coat ===== */
 const lookOf=o=>o.pers+o.color+o.stripe;
 /* every client cat on screen: waiting in line, or enrolled (not the starter cats, not mid-ceremony) */
@@ -39,8 +42,7 @@ function newOffer(){
   /* a happy owner from before comes back with the same cat */
   const k=(S.alumni||[]).findIndex(a=>a.at<=S.day);if(k>=0)return returningOffer(S.alumni.splice(k,1)[0]);
   const st=stars(),[skin,shirt]=pick(PEOPLE),here=clientCats();let[color,stripe]=pick(COATS);
-  const pool=st>=2?['steady','steady','diva','scaredy','gremlin']:['steady','steady','diva','scaredy'];
-  let pers=pick(pool),twin=null;
+  let pers=pickPers(),twin=null;
   const lonely=S.day>=TWIN.fromDay?here.filter(x=>!x.reunited&&!twinOf(x)):[];
   if(lonely.length&&Math.random()<TWIN.chance){twin=pick(lonely);({color,stripe,pers}=twin);}
   else{const taken=new Set(here.map(lookOf));for(let n=0;n<20&&taken.has(pers+color+stripe);n++)[color,stripe]=pick(COATS);} // no look-alikes by accident
@@ -124,9 +126,16 @@ function reenroll(c){const days=Math.round(rand(...GOLD.stayDays));Object.assign
   start:S.day,due:S.day+days,fee:Math.round(c.fee*GOLD.feeKeep),veteran:true,stays:(c.stays||0)+1,pos:0,neg:0,golden:false});updateCue(c);
   const[en,tr]=c.french?pick(GOLD.stayFr):[pick(GOLD.stay),null];const f=t=>t&&t.replaceAll('{name}',c.name).replaceAll('{days}',days);
   c.chat.push({from:'owner',text:f(en),tr:f(tr)});log(`🏠 ${c.name} is staying ${days} more days as a veteran (learns ${GOLD.veteranGrow}× faster).`);save();return{stay:true,line:f(en),tr:f(tr),days};}
-/* ⚡ Rush (late game): a few rushes a day; each one has a chance to push a cat several stages in rapid succession */
-function rushLeft(){if(!lateGame())return 0;if(S.rushDay!==S.day){S.rushDay=S.day;S.rushUsed=0;}return Math.max(0,LATE.rushPerDay-(S.rushUsed||0));}
-function rushTry(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating||!rushLeft())return null;S.rushUsed++;
+/* ⚡ Rush day: every 100 days a couple of cats (picked at random when the day starts) get one Rush each, for that day only.
+   A Rush has a chance to push the cat several stages in rapid succession */
+const rushStart=()=>{const k=Math.floor(S.day/LATE.rushEvery)*LATE.rushEvery;return k>=LATE.rushEvery&&S.day-k<LATE.rushDays?k:null;}; // the day this Rush window opened, or null
+function rushOffer(){const k=rushStart();if(k==null)return null;
+  if(!S.rushOffer||S.rushOffer.day!==k){const pool=S.slots.map(s=>s.cat).filter(c=>c&&!c.graduating),ids=[];
+    while(ids.length<LATE.rushCats&&pool.length)ids.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0].id);
+    S.rushOffer={day:k,ids,used:[]};save();}
+  return S.rushOffer;}
+function canRush(c){const o=rushOffer();return !!(o&&c&&o.ids.includes(c.id)&&!o.used.includes(c.id)&&!c.graduating&&!c.blocked);}
+function rushTry(i){const c=S.slots[i]&&S.slots[i].cat;if(!canRush(c))return null;S.rushOffer.used.push(c.id);
   const ok=Math.random()<LATE.rushChance;if(!ok)log(`⚡ ${c.name} couldn't keep up with the rush.`);save();return ok;}
 /* one stage of a successful rush: 'up', or 'grad' when it was already on the last stage */
 function rushStep(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return null;if(c.stage===6){graduate(i);return 'grad';}

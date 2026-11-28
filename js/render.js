@@ -127,7 +127,8 @@ function live(){const st=stars();
   const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
   if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'🚽 Lid down':S.up.whisper?`🔮 ${Math.round(odds(c)*100)}%`:'';
     const d=$('dd');if(d&&!c.tutorial){const l=daysLeft(c);d.textContent=l<=0?'⏳ today!':`⏳ ${l}d`;d.classList.toggle('late',l<=5);}
-    const t=$('dt');if(t){const st=S.treats||0;t.disabled=!st&&S.coins<CFG.treatCost;$('dtl').textContent=st?`free · ${st} left`:`costs ${CFG.treatCost} 🪙`;}
+    const t=$('dt');if(t){const st=S.treats||0,empty=!st&&S.coins<CFG.treatCost;$('dtl').textContent=st?`free · ${st} left`:empty?'no treats':`costs ${CFG.treatCost} 🪙`;
+      t.classList.toggle('empty',empty);t.setAttribute('aria-label',empty?'Give treat: no treats left and not enough coins':'Give treat');}
     const pe=$('portrait');if(pe){const r=c.graduating?1:c.blocked?0:readiness(c);pe.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
       pe.classList.toggle('tense',r<SIGNS.tenseBelow);pe.classList.toggle('eager',r>SIGNS.eagerAbove);pe.classList.add('atstall');}}
   UPS.forEach(u=>{const b=$('b-'+u.id),l=S.up[u.id];if(b&&l<u.cost.length)b.disabled=S.coins<u.cost[l];});
@@ -329,7 +330,8 @@ document.addEventListener('click',e=>{
       selCat=c.id;view='cat';setTimeout(()=>{lastKey='';render();},1950);}
     if(out==='stay')playSound('purr');
     else if(out==='back')playSound('back');
-    else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const before=(S.treats||0)+S.coins;treat(i);if((S.treats||0)+S.coins!==before&&SOUNDS.treat)playSound('treat');}else if(a==='lid')liftLid(i);
+    else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const before=(S.treats||0)+S.coins;treat(i);if((S.treats||0)+S.coins!==before)playSound('treat');
+    else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;}}else if(a==='lid')liftLid(i);
   else if(a==='client'){selClient=b.dataset.id;view='chat';$('side').dataset.tab='cats';render();showView('chat',true);return;}
   else if(a==='chat'){$('side').dataset.tab='cats';showView(view==='chat'?'cat':'chat',true);return;}
   else if(a==='view'){showView(b.dataset.v,true);return;}

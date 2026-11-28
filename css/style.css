@@ -234,6 +234,8 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .treat{min-height:clamp(64px,8vh,80px);border-radius:18px;background:#e8f3fd;box-shadow:0 5px 0 #bcd6ee;border:2px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 6px;color:var(--blue3)}
 .treat b{font:700 clamp(15px,1.3vw,18px) 'Pixelify Sans',sans-serif;white-space:nowrap}
 .treat:active{transform:translateY(4px);box-shadow:0 1px 0 #bcd6ee}
+.treat.empty{background:var(--paper2);color:#9fb2c8;box-shadow:0 3px 0 var(--line)}.treat.empty small{color:#c2456a}
+.treat.nope{animation:shake .45s}
 .treat small{font:700 12px 'Pixelify Sans',sans-serif;color:var(--soft)}
 .gradbanner{min-height:clamp(64px,8vh,80px);display:grid;place-items:center;border-radius:18px;font-size:32px;
   background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea,#d6e8ff,#ead9ff);background-size:200% 100%;animation:shimmer 1.6s linear infinite}

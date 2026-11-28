@@ -785,6 +785,8 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 body.tutup .floatlabel{visibility:hidden} /* pop-up numbers would float over the card */
 #tut.nospot{background:rgba(43,58,85,.42)}
 #tut.nospot .tutspot{display:none}
+#tut.waiting.nospot{background:rgba(43,58,85,.22)}
+.tutcard .tutafter{margin-top:8px;font-weight:600}
 .tutspot{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(43,58,85,.42);outline:3px solid var(--gold2);outline-offset:0;
   transition:left .25s,top .25s,width .25s,height .25s;animation:tutpulse 1.4s ease-in-out infinite}
 #tut.waiting .tutspot{box-shadow:0 0 0 200vmax rgba(43,58,85,.3)}

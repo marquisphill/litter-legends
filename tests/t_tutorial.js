@@ -15,6 +15,7 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     const bad = [], shown = [], extra = [];
     // wait for a card; check it, screenshot it
     const card = async (key, ms = 8000) => {
+      if (extra.includes(key)) return { key, title: '(came up on its own earlier)', text: '' }; // e.g. a random twin got there first
       for (let t = 0; t < ms; t += 200) {
         const c = await page.evaluate(() => { const el = $('tut'); if (!el || el.hidden || !tutCur) return null; const r = el.querySelector('.tutcard').getBoundingClientRect(), cd = el.querySelector('.tutcard');
           return { key: tutCur.key, at: tutCur.d.at || null, spot: !el.classList.contains('nospot'), title: cd.querySelector('.tuttitle').textContent, text: cd.querySelector('p').textContent,
@@ -46,7 +47,8 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     c = await page.evaluate(() => tutCur && tutCur.key); await page.waitForTimeout(400);
     ok(!(await page.evaluate(() => !$('tut').hidden)), 'the result card waits while the cat reacts');
     c = await card((await page.evaluate(() => tutPending && tutPending.key)) || 'advNo'); await next();
-    await card('pers'); await next();
+    await card('pers'); await tap('#catdetail .ptags .tag'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => !tutCur || tutCur.key !== 'pers'), 'tapping the highlighted thing moves the tutorial on too');
     // the litter, then dirty litter
     await page.evaluate(() => { tutLast = Date.now(); S.slots[0].uses = 1; });
     await card('litter'); await next();
@@ -64,14 +66,18 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     c = await card('french', 12000);
     ok(c && await page.evaluate(() => { const o = who(noteId()); return !!o && o.french; }), 'a French owner texts on cue, with its card');
     await next();
-    c = await card('treat', 12000); await tap('#dt'); await page.waitForTimeout(500);
-    ok(await page.evaluate(() => !tutCur || tutCur.key !== 'treat'), 'giving the treat closes the treat card');
+    c = await card('treat', 12000); await tap('#dt'); await page.waitForTimeout(800);
+    ok(await page.evaluate(() => tutCur && tutCur.key === 'treat' && !!document.querySelector('#tut .tutafter') && !!document.querySelector('#tut .tutnext')), 'after the treat the card stays with a closing line and Got it');
+    await next(); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => !tutCur || tutCur.key !== 'treat'), 'Got it closes the treat card');
     c = await card('mess', 12000);
     while (await tap('.pile')) await page.waitForTimeout(80);
     await page.waitForTimeout(400);
-    ok(await page.evaluate(() => !S.event && (!tutCur || tutCur.key !== 'mess')), 'litter on the floor on cue; sweeping it all closes the card');
+    ok(await page.evaluate(() => !S.event && tutCur && tutCur.key === 'mess' && !!document.querySelector('#tut .tutnext')), 'litter on the floor on cue; once it is all swept the card stays until Got it');
+    await next(); await page.waitForTimeout(300);
     c = await card('lid', 12000); await tap('#catdetail .advance.lid'); await page.waitForTimeout(400);
-    ok(await page.evaluate(() => !S.slots.some(s => s.cat && s.cat.blocked) && (!tutCur || tutCur.key !== 'lid')), 'lid down on cue; Lift lid closes the card');
+    ok(await page.evaluate(() => !S.slots.some(s => s.cat && s.cat.blocked) && tutCur && tutCur.key === 'lid' && !!document.querySelector('#tut .tutnext')), 'lid down on cue; after Lift lid the card stays until Got it');
+    await next(); await page.waitForTimeout(300);
     // first graduate → take a client → the client card
     await page.evaluate(() => { const i = S.slots.findIndex(s => s.cat && s.cat.name === 'Corner'); S.slots[i].cat.stage = 6; S.slots[i].cat.comfort = 100; CFG.maxOdds = 1; selCat = S.slots[i].cat.id; view = 'cat'; lastKey = ''; render(); if (stacked.matches) $('side').dataset.tab = 'cats'; });
     await tap('#catdetail .actions .advance');
@@ -90,10 +96,10 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
       await page.evaluate(() => { const o = newOffer(); Object.assign(o, { dog: true, french: false }); letDogIn(o); });
       c = await card('dog'); ok(c && !(await page.evaluate(() => !!document.querySelector('#tut .tutnext'))), 'the first dog let in gets its card, waiting for Shoo');
       for (let k = 0; k < 3; k++) { await tap('.catchme.dogshoo'); await page.waitForTimeout(150); }
-      await page.waitForTimeout(600); ok(await page.evaluate(() => !tutCur || tutCur.key !== 'dog'), 'shooing the dog closes it');
+      await page.waitForTimeout(600); ok(await page.evaluate(() => tutCur && tutCur.key === 'dog' && !!document.querySelector('#tut .tutnext')), 'after shooing the dog the card stays until Got it'); await next(); await page.waitForTimeout(300);
       await page.evaluate(() => { S.day = ESCAPE.fromDay; const w = [...walkers.values()].find(x => { const c = catOfW(x); return c && !c.tutorial && !x.mode; }); startEscape(w); });
       c = await card('escape'); await tap('.catchme:not(.shoo):not(.dogshoo)'); await page.waitForTimeout(500);
-      ok(await page.evaluate(() => !tutCur || tutCur.key !== 'escape'), 'the first escape gets its card; Catch! closes it');
+      ok(await page.evaluate(() => tutCur && tutCur.key === 'escape' && /Gotcha/.test(document.querySelector('#tut .tutafter').textContent)), 'the first escape gets its card; after Catch! it says Gotcha and waits for Got it'); await next(); await page.waitForTimeout(300);
       await page.evaluate(() => { const c = S.slots.map(s => s.cat).find(x => x && !x.tutorial); const o = newOffer(); Object.assign(o, { dog: false, french: false, pers: c.pers, color: c.color, stripe: c.stripe, name: c.name === 'Mochi' ? 'Tofu' : 'Mochi' }); S.queue.unshift(o); S.queue.pop(); lastKey = ''; render(); });
       c = await card('twins'); ok(!!c, `twins: "${c && c.title}"`); await next();
     }

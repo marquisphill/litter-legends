@@ -124,14 +124,26 @@ const EVENTS=[
   ['whisper',()=>S.up.whisper>0&&tutFind(TUT_AT.odds)],
   ['rushday',()=>tutFind(TUT_AT.rushbtn)],
   ['pros',()=>lateGame()&&S.lateShown]];
-/* a card with no Next button closes itself once the player has done the thing */
+/* a card with no Next button is done once the player has done the thing (or the moment is over).
+   text and take move straight on to their next card; the rest stay up with a closing line (TUTORIAL.after) until Got it */
 const DONE={text:()=>openChatId()===tutCur.id||(sheetChat()||{}).id===tutCur.id,treat:()=>tutCur.treated,
   mess:()=>!S.event,lid:()=>!S.slots.some(s=>s.cat&&s.cat.blocked),take:()=>clientIn().length>0||freeSlot()<0,
-  rush:()=>!feast,escape:()=>![...walkers.values()].some(w=>w.mode==='escape'),dog:()=>!dogs.some(d=>d.mode==='chase')};
+  rush:()=>!feast&&![...walkers.values()].some(w=>w.mode==='demand'),escape:()=>![...walkers.values()].some(w=>w.mode==='escape'),dog:()=>!dogs.some(d=>d.mode==='chase')};
+const sulkers=()=>S.slots.filter(s=>s.cat&&s.cat.sulkUntil>S.day).map(s=>s.cat.id).join();
+/* the moment is over: say how it went and wait for Got it */
+function tutAfter(){const k=tutCur.key,A=TUTORIAL.after;let line=A[k];
+  if(k==='rush'&&sulkers()!==tutCur.sulk0)line=A.rushSulk;
+  if(k==='escape'&&!S.slots.some(s=>s.cat&&s.cat.id===tutCur.id))line=A.escapeGone;
+  if(k==='dog'&&!tutCur.shooed&&!dogs.some(d=>d.shoos<=0))line=A.dogLeft;
+  tutCur.done=true;tutCur.placed=0;const cd=$('tut').querySelector('.tutcard');
+  cd.querySelector('p').insertAdjacentHTML('afterend',`<p class="tutafter">${tutFill(line||'')}</p>`);
+  cd.querySelector('.tutfoot').insertAdjacentHTML('beforeend',`<button class="tutnext" data-act="tutnext">${TUTORIAL.ok}</button>`);
+  const nb=cd.querySelector('.tutnext');if(nb&&!stacked.matches)nb.focus({preventScroll:true});}
 const tutBusy=()=>celebrating.size||STARUP.length||document.querySelector('.starup')||levelUntil>Date.now()||openModal||reuniting;
 function tutWatch(){if(!tutOn()){if(tutCur)tutHide();return;}const now=Date.now();
   if(tutCur){if(tutCur.d.at==='phone')clearTimeout(noteTimer); // the message stays up while its card explains it
-    const f=DONE[tutCur.key];if(f&&f()){tutClose();return;}
+    const k=tutCur.key;if(k==='rush'&&tutCur.sulk0==null)tutCur.sulk0=sulkers();if(k==='dog'&&dogs.some(d=>d.shoos<=0))tutCur.shooed=true;
+    const f=!tutCur.done&&DONE[k];if(f&&f()){if(k==='text'||k==='take'){tutClose();return;}tutAfter();}
     tutPlace(++tutCur.placed<5);return;}
   if(now<tutGap||tutBusy())return;
   const sheet=!$('chatsheet').hidden; // phones: an open chat fills the screen; only the reply card goes over it
@@ -149,5 +161,8 @@ function tutWatch(){if(!tutOn()){if(tutCur)tutHide();return;}const now=Date.now(
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='tutnext')tutClose();else if(a==='tutskip')tutSkip();
   else if(a==='treat'&&tutCur&&tutCur.key==='treat')tutCur.treated=true;});
+/* tapping the thing a card points at also moves the tutorial on (the tap still does its own job, e.g. Advance advances) */
+document.addEventListener('click',e=>{if(!tutCur||e.target.closest('#tut'))return;const el=$('tut');if(!el.querySelector('.tutnext')||el.classList.contains('nospot'))return;
+  const t=tutCur.d.at&&tutFind(tutSel(tutCur.d.at));if(!t||!t.contains(e.target))return;const k=tutCur.key;setTimeout(()=>{if(tutCur&&tutCur.key===k)tutClose();},0);},true);
 addEventListener('resize',()=>tutPlace(true));
 setInterval(tutWatch,250);

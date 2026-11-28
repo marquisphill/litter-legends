@@ -242,14 +242,22 @@ function showModal(m){openModal=m;$('modalbody').innerHTML=modalHTML(m);$('modal
 function closeModal(){openModal=null;$('modal').hidden=true;}
 
 /* ===== NUMBERS THAT CHANGE EVERY TICK ===== */
+/* the academy rating in the HUD: five drawn gold stars (the next one fills up as graduates come in)
+   and how many more graduates the next star needs */
+let starKey='';
+function starBar(st){const el=$('stars');if(!el)return;
+  const need=st<5?CFG.starAt[st]-S.rep:0,prev=st?CFG.starAt[st-1]:0,part=st<5?Math.max(0,Math.min(1,(S.rep-prev)/(CFG.starAt[st]-prev))):0,key=st+'|'+need+'|'+part;
+  if(key===starKey)return;starKey=key;
+  const icons=[1,2,3,4,5].map(k=>`<i class="hstar${k<=st?' on':''}">${STAR_SVG}${k===st+1&&part>0?`<span class="hfill" style="clip-path:inset(0 ${Math.round((1-part)*100)}% 0 0)">${STAR_SVG}</span>`:''}</i>`).join('');
+  const msg=st>=5?'<span class="snext max">Top rating!</span>':`<span class="snext"><b>${need}</b> more <span class="lw">graduate${need>1?'s':''}</span><span class="sw">grad${need>1?'s':''}</span> to star ${st+1}</span>`;
+  el.innerHTML=`<span class="hstars">${icons}</span>${msg}`;
+  const t=`Academy rating: ${st} of 5 stars. `+(st>=5?'Top rating.':`${need} more graduate${need>1?'s':''} to star ${st+1}.`);el.title=t;el.setAttribute('aria-label',t);}
 function live(){const st=stars();
   /* coins landing in the bank ring the coin sound; during a ceremony the count waits until the reward lands */
   if(lastCoins===null)lastCoins=S.coins;
   if(!coinHold){if(S.coins>lastCoins)bankIn(S.coins-lastCoins);lastCoins=S.coins;}else if(S.coins<lastCoins)lastCoins=S.coins;
   $('day').textContent=S.day;$('treatcount').textContent=S.treats||0;$('clock').textContent=clockLabel(S.hour);$('coins').textContent=coinHold?Math.min(S.coins,lastCoins):S.coins;
-  $('stars').textContent=`⭐ ${st}/5`;$('stars').title=`Academy rating: ${st} of 5 stars`;if(shownGrads===null)shownGrads=S.grads.length;$('gradcount').textContent=shownGrads;
-  const need=st<5?CFG.starAt[st]-S.rep:0;
-  $('repnext').textContent=st>=5?'Max rating':`${need} grad${need>1?'s':''} to next star`;
+  starBar(st);if(shownGrads===null)shownGrads=S.grads.length;$('gradcount').textContent=shownGrads;
   const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
   if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'🚽 Lid down':S.up.whisper?`🔮 ${Math.round(odds(c)*100)}%`:'';
     const d=$('dd');if(d&&!c.tutorial){const l=daysLeft(c);d.textContent=l<=0?'⏳ today!':`⏳ ${l}d`;d.classList.toggle('late',l<=5);}

@@ -118,14 +118,14 @@ function reply(id,kind){const o=who(id);if(!o)return null;const en=enrolled(o);i
 function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
   const fr=k=>{const[a,b]=pick(FR_LINES[k]);return{line:fill(a,o),tr:fill(b,o)};};
   {const g=maybeGift(o);if(g)return g;}
+  if(o.french&&o.frKind&&kind!=='about'){const want=FRENCH.rightReply[o.frKind]||[],ok=want.includes(kind);delete o.frKind;
+    if(!ok)return frenchMix(o,false);if(o.upset){o.upset=false;o.happy=true;save();return{...fr('soothed'),ch:'mood'};}}
   if(kind==='take'){let lvl=false;
     if(enrolled(o)&&!o.graduating&&o.stage<6&&Math.random()<GOLD.adviceLevelUp){o.stage++;o.comfort=CFG.startComfort;updateCue(o);lvl=true;
       log(`💡 ${o.name}'s owner's advice worked: ${o.name} jumped to ${STAGES[o.stage].toLowerCase()}!`);}
     if(lvl){const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;return{...r,ch:'days',lvl};}return{...r,ch:null,lvl};}
     if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days'};}
     save();return o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o),ch:null};}
-  if(o.french&&o.frKind&&kind!=='about'){const want=FRENCH.rightReply[o.frKind]||[],ok=want.includes(kind);delete o.frKind;
-    if(!ok)return frenchMix(o,false);if(o.upset){o.upset=false;o.happy=true;save();return{...fr('soothed'),ch:'mood'};}}
   if(o.upset&&kind!=='haggle'&&kind!=='dazzle'){o.upset=false;o.happy=true;save();const r=o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o)};return{...r,ch:'mood'};}
   if(o.french&&kind!=='about'&&Math.random()<FRENCH.mixChance)return frenchMix(o);
   if(kind==='haggle'){const odds=REPLY.haggleBase-REPLY.haggleDrop*o.h+(o.happy?REPLY.happyBonus:0)-(o.upset?UPSET_PENALTY:0);o.h++;

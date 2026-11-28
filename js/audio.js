@@ -1,7 +1,7 @@
-/* Litter Legends — sound. Loads short effects into the Web Audio API and plays them with a tiny random
-   pitch wobble so repeats don't sound robotic. Add a sound: drop the file in /sounds and list it in SOUNDS. */
+/* Litter Legends — sound. Loads short effects into the Web Audio API and plays them exactly as delivered.
+   Add a sound: drop the file in /sounds and list it in SOUNDS. (Optional per-sound 'wobble' adds random pitch; off by default.) */
 const SOUNDS={
-  click:{file:'sounds/ui_click.wav',vol:.6,wobble:.04}
+  click:{file:'sounds/ui_click.wav',vol:.6}
 };
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},settings:{muted:false,sfx:.8,music:.5}};

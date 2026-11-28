@@ -832,10 +832,10 @@ document.addEventListener('click',e=>{
       sayOwner(o,fr,false,'reply');bump={id,field:'fee',delta:g.fee,why:'🎁 Grand gift!'};setTimeout(()=>{if(bump&&bump.id===id){bump=null;render();}},2400);save();lastKey='';render();giftReveal(o,g);}return;}
   else if(a==='tipmid'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'mid');return;}
   else if(a==='tiptake'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'take');return;}
-  else if(a==='accept'&&S.queue.some(q=>q.id===b.dataset.id&&q.dog)){const id=b.dataset.id;if(freeSlot()<0)return;const o=acceptDog(id);if(!o)return;
+  else if(a==='accept'&&S.queue.some(q=>q.id===b.dataset.id&&q.dog)){const id=b.dataset.id;if(freeSlot()<0)return;const o=acceptDog(id);if(!o)return;playSound('door');
     if(lineChat===id)lineChat=null;unread.delete(id);if(selClient===id)selClient=S.queue[0]&&S.queue[0].id;letDogIn(o);}
   else if(a==='accept'){const id=b.dataset.id,slot=accept(id);
-    if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';if(selClient===id||!S.queue.some(q=>q.id===selClient))selClient=S.queue[0]&&S.queue[0].id;if(c.practiced)FX.push({slot,text:c.practiced.stages?`🏋️ Practiced! Stage ${c.stage+1}`:'🏋️ Practiced!'});panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;
+    if(slot>=0){playSound('door');const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';if(selClient===id||!S.queue.some(q=>q.id===selClient))selClient=S.queue[0]&&S.queue[0].id;if(c.practiced)FX.push({slot,text:c.practiced.stages?`🏋️ Practiced! Stage ${c.stage+1}`:'🏋️ Practiced!'});panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;
       if(unread.has(id)){unread.set(c.id,unread.get(id));unread.delete(id);}
       if(b.dataset.from==='chat'){lineChat=null;selCat=c.id;view='chat';doorPage=false;lastKey='';render();showView('chat',false);return;}}}
   else if(a==='pass'){const id=b.dataset.id;sendAway(id);if(lineChat===id)lineChat=null;unread.delete(id);}

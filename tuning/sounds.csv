@@ -37,7 +37,7 @@ Treat rush starts (the other cats come running),rush,sounds/treat_rush.wav,You (
 Shoo! button,-,-,-,No sound,,,,
 Shoo the dog (each tap),-,-,-,No sound,,,,
 The dog runs out the door,-,-,-,No sound,,,,
-Take a client (their cat walks in),-,-,-,No sound,,,,
+Take a client (their cat walks in),door,sounds/door_open.wav,You (byte-identical to what you delivered),Has its own sound,"None (""door open.wav""). Plays when you press Take, at the door or in the chat (a dog in a cat costume too)",,,
 Pass on a client,-,-,-,No sound,,,,
 A cat checks in after home practice (Practiced!),-,-,-,No sound,,,,
 A returning owner is back with their cat,-,-,-,No sound,,,,

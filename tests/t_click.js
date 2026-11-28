@@ -16,6 +16,12 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     ok(tr === 'notreats', `Give treat with nothing to pay with plays only its own sound: "${tr}"`);
     const adv = await press('.advance');
     ok(/purr|up|back/.test(adv) && !/click/.test(adv), `Advance plays only its own sound: "${adv}"`);
+    // Take: the door opens (and no extra click)
+    await page.evaluate(() => { S.slots.push({ cat: null }); S.queue.forEach(q => { q.dog = false; }); _sounds.length = 0; selClient = S.queue[0].id; if (stacked.matches) $('side').dataset.tab = 'door'; doorPage = true; lastKey = ''; render(); }); await page.waitForTimeout(300);
+    const before = await page.evaluate(() => S.slots.filter(s => s.cat).length);
+    await page.evaluate(() => { _sounds.length = 0; document.querySelector('button[data-act=accept]').click(); });
+    const take = await page.evaluate(n => ({ s: _sounds.join(','), took: S.slots.filter(s => s.cat).length === n + 1 }), before);
+    ok(take.took && take.s === 'door', `Take lets a cat in and plays the door: "${take.s}"`);
     const cat = await page.evaluate(() => { _sounds.length = 0; const w = [...walkers.values()][0]; w.el.click(); return _sounds.join(','); });
     ok(!/click/.test(cat), `tapping a cat on the floor: no click ("${cat}")`);
     ok(!errors.length, 'no page errors ' + errors.join(' | '));

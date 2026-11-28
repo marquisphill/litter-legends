@@ -820,3 +820,4 @@ body.tutup .floatlabel{visibility:hidden} /* pop-up numbers would float over the
 @container (max-width:265px){.hstar{width:16px;height:15px}.snext{font-size:14px}.snext b{font-size:16px}}
 /* short desktop/tablet screens (e.g. 1024×700): a slimmer ribbon and tighter stats so the cat card keeps its room */
 @media (min-width:700px) and (min-height:501px) and (max-height:720px){.hud{gap:5px;padding:7px 10px}.stat.stars{padding:2px 8px}.hstar{width:18px;height:17px}.stat{padding-top:3px;padding-bottom:3px}}
+.tutcard .tutkey{font-weight:700;color:#1f2d47}

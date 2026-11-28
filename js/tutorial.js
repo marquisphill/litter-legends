@@ -27,7 +27,7 @@ function tutRect(el){const b=el.getBoundingClientRect(),yw=el.closest('.yardwrap
 function tutFind(sel){if(!sel)return null;for(const el of document.querySelectorAll(sel)){const r=tutRect(el);
   if(r.right-r.left>8&&r.bottom-r.top>8&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth&&getComputedStyle(el).visibility!=='hidden')return el;}return null;}
 function tutFill(t){const c=selCatObj()||{};return t.replaceAll('{cat}',esc(tutCur&&tutCur.name||c.name||'Corner')).replaceAll('{treat}',CFG.treatCost)
-  .replaceAll('{dirty}',LITTER.dirtyAfter).replaceAll('{taps}',LITTER.cleanTaps).replaceAll('{shoo}',DOG.shooTaps);}
+  .replaceAll('{dirty}',LITTER.dirtyAfter).replaceAll('{taps}',LITTER.cleanTaps).replaceAll('{shoo}',DOG.shooTaps).replace(/\*\*(.+?)\*\*/g,'<b class="tutkey">$1</b>');} // **key word** → bold
 function tutEl(){let el=$('tut');if(!el){el=document.createElement('div');el.id='tut';el.innerHTML='<div class="tutspot"></div><div class="tutcard" role="dialog" aria-live="polite"></div>';document.body.appendChild(el);}return el;}
 /* the screen the card explains: phones open the right tab, the Fold inner screen opens the door page, the academy pans to the spot */
 function tutPrep(d){

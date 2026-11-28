@@ -23,6 +23,10 @@ const walkers=new Map(),arriving=new Set(),celebrating=new Set(),lent=new Set();
 const selCatObj=()=>S.slots.map(s=>s.cat).find(c=>c&&c.id===selCat)||null;
 /* the chat on screen right now (null if none): a line client's, or the selected cat's owner's */
 function openChatId(){if(lineChat&&S.queue.some(o=>o.id===lineChat))return lineChat;const c=selCatObj();return(view==='chat'||book.matches)&&c&&!c.tutorial?c.id:null;}
+/* the chat on screen shows its owner talking about the lost twin: the player has now seen it. Reunite needs this for BOTH owners
+   (a notification alone doesn't count; tapping it opens the chat, which does). Returns true when something new was heard */
+function hearTwin(){let got=false;const sh=sheetChat();for(const id of[openChatId(),sh&&sh.id]){const o=id&&who(id);
+  if(o&&!o.twinHeard&&twinOf(o)&&(o.chat||[]).some(m=>m.twin&&m.from==='owner')){o.twinHeard=true;got=true;}}if(got)save();return got;}
 function markUnread(o){if(openChatId()!==o.id)unread.set(o.id,(unread.get(o.id)||0)+1);}
 /* phones: the open chat fills the screen (null when there's none, or on bigger screens where it sits in the panel) */
 function sheetChat(){if(!stacked.matches)return null;const lc=lineChat&&S.queue.find(o=>o.id===lineChat);if(lc)return lc;const c=selCatObj();return view==='chat'&&c&&!c.tutorial?c:null;}
@@ -39,6 +43,7 @@ function render(){
   if(!S.slots.some(s=>s.cat&&s.cat.id===selCat)){const f=S.slots.find(s=>s.cat);selCat=f?f.cat.id:null;}
   {const sc=selCatObj();if(view==='chat'&&!(sc&&!sc.tutorial))view='cat';}
   {const sh=sheetChat();if(sh)unread.delete(sh.id);}
+  hearTwin();
   if(camLock&&(!camAvail()||!S.slots.some(s=>s.cat&&s.cat.id===camLock&&!s.cat.graduating)))camLock=null; // the followed cat left (or the academy fits on screen): let go
   {const t=$('camtag'),c=camLock&&S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock);t.hidden=!c;if(c){t.textContent=`🎯 Following ${c.name} ✕`;t.title=`The camera is following ${c.name}. Tap to stop`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
@@ -180,7 +185,7 @@ function chatView(o,sheet){const msgs=(o.chat||[]),now=new Date(),hh=`${(now.get
 /* keep the swipe panels on the current view; track the view when the player swipes */
 function syncViewUI(){document.querySelectorAll('.swipenav button').forEach(b=>{const on=b.dataset.v===view;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});}
 /* opening the selected cat's owner chat reads its texts: clear the badge and the chip dot without a rebuild */
-function readOpenChat(){const id=openChatId();if(!id||!unread.delete(id))return;document.querySelectorAll('.seg.chat .badge').forEach(b=>b.remove());
+function readOpenChat(){if(hearTwin()){lastKey='';render();}const id=openChatId();if(!id||!unread.delete(id))return;document.querySelectorAll('.seg.chat .badge').forEach(b=>b.remove());
   document.querySelectorAll(`.pick[data-id="${id}"] .udot`).forEach(d=>d.remove());lastKey='';}
 function showView(v,smooth){view=v;if(stacked.matches){lastKey='';render();return;}const sw=$('swipe');if(sw)sw.scrollTo({left:v==='chat'?sw.scrollWidth-sw.clientWidth:0,behavior:smooth&&!reduce?'smooth':'auto'});syncViewUI();readOpenChat();}
 function hookSwipe(){for(const ms of document.querySelectorAll('#catdetail .panel:last-child .msgs, #catdetail .solochat .msgs, #chatsheet .msgs, #dualchat .msgs'))ms.scrollTop=ms.scrollHeight;
@@ -223,7 +228,7 @@ function modalHTML(m){
   <li><b>Shop:</b> 🐟 Treats (always in stock), 🚪 New stall (up to four), 🔮 Cat whisperer (see each cat's chance to move up).</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
   <li><b>Dogs!</b> Now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
-  <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Listen, then reunite them 💞.</li>
+  <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Once you've seen <b>both</b> owners bring it up in chat, you can reunite them 💞.</li>
   <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
   <li>Click litter piles to sweep them. Lift the lid if someone leaves it down.</li></ul>
   <h3>Sound</h3>
@@ -577,8 +582,8 @@ const phoneNote=(o,line,buzz,kind)=>notify(o,line,buzz,kind);
 function showTip(){scheduleTip();
   if(document.hidden||$('phone').classList.contains('show')||reuniting)return;
   /* twins around: their owners keep bringing up the long-lost twin */
-  {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),[line,tr]=twinLine(o);o.twinTalk=(o.twinTalk||0)+1;
-    if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true});save();lastKey='';render();}else o.twinTalk--;return;}}
+  {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),[line,tr]=twinLine(o);
+    if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true});save();lastKey='';render();}return;}}
   const owners=S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating);
   const o=owners.length&&(Math.random()<.4||!S.queue.length)?pick(owners):S.queue.length?pick(S.queue):null;if(!o)return;
   {const g=maybeGolden(o);if(g){if(sayOwner(o,g.line,true,'golden')){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();lastKey='';render();}return;}}

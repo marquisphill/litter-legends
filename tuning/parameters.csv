@@ -101,7 +101,7 @@ REPLY.squeezeAfter,Chat replies,Haggle: tries before deadline cuts,1,,tries,
 REPLY.squeezeChance,Chat replies,Haggle: chance a fail cuts the deadline,0.65,,0–1,
 REPLY.squeezeDays.0,Chat replies,Haggle: days cut (min),3,,days,
 REPLY.squeezeDays.1,Chat replies,Haggle: days cut (max),6,,days,
-REPLY.minDays,Chat replies,Haggle: deadline never below,12,,days,
+REPLY.minDays,Chat replies,Haggle: deadline never below,3,,days,
 REPLY.warmChance,Chat replies,So excited: chance it adds days,0.7,,0–1,Owners of cats already enrolled (people in line practice instead)
 REPLY.warmDays.0,Chat replies,So excited: days added (min),1,,days,
 REPLY.warmDays.1,Chat replies,So excited: days added (max),3,,days,
@@ -190,7 +190,6 @@ TWIN.feeBonus,Twins,Twin owners pay more,0.25,,share,
 TWIN.haggleBonus,Twins,Twin owners: easier haggling,0.3,,0–1,
 TWIN.dazzleChance,Twins,Twin owners: donate treats,0.7,,0–1,
 TWIN.talkChance,Twins,Next message is about the twin,0.6,,0–1,
-TWIN.talks,Twins,Twin mentions before Reunite,2,,mentions,
 TWIN.giftPct,Twins,Reunion gift: coins,0.5,,share of fee,Each owner
 TWIN.giftTreats,Twins,Reunion gift: treats,3,,treats,Each owner
 TWIN.giftDays,Twins,Reunion gift: days,4,,days,Each owner
@@ -202,6 +201,7 @@ TREAT_RUSH.demandSec,Treat rush,Seconds to give the treat,10,,real sec,
 TREAT_RUSH.sulkDays,Treat rush,Sulk lasts,3,,days,
 TREAT_RUSH.sulkGrow,Treat rush,Learning while sulking,0.6,,×,
 TREAT_RUSH.holdSec,Treat rush,Treated cat stays put up to,12,,real sec,
+SFX_DUCK,Sound,Other sound effects during the star sound,0.3,,× volume,Turned down while the star sound plays
 LATE.day,Late game,Cats become pros on day,100,,day,
 LATE.grow,Late game,Pro learning speed,2.5,,×,
 LATE.rushEvery,Late game,Rush day every,100,,days,

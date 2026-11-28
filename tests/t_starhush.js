@@ -23,6 +23,12 @@ const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-
   await page.waitForTimeout(3000);
   const g3 = await gain();
   ok(Math.abs(g3 - g0) < 0.02 && await page.evaluate(() => Audio_.hush === 0), `after the star sound ends the music is back: ${g3.toFixed(2)}`);
+  // other sound effects are turned down while the star plays, then back up
+  const bus = () => page.evaluate(() => +Audio_.sfxBus.gain.value.toFixed(3));
+  const b0 = await bus(); await page.evaluate(() => playSound('star')); await page.waitForTimeout(600);
+  const b1 = await bus(); await page.evaluate(() => playSound('treat')); await page.waitForTimeout(9500); await page.evaluate(() => playSound('treat')); await page.waitForTimeout(400); const b2 = await bus(); const dk = await page.evaluate(() => Audio_.duck); // (the bus only updates while something plays through it)
+  const want = await page.evaluate(() => SFX_DUCK);
+  ok(b0 === 1 && Math.abs(b1 - want) < .01 && b2 === 1, `other sound effects during the star: volume ×${b0} → ×${b1} (SFX_DUCK ${want}) → ×${b2} after (duck ${dk})`);
   // the escape-out-the-door sound hushes it too (3.5s)
   await page.evaluate(() => playSound('escaped')); await page.waitForTimeout(600);
   const e1 = await gain(); await page.waitForTimeout(3400); const e2 = await gain();

@@ -237,7 +237,10 @@ function prepLine(k,o){if(o.french){const[a,b]=pick(PREP.fr[k]);return{line:fill
 function reunite(id){const a=who(id),b=twinOf(a);if(!a||!b||!canReunite(a))return null;let coins=0,treats=0;
   for(const o of[a,b]){coins+=Math.round(o.fee*TWIN.giftPct);treats+=TWIN.giftTreats;
     if(enrolled(o)){o.due+=TWIN.giftDays;o.comfort=Math.min(100,o.comfort+TWIN.comfort);updateCue(o);}else o.days+=TWIN.giftDays;
-    o.reunited=true;o.happy=true;o.upset=false;moodShift(o,TWIN.mood);}
+    o.reunited=true;o.happy=true;o.upset=false;moodShift(o,TWIN.mood);
+    /* each owner's thread shows the reunion and what they gave you */
+    const tw=o===a?b:a,c=Math.round(o.fee*TWIN.giftPct);(o.chat=o.chat||[]).push({from:'sys',text:`💞 ${o.name} and ${tw.name} reunited`,gotTitle:'Reunion gifts',
+      got:[['🪙',`+${c} coins`],['🐟',`+${TWIN.giftTreats} treat${TWIN.giftTreats===1?'':'s'}`],['⏳',`+${TWIN.giftDays} day${TWIN.giftDays===1?'':'s'}`]].concat(enrolled(o)&&TWIN.comfort?[['💪',`+${TWIN.comfort} confidence`]]:[])});}
   S.coins+=coins;S.treats=(S.treats||0)+treats;
   log(`💞 ${a.name} and ${b.name} are reunited! Their owners gave ${coins} coins, ${treats} treats and ${TWIN.giftDays} extra days each.`);save();
   return{a,b,coins,treats,days:TWIN.giftDays};}

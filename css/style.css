@@ -55,13 +55,23 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;
   font:700 clamp(12px,1.2vw,18px)/1.28 Nunito,sans-serif;box-shadow:var(--sh);opacity:0;transform:translateX(-8px);transition:opacity .3s,transform .3s;pointer-events:none;z-index:150}
 #tip::before{content:'';position:absolute;left:-10px;bottom:22%;border:10px solid transparent;border-right-color:var(--paper);border-left:0}
 #tip.show{opacity:1;transform:none;pointer-events:auto}
+/* the bubble names who's talking (with the cat in their arms) and wears the speaker's blue */
+:root{--talk:#4b9fe1}
+#tip.show:not(.complaint):not(.twin){box-shadow:0 0 0 2px var(--talk),var(--sh)}
+#tip:not(.complaint):not(.twin)::before{border-right-color:var(--talk)}
+.tipbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tipwho{display:flex;align-items:center;gap:5px;font:600 clamp(11px,.95vw,14px)/1.1 Fredoka,Nunito,sans-serif;color:#2f7fc0}
+.tipav{width:1.7em;height:1.9em;flex:none}.tipav svg{width:100%;height:100%;display:block}
 .tiptext{flex:1}
 .tiphaggle{flex:none;min-height:36px;padding:3px 12px;font-size:13px;background:#fff3c4;box-shadow:0 2px 0 var(--gold);border-radius:999px}
 .client.talking{animation:talk .35s ease-in-out infinite alternate}
 .client .mood{position:absolute;top:-4%;left:-12%;font-size:clamp(12px,1.2vw,18px);line-height:1}
 #tip.complaint{box-shadow:0 0 0 2px #f0a3b2,var(--sh)}
 #tip.complaint::before{border-right-color:var(--paper)}
-.client.talking::before{content:'💬';position:absolute;top:-6%;right:0;font-size:clamp(12px,1.2vw,18px)}
+.client.talking::before{content:'💬';position:absolute;top:0;right:-2%;font-size:clamp(14px,1.45vw,22px);line-height:1;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 1px 2px rgba(0,0,0,.25));z-index:2}
+.client.talking::after{content:'';position:absolute;left:8%;right:8%;bottom:-3%;height:9%;border-radius:50%;border:3px solid var(--talk);box-shadow:0 0 8px var(--talk)}
+.client.hush{opacity:.5;filter:saturate(.55)}
+.client{transition:transform .2s,opacity .25s,filter .25s}
 @keyframes talk{to{transform:translateY(-3%)}}
 /* the floor is a stacked sheet of paper */
 /* academy floor: warm butter tiles so the play area pops against the blue sky */
@@ -146,6 +156,10 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;
 .num.bump.gain{--hl:#d9f5e3;--hc:#2f8f5b}.num.bump.loss{--hl:#ffe0e6;--hc:#c2456a}
 @keyframes bumpnum{0%{transform:scale(1)}12%{transform:scale(1.75);background:var(--hl);color:var(--hc);box-shadow:0 0 0 3px var(--hl)}
   70%{transform:scale(1.5);background:var(--hl);color:var(--hc);box-shadow:0 0 0 3px var(--hl)}100%{transform:scale(1);background:transparent}}
+/* in the chat header the numbers sit tight in a row: a gentler swell that stays in its own space (the gift card in the thread spells it out) */
+.mini .num.bump{animation-name:bumpmini}
+@keyframes bumpmini{0%{transform:scale(1)}12%{transform:scale(1.1);background:var(--hl);color:var(--hc);box-shadow:0 0 0 2px var(--hl)}
+  70%{transform:scale(1.06);background:var(--hl);color:var(--hc);box-shadow:0 0 0 2px var(--hl)}100%{transform:scale(1);background:transparent}}
 .num .delta{font:700 .72em Fredoka,Nunito,sans-serif;font-style:normal;color:var(--hc);white-space:nowrap;animation:deltaup 2.2s ease-out both}
 @keyframes deltaup{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 .why{align-self:start;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;justify-self:start;animation:deltaup 2.4s ease-out both}
@@ -443,13 +457,19 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 /* ===== UNREAD DOTS (who texted you) ===== */
 .pick{position:relative}
 .udot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px #fff}
-.client.unread::before{content:'💬';position:absolute;top:-6%;right:0;font-size:clamp(12px,1.2vw,18px)}
+/* unread texts: a small dot (the big 💬 means "talking right now") */
+.client.unread:not(.talking)::before{content:'';position:absolute;top:2%;right:12%;width:clamp(8px,.8vw,12px);aspect-ratio:1;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px #fff}
 
 /* ===== TWINS ===== */
 .reunitebtn,.tiphaggle.reunite,.acceptgift.reunite{background:linear-gradient(180deg,#ffd6e7,#ff9fc8);color:var(--ink);box-shadow:0 3px 0 #e0709c;font-family:Fredoka,Nunito,sans-serif}
 .reunitebtn{min-height:30px;padding:2px 12px;border-radius:999px;font-size:clamp(13px,1.1vw,15px);white-space:nowrap;animation:twinbob 1.2s ease-in-out infinite alternate}
 @keyframes twinbob{to{transform:translateY(-3px)}}
 .giftcard.twin{box-shadow:0 0 0 2px #ffb3d1;background:linear-gradient(135deg,#fff0f6,#fff8e1)}
+/* what an owner gave you, under the message it came with */
+.giftcard.got{box-shadow:0 0 0 2px #bfe8cf;background:linear-gradient(135deg,#f1fbf4,#fff8e1);gap:4px 8px;font-size:13px}
+.giftcard.got b{color:#2f8f5b;font-size:13px}
+.giftcard.got span{background:#fff;border-radius:999px;padding:2px 9px;box-shadow:0 1px 0 #d9efe0;white-space:nowrap}
+.msg.sys+.giftcard.got{align-self:center}
 .msg.twinmsg{box-shadow:0 0 0 2px #ffc2dc}
 #tip.twin,#phone.twinnote{box-shadow:0 0 0 3px #ffb3d1,0 0 18px rgba(255,111,174,.35),var(--sh)}
 .twinmark{position:absolute;left:0;top:56%;font-size:clamp(12px,1.3vw,18px);line-height:1;pointer-events:none;animation:bob .8s ease-in-out infinite alternate}

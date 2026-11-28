@@ -46,7 +46,7 @@ function render(){
     clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(S.level1?`<div class="alert win">🏁 Level 1 done</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
-    $('clients').innerHTML=S.queue.map(o=>`<button class="client ${o.id===selClient?'sel':''} ${o.upset&&!o.french?'upset':''} ${lent.has(o.id)?'lent':''} ${unread.has(o.id)?'unread':''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}${o.upset?' (upset)':''}${unread.has(o.id)?' (new message)':''}">${personArt(o)}${o.upset?'<span class="mood" aria-hidden="true">😤</span>':''}${canReunite(o)?'<span class="twinmark" aria-hidden="true">💗</span>':''}</button>`).join('');
+    $('clients').innerHTML=S.queue.map(o=>`<button class="client ${o.id===selClient?'sel':''} ${o.upset&&!o.french?'upset':''} ${lent.has(o.id)?'lent':''} ${unread.has(o.id)?'unread':''} ${sayId?(o.id===sayId?'talking':'hush'):''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}${o.upset?' (upset)':''}${unread.has(o.id)?' (new message)':''}">${personArt(o)}${o.upset?'<span class="mood" aria-hidden="true">😤</span>':''}${canReunite(o)?'<span class="twinmark" aria-hidden="true">💗</span>':''}</button>`).join('');
     $('stalls').innerHTML=Array.from({length:CFG.maxStalls},(_,i)=>{const sl=S.slots[i],locked=!sl,c=sl&&sl.cat;
       return `<div class="stall ${locked?'locked':''} ${fl&&fl.i===i?fl.type:''}" style="left:${geo().left[i]}%;width:${geo().w}%">${stallArt(c||null,locked)}
 </div>`}).join('');
@@ -124,7 +124,7 @@ const REPLY_CHIPS=[['haggle','💰','Haggle','Haggle'],['dazzle','🐟','Treats?
 function midChip(o){const[ic,t]=o.french?MID.frChip:(MID.chip[midContext(o)]||MID.chip.any);return['mid',ic,t,`${t}: a safe reply (changes nothing)`];}
 const midBtn=o=>{const[,ic,t]=midChip(o);return `<button class="tiphaggle mid" data-act="tipmid" data-id="${o.id}" title="A safe reply (changes nothing)">${ic} ${t}</button>`;};
 function giftCard(o){if(o.giftOffer)return `<div class="giftcard"><b>🎁 Cadeau</b><span>🪙 +${o.giftOffer.fee}</span><span>🐟 +${o.giftOffer.treats}</span><span>⏳ +${o.giftOffer.days}d</span>
-    <button class="acceptgift" data-act="acceptgift" data-id="${o.id}">Accept</button></div>`;return o.gifted?'<div class="giftcard done">🎁 Gift accepted ✓</div>':'';}
+    <button class="acceptgift" data-act="acceptgift" data-id="${o.id}">Accept</button></div>`;return o.gifted&&!(o.chat||[]).some(m=>m.gotTitle)?'<div class="giftcard done">🎁 Gift accepted ✓</div>':'';}
 /* accepting the French grand gift: the gifts are revealed one by one (with the gift song, once its file exists) */
 function giftReveal(o,g){playGiftSong();camHold++;camOut();setTimeout(()=>{camHold=Math.max(0,camHold-1);},reduce?1800:4100);const box=document.createElement('div');box.className='giftreveal';box.setAttribute('role','status');
   box.innerHTML=`<div class="giftbox"><div class="gtitle">🇫🇷 Merci, ${esc(o.name)}'s owner!</div><div class="gitems"><span>🪙 +${g.fee}</span><span>🐟 +${g.treats}</span><span>⏳ +${g.days}d</span></div></div>`;
@@ -141,6 +141,9 @@ function streakChip(o){if(!enrolled(o)||o.golden)return '';const p=o.pos||0,n=o.
   if(n)return ' · <span class="streak off" title="Haggling broke the friendly streak">💔</span>';
   return ` · <span class="streak" title="Friendly texts in a row (golden advice unlocks at ${GOLD.minMsgs})">💛 ${Math.min(p,GOLD.minMsgs)}/${GOLD.minMsgs}</span>`;}
 function goldenCard(o){return o.goldenOffer?`<div class="giftcard golden"><b>✨ Secret advice</b><button class="acceptgift" data-act="golden" data-id="${o.id}">Take advice</button></div>`:'';}
+/* what an owner gave you, shown in the thread right under the message it came with */
+function gotCard(m){return m.got&&m.got.length?`<div class="giftcard got"><b>🎁 ${esc(m.gotTitle||'You got')}</b>${m.got.map(([i,t])=>`<span>${i} ${esc(t)}</span>`).join('')}</div>`:'';}
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 function reuniteCard(o){return canReunite(o)?`<div class="giftcard twin"><b>💞 Long-lost twin?</b><button class="acceptgift reunite" data-act="reunite" data-id="${o.id}">Reunite</button></div>`:'';}
 /* ===== CHAT MOOD: a face plus a little bar from grumpy (left) to smitten (right); the notch marks "they'll come back" ===== */
 const moodFace=m=>m<=-3?'😾':m<0?'😼':m<1?'🐱':m<MOOD.returnAt?'😺':'😻';
@@ -167,7 +170,7 @@ function chatView(o,sheet){const msgs=(o.chat||[]),now=new Date(),hh=`${(now.get
     <div class="chathead">${av}
       <div class="chatwho"><b>${esc(o.name)}'s owner${o.french?' 🇫🇷':''}${(o.visits||1)>1?' <span title="Back again">🔁</span>':''}</b><small class="nums mini">${numSpan(o,'fee','Pays',`🪙 ${o.fee}`)} · ${numSpan(o,'days','Deadline',`⏳ ${daysOf(o)}d`)}${streakChip(o)}${enrolled(o)?'':' · '+numSpan(o,'prep',esc(prepTitle(o)),prepText(o))}</small></div>${moodMeter(o)}${sheet?'<button class="chatclose" data-act="closechat" aria-label="Close chat" title="Close">✕</button>':''}</div>
     <div class="msgs" role="log" aria-live="polite">${msgs.length?'':`<p class="chatempty">Say hi to ${esc(o.name)}'s owner 👋</p>`}
-      ${msgs.map((m,mi)=>`<div class="msg ${m.from}${m.mix?' mix '+m.mix:''}${m.golden?' goldmsg':''}${m.twin?' twinmsg':''}">${esc(m.text)}</div>`+(m.gift?giftCard(o):'')+(mi===lastGold?goldenCard(o):'')+(mi===lastTwin?reuniteCard(o):'')).join('')}${typing?'<div class="msg owner typing"><i></i><i></i><i></i></div>':''}</div>
+      ${msgs.map((m,mi)=>`<div class="msg ${m.from}${m.mix?' mix '+m.mix:''}${m.golden?' goldmsg':''}${m.twin?' twinmsg':''}">${esc(m.text)}</div>`+gotCard(m)+(m.gift?giftCard(o):'')+(mi===lastGold?goldenCard(o):'')+(mi===lastTwin?reuniteCard(o):'')).join('')}${typing?'<div class="msg owner typing"><i></i><i></i><i></i></div>':''}</div>
     <div class="quick">${[midChip(o)].concat(REPLY_CHIPS.map(c=>!msgs.length&&c[0]==='warm'?['hi','👋','Say hi','Say hi']:c)).map(([k,ic,t,full])=>{const f=esc(full.replace('{name}',o.name));
       return `<button class="qr${k==='mid'?' mid':''}" data-act="send" data-k="${k}" data-id="${o.id}" title="${f}" aria-label="${f}" ${typing?'disabled':''}><i aria-hidden="true">${ic}</i><span>${t}</span></button>`;}).join('')}</div>
     ${sheet?'<button class="homebtn" data-act="closechat" aria-label="Close chat"><span class="homebar"></span></button>':'<div class="homebar" aria-hidden="true"></div>'}
@@ -472,20 +475,23 @@ renderDecor();
 let tipTimer=null;
 function scheduleTip(){clearTimeout(tipTimer);tipTimer=setTimeout(showTip,rand(TIP_EVERY[0],TIP_EVERY[1])*1000);}
 /* a client says something in a speech bubble; buzz=true for unprompted tips (phone buzz) */
-let sayTimer=null,sayBtn=null;
+let sayTimer=null,sayBtn=null,sayId=null;
+/* who's talking: the speaker bobs with a big speech badge and a ring, the rest of the line fades back */
+function markTalker(id){sayId=id;for(const b of $('clients').children){b.classList.toggle('talking',!!id&&b.dataset.id===id);b.classList.toggle('hush',!!id&&b.dataset.id!==id);}}
+function hushOff(){clearTimeout(sayTimer);$('tip').classList.remove('show');markTalker(null);sayBtn=null;}
 function say(k,line,buzz,kind='praise'){const btn=$('clients').children[k],tip=$('tip');if(!btn)return false;
-  clearTimeout(sayTimer);if(sayBtn)sayBtn.classList.remove('talking');sayBtn=btn;
+  clearTimeout(sayTimer);sayBtn=btn;
   const o=S.queue[k],frB=o.french&&['advice','praise','complaint'].includes(kind),btnHTML=kind==='twin'&&canReunite(o)?`<button class="tiphaggle reunite" data-act="reunite" data-id="${o.id}">💞 Reunite</button>`:frB?`<button class="tiphaggle" data-act="tiptake" data-id="${o.id}">👍 Take advice</button><button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}">💰 Haggle</button>`:kind==='gift'&&o.giftOffer?`<button class="tiphaggle gift" data-act="acceptgift" data-id="${o.id}">🎁 Accept gift</button>`:kind==='advice'?`<button class="tiphaggle" data-act="tiptake" data-id="${o.id}">👍 Take advice</button>`
     :kind==='praise'?`<button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}" aria-label="Haggle with ${esc(o.name)}'s owner">💰 Haggle</button>`:'';
   const safe=['advice','praise','complaint','twin','back'].includes(kind)?midBtn(o):'';
-  tip.innerHTML=`<span class="tiptext"></span>${btnHTML}${safe}`;tip.classList.toggle('complaint',kind==='complaint'&&!o.french);tip.classList.toggle('twin',kind==='twin');
+  tip.innerHTML=`<span class="tipbody"><span class="tipwho"><span class="tipav" aria-hidden="true">${walkerArt(o,false)}</span><b>${esc(o.name)}'s owner</b></span><span class="tiptext"></span></span>${btnHTML}${safe}`;tip.classList.toggle('complaint',kind==='complaint'&&!o.french);tip.classList.toggle('twin',kind==='twin');
   tip.querySelector('.tiptext').textContent=line;
   /* the bubble fills the open street to the right of the line; its tail points back at the speaker */
   const cl=$('clients'),start=cl.offsetLeft+cl.offsetWidth+14;tip.style.left=start+'px';tip.style.setProperty('--tail',Math.max(8,start-(cl.offsetLeft+btn.offsetLeft+btn.offsetWidth*.6))+'px');
   if(stacked.matches){clearTimeout(noteTimer);$('phone').classList.remove('show');}
   if(panView.matches&&Date.now()-lastActive>4000)panTo(45,-6,true); // swipeable academy: show who's talking
-  tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');btn.classList.add('talking');if(buzz)playSound('talk');
-  sayTimer=setTimeout(()=>{tip.classList.remove('show');btn.classList.remove('talking');sayBtn=null;},TIP_SHOW*1000);return true;}
+  tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');markTalker(o.id);if(buzz)playSound('talk');
+  sayTimer=setTimeout(hushOff,TIP_SHOW*1000);return true;}
 /* who's talking: a client in line gets the street bubble; an enrolled cat's owner texts (phone notification) */
 function sayOwner(o,line,buzz,kind){markUnread(o);const k=S.queue.indexOf(o);if(k>=0)return say(k,line,buzz,kind);return phoneNote(o,line,buzz,kind);}
 let noteTimer=null;
@@ -499,7 +505,7 @@ function phoneNote(o,line,buzz,kind){const el=$('phone');if(!el)return false;cle
   el.innerHTML=`<button class="noteopen" data-act="openchat" data-id="${o.id}" aria-label="Open chat with ${esc(o.name)}'s owner"><span class="noteav">${walkerArt(o,false)}</span>
     <span class="notebody"><b>📱 ${esc(o.name)}'s owner</b><span class="notetext"></span></span></button>${btn}${['advice','praise','complaint','twin','back'].includes(kind)&&who(o.id)?midBtn(o):''}`;el.querySelector('.notetext').textContent=line;
   el.classList.toggle('complaint',kind==='complaint');el.classList.toggle('goldnote',kind==='golden');el.classList.toggle('twinnote',kind==='twin');
-  if(stacked.matches&&sayBtn){clearTimeout(sayTimer);$('tip').classList.remove('show');sayBtn.classList.remove('talking');sayBtn=null;}
+  if(stacked.matches&&sayBtn)hushOff();
   el.classList.remove('show');void el.offsetWidth;el.classList.add('show');if(buzz)playSound('talk');
   noteTimer=setTimeout(()=>el.classList.remove('show'),(kind==='golden'?TIP_SHOW*2:TIP_SHOW)*1000);return true;}
 function showTip(){scheduleTip();
@@ -539,7 +545,13 @@ function sendReply(id,kind){const o=who(id);if(!o||typing)return;(o.chat=o.chat|
     if(field&&field!=='treats'){const delta=now[field]-before[field];bump={id,field,delta,why:whyFor(kind,r,field,delta)};clearTimeout(bump.t);
       setTimeout(()=>{if(bump&&bump.id===id&&bump.field===field){bump=null;render();}},2400);}
     if(r.md)popMood(o,r.md);
-    o.chat.push({from:'owner',text:r.line,tr:r.tr,mix:r.mix,gift:r.gift,twin:r.twin});save();sayOwner(o,r.line,false,r.gift?'gift':r.twin?'twin':'reply');
+    const got=[],dd=now.days-before.days,dt=now.treats-before.treats;
+    if(now.fee>before.fee)got.push(['🪙',`+${now.fee-before.fee} coins at graduation`]);
+    if(dd>0)got.push(['⏳',`+${plural(dd,'day')} to finish`]);
+    if(dt>0)got.push(['🐟',`+${plural(dt,'treat')}`]);
+    if(now.prep>before.prep)got.push(['🏋️',`Practicing at home: ${prepText(o).replace('🏋️ ','')} head start`]);
+    if(r.lvl)got.push(['💡',`${o.name} moved up to stage ${o.stage+1}`]);
+    o.chat.push({from:'owner',text:r.line,tr:r.tr,mix:r.mix,gift:r.gift,twin:r.twin,got:got.length?got:undefined});save();sayOwner(o,r.line,false,r.gift?'gift':r.twin?'twin':'reply');
     if(r.lvl){const i=S.slots.findIndex(s=>s.cat===o);playSound('up');flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'💡 Stage '+(o.stage+1)+'!'});lastKey='';}
     /* a long, all-friendly chat can unlock golden advice */
     if(GOLD.positive.includes(kind))setTimeout(()=>{const g=maybeGolden(o);if(g){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();sayOwner(o,g.line,true,'golden');lastKey='';render();}},1300);
@@ -644,7 +656,7 @@ function startReunion(id){if(reuniting)return;const a=who(id),b=a&&twinOf(a);if(
   camOut();endFeast();[a,b].forEach(o=>{const w=walkers.get(o.id);stopEscape(w);if(w)clearDemand(w);});const from=[catSpot(a),catSpot(b)];
   (a.chat=a.chat||[]).push({from:'me',text:fill(pick(TWIN.ask),a)});
   coinHold++;const res=reunite(id);if(!res){coinHold--;return;}
-  reuniting=true;clearTimeout(sayTimer);$('tip').classList.remove('show');if(sayBtn){sayBtn.classList.remove('talking');sayBtn=null;}$('phone').classList.remove('show');
+  reuniting=true;hushOff();$('phone').classList.remove('show');
   const hid=[a,b].map(o=>{const w=walkers.get(o.id);if(w){w.el.style.visibility='hidden';return w.el;}lent.add(o.id);return null;}).filter(Boolean);
   lastKey='';render();
   reunionShow(a,b,res,from,()=>{hid.forEach(el=>el.style.visibility='');lent.clear();reuniting=false;
@@ -720,7 +732,8 @@ document.addEventListener('click',e=>{
     if(S.queue.some(q=>q.id===id)){lineChat=id;selClient=id;}else{lineChat=null;selCat=id;view='chat';}unread.delete(id);render();return;}
   else if(a==='golden'){const id=b.dataset.id,o=who(id);if(!o||!o.goldenOffer)return;$('phone').classList.remove('show');
     o.chat.push({from:'me',text:"Omg, trying it right now! Thank you!! 🥹"});save();lineChat=null;selCat=id;
-    coinHold++;if(goldenGraduate(id)){view='cat';render();showView('cat',false);celebrate(o,true);}else coinHold--;return;}
+    coinHold++;if(goldenGraduate(id)){const g=S.grads[0],m=o.chat[o.chat.length-1];m.gotTitle='Secret advice';m.got=[['🎓',`${o.name} graduated on the spot`],['🪙',`+${g.pay} coins`]];save();
+      view='cat';render();showView('cat',false);celebrate(o,true);}else coinHold--;return;}
   else if(a==='view'){const c=selCatObj();if(b.dataset.v==='chat'&&!(c&&!c.tutorial))return;showView(b.dataset.v,true);return;}
   else if(a==='tocat'){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===b.dataset.id);if(c){lineChat=null;selCat=c.id;view='cat';if(camAvail())camLock=c.id;lastKey='';render();showView('cat',true);}return;}
   else if(a==='camlock'){setCamLock(camLock===b.dataset.id?null:b.dataset.id);return;}
@@ -750,7 +763,7 @@ document.addEventListener('click',e=>{
   else if(a==='send'){sendReply(b.dataset.id,b.dataset.k);return;}
   else if(a==='tiphaggle'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'haggle');return;}
   else if(a==='acceptgift'){const id=b.dataset.id,o=who(id),g=acceptGift(id);if(g&&stacked.matches){lineChat=null;view='cat';}
-    if(g){if(S.queue.includes(o))selClient=id;popMood(o,MOOD.react.gift);const[fr,en]=pick(FR_LINES.giftThanks);o.chat.push({from:'me',text:'Merci beaucoup!! 😭'},{from:'owner',text:fr,tr:en});
+    if(g){if(S.queue.includes(o))selClient=id;popMood(o,MOOD.react.gift);const[fr,en]=pick(FR_LINES.giftThanks);o.chat.push({from:'me',text:'Merci beaucoup!! 😭'},{from:'owner',text:fr,tr:en,gotTitle:'Grand gift',got:[['🪙',`+${g.fee} coins at graduation`],['🐟',`+${plural(g.treats,'treat')}`],['⏳',`+${plural(g.days,'day')}`]]});
       sayOwner(o,fr,false,'reply');bump={id,field:'fee',delta:g.fee,why:'🎁 Grand gift!'};setTimeout(()=>{if(bump&&bump.id===id){bump=null;render();}},2400);save();lastKey='';render();giftReveal(o,g);}return;}
   else if(a==='tipmid'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'mid');return;}
   else if(a==='tiptake'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'take');return;}

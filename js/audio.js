@@ -20,7 +20,7 @@ const SOUNDS={
 /* background music: the composer's WAV exactly as delivered (8 bars at 90 BPM + its natural tail).
    It loops by starting a fresh copy every `loopSamples` (exactly 8 bars), while the previous copy's tail
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
-const MUSIC={file:'music/main_theme.wav',loopSamples:940800,vol:.45};
+const MUSIC={file:'music/main_theme.wav',loopSamples:940800,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz)
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},music:null,musicGain:null,settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}
@@ -35,10 +35,16 @@ function startAudio(){
     fetch(s.file).then(r=>r.arrayBuffer()).then(b=>Audio_.ctx.decodeAudioData(b)).then(buf=>{Audio_.buffers[name]=buf;})
       .catch(()=>{Audio_.buffers[name]=null;}); // e.g. opened from disk: fall back to <audio> below
   Audio_.musicGain=Audio_.ctx.createGain();Audio_.musicGain.connect(Audio_.ctx.destination);syncMusicVolume();
-  fetch(MUSIC.file).then(r=>r.arrayBuffer()).then(b=>Audio_.ctx.decodeAudioData(b)).then(startMusic).catch(()=>{});
+  /* the loop length is counted at the WAV's own sample rate: the browser converts the decoded copy to the device rate
+     (often 48 kHz), and timing the loop from that copy made it restart 1.7 s early and overlap the ending */
+  fetch(MUSIC.file).then(r=>r.arrayBuffer()).then(b=>{const rate=wavRate(b);return Audio_.ctx.decodeAudioData(b).then(buf=>startMusic(buf,rate));}).catch(()=>{});
 }
-function startMusic(buf){
-  const ctx=Audio_.ctx,period=MUSIC.loopSamples/buf.sampleRate;let next=ctx.currentTime+.05;
+/* sample rate written in a WAV file's header (fmt chunk); null if it can't be read */
+function wavRate(ab){try{const v=new DataView(ab),tag=o=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+  if(tag(0)!=='RIFF'||tag(8)!=='WAVE')return null;
+  for(let o=12;o+8<=v.byteLength;){const id=tag(o),size=v.getUint32(o+4,true);if(id==='fmt ')return v.getUint32(o+12,true);o+=8+size+(size&1);}}catch(e){}return null;}
+function startMusic(buf,fileRate){if(Audio_.music)return;
+  const ctx=Audio_.ctx,period=MUSIC.loopSamples/(fileRate||44100);let next=ctx.currentTime+.05;
   const pump=()=>{while(next<ctx.currentTime+1.5){const src=ctx.createBufferSource();src.buffer=buf;src.connect(Audio_.musicGain);src.start(next);next+=period;}};
   pump();Audio_.music={buffer:buf,period,timer:setInterval(pump,250)};
 }

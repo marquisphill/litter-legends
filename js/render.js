@@ -2,7 +2,11 @@
 const $=id=>document.getElementById(id);
 /* stall positions, % of floor width: wide screens vs phones */
 const book=matchMedia('(horizontal-viewport-segments: 2)'); // a foldable half-open like a book: two screens side by side
-const narrow=matchMedia('(max-width: 600px)'),stacked=matchMedia('(max-width: 699px), (max-height: 500px) and (max-width: 1100px)'); // stacked = the phone layout (same query as style.css)
+/* layouts (same queries as style.css): stacked = phones; square = nearly square screens like an unfolded Galaxy Z Fold.
+   panView = the academy is a bigger map you swipe around (both) */
+const PHONE_Q='(max-width: 599px), (max-width: 699px) and (max-aspect-ratio: 3/4), (max-height: 539px) and (max-width: 1100px)';
+const SQUARE_Q='(min-width: 600px) and (max-width: 1000px) and (min-height: 540px) and (min-aspect-ratio: 751/1000) and (max-aspect-ratio: 7/5)';
+const narrow=matchMedia('(max-width: 600px)'),stacked=matchMedia(PHONE_Q),panView=matchMedia(PHONE_Q+', '+SQUARE_Q);
 /* small floors get wider stalls; a zoomed-in phone floor is big enough for the normal ones */
 const narrowFloor=()=>{const f=$('floor');return(f&&f.clientWidth||innerWidth)<480;};
 const geo=()=>narrowFloor()?{left:[3,27,51,75],w:22}:{left:[19,35,51,67],w:15};
@@ -13,6 +17,8 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
    view: 'cat' | 'chat' — the selected academy cat's profile, or its own owner's chat */
 let unread=new Map(),expelArm=null,lineChat=null,catSay=null,levelUntil=0,view='cat',typing=false,bump=null,moodPop=null,selCat=null,selClient=null,resetArm=0,lastKey='',tick=0;
 let reuniting=false,lastCoins=null,coinHold=0,bankWhy='',greetT=null;
+let camLock=null,camHold=0; // camLock: the cat the camera follows (null = free). camHold: big overlays that need the camera zoomed out
+const cam={z:1,x:null,y:null};
 const walkers=new Map(),arriving=new Set(),celebrating=new Set(),lent=new Set(); // lent: clients whose held cat is off at a reunion
 const selCatObj=()=>S.slots.map(s=>s.cat).find(c=>c&&c.id===selCat)||null;
 /* the chat on screen right now (null if none): a line client's, or the selected cat's owner's */
@@ -33,9 +39,11 @@ function render(){
   if(!S.slots.some(s=>s.cat&&s.cat.id===selCat)){const f=S.slots.find(s=>s.cat);selCat=f?f.cat.id:null;}
   {const sc=selCatObj();if(view==='chat'&&!(sc&&!sc.tutorial))view='cat';}
   {const sh=sheetChat();if(sh)unread.delete(sh.id);}
+  if(camLock&&!S.slots.some(s=>s.cat&&s.cat.id===camLock&&!s.cat.graduating))camLock=null; // the followed cat left: let go
+  {const t=$('camtag'),c=camLock&&S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock);t.hidden=!c;if(c){t.textContent=`🎯 ${c.name} ✕`;t.setAttribute('aria-label',`Stop following ${c.name}`);}}
   const fl=flash&&flash.until>Date.now()?flash:null;
   const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
-    clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),fl&&fl.i+fl.type]);
+    clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,camLock,S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
     $('clients').innerHTML=S.queue.map(o=>`<button class="client ${o.id===selClient?'sel':''} ${o.upset&&!o.french?'upset':''} ${lent.has(o.id)?'lent':''} ${unread.has(o.id)?'unread':''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}${o.upset?' (upset)':''}${unread.has(o.id)?' (new message)':''}">${personArt(o)}${o.upset?'<span class="mood" aria-hidden="true">😤</span>':''}${canReunite(o)?'<span class="twinmark" aria-hidden="true">💗</span>':''}</button>`).join('');
@@ -96,7 +104,7 @@ const midBtn=o=>{const[,ic,t]=midChip(o);return `<button class="tiphaggle mid" d
 function giftCard(o){if(o.giftOffer)return `<div class="giftcard"><b>🎁 Cadeau</b><span>🪙 +${o.giftOffer.fee}</span><span>🐟 +${o.giftOffer.treats}</span><span>⏳ +${o.giftOffer.days}d</span>
     <button class="acceptgift" data-act="acceptgift" data-id="${o.id}">Accept</button></div>`;return o.gifted?'<div class="giftcard done">🎁 Gift accepted ✓</div>':'';}
 /* accepting the French grand gift: the gifts are revealed one by one over a little song */
-function giftReveal(o,g){playGiftSong();const box=document.createElement('div');box.className='giftreveal';box.setAttribute('role','status');
+function giftReveal(o,g){playGiftSong();camHold++;camOut();setTimeout(()=>{camHold=Math.max(0,camHold-1);},reduce?1800:4100);const box=document.createElement('div');box.className='giftreveal';box.setAttribute('role','status');
   box.innerHTML=`<div class="giftbox"><div class="gtitle">🇫🇷 Merci, ${esc(o.name)}'s owner!</div><div class="gitems"><span>🪙 +${g.fee}</span><span>🐟 +${g.treats}</span><span>⏳ +${g.days}d</span></div></div>`;
   $('floor').appendChild(box);const items=box.querySelectorAll('.gitems span');
   items.forEach((it,i)=>setTimeout(()=>{it.classList.add('on');if(!reduce)confetti(it,14);},reduce?0:350+i*330));
@@ -151,7 +159,7 @@ function hookSwipe(){for(const ms of document.querySelectorAll('#catdetail .pane
 function catDetail(c,i,fl){const p=PERS[c.pers];
   return `<div class="detail ${fl&&fl.i===i?fl.type:''}">
     <div class="portrait">
-      <div class="ptop"><b class="pname">${esc(c.name)}${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b><span class="ptags"><span class="tag" title="${p.hint}">${p.name}</span>${c.tutorial||c.graduating?'':`<button class="expel ${expelArm===c.id?'armed':''}" data-act="expel" data-id="${c.id}" title="Cancel the contract: ${esc(c.name)} and their owner leave">${expelArm===c.id?'Tap again to expel':'🚪 Expel'}</button>`}</span>
+      <div class="ptop"><b class="pname">${esc(c.name)}${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b><span class="ptags"><button class="camlock ${camLock===c.id?'on':''}" data-act="camlock" data-id="${c.id}" aria-pressed="${camLock===c.id}" title="${camLock===c.id?'Stop following':`Camera follows ${esc(c.name)}`}">🎯 ${camLock===c.id?'Following':'Follow'}</button><span class="tag" title="${p.hint}">${p.name}</span>${c.tutorial||c.graduating?'':`<button class="expel ${expelArm===c.id?'armed':''}" data-act="expel" data-id="${c.id}" title="Cancel the contract: ${esc(c.name)} and their owner leave">${expelArm===c.id?'Tap again to expel':'🚪 Expel'}</button>`}</span>
         ${catSay&&catSay.id===c.id&&catSay.until>Date.now()?`<div class="sayrow"><div class="catsay" role="status">${esc(catSay.text)}</div></div>`:''}</div>
 
       ${c.graduating&&!reduce?'<span class="rays" style="left:50%;top:58%;width:170%"></span>':''}<div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div>
@@ -174,6 +182,7 @@ function modalHTML(m){
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
   <li><b>Advance or wait.</b> Too early and there's an accident (cleanup costs coins, and the cat may slip back). Too late and the deadline passes.</li>
   <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟.</li>
+  <li><b>🎯 Follow</b> on a cat's profile (or tapping the cat in a chat) locks the camera onto it. Tap the 🎯 tag on the academy to let go.</li>
   <li><b>The safe reply</b> (first chat button) always answers whatever the owner just said and changes nothing. On phones, close the chat with ✕ or by swiping it down.</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
   <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Listen, then reunite them 💞.</li>
@@ -228,7 +237,7 @@ function renderDecor(){$('decor').innerHTML=ACADEMY.map(f=>`<div class="furn ${f
 function buildGrid(){const g=geo(),stallTop=100-g.w*floorAspect()-1;walkMaxY=Math.max(40,stallTop-3);
   const pad={x:1.6,y:2.6},obs=ACADEMY.filter(f=>f.block);blockedCells=new Uint8Array(GRID.c*GRID.r);
   for(let j=0;j<GRID.r;j++)for(let i=0;i<GRID.c;i++){const x=(i+.5)*100/GRID.c,y=(j+.5)*100/GRID.r;
-    let b=x<3||x>97||y<5||y>walkMaxY;
+    const edge=panView.matches?6:3;let b=x<edge||x>100-edge||y<5||y>walkMaxY;
     if(!b)for(const f of obs)if(x>f.x-pad.x&&x<f.x+f.w+pad.x&&y>f.y-pad.y&&y<f.y+f.h+pad.y){b=true;break;}
     blockedCells[j*GRID.c+i]=b?1:0;}}
 const cellOf=(x,y)=>[Math.min(GRID.c-1,Math.max(0,Math.floor(x/100*GRID.c))),Math.min(GRID.r-1,Math.max(0,Math.floor(y/100*GRID.r)))];
@@ -264,12 +273,13 @@ new ResizeObserver(()=>{const nf=narrowFloor();if(nf!==lastNarrow){lastNarrow=nf
 const yardWrap=()=>document.querySelector('.yardwrap');
 const pannable=()=>{const y=yardWrap();return y&&(y.scrollWidth>y.clientWidth+1||y.scrollHeight>y.clientHeight+1);};
 /* center the view on a floor point (x,y in % of the floor) */
-function panTo(x,y,smooth){if(!pannable())return;const yw=yardWrap(),fr=$('floor').getBoundingClientRect(),wr=yw.getBoundingClientRect();
+function panTo(x,y,smooth){if(!pannable()||camLock)return;const yw=yardWrap(),fr=$('floor').getBoundingClientRect(),wr=yw.getBoundingClientRect();
   yw.scrollTo({left:yw.scrollLeft+fr.left+fr.width*x/100-(wr.left+wr.width/2),top:yw.scrollTop+fr.top+fr.height*y/100-(wr.top+wr.height/2),behavior:smooth&&!reduce?'smooth':'auto'});}
 /* on phones the alerts and owner texts sit over the visible part of the academy, not somewhere on the big floor */
-function placeOverlays(){const host=stacked.matches?document.querySelector('.stage'):$('floor');for(const id of['alerts','phone']){const el=$(id);if(el.parentElement!==host)host.appendChild(el);}}
+function placeOverlays(){const host=document.querySelector(panView.matches?'.stage':'.yard');for(const id of['alerts','phone','camtag']){const el=$(id);if(el.parentElement!==host)host.appendChild(el);}}
 book.addEventListener('change',()=>{lastKey='';render();});
-stacked.addEventListener('change',()=>{placeOverlays();lastKey='';render();setTimeout(()=>panTo(40,-20,false),50);});placeOverlays();
+stacked.addEventListener('change',()=>{placeOverlays();lastKey='';render();setTimeout(()=>panTo(40,-20,false),50);});
+panView.addEventListener('change',()=>{placeOverlays();lastKey='';render();setTimeout(()=>panTo(40,-20,false),50);});placeOverlays();
 
 /* ===== WANDERING CATS ===== */
 /* ready cats choose their own stall more often and linger there; everyone walks around the furniture */
@@ -309,7 +319,27 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
         if(!w.blocked)newTarget(w,w.slot);}}
     else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');const f=stepLen/dist;w.x+=dx*f;w.y+=(t.y-w.y)*f;if(Math.abs(dx)>.3)w.face=dx<0?-1:1;}
     place(w);if(w.cta)placeCta(w);}
+  updateCamera(dt);
   requestAnimationFrame(frame);}
+/* ===== CAMERA LOCK: follow one cat around the academy =====
+   phones: the swipeable view glides after it. Bigger screens (the academy already fits): the camera zooms in and follows */
+function camTarget(){if(!camLock||reuniting||camHold)return null;const w=walkers.get(camLock);return w&&w.el.isConnected&&w.el.style.visibility!=='hidden'?w:null;}
+function camOut(){cam.z=1;$('cam').style.transform='';document.querySelector('.yard').classList.remove('zoomed');} // snap back to the full view
+function updateCamera(dt){const w=camTarget(),k=reduce?1:Math.min(1,dt*CFG.camEase);
+  if(panView.matches){if(cam.z!==1)camOut();if(!w||!pannable())return;const yw=yardWrap(),r=w.el.getBoundingClientRect(),wr=yw.getBoundingClientRect();
+    const dx=r.left+r.width/2-(wr.left+wr.width/2),dy=r.top+r.height/2-(wr.top+wr.height/2);if(Math.abs(dx)>.5||Math.abs(dy)>.5){yw.scrollLeft+=dx*k;yw.scrollTop+=dy*k;}return;}
+  const yard=document.querySelector('.yard'),W=yard.clientWidth,H=yard.clientHeight;if(!W)return;
+  if(w){const fx=w.x/100*W,fy=H*.15+w.y/100*H*.85-w.el.offsetHeight*.5;if(cam.x==null||cam.z===1){cam.x=fx;cam.y=fy;}cam.x+=(fx-cam.x)*k;cam.y+=(fy-cam.y)*k;}
+  if(cam.x==null)return;const tz=w?CFG.camZoom:1;cam.z+=(tz-cam.z)*k;
+  if(!w&&cam.z<1.004){if(cam.z!==1)camOut();return;}
+  const tx=Math.min(0,Math.max(W-cam.z*W,W/2-cam.z*cam.x)),ty=Math.min(0,Math.max(H-cam.z*H,H/2-cam.z*cam.y));
+  $('cam').style.transform=`translate(${tx}px,${ty}px) scale(${cam.z})`;yard.classList.add('zoomed');}
+function setCamLock(id){camLock=id||null;if(camLock&&stacked.matches)$('side').dataset.tab='cats';lastKey='';render();}
+/* looking around yourself (dragging the phone view, scrolling the wheel) lets go of the camera */
+(()=>{const yw=yardWrap();let t0=null;const off=()=>{if(camLock)setCamLock(null);};
+  yw.addEventListener('wheel',off,{passive:true});
+  yw.addEventListener('touchstart',e=>{const t=e.touches[0];t0=t&&[t.clientX,t.clientY];},{passive:true});
+  yw.addEventListener('touchmove',e=>{const t=e.touches[0];if(t0&&t&&Math.hypot(t.clientX-t0[0],t.clientY-t0[1])>12){t0=null;off();}},{passive:true});})();
 requestAnimationFrame(frame);
 narrow.addEventListener('change',()=>{lastKey='';buildGrid();render();});
 
@@ -355,7 +385,8 @@ function say(k,line,buzz,kind='praise'){const btn=$('clients').children[k],tip=$
   tip.querySelector('.tiptext').textContent=line;
   /* the bubble fills the open street to the right of the line; its tail points back at the speaker */
   const cl=$('clients'),start=cl.offsetLeft+cl.offsetWidth+14;tip.style.left=start+'px';tip.style.setProperty('--tail',Math.max(8,start-(cl.offsetLeft+btn.offsetLeft+btn.offsetWidth*.6))+'px');
-  if(stacked.matches){clearTimeout(noteTimer);$('phone').classList.remove('show');if(Date.now()-lastActive>4000)panTo(45,-6,true);}
+  if(stacked.matches){clearTimeout(noteTimer);$('phone').classList.remove('show');}
+  if(panView.matches&&Date.now()-lastActive>4000)panTo(45,-6,true); // swipeable academy: show who's talking
   tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');btn.classList.add('talking');if(buzz)playSound('talk');
   sayTimer=setTimeout(()=>{tip.classList.remove('show');btn.classList.remove('talking');sayBtn=null;},TIP_SHOW*1000);return true;}
 /* who's talking: a client in line gets the street bubble; an enrolled cat's owner texts (phone notification) */
@@ -499,7 +530,7 @@ function catSpot(o){const w=walkers.get(o.id);if(w&&w.el.isConnected){const r=w.
   const k=S.queue.indexOf(o),el=k>=0&&$('clients').children[k];if(el){const r=el.getBoundingClientRect();return{x:r.left+r.width*.5,y:r.top+r.height*.93,w:r.width*.6};}return null;}
 function startReunion(id){if(reuniting)return;const a=who(id),b=a&&twinOf(a);if(!a||!b||!canReunite(a))return;
   if(stacked.matches){lineChat=null;view='cat';} // phones: put the chat away so the reunion is visible
-  [a,b].forEach(o=>stopEscape(walkers.get(o.id)));const from=[catSpot(a),catSpot(b)];
+  camOut();[a,b].forEach(o=>stopEscape(walkers.get(o.id)));const from=[catSpot(a),catSpot(b)];
   (a.chat=a.chat||[]).push({from:'me',text:fill(pick(TWIN.ask),a)});
   coinHold++;const res=reunite(id);if(!res){coinHold--;return;}
   reuniting=true;clearTimeout(sayTimer);$('tip').classList.remove('show');if(sayBtn){sayBtn.classList.remove('talking');sayBtn=null;}$('phone').classList.remove('show');
@@ -579,7 +610,9 @@ document.addEventListener('click',e=>{
     o.chat.push({from:'me',text:"Omg, trying it right now! Thank you!! 🥹"});save();lineChat=null;selCat=id;
     coinHold++;if(goldenGraduate(id)){view='cat';render();showView('cat',false);celebrate(o,true);}else coinHold--;return;}
   else if(a==='view'){const c=selCatObj();if(b.dataset.v==='chat'&&!(c&&!c.tutorial))return;showView(b.dataset.v,true);return;}
-  else if(a==='tocat'){const c=selCatObj()&&S.slots.map(s=>s.cat).find(x=>x&&x.id===b.dataset.id);if(c){lineChat=null;selCat=c.id;view='cat';render();showView('cat',true);}return;}
+  else if(a==='tocat'){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===b.dataset.id);if(c){lineChat=null;selCat=c.id;view='cat';camLock=c.id;lastKey='';render();showView('cat',true);}return;}
+  else if(a==='camlock'){setCamLock(camLock===b.dataset.id?null:b.dataset.id);return;}
+  else if(a==='camoff'){setCamLock(null);return;}
   else if(a==='reunite'){startReunion(b.dataset.id);return;}
   else if(a==='closechat'){closeChat();return;}
   else if(a==='catch'){catchCat(walkers.get(b.dataset.id));return;}
@@ -602,14 +635,14 @@ document.addEventListener('click',e=>{
     /* the shop's treats: one per tap, straight into the stash */
     if(id==='treats'){if(ok){playSound('treat');popStat($('treatstat'),'+1 🐟');}else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');}live();return;}
     if(S.slots.length>n){render();newStall();return;}}
-  else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;{const w=walkers.get(b.dataset.id);if(w&&w.mode==='escape')catchCat(w);if(w&&b.classList.contains('pick'))panTo(w.x,w.y-5,true);}selCat=b.dataset.id;lineChat=null;$('side').dataset.tab='cats';view='cat';
+  else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;{const w=walkers.get(b.dataset.id);if(w&&w.mode==='escape')catchCat(w);if(w&&b.classList.contains('pick'))panTo(w.x,w.y-5,true);}selCat=b.dataset.id;if(camLock)camLock=selCat;lineChat=null;$('side').dataset.tab='cats';view='cat';
     render();return;}
   else if(a==='tab'){$('side').dataset.tab=b.dataset.t;return;}
   else if(a==='modal'){showModal(b.dataset.m);return;}
   else if(a==='mute'){setMuted(!Audio_.settings.muted);syncMute();return;}
   else if(a==='close'){closeModal();return;}
   else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';
-      for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();clearTimeout(w.escT);}walkers.clear();GONE.length=0;save();closeModal();}
+      camLock=null;camOut();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();clearTimeout(w.escT);}walkers.clear();GONE.length=0;save();closeModal();}
     else{resetArm=Date.now()+3000;showModal('help');setTimeout(()=>{if(openModal==='help')showModal('help')},3100);return;}}
   render();});
 

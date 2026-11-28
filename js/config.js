@@ -17,7 +17,9 @@ const CFG={
   queueSize:3,           // clients waiting outside
   maxStalls:4,
   walkSpeed:7,           // cat walking speed, % of floor width per second
-  mobileYard:680         // phones: the academy is drawn at least this many px wide (bigger cats) and you swipe around it
+  mobileYard:680,        // phones: the academy is drawn at least this many px wide (bigger cats) and you swipe around it
+  camZoom:1.8,           // camera lock on bigger screens: how far it zooms in on the followed cat
+  camEase:5              // camera lock: how quickly the camera catches up with the cat (higher = snappier)
 };
 
 const STAGES=['Box on the floor','Box raised halfway','Box at toilet height','Box on top of the toilet',

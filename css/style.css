@@ -319,7 +319,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .vol input{width:min(240px,55%);accent-color:var(--blue3);min-height:32px}
 
 /* ===== PHONES ===== */
-@media (max-width:699px),(max-height:500px) and (max-width:1100px){
+@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
   body{font-size:14px}
   /* phone layout: stats on top, the academy (drawn bigger, swipe around it), tabs + icon buttons in one row, then the active panel */
   .game{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);
@@ -334,7 +334,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   /* the panel keeps a steady ~390px; the academy view gets the rest of the height and pans */
   .yardwrap{flex:none;height:clamp(170px,calc(100dvh - 490px),46dvh);display:block;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:22px}
   .yardwrap::-webkit-scrollbar{display:none}
-  .yard{width:max(100cqw,var(--yardw,680px));aspect-ratio:6/5;margin:0}
+  .yard{width:max(100cqw,var(--yardw,680px),calc(100cqh * 6 / 5));aspect-ratio:6/5;margin:0}
   .walker{width:9%}
   .portrait{min-height:72px}
   .portrait .walker{height:min(66%,calc(100% - 44px),235px);bottom:max(12%,36px)}
@@ -492,7 +492,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 @container (max-width:300px){
   .chathead{grid-template-columns:38px minmax(0,1fr) auto;gap:6px;padding-bottom:4px}
   .chatav{width:38px;height:38px}
-  .chathead b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chathead b{font-size:14px;line-height:1.15}
   .chathead .nums.mini{font-size:11.5px;gap:2px}
   .moodm{width:44px}.moodm .mf{font-size:16px}
   .statusbar{font-size:11px}.island{width:56px;height:15px}
@@ -531,8 +531,27 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   .yardwrap{height:clamp(160px,calc(100dvh - 540px),46dvh)}
   .pchips{left:6px;right:6px;gap:4px}.pchips span{font-size:13px;padding:2px 7px}.reunitebtn{padding:2px 8px;font-size:12px}
 }
+/* nearly square screens (Galaxy Z Fold inner screen, either way up): two columns, full height.
+   Left: stats, the academy (bigger cats, swipe around it), door and shop. Right: the cat and its chat, tall and vertical */
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+  .app{padding:10px}
+  .game{grid-template-columns:minmax(0,1.15fr) minmax(280px,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
+    grid-template-areas:'hud cats' 'stage cats' 'door cats' 'ups cats';gap:10px}
+  .side{display:contents}
+  .hud{grid-area:hud;padding:8px 10px}.hud h1{display:none}
+  .stage{grid-area:stage;min-height:0;position:relative}
+  .pane[data-p=door]{grid-area:door}.catpane{grid-area:cats;min-height:0}.pane[data-p=ups]{grid-area:ups}
+  .yardwrap{display:block;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:22px}
+  .yardwrap::-webkit-scrollbar{display:none}
+  .yard{width:max(100cqw,var(--yardw,680px),calc(100cqh * 6 / 5));aspect-ratio:6/5;margin:0}
+  .walker{width:9%}
+  .stage>#alerts{top:auto;bottom:8px;flex-wrap:nowrap}.stage>#alerts .alert{font-size:14px;padding:5px 12px}
+  .stage>#phone{top:auto;bottom:8px;right:8px;width:min(380px,calc(100% - 16px))}
+  .stage>#alerts:not(:empty)~#phone{top:auto;bottom:52px}
+  .stage>#phone .notetext{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
 /* unfolded (and tablets) in portrait: the whole academy on top, then the panel in two columns, no tabs */
-@media (min-width:700px) and (max-width:1100px) and (orientation:portrait) and (min-height:501px){
+@media (min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){
   .app{padding:12px}
   .game{grid-template-columns:minmax(0,1fr);grid-template-rows:min(calc(100dvh - 476px),calc((100vw - 24px) * 11 / 16)) minmax(0,1fr);gap:12px}
   .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto minmax(0,1fr);
@@ -550,6 +569,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   .stage{gap:12px;min-height:0}
   .yardwrap{flex:none;height:min(calc((env(viewport-segment-width 0 0) - 24px) * 11 / 16),calc(env(viewport-segment-height 0 0) * .5))}
   #dualchat{flex:1;min-height:0;display:flex}#dualchat .empty{margin:auto}
+  .game{grid-template-areas:none}.stage{grid-area:auto}
   .side{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:'hud' 'door' 'cats' 'ups';gap:12px;overflow:hidden}
   .hud{grid-area:hud}.pane[data-p=door]{grid-area:door}.catpane{grid-area:cats}.pane[data-p=ups]{grid-area:ups}
 }
@@ -565,3 +585,18 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   /* the bottom half starts below the hinge */
   .pane[data-p=door],.catpane{margin-top:calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0))}
 }
+
+/* ===== CAMERA LOCK ===== */
+.cam{position:absolute;inset:0;transform-origin:0 0}
+.yard.zoomed{overflow:hidden;border-radius:26px}
+/* overlays sit outside the camera (desktop: over the floor's top area) */
+.yard>#phone{top:17.5%}
+.yard>#alerts{top:18.4%}
+.yard>#alerts:not(:empty)~#phone{top:calc(18.4% + 46px)}
+#camtag{position:absolute;z-index:170;min-height:32px;padding:3px 12px;border-radius:999px;white-space:nowrap;
+  font:700 clamp(13px,1.1vw,15px) 'Pixelify Sans',sans-serif;background:var(--paper);color:var(--ink);box-shadow:0 0 0 2px var(--gold2),var(--sh)}
+#camtag[hidden]{display:none}
+.yard>#camtag{top:2.5%;left:3%}
+.stage>#camtag{top:8px;left:8px}
+.camlock{min-height:30px;padding:2px 10px;border-radius:999px;background:var(--paper);box-shadow:none;border:1.5px solid #cfe5f8;color:var(--blue3);font:800 12px Nunito,sans-serif;white-space:nowrap}
+.camlock.on{background:var(--gold2);border-color:var(--gold);color:var(--ink)}

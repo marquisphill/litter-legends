@@ -54,7 +54,9 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 #tip{position:absolute;top:8%;max-width:min(320px,46%);background:var(--paper);border-radius:16px;padding:8px 12px;font-size:13px;line-height:1.35;
   box-shadow:var(--sh);opacity:0;transform:translateY(6px) scale(.96);transform-origin:0 100%;transition:opacity .3s,transform .3s;pointer-events:none;z-index:5}
 #tip::before{content:'';position:absolute;left:-7px;bottom:12px;border:8px solid transparent;border-right-color:var(--paper);border-left:0}
-#tip.show{opacity:1;transform:none}
+#tip.show{opacity:1;transform:none;pointer-events:auto}
+.tiptext{display:block}
+.tiphaggle{margin-top:6px;min-height:32px;padding:3px 12px;font-size:13px;background:#fff3c4;box-shadow:0 2px 0 var(--gold);border-radius:999px}
 .client.talking{animation:talk .35s ease-in-out infinite alternate}
 @keyframes talk{to{transform:translateY(-3%)}}
 /* the floor is a stacked sheet of paper */

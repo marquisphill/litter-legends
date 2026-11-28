@@ -193,7 +193,8 @@ function scheduleTip(){clearTimeout(tipTimer);tipTimer=setTimeout(showTip,rand(T
 let sayTimer=null,sayBtn=null;
 function say(k,line,buzz){const btn=$('clients').children[k],tip=$('tip');if(!btn)return false;
   clearTimeout(sayTimer);if(sayBtn)sayBtn.classList.remove('talking');sayBtn=btn;
-  tip.textContent=line;tip.style.left=(btn.offsetLeft+$('clients').offsetLeft+btn.offsetWidth*.85)+'px';
+  const o=S.queue[k];tip.innerHTML=`<span class="tiptext"></span><button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}" aria-label="Haggle with ${esc(o.name)}'s owner">💰 Haggle</button>`;
+  tip.querySelector('.tiptext').textContent=line;tip.style.left=(btn.offsetLeft+$('clients').offsetLeft+btn.offsetWidth*.85)+'px';
   tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');btn.classList.add('talking');if(buzz)playSound('talk');
   sayTimer=setTimeout(()=>{tip.classList.remove('show');btn.classList.remove('talking');sayBtn=null;},TIP_SHOW*1000);return true;}
 function showTip(){scheduleTip();
@@ -249,6 +250,8 @@ document.addEventListener('click',e=>{
     else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat')treat(i);else if(a==='lid')liftLid(i);
   else if(a==='client'){if(selClient!==b.dataset.id)replyOpen=false;selClient=b.dataset.id;$('side').dataset.tab='door';}
   else if(a==='replymenu'){replyOpen=!replyOpen;}
+  else if(a==='tiphaggle'){const id=b.dataset.id,r=reply(id,'haggle');if(r){selClient=id;$('side').dataset.tab='door';const k=S.queue.findIndex(o=>o.id===id);
+      say(k,r.line,false);if(r.ch){bumped=r.ch;setTimeout(()=>{bumped=null;render();},900);}log(`${S.queue[k].name}'s owner: "${r.line}"`);}}
   else if(a==='reply'){const r=reply(b.dataset.id,b.dataset.k);if(r){const k=S.queue.findIndex(o=>o.id===b.dataset.id);say(k,r.line,false);
       if(r.ch){bumped=r.ch;setTimeout(()=>{bumped=null;render();},900);}log(`${S.queue[k].name}'s owner: "${r.line}"`);}}
   else if(a==='accept'){const before=S.queue.find(o=>o.id===b.dataset.id);const slot=accept(b.dataset.id);

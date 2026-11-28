@@ -5,9 +5,9 @@ const SOUNDS={
   up:{file:'sounds/advance_up.wav',vol:.6},        // cat moves to the next stage
   // back:{file:'sounds/advance_back.wav',vol:.6}, // cat slips back a stage        (waiting for the file)
 };
-/* background music. samples = exact loop length (the full exported file), so the loop is seamless even if a
+/* background music. samples = exact loop length (8 bars at 90 BPM = 940,800 samples), so the loop is seamless even if a
    browser leaves MP3 encoder padding in the decoded audio */
-const MUSIC={file:'music/main_theme.mp3',samples:939457,vol:.45};
+const MUSIC={file:'music/main_theme.mp3',samples:940800,vol:.45};
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},music:null,musicGain:null,settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}

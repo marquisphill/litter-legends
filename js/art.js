@@ -108,28 +108,50 @@ function personArt(o){
   <rect x="14" y="76" width="36" height="7" rx="3.5" fill="${o.skin}"/></g></svg>`;
 }
 
-/* one bathroom stall (an arch). c = cat assigned to it, or null when open */
+/* one bathroom stall, seen from above: a paper tile with a toilet and the litter box.
+   Height (stool, toilet top) is shown by a bigger box with a longer shadow. c = cat assigned, or null */
+function litterBox(x,y,w,h,lift){const k=1+lift*.035,W=w*k,H=h*k,X=x-(W-w)/2-lift*.4,Y=y-(H-h)/2-lift;
+  return `<rect x="${x+lift*.5}" y="${y+lift*.6}" width="${w}" height="${h}" rx="5" class="drop"/>
+  <rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="5" class="box"/><rect x="${X+4}" y="${Y+4}" width="${W-8}" height="${H-8}" rx="3" class="litter"/>
+  <circle cx="${X+W*.3}" cy="${Y+H*.4}" r="1.4" class="grain"/><circle cx="${X+W*.62}" cy="${Y+H*.62}" r="1.4" class="grain"/><circle cx="${X+W*.5}" cy="${Y+H*.3}" r="1.1" class="grain"/>`;}
 function stallArt(c,locked){
-  let s=`<svg viewBox="0 0 120 120" aria-hidden="true">
-  <path d="M4 120 V54 A56 56 0 0 1 116 54 V120 Z" class="arch"/>
-  <path d="M14 120 V58 A46 46 0 0 1 106 58 V120 Z" class="archin"/>
-  <rect x="14" y="110" width="92" height="10" class="stallfloor"/>`;
-  if(locked)return s+`<g class="lock"><rect x="50" y="66" width="20" height="16" rx="3"/><path d="M54 66 v-5 a6 6 0 0 1 12 0 v5" fill="none" stroke-width="3"/></g></svg>`;
-  s+=`<rect x="84" y="56" width="22" height="34" rx="4" class="por"/>
-  <path d="M60 90 h40 v4 q0 12 -12 15 l1 2 h-16 l1 -2 q-14 -3 -14 -15z" class="por"/>
-  <ellipse cx="80" cy="90" rx="21" ry="5" class="por"/>`;
+  let s=`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="3" y="3" width="114" height="114" rx="20" class="tile"/><rect x="11" y="11" width="98" height="98" rx="14" class="tilein"/>`;
+  if(locked)return s+`<g class="lock"><rect x="48" y="58" width="24" height="20" rx="4"/><path d="M53 58 v-6 a7 7 0 0 1 14 0 v6" fill="none" stroke-width="3.5"/></g></svg>`;
   const st=c?c.stage:0;
-  if(st<=2){const stool=[0,7,14][st],top=110-11-stool;
-    if(stool)s+=`<rect x="13" y="${110-stool}" width="34" height="${stool}" class="stool"/>`;
-    s+=`<rect x="10" y="${top}" width="40" height="11" rx="2" class="box"/><rect x="12" y="${top-1.5}" width="36" height="3.5" rx="1.5" class="litter"/>`;}
-  else if(st===3)s+=`<rect x="60" y="79" width="40" height="11" rx="2" class="box"/><rect x="62" y="77.5" width="36" height="3.5" rx="1.5" class="litter"/>`;
-  else{const r=[0,6,11][st-4];
-    s+=`<ellipse cx="80" cy="89" rx="20" ry="5" class="trainer"/><ellipse cx="80" cy="88.5" rx="16" ry="3.6" class="litter"/>`;
-    if(r)s+=`<ellipse cx="80" cy="88.5" rx="${r}" ry="${(r*.3).toFixed(1)}" class="water"/>`;}
-  if(c&&c.blocked)s+=`<ellipse cx="80" cy="87" rx="22" ry="6" class="por"/>`;
-  if(c)s+=`<circle cx="60" cy="22" r="6" fill="${c.color}" class="tagdot"/>`;
+  s+=`<rect x="67" y="15" width="34" height="17" rx="6" class="por"/><rect x="80" y="20" width="8" height="4" rx="2" class="flush"/>
+  <ellipse cx="84" cy="63" rx="19" ry="25" class="por"/>`;
+  if(c&&c.blocked)s+=`<ellipse cx="84" cy="63" rx="17" ry="23" class="lid"/><path d="M72 49 q12 -6 24 0" class="lidline"/>`;
+  else if(st<=2)s+=`<ellipse cx="84" cy="65" rx="12" ry="17" class="bowl"/>`;
+  if(st===0)s+=litterBox(17,70,36,28,0);
+  else if(st===1)s+=`<rect x="16" y="66" width="40" height="34" rx="5" class="stool"/>`+litterBox(18,66,36,28,3);
+  else if(st===2)s+=`<rect x="25" y="40" width="40" height="36" rx="5" class="stool"/>`+litterBox(27,42,36,28,7);
+  else if(st===3&&!(c&&c.blocked))s+=litterBox(66,46,36,34,9);
+  else if(st>=4&&!(c&&c.blocked)){const r=[0,5,10][st-4];
+    s+=`<ellipse cx="84" cy="64" rx="15" ry="20" class="trainer"/><ellipse cx="84" cy="64" rx="11" ry="15.5" class="litter"/>
+    <circle cx="79" cy="58" r="1.3" class="grain"/><circle cx="89" cy="70" r="1.3" class="grain"/>`;
+    if(r)s+=`<ellipse cx="84" cy="64" rx="${r}" ry="${(r*1.3).toFixed(1)}" class="bowl"/>`;}
+  if(c)s+=`<circle cx="22" cy="22" r="6.5" fill="${c.color}" class="tagdot"/>`;
   return s+'</svg>';
 }
+
+/* ===== ACADEMY FURNITURE (top-down paper cut-outs) ===== */
+const FURN={
+  rug:()=>`<svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="1" y="1" width="98" height="98" rx="14" fill="#cfe5f8"/><rect x="6" y="6" width="88" height="88" rx="10" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5"/></svg>`,
+  board:()=>`<svg viewBox="0 0 150 30"><rect x="1" y="1" width="148" height="28" rx="5" fill="#d8b98f"/><rect x="5" y="4" width="140" height="20" rx="3" fill="#4f7fa8"/>
+    <path d="M14 18 q6 -8 12 0 t12 0 M48 12 h22 M48 18 h14 M90 10 l8 8 m0 -8 l-8 8 M110 16 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0" stroke="#f4fbff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`,
+  desk:()=>`<svg viewBox="0 0 100 90"><circle cx="50" cy="80" r="9" fill="#9cc8ee"/><rect x="4" y="4" width="92" height="62" rx="8" fill="#e8c99b"/><rect x="4" y="58" width="92" height="8" rx="4" fill="#d6b07d"/>
+    <rect x="14" y="14" width="26" height="20" rx="2" fill="#fff" transform="rotate(-8 27 24)"/><rect x="50" y="16" width="22" height="16" rx="2" fill="#7fb4e3"/><circle cx="82" cy="22" r="7" fill="#f0849a"/><rect x="81" y="13" width="2" height="4" fill="#7a5b3a"/></svg>`,
+  cushion:f=>`<svg viewBox="0 0 50 50"><rect x="4" y="4" width="42" height="42" rx="14" fill="${f.c}"/><rect x="9" y="9" width="32" height="32" rx="10" fill="#fff" opacity=".35"/><circle cx="25" cy="25" r="3" fill="#fff"/></svg>`,
+  tree:()=>`<svg viewBox="0 0 60 120"><rect x="6" y="80" width="48" height="36" rx="8" fill="#e8c99b"/><rect x="24" y="20" width="12" height="80" rx="6" fill="#d9b98a"/>
+    <path d="M24 30 h12 M24 40 h12 M24 50 h12 M24 60 h12 M24 70 h12" stroke="#c7a272"/><circle cx="18" cy="56" r="14" fill="#b9dcf7"/><circle cx="42" cy="26" r="15" fill="#cfe5f8"/><circle cx="42" cy="26" r="7" fill="#fff" opacity=".6"/></svg>`,
+  shelf:()=>`<svg viewBox="0 0 30 100"><rect x="1" y="1" width="28" height="98" rx="4" fill="#e8c99b"/>${[6,26,46,66,86].map((y,k)=>`<rect x="5" y="${y}" width="20" height="10" rx="1.5" fill="${['#7fb4e3','#f0849a','#ffd23f','#b9dcf7','#ffc9d6'][k]}"/>`).join('')}</svg>`,
+  plant:()=>`<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="17" fill="#f1c7a8"/>${[0,60,120,180,240,300].map(a=>`<ellipse cx="30" cy="16" rx="7" ry="13" fill="#a8dcc4" transform="rotate(${a} 30 30)"/>`).join('')}<circle cx="30" cy="30" r="7" fill="#8fd0b2"/></svg>`,
+  bed:()=>`<svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="32" fill="#e8c99b"/><circle cx="35" cy="35" r="24" fill="#ffc9d6"/><circle cx="35" cy="35" r="15" fill="#fff" opacity=".45"/></svg>`,
+  bowls:()=>`<svg viewBox="0 0 70 34"><circle cx="17" cy="17" r="14" fill="#7fb4e3"/><circle cx="17" cy="17" r="9" fill="#e6c79a"/><circle cx="51" cy="17" r="14" fill="#7fb4e3"/><circle cx="51" cy="17" r="9" fill="#bfe3fa"/></svg>`,
+  post:()=>`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e8c99b"/><circle cx="20" cy="20" r="11" fill="#d9b98a" stroke="#c7a272" stroke-width="2" stroke-dasharray="3 2"/></svg>`,
+  yarn:()=>`<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="#f0849a"/><path d="M6 10 q9 6 18 0 M5 16 q10 6 20 0 M9 22 q6 3 12 0" stroke="#fff" stroke-width="1.5" fill="none"/></svg>`
+};
+function furnitureArt(f){return (FURN[f.t]||(()=>''))(f);}
 
 /* a pile of tracked litter on the floor */
 function messArt(){

@@ -104,40 +104,84 @@ function playFX(){while(FX.length){const f=FX.shift(),el=document.createElement(
   el.className='float'+(f.bad?' bad':'');el.textContent=f.text;el.style.left=(geo().left[f.slot]+geo().w/2)+'%';
   $('fx').appendChild(el);setTimeout(()=>el.remove(),1400);}}
 
+/* ===== ACADEMY FLOOR: furniture + walkable grid ===== */
+const GRID={c:56,r:40};let blockedCells=null,walkMaxY=70;
+function floorAspect(){const f=$('floor');return f&&f.clientHeight?f.clientWidth/f.clientHeight:1.75;}
+function renderDecor(){$('decor').innerHTML=ACADEMY.map(f=>`<div class="furn ${f.t}" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;height:${f.h}%">${furnitureArt(f)}</div>`).join('');}
+/* rebuild which grid cells cats can stand in (furniture + walls + the stall row are off limits) */
+function buildGrid(){const g=geo(),stallTop=100-g.w*floorAspect()-1;walkMaxY=Math.max(40,stallTop-3);
+  const pad={x:1.6,y:2.6},obs=ACADEMY.filter(f=>f.block);blockedCells=new Uint8Array(GRID.c*GRID.r);
+  for(let j=0;j<GRID.r;j++)for(let i=0;i<GRID.c;i++){const x=(i+.5)*100/GRID.c,y=(j+.5)*100/GRID.r;
+    let b=x<3||x>97||y<5||y>walkMaxY;
+    if(!b)for(const f of obs)if(x>f.x-pad.x&&x<f.x+f.w+pad.x&&y>f.y-pad.y&&y<f.y+f.h+pad.y){b=true;break;}
+    blockedCells[j*GRID.c+i]=b?1:0;}}
+const cellOf=(x,y)=>[Math.min(GRID.c-1,Math.max(0,Math.floor(x/100*GRID.c))),Math.min(GRID.r-1,Math.max(0,Math.floor(y/100*GRID.r)))];
+const cellFree=(i,j)=>i>=0&&j>=0&&i<GRID.c&&j<GRID.r&&!blockedCells[j*GRID.c+i];
+const cellPt=(i,j)=>({x:(i+.5)*100/GRID.c,y:(j+.5)*100/GRID.r});
+function nearestFree(i,j){if(cellFree(i,j))return[i,j];
+  for(let r=1;r<Math.max(GRID.c,GRID.r);r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++)
+    if((Math.abs(di)===r||Math.abs(dj)===r)&&cellFree(i+di,j+dj))return[i+di,j+dj];return[i,j];}
+function randomFreePoint(){for(let k=0;k<200;k++){const i=Math.floor(Math.random()*GRID.c),j=Math.floor(Math.random()*GRID.r);
+  if(cellFree(i,j)){const p=cellPt(i,j);return{x:p.x+rand(-.6,.6),y:p.y+rand(-.6,.6)};}}return{x:50,y:walkMaxY-5};}
+function lineFree(a,b){const n=Math.ceil(Math.hypot(b.x-a.x,(b.y-a.y))/0.8);
+  for(let k=0;k<=n;k++){const t=k/Math.max(1,n),[i,j]=cellOf(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);if(!cellFree(i,j))return false;}return true;}
+/* A* over the grid (y distances weighted by the floor's aspect), then smoothed to straight lines where possible */
+function findPath(x0,y0,x1,y1){const A=floorAspect()>0?1/floorAspect()*1.75:1;
+  const [si,sj]=nearestFree(...cellOf(x0,y0)),[ti,tj]=nearestFree(...cellOf(x1,y1)),W=GRID.c,key=(i,j)=>j*W+i;
+  const g=new Float32Array(W*GRID.r).fill(Infinity),from=new Int32Array(W*GRID.r).fill(-1),closed=new Uint8Array(W*GRID.r);
+  const h=(i,j)=>Math.hypot(i-ti,(j-tj)*A*.7);const open=[[h(si,sj),si,sj]];g[key(si,sj)]=0;
+  while(open.length){let bi=0;for(let k=1;k<open.length;k++)if(open[k][0]<open[bi][0])bi=k;const[,i,j]=open.splice(bi,1)[0],kk=key(i,j);
+    if(closed[kk])continue;closed[kk]=1;if(i===ti&&j===tj)break;
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(!cellFree(ni,nj))continue;
+      if(di&&dj&&(!cellFree(i+di,j)||!cellFree(i,j+dj)))continue;const nk=key(ni,nj),ng=g[kk]+Math.hypot(di,dj*A*.7);
+      if(ng<g[nk]){g[nk]=ng;from[nk]=kk;open.push([ng+h(ni,nj),ni,nj]);}}}
+  const pts=[];let k=key(ti,tj);if(from[k]<0&&k!==key(si,sj))return[{x:x1,y:y1}];
+  while(k>=0){pts.unshift(cellPt(k%W,Math.floor(k/W)));if(k===key(si,sj))break;k=from[k];}
+  pts[pts.length-1]={x:x1,y:y1};if(cellFree(...cellOf(x1,y1))===false)pts[pts.length-1]=cellPt(ti,tj);
+  const out=[];let cur={x:x0,y:y0},idx=0;
+  while(idx<pts.length){let far=idx;for(let m=pts.length-1;m>idx;m--)if(lineFree(cur,pts[m])){far=m;break;}out.push(pts[far]);cur=pts[far];idx=far+1;}
+  return out;}
+new ResizeObserver(()=>{buildGrid();for(const w of walkers.values())if(!w.wait)newTarget(w,w.slot,w.blocked);}).observe($('floor'));
+
 /* ===== WANDERING CATS ===== */
-/* ready cats choose their own stall more often and linger there */
-const newTarget=(w,i)=>{const g=geo(),r=w.r||0;w.toStall=Math.random()<SIGNS.stallMin+(SIGNS.stallMax-SIGNS.stallMin)*r&&g.left[i]!=null;
-  if(w.toStall){w.tx=g.left[i]+g.w/2+rand(-3,3);w.ty=rand(64,70);}else{w.tx=rand(8,92);w.ty=rand(18,58);}};
+/* ready cats choose their own stall more often and linger there; everyone walks around the furniture */
+function stallSpot(i){const g=geo();return{x:g.left[i]+g.w/2+rand(-2,2),y:walkMaxY-rand(.5,2.5)};}
+function newTarget(w,i,force){const g=geo(),r=w.r||0;
+  w.toStall=!!force||(Math.random()<SIGNS.stallMin+(SIGNS.stallMax-SIGNS.stallMin)*r&&g.left[i]!=null);
+  const t=w.toStall?stallSpot(i):randomFreePoint();w.path=findPath(w.x,w.y,t.x,t.y);}
 function mood(w){const c=S.slots[w.slot]&&S.slots[w.slot].cat;if(!c)return;const r=c.graduating?1:c.blocked?0:readiness(c);w.r=r;
   w.el.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
   w.el.classList.toggle('tense',r<SIGNS.tenseBelow);w.el.classList.toggle('eager',r>SIGNS.eagerAbove);
-  if(reduce){const g=geo(),near=r>.5;if(near!==w.near){w.near=near;w.x=near?g.left[w.slot]+g.w/2:rand(10,90);w.y=near?66:rand(20,55);place(w);}}}
-function syncWalkers(){const ids=new Set();
+  if(reduce){const near=r>.5;if(near!==w.near){w.near=near;const p=near?stallSpot(w.slot):randomFreePoint();w.x=p.x;w.y=p.y;place(w);}}}
+function syncWalkers(){if(!blockedCells)buildGrid();const ids=new Set();
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c)return;ids.add(c.id);let w=walkers.get(c.id);
     if(!w){const el=document.createElement('button');el.className='walker';el.dataset.act='select';el.dataset.id=c.id;
       el.setAttribute('aria-label',c.name);el.innerHTML=walkerArt(c);
-      const fromDoor=arriving.has(c.id);arriving.delete(c.id);
-      w={id:c.id,el,x:fromDoor?ENTRY.x:rand(10,90),y:fromDoor?ENTRY.y:rand(20,58),wait:fromDoor?0:rand(0,2),face:1,blocked:c.blocked};
-      w.slot=i;mood(w);newTarget(w,i);$('cats').appendChild(el);walkers.set(c.id,w);}
-    if(w.blocked!==c.blocked){w.blocked=c.blocked;w.el.innerHTML=walkerArt(c);}
+      const fromDoor=arriving.has(c.id);arriving.delete(c.id);const p=fromDoor?ENTRY:randomFreePoint();
+      w={id:c.id,el,x:p.x,y:p.y,wait:fromDoor?0:rand(0,2),face:1,blocked:c.blocked,path:[]};
+      w.slot=i;mood(w);newTarget(w,i,c.blocked);$('cats').appendChild(el);walkers.set(c.id,w);}
+    if(w.blocked!==c.blocked){w.blocked=c.blocked;w.el.innerHTML=walkerArt(c);if(c.blocked)newTarget(w,i,true);}
     w.slot=i;mood(w);w.el.classList.toggle('sel',selCat===c.id);place(w);});
   for(const[id,w]of walkers)if(!ids.has(id)){const el=w.el;walkers.delete(id);el.classList.add('leave');setTimeout(()=>el.remove(),reduce?0:600);}}
-function place(w){w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';w.el.style.setProperty('--face',w.face);w.el.style.zIndex=Math.round(w.y);}
+function place(w){w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';w.el.style.setProperty('--face',w.face);w.el.style.zIndex=Math.round(w.y)+10;}
 let last=performance.now();
-function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floorAspect();
   if(!reduce&&!document.hidden)for(const w of walkers.values()){
-    if(w.blocked){const g=geo();w.tx=g.left[w.slot]+g.w/2;w.ty=66;}
     if(celebrating.has(w.id))continue;
     if(w.wait>0){w.wait-=dt;continue;}
-    const dx=w.tx-w.x,dy=(w.ty-w.y)*1.6,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt;
-    if(dist<stepLen){w.x=w.tx;w.y=w.ty;const atStall=w.toStall||w.blocked;w.el.classList.toggle('atstall',atStall);
-      w.wait=atStall?rand(1,2)+w.r*SIGNS.stallLinger:rand(1,3.5)*(1-.5*w.r);
-      if(!w.blocked)newTarget(w,w.slot);}
-    else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');w.x+=dx/dist*stepLen;w.y+=dy/dist*stepLen/1.6;if(Math.abs(dx)>.5)w.face=dx<0?-1:1;}
+    const t=w.path&&w.path[0];
+    if(!t){if(!w.blocked)newTarget(w,w.slot);continue;}
+    const dx=t.x-w.x,dy=(t.y-w.y)/A*1.75*0.57,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt;
+    if(dist<=stepLen){w.x=t.x;w.y=t.y;w.path.shift();
+      if(!w.path.length){const atStall=w.toStall||w.blocked;w.el.classList.toggle('atstall',atStall);
+        w.wait=atStall?rand(1,2)+w.r*SIGNS.stallLinger:rand(1,3.5)*(1-.5*w.r);
+        if(!w.blocked)newTarget(w,w.slot);}}
+    else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');const f=stepLen/dist;w.x+=dx*f;w.y+=(t.y-w.y)*f;if(Math.abs(dx)>.3)w.face=dx<0?-1:1;}
     place(w);}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
-narrow.addEventListener('change',()=>{lastKey='';render();});
+narrow.addEventListener('change',()=>{lastKey='';buildGrid();render();});
+renderDecor();
 
 /* ===== CLIENT TIPS (speech bubbles on the street) ===== */
 let tipTimer=null;

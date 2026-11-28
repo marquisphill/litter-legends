@@ -41,6 +41,23 @@ const UPS=[
   {id:'whisper',name:'Cat whisperer',short:'See the real odds',desc:'Shows the real success odds for every cat.',cost:[250]},
   {id:'flush',name:'Auto-flush',short:'No more lid-down',desc:'Nobody can leave the lid down anymore.',cost:[120]}];
 
+/* ===== ACADEMY LAYOUT — furniture in % of the floor (x,y = top-left, w,h = size).
+   block:true = cats must walk around it. Keep blocking items above y≈62 so the stall row stays clear. ===== */
+const ACADEMY=[
+  {t:'rug',x:29,y:19,w:36,h:36},
+  {t:'board',x:42,y:.6,w:30,h:6},
+  {t:'desk',x:63,y:10,w:15,h:14,block:true},
+  {t:'cushion',x:34,y:26,w:5,h:8,block:true,c:'#ffe08a'},{t:'cushion',x:44.5,y:26,w:5,h:8,block:true,c:'#b9dcf7'},{t:'cushion',x:55,y:26,w:5,h:8,block:true,c:'#ffc9d6'},
+  {t:'cushion',x:34,y:40,w:5,h:8,block:true,c:'#b9dcf7'},{t:'cushion',x:44.5,y:40,w:5,h:8,block:true,c:'#ffc9d6'},{t:'cushion',x:55,y:40,w:5,h:8,block:true,c:'#ffe08a'},
+  {t:'tree',x:4,y:22,w:10,h:22,block:true},
+  {t:'shelf',x:93,y:14,w:5,h:30,block:true},
+  {t:'plant',x:88.5,y:48,w:6,h:11,block:true},
+  {t:'bed',x:3.5,y:49,w:9,h:12,block:true},
+  {t:'bowls',x:19,y:6,w:7,h:5},
+  {t:'post',x:23,y:29,w:3.5,h:7,block:true},
+  {t:'yarn',x:71,y:38,w:3,h:5}
+];
+
 /* ===== CLIENT TIPS — owners in line sometimes talk about their cat. {name} = their cat ===== */
 const TIPS={
   scaredy:["Watch out for little liars. My cat acts like he can't use the toilet, but he knows he can. Anyway, I hope you can help me, because {name} is a real tricky kitty.",

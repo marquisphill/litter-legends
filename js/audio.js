@@ -2,7 +2,7 @@
    Add a sound: drop the file in /sounds and list it in SOUNDS. (Optional per-sound 'wobble' adds random pitch; off by default.) */
 const SOUNDS={
   stay:{file:'sounds/advance_stay.wav',vol:.6},   // clicked Advance, cat wasn't ready (stays on its stage)
-  // up:{file:'sounds/advance_up.wav',vol:.6},     // cat moves to the next stage   (waiting for the file)
+  up:{file:'sounds/advance_up.wav',vol:.6},        // cat moves to the next stage
   // back:{file:'sounds/advance_back.wav',vol:.6}, // cat slips back a stage        (waiting for the file)
 };
 const AUDIO_KEY='litter-legends-audio';

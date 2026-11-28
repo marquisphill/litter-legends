@@ -1,0 +1,31 @@
+// the star sound silences the main theme until it ends, then the theme comes back (real audio engine, no sound recorder)
+const { chromium } = require('playwright');
+const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
+const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
+(async () => {
+  console.log('== star hushes the music');
+  const browser = await chromium.launch({ executablePath: CHROME, args: ['--autoplay-policy=no-user-gesture-required'] });
+  const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => localStorage.clear()); await page.goto('http://localhost:8765/index.html');
+  await page.evaluate(() => { ESCAPE.idleSec = 1e9; startAudio(); });
+  let ready = false; for (let k = 0; k < 60 && !ready; k++) { await page.waitForTimeout(250); ready = await page.evaluate(() => !!Audio_.music && !!Audio_.buffers.star); }
+  ok(ready, 'music is playing and the star sound is loaded');
+  const gain = () => page.evaluate(() => Audio_.musicGain.gain.value);
+  const g0 = await gain();
+  await page.evaluate(() => { STARUP.push(2); starUp(); });
+  await page.waitForTimeout(600);
+  const g1 = await gain();
+  ok(g0 > 0.1 && g1 < 0.01, `star shows: music volume ${g0.toFixed(2)} → ${g1.toFixed(3)}`);
+  await page.waitForTimeout(7000);
+  const g2 = await gain();
+  ok(g2 < 0.01, `still silent 7.6s in (the star sound runs 9.6s): ${g2.toFixed(3)}`);
+  await page.waitForTimeout(3000);
+  const g3 = await gain();
+  ok(Math.abs(g3 - g0) < 0.02 && await page.evaluate(() => Audio_.hush === 0), `after the star sound ends the music is back: ${g3.toFixed(2)}`);
+  // other sounds don't touch the music
+  await page.evaluate(() => playSound('treat')); await page.waitForTimeout(300);
+  ok(Math.abs((await gain()) - g0) < 0.02, 'a treat sound leaves the music alone');
+  ok(!errors.length, 'no page errors ' + errors.join(' | '));
+  await browser.close();
+})();

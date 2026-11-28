@@ -219,7 +219,7 @@ function modalHTML(m){
   <p><b>Level 1 goal:</b> four stalls and a 5-star cat toilet-training academy.</p>
   <ul><li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
-  <li><b>Advance or wait.</b> Too early and there's an accident (cleanup costs coins, and the cat may slip back). Too late and the deadline passes.</li>
+  <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage). Too late and the deadline passes.</li>
   <li><b>Treat rush:</b> give one cat a treat and the others come running. Tap 👋 Shoo! before they reach the circle; a cat that gets in wants a treat too, and sulks (slips a stage) if it doesn't get one in ${TREAT_RUSH.demandSec} seconds.</li>
   <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟.</li>
   <li><b>Day ${LATE.day}</b>: your cats are old pros and learn ${LATE.grow}× faster. Every ${LATE.rushEvery} days is <b>⚡ Rush day</b>: ${LATE.rushCats} cats get one Rush each, for that day only. A Rush tries to push the cat ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance).</li>

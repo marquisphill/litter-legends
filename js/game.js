@@ -98,10 +98,10 @@ function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.gradu
     if(c.stage===6){graduate(i);return 'grad';}
     c.stage++;c.comfort=baseComfort(c);updateCue(c);log(`${c.name} nailed it. Now on: ${STAGES[c.stage].toLowerCase()}.`);
     flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'Stage '+(c.stage+1)+'!'});save();return 'up';
-  }else{let out='stay';const cost=c.tutorial?0:Math.min(S.coins,CFG.cleanup);S.coins-=cost;c.comfort=Math.max(5,c.comfort-CFG.accidentLoss);
-    let msg=c.tutorial?`💦 ${c.name} wasn't ready yet. (Practice cat: no cost.)`:`💦 Accident! ${c.name} wasn't ready. −${cost} coins for cleanup.`;
+  }else{let out='stay';c.comfort=Math.max(5,c.comfort-CFG.accidentLoss);
+    let msg=`💦 ${c.name} wasn't ready yet.`;
     if(!c.tutorial&&c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=baseComfort(c)+CFG.slipBackComfort;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
-    updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:cost?'Oops! −'+cost:'Not yet',bad:true});save();return out;}}
+    updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:'Not yet',bad:true});save();return out;}}
 function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,bonus=0;
   if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;bonus=Math.round(c.fee*MOOD.payPerPoint*Math.max(0,c.mood||0));pay=c.fee+tip+bonus;}
   if(c.tutorial)S.tutGrads=(S.tutGrads||0)+1;

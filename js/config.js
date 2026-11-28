@@ -8,7 +8,7 @@ const CFG={
   growBase:40,           // confidence gained per game day at stage 1 (later stages are slower)
   startComfort:35,maxOdds:.95,
   stageSlow:.15,         // each later stage learns this much slower (stage 7 = 1 + 6 × 0.15 = 1.9× slower)
-  cleanup:5,regressChance:.35,
+  regressChance:.35,
   accidentLoss:20,       // confidence a cat loses on a failed Advance
   slipBackComfort:50,    // extra confidence a cat gets after slipping back a stage
   missedRepLoss:1,       // star points lost when an owner picks up an unfinished cat
@@ -18,7 +18,7 @@ const CFG={
   feeBase:80,feePerStar:30,feeSpread:40, // a client pays feeBase + feePerStar × stars + a random 0–feeSpread
   tipPerDay:5,tutorialPay:60,
   tutorialPerDay:300,    // Corner and Panela gain this much confidence per day, a little every hour (~5–6 hours/stage, both graduate in ~2 days);
-                         // their accidents are free with no slip-back
+                         // a failed Advance never slips them back
   deadlineMin:7,deadlineMax:14,
   evtMinDays:2,evtMaxDays:4,
   starAt:[1,3,6,10,15],  // total graduations needed for each star
@@ -374,9 +374,9 @@ const SFX_DUCK=.3;       // while the star sound plays, other sound effects play
 const TUTORIAL={on:true,
   gapSec:10, // seconds of free play between set-up moments during practice (Claude's pick)
   cards:{
-    hi:{at:'advance',title:'Welcome to Chat le Tub! 🐾',text:"Meet Corner and Panela, your very own cats. No deadline, no stress, accidents are on the house. A cat that's ready hangs by its stall, wags fast and stands tall. When one looks ready, smash Advance!"},
+    hi:{at:'advance',title:'Welcome to Chat le Tub! 🐾',text:"Meet Corner and Panela, your very own cats. No deadline, no stress, no slipping back. A cat that's ready hangs by its stall, wags fast and stands tall. When one looks ready, smash Advance!"},
     advUp:{at:'pips',title:'Nailed it! 🎉',text:"{cat} moved up a stage! 7 stages and they're on the big-kid toilet. Heads up: every stage is a little harder than the last."},
-    advNo:{at:'portrait',title:'Ehh… not yet 😅',text:"{cat} wasn't feeling it. Free for practice cats, but with a client's cat that's an accident: it costs you {cleanup} coins and it might slip back a stage. Look before you leap!"},
+    advNo:{at:'portrait',title:'Ehh… not yet 😅',text:"{cat} wasn't feeling it. It loses a little confidence, and a client's cat might even slip back a stage (practice cats never do). Look before you leap!"},
     pers:{at:'pers',title:"Don't trust every face 🎭",text:"Corner is Steady: what you see is what you get. Panela is Scaredy: looks like a nervous wreck even when she's got it. Later you'll meet Divas, who fake it, and Gremlins, who are a total mystery."},
     litter:{at:'stall',title:'Potty break 🚽',text:"See the little bar over that cat? It's doing its business in the litter, and that's a confidence boost. The number that pops up is bent by personality too, so read it with a grain of salt."},
     dirty:{at:'scrub',title:'Ew. Dirty litter 🤢',text:"After {dirty} visits the litter gets gross. Tap the 🧽 {taps} times to clean it (free). Leave it dirty and new clients smell it and pay you less. Nobody likes a stinky academy."},

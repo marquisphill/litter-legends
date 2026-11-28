@@ -14,7 +14,6 @@ CFG.feePerStar,Money,Client fee: per star,30,,coins,
 CFG.feeSpread,Money,Client fee: random spread,40,,coins,
 CFG.tipPerDay,Money,Tip per day early,5,,coins,Extra pay for each day left on the deadline at graduation
 CFG.tutorialPay,Money,Pay for Corner / Panela,60,,coins,The two practice cats
-CFG.cleanup,Money,Accident cleanup cost,5,,coins,Lost when Advance fails
 CFG.treatCost,Money,Treat price,5,,coins,Also the shop price of a treat
 CFG.starAt.0,Stars,Graduations for star 1,1,,grads,Total graduations needed for each star
 CFG.starAt.1,Stars,Graduations for star 2,3,,grads,

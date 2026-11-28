@@ -30,7 +30,6 @@ add('Money', [
   ['CFG.feeSpread', 'Client fee: random spread', 'coins', ''],
   ['CFG.tipPerDay', 'Tip per day early', 'coins', 'Extra pay for each day left on the deadline at graduation'],
   ['CFG.tutorialPay', 'Pay for Corner / Panela', 'coins', 'The two practice cats'],
-  ['CFG.cleanup', 'Accident cleanup cost', 'coins', 'Lost when Advance fails'],
   ['CFG.treatCost', 'Treat price', 'coins', 'Also the shop price of a treat'],
 ]);
 add('Stars', [

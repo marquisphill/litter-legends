@@ -13,7 +13,7 @@ const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
 /* chat mood bends learning speed (grumpy owner = faster, smitten owner = slower); repeat academy cats learn much faster */
 const learnMult=c=>(1-MOOD.learn*(c.mood||0))*((c.visits||1)>1?MOOD.repeatGrow:1);
 const lateGame=()=>S.day>=LATE.day; // from day 100 every cat is an old pro
-const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+CFG.litterBoost*S.up.litter):CFG.growBase/(1+c.stage*CFG.stageSlow)*PERS[c.pers].grow*(1+CFG.litterBoost*S.up.litter)*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1)*(c.sulkUntil>S.day?TREAT_RUSH.sulkGrow:1);
+const grow=c=>c.tutorial?CFG.tutorialPerDay:CFG.growBase/(1+c.stage*CFG.stageSlow)*PERS[c.pers].grow*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1)*(c.sulkUntil>S.day?TREAT_RUSH.sulkGrow:1);
 /* confidence a cat starts each stage with (repeat cats start higher) */
 const baseComfort=c=>CFG.startComfort+((c.visits||1)>1?MOOD.repeatComfort:0);
 function moodShift(o,d){if(!o||!d)return 0;const b=o.mood||0;o.mood=Math.max(MOOD.min,Math.min(MOOD.max,b+d));return o.mood-b;}
@@ -62,7 +62,7 @@ function queueReturn(c){if(c.tutorial||c.staying||(c.mood||0)<MOOD.returnAt)retu
 function updateCue(c){c.jit=PERS[c.pers].noise?rand(-.25,.25):rand(-.05,.05);}
 const readiness=c=>{const shown=odds(c)+PERS[c.pers].bias*.2+(c.jit||0);return Math.max(0,Math.min(1,(shown-.15)/.75));};
 function fresh(){
-  S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,litter:0,whisper:0,flush:0},grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
+  S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,whisper:0},ups4:true,grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients are lining up outside.']};
   S.slots=STARTERS.map(t=>({cat:newCat(t,true)}));
   for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer());
@@ -100,6 +100,7 @@ function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,b
   if(queueReturn(c)){c.willReturn=true;log(`💌 ${c.name}'s owner loved it here. They'll be back with ${c.name} in a few days.`);}
   if(stars()>before){log(`⭐ Your academy is now ${stars()} star${stars()>1?'s':''}. Clients will pay more.`);STARUP.push(stars());}
   if(stars()>=5&&!S.won){S.won=true;log('🏆 Five stars. You are a Litter Legend.');}
+  checkLevel();
   c.graduating=true; // the renderer plays the ceremony, then calls releaseGraduate()
   flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'+'+pay+' coins'});save();}
 /* returns 'levelup' when this release finishes the tutorial (both starter cats graduated): a free extra stall */
@@ -246,16 +247,30 @@ function liftLid(i){const c=S.slots[i]&&S.slots[i].cat;if(!c)return;c.blocked=fa
 function sweep(k){if(!S.event||!S.event.spots)return;S.event.spots.splice(k,1);if(!S.event.spots.length){S.event=null;log('All swept up.');}save();}
 function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&&!c.blocked&&!c.graduating);
   if(lidable.length&&Math.random()<CFG.lidChance){const c=pick(lidable);
-    if(S.up.flush){log('Someone tried to leave the lid down. Auto-flush said no.');return;}
     c.blocked=true;log(`🚽 Someone left the lid down. ${c.name} is stuck and losing days.`);}
   else if(!S.event){S.event={type:'litter',spots:Array.from({length:CFG.litterPiles},()=>({x:rand(12,88),y:rand(22,58)}))};
     log('🧹 Litter got tracked across the floor. No cat improves until you sweep up every pile.');}}
 /* returns true if bought. Repeat items (treats) never sell out */
-function buy(id){const u=UPS.find(x=>x.id===id),l=u.repeat?0:S.up[id];if(l>=u.cost.length||S.coins<u.cost[l])return false;
+function buy(id){const u=UPS.find(x=>x.id===id);if(!u)return false;const l=u.repeat?0:S.up[id]||0;if(u.soon||l>=u.cost.length||S.coins<u.cost[l])return false;
+  if(id==='bath'&&S.slots.length>=CFG.maxStalls)return false;
   S.coins-=u.cost[l];if(id==='treats'){S.treats=(S.treats||0)+1;save();return true;}
-  S.up[id]++;if(id==='bath')S.slots.push({cat:null});log(`Bought ${u.name}.`);save();return true;}
+  S.up[id]=l+1;if(id==='bath')S.slots.push({cat:null});log(`Bought ${u.name}.`);checkLevel();save();return true;}
+/* Level 1 is done with four stalls and a 5-star academy. Level 2 isn't built yet: the game says so and play carries on */
+const levelDone=()=>S.slots.length>=CFG.maxStalls&&stars()>=5;
+function checkLevel(){if(S.level1||!levelDone())return false;S.level1=S.day;
+  log('🏁 Level 1 complete! Four stalls and a 5-star academy. Level 2 is coming soon.');STARUP.push('level');save();return true;}
 
 /* load saved game or start fresh */
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.slots||!S.queue)fresh();
 S.slots.forEach(s=>{if(s.cat&&s.cat.graduating){if(s.cat.staying)reenroll(s.cat);else s.cat=null;}}); // finish any ceremony cut off by a reload (a golden cat that was staying stays)
+/* saves from before the four upgrades: Auto-flush, "Better litter" and stalls past four are gone, and their coins come back */
+if(!S.ups4){const was={flush:[120],litter:[80,200],bath:[150,350,600,900,1300,1800]},paid=(k,from)=>was[k].slice(from,S.up[k]||0).reduce((a,b)=>a+b,0);
+  let back=paid('flush',0)+paid('litter',0);
+  while(S.slots.length>CFG.maxStalls){const k=S.slots.findIndex(s=>!s.cat);if(k<0)break;S.slots.splice(k,1);}
+  const extra=S.slots.splice(CFG.maxStalls).map(s=>s.cat).filter(Boolean);
+  if((S.up.bath||0)>2){back+=paid('bath',2);S.up.bath=2;}
+  S.up={bath:S.up.bath||0,whisper:S.up.whisper||0};if(back)S.coins+=back;S.ups4=true;
+  log(`🛠 The shop now has four upgrades: Treats, New stall (up to four), Cat whisperer and Change litter.${back?` You got ${back} coins back for upgrades that are gone.`:''}`
+    +(extra.length?` ${extra.map(c=>c.name).join(' and ')} went home (only four stalls now).`:''));save();}
+checkLevel();

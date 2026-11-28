@@ -8,7 +8,6 @@ const CFG={
   growBase:18,           // confidence gained per game day at stage 1 (later stages are slower)
   startComfort:15,maxOdds:.95,
   stageSlow:.15,         // each later stage learns this much slower (stage 7 = 1 + 6 × 0.15 = 1.9× slower)
-  litterBoost:.3,        // Better litter: learning speed +30% per level
   cleanup:8,regressChance:.35,
   accidentLoss:20,       // confidence a cat loses on a failed Advance
   slipBackComfort:20,    // extra confidence a cat gets after slipping back a stage
@@ -24,8 +23,7 @@ const CFG={
   evtMinDays:8,evtMaxDays:16,
   starAt:[1,3,6,10,15],  // total graduations needed for each star
   queueSize:3,           // clients waiting outside
-  maxStalls:8,           // stalls you can ever have
-  baseStalls:4,          // stalls that fit the original floor; each one past this adds a wing (the academy gets wider)
+  maxStalls:4,           // the most stalls in Level 1. Four stalls + a 5-star academy = Level 1 complete
   walkSpeed:7,           // cat walking speed, % of floor width per second
   mobileYard:680,        // phones: the academy is drawn at least this many px wide (bigger cats) and you swipe around it
   camEase:5              // camera lock: how quickly the camera catches up with the cat (higher = snappier)
@@ -52,12 +50,16 @@ const PERS={
   scaredy:{name:'Scaredy',hint:'Looks nervous even when they have it down. Learns fast.',bias:-1,noise:0,grow:1.3,weight:1,fromStars:0},
   gremlin:{name:'Gremlin',hint:'Hard to read, and trouble follows them.',bias:0,noise:1,grow:1,chaos:true,weight:1,fromStars:2,fee:40,days:2}};
 
+/* the four upgrades. cost = price of each level in order (the stall's first level is also the free tutorial stall) */
 const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
-  {id:'bath',name:'Extra bathroom',short:'One more stall',desc:'Unlocks another stall, so you can train one more cat at a time. Past four stalls the academy grows a new wing.',cost:[150,350,600,900,1300,1800]},
-  {id:'litter',name:'Better litter',short:'Learn 30% faster',desc:'Cats gain confidence 30% faster.',cost:[80,200]},
-  {id:'whisper',name:'Cat whisperer',short:'See the real odds',desc:'Shows the real success odds for every cat.',cost:[250]},
-  {id:'flush',name:'Auto-flush',short:'No more lid-down',desc:'Nobody can leave the lid down anymore.',cost:[120]}];
+  {id:'bath',name:'New stall',short:'One more cat',desc:'A new stall (toilet), so you can train one more cat at a time. Four stalls and a 5-star academy complete Level 1.',cost:[150,350]},
+  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance. Cheat mode!',cost:[500]},
+  {id:'litter',name:'Change litter',short:'Fresh litter',desc:'Change the litter in every stall.',cost:[],soon:true}]; // soon:true = shown, not for sale yet (its rules aren't set)
+
+/* ===== LITTER — a cat that walks up to its own stall and lingers is using the litter: a bar over its head fills while it does.
+   When the bar fills, the cat's odds are checked again (same rules as always), so it's a good moment to try Advance ===== */
+const LITTER={hintSec:4}; // seconds the Advance button glows after the selected cat finishes
 
 /* ===== ACADEMY LAYOUT — furniture in % of the floor (x,y = top-left, w,h = size).
    block:true = cats must walk around it. Keep blocking items above y≈62 so the stall row stays clear. ===== */
@@ -74,17 +76,6 @@ const ACADEMY=[
   {t:'bowls',x:19,y:6,w:7,h:5},
   {t:'post',x:23,y:29,w:3.5,h:7,block:true},
   {t:'yarn',x:71,y:38,w:3,h:5}
-];
-
-/* ===== THE NEW WING — furniture that appears as the academy grows past four stalls.
-   x is measured in "original floor" units (the first floor runs 0–100, the wing continues past 100); need = how wide
-   the academy must be (1.5 = one and a half floors) before the piece fits ===== */
-const WING=[
-  {t:'rug',x:102,y:19,w:30,h:36,need:1.5},
-  {t:'cushion',x:106,y:26,w:5,h:8,block:true,c:'#b9dcf7',need:1.5},{t:'cushion',x:114.5,y:26,w:5,h:8,block:true,c:'#ffe08a',need:1.5},{t:'cushion',x:123,y:26,w:5,h:8,block:true,c:'#ffc9d6',need:1.5},
-  {t:'cushion',x:106,y:40,w:5,h:8,block:true,c:'#ffc9d6',need:1.5},{t:'cushion',x:114.5,y:40,w:5,h:8,block:true,c:'#b9dcf7',need:1.5},{t:'cushion',x:123,y:40,w:5,h:8,block:true,c:'#ffe08a',need:1.5},
-  {t:'yarn',x:140,y:38,w:3,h:5,need:1.75},{t:'bowls',x:146,y:6,w:7,h:5,need:1.75},
-  {t:'tree',x:158,y:20,w:10,h:22,block:true,need:2},{t:'bed',x:166,y:46,w:9,h:12,block:true,need:2}
 ];
 
 /* what a cat says (speech bubble in its portrait) when you push it before it's ready */

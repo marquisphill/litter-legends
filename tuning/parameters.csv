@@ -30,13 +30,11 @@ CFG.treatBoost,Training,Confidence from a treat,15,,points,
 CFG.accidentLoss,Training,Confidence lost on a failed Advance,20,,points,
 CFG.regressChance,Training,Chance a failed Advance slips a stage,0.35,,0–1,
 CFG.slipBackComfort,Training,Extra confidence after slipping back,20,,points,
-CFG.litterBoost,Training,Better litter: learning per level,0.3,,+ share,0.3 = 30% faster per level
 CFG.tutorialPerDay,Training,Corner / Panela confidence per day,200,,points/day,The practice cats learn a little every hour
 CFG.lidChance,Trouble,Chance trouble is a lid left down,0.55,,0–1,Otherwise litter gets tracked on the floor
 CFG.litterPiles,Trouble,Litter piles to sweep,3,,piles,No cat improves until they are all swept
 CFG.queueSize,Academy,Clients waiting outside,3,,clients,
-CFG.maxStalls,Academy,Most stalls you can have,8,,stalls,
-CFG.baseStalls,Academy,Stalls before the academy grows wings,4,,stalls,Each stall past this widens the academy
+CFG.maxStalls,Academy,Most stalls in Level 1,4,,stalls,Four stalls + 5 stars = Level 1 complete. The floor has room for 4: keep it at 4 or lower
 CFG.walkSpeed,Academy,Cat walking speed,7,,% floor/sec,
 CFG.mobileYard,Academy,Academy width on phones,680,,px,Bigger = bigger cats on phones (you swipe around it)
 CFG.camEase,Academy,Camera follow snappiness,5,,,Higher = the camera catches up faster
@@ -69,16 +67,10 @@ SIGNS.stallMax,Readiness signs,Visits own stall when ready,0.8,,0–1,
 SIGNS.stallLinger,Readiness signs,Extra wait at its stall when ready,10,,sec,
 SIGNS.tenseBelow,Readiness signs,Crouches with flat ears below,0.35,,0–1,Readiness level
 SIGNS.eagerAbove,Readiness signs,Hops eagerly above,0.7,,0–1,Readiness level
-UPS.bath.cost.0,Shop,Extra stall #1,150,,coins,The tutorial reward uses up #1 for free
-UPS.bath.cost.1,Shop,Extra stall #2,350,,coins,
-UPS.bath.cost.2,Shop,Extra stall #3,600,,coins,
-UPS.bath.cost.3,Shop,Extra stall #4,900,,coins,
-UPS.bath.cost.4,Shop,Extra stall #5,1300,,coins,
-UPS.bath.cost.5,Shop,Extra stall #6,1800,,coins,
-UPS.litter.cost.0,Shop,Better litter level 1,80,,coins,
-UPS.litter.cost.1,Shop,Better litter level 2,200,,coins,
-UPS.whisper.cost.0,Shop,Cat whisperer,250,,coins,Shows the real odds
-UPS.flush.cost.0,Shop,Auto-flush,120,,coins,No more lids left down
+UPS.bath.cost.0,Shop,New stall (3rd stall),150,,coins,The tutorial reward gives this one free if you have not bought it yet
+UPS.bath.cost.1,Shop,New stall (4th stall),350,,coins,
+UPS.whisper.cost.0,Shop,Cat whisperer,500,,coins,Shows each cat's chance of moving up a stage
+LITTER.hintSec,Shop,Advance glows after a litter visit,4,,real sec,Treats cost is CFG.treatCost; Change litter has no price until its rules are set
 REPLY.haggleBase,Chat replies,Haggle: first try works,0.6,,0–1,Odds = base − drop × haggles so far (+ bonus if happy)
 REPLY.haggleDrop,Chat replies,Haggle: odds drop per try,0.22,,0–1,
 REPLY.happyBonus,Chat replies,Haggle: bonus when owner is happy,0.1,,0–1,

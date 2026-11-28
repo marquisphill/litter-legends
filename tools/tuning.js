@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -50,7 +50,6 @@ add('Training', [
   ['CFG.accidentLoss', 'Confidence lost on a failed Advance', 'points', ''],
   ['CFG.regressChance', 'Chance a failed Advance slips a stage', '0–1', ''],
   ['CFG.slipBackComfort', 'Extra confidence after slipping back', 'points', ''],
-  ['CFG.litterBoost', 'Better litter: learning per level', '+ share', '0.3 = 30% faster per level'],
   ['CFG.tutorialPerDay', 'Corner / Panela confidence per day', 'points/day', 'The practice cats learn a little every hour'],
 ]);
 add('Trouble', [
@@ -59,8 +58,7 @@ add('Trouble', [
 ]);
 add('Academy', [
   ['CFG.queueSize', 'Clients waiting outside', 'clients', ''],
-  ['CFG.maxStalls', 'Most stalls you can have', 'stalls', ''],
-  ['CFG.baseStalls', 'Stalls before the academy grows wings', 'stalls', 'Each stall past this widens the academy'],
+  ['CFG.maxStalls', 'Most stalls in Level 1', 'stalls', 'Four stalls + 5 stars = Level 1 complete. The floor has room for 4: keep it at 4 or lower'],
   ['CFG.walkSpeed', 'Cat walking speed', '% floor/sec', ''],
   ['CFG.mobileYard', 'Academy width on phones', 'px', 'Bigger = bigger cats on phones (you swipe around it)'],
   ['CFG.camEase', 'Camera follow snappiness', '', 'Higher = the camera catches up faster'],
@@ -88,13 +86,10 @@ add('Readiness signs', [
   ['SIGNS.eagerAbove', 'Hops eagerly above', '0–1', 'Readiness level'],
 ]);
 add('Shop', [
-  ['UPS.bath.cost.0', 'Extra stall #1', 'coins', 'The tutorial reward uses up #1 for free'],
-  ['UPS.bath.cost.1', 'Extra stall #2', 'coins', ''], ['UPS.bath.cost.2', 'Extra stall #3', 'coins', ''],
-  ['UPS.bath.cost.3', 'Extra stall #4', 'coins', ''], ['UPS.bath.cost.4', 'Extra stall #5', 'coins', ''],
-  ['UPS.bath.cost.5', 'Extra stall #6', 'coins', ''],
-  ['UPS.litter.cost.0', 'Better litter level 1', 'coins', ''], ['UPS.litter.cost.1', 'Better litter level 2', 'coins', ''],
-  ['UPS.whisper.cost.0', 'Cat whisperer', 'coins', 'Shows the real odds'],
-  ['UPS.flush.cost.0', 'Auto-flush', 'coins', 'No more lids left down'],
+  ['UPS.bath.cost.0', 'New stall (3rd stall)', 'coins', 'The tutorial reward gives this one free if you have not bought it yet'],
+  ['UPS.bath.cost.1', 'New stall (4th stall)', 'coins', ''],
+  ['UPS.whisper.cost.0', 'Cat whisperer', 'coins', "Shows each cat's chance of moving up a stage"],
+  ['LITTER.hintSec', 'Advance glows after a litter visit', 'real sec', 'Treats cost is CFG.treatCost; Change litter has no price until its rules are set'],
 ]);
 add('Chat replies', [
   ['REPLY.haggleBase', 'Haggle: first try works', '0–1', 'Odds = base − drop × haggles so far (+ bonus if happy)'],

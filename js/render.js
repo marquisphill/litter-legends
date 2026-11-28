@@ -504,7 +504,7 @@ function arriveFeast(w){w.mode='demand';w.path=[];w.wait=0;w.el.classList.remove
 function clearDemand(w){if(w.dem){w.dem.remove();w.dem=null;}w.el.classList.remove('demanding','rushing');if(w.mode==='demand'||w.mode==='feast'){w.mode=null;w.wait=rand(.8,1.6);w.path=[];}}
 /* 👋 Shoo: everyone still running turns tail */
 function shoo(){if(!feast)return;for(const w of walkers.values())if(w.mode==='feast'){w.mode=null;w.el.classList.remove('rushing');w.wait=0;w.fast=true;
-  const p=randomFreePoint();w.path=findPath(w.x,w.y,p.x,p.y);floatAt(w.el,'💨',true);}endFeast();lastKey='';render();}
+  const p=randomFreePoint();w.path=findPath(w.x,w.y,p.x,p.y);floatAt(w.el,'💨',true);}stopSound('rush');endFeast();lastKey='';render();}
 function endFeast(){if(!feast)return;feast.zone.remove();if(feast.shoo)feast.shoo.remove();
   for(const w of walkers.values())if(w.mode==='feast'){w.mode=null;w.el.classList.remove('rushing');w.wait=0;w.path=[];}
   const h=walkers.get(feast.id);if(h&&!h.mode)h.wait=rand(.5,1.5);feast=null;}
@@ -512,7 +512,7 @@ function endFeast(){if(!feast)return;feast.zone.remove();if(feast.shoo)feast.sho
 function feed(id){const w=walkers.get(id),i=S.slots.findIndex(s=>s.cat&&s.cat.id===id);if(!w||w.mode!=='demand'||i<0)return false;
   const before=(S.treats||0)+S.coins;treat(i);
   if((S.treats||0)+S.coins===before){playSound('notreats');if(w.dem){w.dem.classList.remove('nope');void w.dem.offsetWidth;w.dem.classList.add('nope');}return false;}
-  playSound('treat');floatAt(w.el,'😋',true);clearDemand(w);lastKey='';render();return true;}
+  stopSound('rush');playSound('treat');floatAt(w.el,'😋',true);clearDemand(w);lastKey='';render();return true;}
 /* out of patience: the cat sulks (slips a stage, learns slower for a few days) */
 function tantrum(w){const r=treatTantrum(w.id);clearDemand(w);if(!r)return;playSound('back');floatAt(w.el,r.back?'😾 −1 stage':'😾 Sulking',false);
   const i=S.slots.findIndex(s=>s.cat&&s.cat.id===w.id);if(i>=0){flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:r.back?'😾 −1 stage':'😾',bad:true});}lastKey='';setTimeout(render,0);}

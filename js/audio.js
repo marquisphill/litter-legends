@@ -19,7 +19,7 @@ const SOUNDS={
   star:{file:'sounds/star.wav',vol:.6,hushMusic:true}, // the academy earns a star (center-screen star); the main theme goes silent until it ends
   sneak:{file:'sounds/escape_sneak.wav',vol:.6},   // a cat starts sneaking out (Catch! sign appears)
   caught:{file:'sounds/escape_caught.wav',vol:.6}, // you catch an escaping cat
-  escaped:{file:'sounds/escape_out.wav',vol:.6},   // a cat escapes out the door
+  escaped:{file:'sounds/escape_out.wav',vol:.6,hushMusic:true}, // a cat escapes out the door; the main theme goes silent until it ends
   rush:{file:'sounds/treat_rush.wav',vol:.6},      // treat rush starts (the other cats come running)
   // level:{file:'sounds/level_complete.mp3',vol:.6}, // Level 1 complete: four stalls and five stars (waiting for the file; silent until then)
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
@@ -32,7 +32,7 @@ const SOUNDS={
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
 const MUSIC={file:'music/main_theme.wav',loopSamples:940800,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz)
 const AUDIO_KEY='litter-legends-audio';
-const Audio_={ctx:null,buffers:{},music:null,musicGain:null,hush:0,settings:{muted:false,sfx:.8,music:.5}};
+const Audio_={ctx:null,buffers:{},music:null,musicGain:null,hush:0,playing:{},settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}
 const saveAudio=()=>{try{localStorage.setItem(AUDIO_KEY,JSON.stringify(Audio_.settings))}catch(e){}};
 
@@ -69,14 +69,22 @@ function playSound(name){
   if(ctx&&buf){if(ctx.state==='suspended')ctx.resume();
     const src=ctx.createBufferSource(),g=ctx.createGain();
     src.buffer=buf;src.playbackRate.value=1+(Math.random()*2-1)*(s.wobble||0);g.gain.value=vol;
-    src.connect(g).connect(ctx.destination);if(s.hushMusic)hushMusic(src);src.start();return;}
+    src.connect(g).connect(ctx.destination);if(s.hushMusic)hushMusic(src);src.start();track(name,{src,g});return;}
   {try{ // engine not ready yet (first press) or file couldn't be decoded
-    const a=new Audio(s.file);a.volume=Math.min(1,vol);const end=s.hushMusic?hushMusic(a):()=>{};a.play().catch(end);}catch(e){}}
+    const a=new Audio(s.file);a.volume=Math.min(1,vol);const end=s.hushMusic?hushMusic(a):()=>{};a.play().catch(end);track(name,{a});}catch(e){}}
 }
 /* a sound marked hushMusic silences the main theme while it plays; the theme keeps its place and fades back in when the sound ends */
 function hushMusic(player){Audio_.hush++;syncMusicVolume();let done=false;
   const end=()=>{if(done)return;done=true;Audio_.hush=Math.max(0,Audio_.hush-1);syncMusicVolume();};
   player.addEventListener('ended',end);player.addEventListener('error',end);return end;}
+/* sounds still playing, by name, so a moment can cut one short (stopSound) */
+function track(name,p){(Audio_.playing[name]=Audio_.playing[name]||[]).push(p);const el=p.src||p.a;
+  el.addEventListener('ended',()=>{const l=Audio_.playing[name];if(l){const i=l.indexOf(p);if(i>=0)l.splice(i,1);}});}
+/* stop a sound that's still playing (a quick STOP_FADE fade so it doesn't click); the file itself is untouched */
+const STOP_FADE=.08; // seconds
+function stopSound(name){const l=Audio_.playing[name];if(!l)return;Audio_.playing[name]=[];
+  for(const p of l){try{if(p.src){const t=Audio_.ctx.currentTime;p.g.gain.cancelScheduledValues(t);p.g.gain.setValueAtTime(p.g.gain.value,t);p.g.gain.linearRampToValueAtTime(0,t+STOP_FADE);p.src.stop(t+STOP_FADE+.01);}
+    else{p.a.pause();p.a.dispatchEvent(new Event('ended'));}}catch(e){}}}
 function setMuted(m){Audio_.settings.muted=m;saveAudio();syncMusicVolume();}
 function setVolume(kind,v){Audio_.settings[kind]=v;saveAudio();syncMusicVolume();}
 

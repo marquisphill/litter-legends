@@ -219,6 +219,7 @@ function modalHTML(m){
   <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done, its odds are checked again, so that's a good moment to try Advance. Same odds as always: don't rush it.</li>
   <li><b>Shop:</b> 🐟 Treats (always in stock), 🚪 New stall (up to four), 🔮 Cat whisperer (see each cat's chance to move up), ✨ Change litter (coming soon).</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
+  <li><b>Dogs!</b> Now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your cats; each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
   <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Listen, then reunite them 💞.</li>
   <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
   <li>Click litter piles to sweep them. Lift the lid if someone leaves it down.</li></ul>
@@ -365,9 +366,57 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
         if(!w.blocked)newTarget(w,w.slot);}}
     else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');const f=stepLen/dist;w.x+=dx*f;w.y+=(t.y-w.y)*f;if(Math.abs(dx)>.3)w.face=dx<0?-1:1;}
     place(w);if(w.cta)placeCta(w);if(w.mode==='feast'&&inZone(w))arriveFeast(w);}
+  if(!document.hidden&&dogs.length)dogsStep(dt);
   if(feast&&(!walkers.has(feast.id)||![...walkers.values()].some(w=>w.mode==='feast')||Date.now()-feast.t0>TREAT_RUSH.holdSec*1000))endFeast();
   updateCamera(dt);
   requestAnimationFrame(frame);}
+/* ===== DOG IN A CAT COSTUME: it runs in the door and chases the nearest cat; every cat it reaches loses stages and bolts.
+   After catching DOG.scareMin–scareMax cats (or giving up) it runs out the door. Tapping Shoo! (or the dog) DOG.shooTaps times
+   chases it out early; each tap stops it for a moment ===== */
+const dogs=[];
+function letDogIn(o){const el=document.createElement('button');el.className='walker dog';el.dataset.act='dogshoo';el.dataset.id=o.id;
+  el.setAttribute('aria-label',`${o.name} is a dog! Tap to shoo it`);el.innerHTML=walkerArt(o);$('cats').appendChild(el);
+  const b=document.createElement('button');b.className='catchme dogshoo';b.dataset.act='dogshoo';b.dataset.id=o.id;$('cats').appendChild(b);
+  const lo=Math.min(DOG.scareMin,DOG.scareMax),hi=Math.max(DOG.scareMin,DOG.scareMax);
+  const d={o,el,btn:b,x:ENTRY.x,y:ENTRY.y,face:1,path:[],target:null,hit:new Set(),scared:0,need:lo+Math.floor(Math.random()*(hi-lo+1)),
+    shoos:DOG.shooTaps,mode:'chase',repath:0,wait:.6,t0:Date.now()};
+  dogs.push(d);dogBtn(d);placeDog(d);playSound('woof');setTimeout(()=>floatAt(el,'🐶 Woof!',false),150);panTo(ENTRY.x+20,ENTRY.y+22,true);render();}
+function dogBtn(d){if(!d.btn)return;d.btn.innerHTML=`👋 Shoo!<b>${d.shoos}</b>`;d.btn.setAttribute('aria-label',`Shoo ${d.o.name} the dog: ${d.shoos} more tap${d.shoos>1?'s':''}`);}
+function placeDog(d){d.el.style.left=d.x+'%';d.el.style.top=d.y+'%';d.el.style.setProperty('--face',d.face);d.el.style.zIndex=Math.round(d.y)+12;
+  if(d.btn){d.btn.style.left=d.x+'%';d.btn.style.top=d.y+'%';d.btn.style.setProperty('--lift',d.el.offsetHeight+'px');d.btn.style.zIndex=Math.max(132,Math.round(d.y)+62);}}
+/* cats it can still chase: on the floor, not graduating or slipping out, and not caught by this dog yet */
+function dogPrey(d,w){const c=catOfW(w);return !!c&&!c.graduating&&!d.hit.has(w.id)&&!celebrating.has(w.id)&&w.mode!=='escape'&&w.mode!=='leave'&&w.el.isConnected&&w.el.style.visibility!=='hidden';}
+function nearestPrey(d){let best=null,bd=1e9;const A=floorAspect();for(const w of walkers.values())if(dogPrey(d,w)){const k=Math.hypot(w.x-d.x,(w.y-d.y)/A);if(k<bd){bd=k;best=w;}}return best;}
+function dogCatch(d,w){const lost=dogScare(w.id);d.hit.add(w.id);d.scared++;d.target=null;d.path=[];d.wait=DOG.pauseSec;playSound('dogcatch');
+  floatAt(w.el,lost?`😱 −${lost} stage${lost>1?'s':''}`:'😱 Eek!',false);
+  /* the cat bolts to the far side of the room */
+  if(w.mode==='feast'||w.mode==='demand')clearDemand(w);endUse(w);w.wait=0;w.fast=true;w.toStall=false;
+  let far=null,fd=-1;for(let k=0;k<12;k++){const p=randomFreePoint(),q=Math.hypot(p.x-d.x,p.y-d.y);if(q>fd){fd=q;far=p;}}if(far&&!reduce)w.path=findPath(w.x,w.y,far.x,far.y);
+  w.el.classList.remove('scared');void w.el.offsetWidth;w.el.classList.add('scared');setTimeout(()=>w.el.classList.remove('scared'),900);
+  if(d.scared>=d.need)dogLeave(d,false);lastKey='';render();}
+function dogLeave(d,shooed){if(d.mode==='leave')return;d.mode='leave';d.wait=shooed?.15:DOG.pauseSec;d.path=reduce?[]:exitPath(d);if(d.btn){d.btn.remove();d.btn=null;}
+  d.el.classList.add('fleeing');d.el.setAttribute('aria-label',`${d.o.name} the dog is leaving`);
+  log(shooed?`👋 You shooed ${d.o.name} the dog out the door${d.scared?` (it caught ${d.scared} cat${d.scared>1?'s':''} first)`:''}.`:`🐶 ${d.o.name} the dog ran out the door after catching ${d.scared} cat${d.scared===1?'':'s'}.`);save();
+  if(shooed)floatAt(d.el,'👋 Shoo!',true);}
+function dogGone(d){d.el.remove();if(d.btn)d.btn.remove();const k=dogs.indexOf(d);if(k>=0)dogs.splice(k,1);}
+function shooDog(id){const d=dogs.find(x=>x.o.id===id);if(!d||d.mode!=='chase')return;d.shoos--;d.wait=Math.max(d.wait,DOG.flinchSec);
+  d.el.classList.remove('flinch');void d.el.offsetWidth;d.el.classList.add('flinch');
+  if(d.shoos<=0)dogLeave(d,true);else{dogBtn(d);floatAt(d.el,`👋 ${d.shoos} more`,true);}}
+function dogsStep(dt){const A=floorAspect();for(const d of [...dogs]){
+  if(d.wait>0){d.wait-=dt;continue;}
+  if(d.mode==='chase'&&Date.now()-d.t0>DOG.giveUpSec*1000){dogLeave(d,false);continue;}
+  /* reduced motion: no running around; it pops up next to a cat, catches it, then leaves */
+  if(reduce){if(d.mode==='leave'){dogGone(d);continue;}const w=nearestPrey(d);if(!w){dogLeave(d,false);continue;}
+    d.x=w.x+3;d.y=w.y;placeDog(d);dogCatch(d,w);if(d.mode==='chase')d.wait=DOG.reduceGapSec;continue;}
+  if(d.mode==='chase'){let w=d.target&&walkers.get(d.target);if(!w||!dogPrey(d,w)){w=nearestPrey(d);d.target=w&&w.id;d.repath=0;}
+    if(!w){dogLeave(d,false);continue;}
+    if(Math.hypot(w.x-d.x,(w.y-d.y)/A)<DOG.reach){dogCatch(d,w);continue;}
+    d.repath-=dt;if(d.repath<=0||!d.path.length){d.path=findPath(d.x,d.y,w.x,w.y);d.repath=.35;}}
+  const t=d.path[0];if(!t){if(d.mode==='leave')dogGone(d);continue;}
+  const dx=t.x-d.x,dy=(t.y-d.y)/A*1.75*0.57,dist=Math.hypot(dx,dy),step=CFG.walkSpeed*dt*(d.mode==='leave'?DOG.runSpeed:DOG.speed);
+  if(dist<=step){d.x=t.x;d.y=t.y;d.path.shift();}else{const f=step/dist;d.x+=dx*f;d.y+=(t.y-d.y)*f;if(Math.abs(dx)>.3)d.face=dx<0?-1:1;}
+  placeDog(d);}}
+
 /* ===== LITTER: a cat lingering at its own stall is using the litter. A bar over its head fills for as long as it stays;
    when it fills, the cat's odds are checked again (same rules as always) and the change shows: ↑ / ↓ (the % too with the Cat whisperer) */
 function startUse(w){const c=catOfW(w);if(!c||c.graduating||w.wait<=0)return;endUse(w);
@@ -753,6 +802,7 @@ document.addEventListener('click',e=>{
     step();return;}
   else if(a==='closechat'){closeChat();return;}
   else if(a==='catch'){catchCat(walkers.get(b.dataset.id));return;}
+  else if(a==='dogshoo'){shooDog(b.dataset.id);return;}
   else if(a==='shoo'){shoo();return;}
   else if(a==='doorpage'){doorPage=!doorPage;lineChat=null;lastKey='';render();return;}
   else if(a==='closedoor'){doorPage=false;lastKey='';render();return;}
@@ -767,6 +817,8 @@ document.addEventListener('click',e=>{
       sayOwner(o,fr,false,'reply');bump={id,field:'fee',delta:g.fee,why:'🎁 Grand gift!'};setTimeout(()=>{if(bump&&bump.id===id){bump=null;render();}},2400);save();lastKey='';render();giftReveal(o,g);}return;}
   else if(a==='tipmid'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'mid');return;}
   else if(a==='tiptake'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'take');return;}
+  else if(a==='accept'&&S.queue.some(q=>q.id===b.dataset.id&&q.dog)){const id=b.dataset.id;if(freeSlot()<0)return;const o=acceptDog(id);if(!o)return;
+    if(lineChat===id)lineChat=null;unread.delete(id);if(selClient===id)selClient=null;doorPage=false;letDogIn(o);}
   else if(a==='accept'){const id=b.dataset.id,slot=accept(id);
     if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';doorPage=false;if(c.practiced)FX.push({slot,text:c.practiced.stages?`🏋️ Practiced! Stage ${c.stage+1}`:'🏋️ Practiced!'});panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;
       if(unread.has(id)){unread.set(c.id,unread.get(id));unread.delete(id);}$('side').dataset.tab='cats';}}

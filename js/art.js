@@ -84,9 +84,28 @@ const ARCH={
     <path d="M-3 -29.8 q3 2 6 0" stroke="#1b1b1b" stroke-width=".9" fill="none"/>
     <polygon points=".6,-29 2,-29 1.3,-27" fill="#fff"/>`;}
 };
-/* a sitting cat with its feet at (x,y); the drawing comes from its personality */
+/* A DOG IN A CAT COSTUME — same pose and size as the cats. The tells: costume ears on a headband, floppy dog ears
+   peeking out under it, a wide black dog nose with a lighter muzzle, a tongue out and a curly dog tail */
+const DOG_ART=(c)=>{const e=pupil(c);return `
+    <path class="tail" d="M11 -8 q13 -5 9 -19 q-2 -4 -5 -1" stroke="${c.color}" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-14" rx="14" ry="14.5" fill="${c.color}"/>
+    <ellipse cx="0" cy="-11" rx="7" ry="9" fill="#fff" opacity=".2"/>
+    <ellipse cx="-5.5" cy="-1" rx="4.6" ry="2.6" fill="${c.color}"/><ellipse cx="5.5" cy="-1" rx="4.6" ry="2.6" fill="${c.color}"/>
+    <polygon class="ear l" points="-9.5,-41 -8,-54 -1.5,-46" fill="${c.color}"/><polygon class="ear r" points="9.5,-41 8,-54 1.5,-46" fill="${c.color}"/>
+    <polygon points="-7.8,-44 -7.4,-50 -4,-46" fill="#e8a0ae"/><polygon points="7.8,-44 7.4,-50 4,-46" fill="#e8a0ae"/>
+    <circle cx="0" cy="-36" r="11.5" fill="${c.color}"/>
+    <path d="M-10.4 -41 q10.4 -8.4 20.8 0" stroke="#3b3a48" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M-9.6 -41.5 q-6.2 2 -5.4 11.5 q1.2 2.8 3.9 .8 q-.4 -6.4 2.3 -9.6z" fill="${c.stripe}"/>
+    <path d="M9.6 -41.5 q6.2 2 5.4 11.5 q-1.2 2.8 -3.9 .8 q.4 -6.4 -2.3 -9.6z" fill="${c.stripe}"/>
+    <circle cx="-4" cy="-38.4" r="2" fill="${e}"/><circle cx="4" cy="-38.4" r="2" fill="${e}"/>
+    <circle cx="-3.4" cy="-39.1" r=".6" fill="#fff"/><circle cx="4.6" cy="-39.1" r=".6" fill="#fff"/>
+    <ellipse cx="0" cy="-31.4" rx="6.4" ry="4.6" fill="#fff" opacity=".5"/>
+    <ellipse cx="0" cy="-33.6" rx="2.7" ry="1.8" fill="#1b1b1b"/><ellipse cx="-.8" cy="-34.1" rx=".8" ry=".45" fill="#fff" opacity=".6"/>
+    <path d="M0 -31.8 v1.5 M-2.6 -30.1 q2.6 1.6 5.2 0" stroke="#1b1b1b" stroke-width=".8" fill="none" stroke-linecap="round"/>
+    <path d="M-1.3 -29.7 q1.3 4.4 2.6 0z" fill="#ef7f95" stroke="#c9576f" stroke-width=".5"/>`;};
+/* a sitting cat with its feet at (x,y); the drawing comes from its personality (or a dog in costume) */
 function catArt(x,y,c,confused){
-  const draw=ARCH[c.pers]||ARCH.steady;
+  const draw=c.dog?DOG_ART:ARCH[c.pers]||ARCH.steady;
   return `<g transform="translate(${x} ${y})" stroke="${outline(c)}" stroke-width=".9" stroke-linejoin="round">${draw(c)}${confused?'<text x="12" y="-52" class="q">?</text>':''}</g>`;
 }
 

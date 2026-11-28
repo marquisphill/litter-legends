@@ -71,6 +71,19 @@ UPS.bath.cost.0,Shop,New stall (3rd stall),150,,coins,The tutorial reward gives 
 UPS.bath.cost.1,Shop,New stall (4th stall),350,,coins,
 UPS.whisper.cost.0,Shop,Cat whisperer,500,,coins,Shows each cat's chance of moving up a stage
 LITTER.hintSec,Shop,Advance glows after a litter visit,4,,real sec,Treats cost is CFG.treatCost; Change litter has no price until its rules are set
+DOG.chance,Dogs in cat costumes,Chance a new client has a dog,0.1,,0–1,"Dressed up as a cat; the tells are floppy ears, a dog nose and a tongue"
+DOG.fromDay,Dogs in cat costumes,No dogs before day,3,,day,
+DOG.stages,Dogs in cat costumes,Stages a caught cat loses,2,,stages,
+DOG.scareMin,Dogs in cat costumes,Cats it catches before leaving (min),2,,cats,Fewer if there are not that many cats
+DOG.scareMax,Dogs in cat costumes,Cats it catches before leaving (max),3,,cats,
+DOG.shooTaps,Dogs in cat costumes,Shoo! taps to chase it out,3,,taps,
+DOG.speed,Dogs in cat costumes,Chasing speed,1.7,,× walk,
+DOG.runSpeed,Dogs in cat costumes,Running-out speed,2.4,,× walk,
+DOG.reach,Dogs in cat costumes,How close it gets to catch a cat,4,,% floor width,
+DOG.pauseSec,Dogs in cat costumes,Stops after each catch,0.7,,real sec,
+DOG.flinchSec,Dogs in cat costumes,Each Shoo! tap stops it for,0.45,,real sec,
+DOG.giveUpSec,Dogs in cat costumes,Runs out anyway after,40,,real sec,
+DOG.reduceGapSec,Dogs in cat costumes,Reduced motion: seconds between catches,1.5,,real sec,
 REPLY.haggleBase,Chat replies,Haggle: first try works,0.6,,0–1,Odds = base − drop × haggles so far (+ bonus if happy)
 REPLY.haggleDrop,Chat replies,Haggle: odds drop per try,0.22,,0–1,
 REPLY.happyBonus,Chat replies,Haggle: bonus when owner is happy,0.1,,0–1,

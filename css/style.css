@@ -510,6 +510,16 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .walker.escaping svg{animation:sneak .32s ease-in-out infinite alternate}
 @keyframes sneak{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-6%) rotate(3deg)}}
 .walker.caught svg{animation:pop .5s}
+/* a dog in a cat costume, loose in the academy: it scampers; a Shoo! tap makes it flinch; a caught cat shakes */
+.walker.dog svg{animation:dogrun .18s ease-in-out infinite alternate}
+@keyframes dogrun{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-8%) rotate(4deg)}}
+.walker.dog.flinch svg{animation:shake .4s}
+.walker.dog.fleeing{pointer-events:none}
+.walker.scared svg{animation:shake .45s}
+.catchme.dogshoo{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg,#ffe1e7,#f5a3b5);box-shadow:0 3px 0 #c2456a,0 0 0 3px #fff,0 6px 14px rgba(194,69,106,.4)}
+.catchme.dogshoo::after{border-top-color:#f5a3b5}
+.catchme.dogshoo b{display:inline-grid;place-items:center;min-width:1.45em;height:1.45em;border-radius:50%;background:#fff;color:#c2456a;font-size:.85em}
+@media(prefers-reduced-motion:reduce){.walker.dog svg{animation:none}}
 .walker.going{opacity:.92}
 @media(prefers-reduced-motion:reduce){.catchme,.reunitebtn,.twinmark,.walker.twin::before,.rheart.on{animation:none!important}}
 

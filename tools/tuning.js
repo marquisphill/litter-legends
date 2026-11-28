@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -90,6 +90,18 @@ add('Shop', [
   ['UPS.bath.cost.1', 'New stall (4th stall)', 'coins', ''],
   ['UPS.whisper.cost.0', 'Cat whisperer', 'coins', "Shows each cat's chance of moving up a stage"],
   ['LITTER.hintSec', 'Advance glows after a litter visit', 'real sec', 'Treats cost is CFG.treatCost; Change litter has no price until its rules are set'],
+]);
+add('Dogs in cat costumes', [
+  ['DOG.chance', 'Chance a new client has a dog', '0–1', 'Dressed up as a cat; the tells are floppy ears, a dog nose and a tongue'],
+  ['DOG.fromDay', 'No dogs before day', 'day', ''],
+  ['DOG.stages', 'Stages a caught cat loses', 'stages', ''],
+  ['DOG.scareMin', 'Cats it catches before leaving (min)', 'cats', 'Fewer if there are not that many cats'],
+  ['DOG.scareMax', 'Cats it catches before leaving (max)', 'cats', ''],
+  ['DOG.shooTaps', 'Shoo! taps to chase it out', 'taps', ''],
+  ['DOG.speed', 'Chasing speed', '× walk', ''], ['DOG.runSpeed', 'Running-out speed', '× walk', ''],
+  ['DOG.reach', 'How close it gets to catch a cat', '% floor width', ''],
+  ['DOG.pauseSec', 'Stops after each catch', 'real sec', ''], ['DOG.flinchSec', 'Each Shoo! tap stops it for', 'real sec', ''],
+  ['DOG.giveUpSec', 'Runs out anyway after', 'real sec', ''], ['DOG.reduceGapSec', 'Reduced motion: seconds between catches', 'real sec', ''],
 ]);
 add('Chat replies', [
   ['REPLY.haggleBase', 'Haggle: first try works', '0–1', 'Odds = base − drop × haggles so far (+ bonus if happy)'],

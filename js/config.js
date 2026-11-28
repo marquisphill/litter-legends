@@ -57,6 +57,24 @@ const UPS=[
   {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance. Cheat mode!',cost:[500]},
   {id:'litter',name:'Change litter',short:'Fresh litter',desc:'Change the litter in every stall.',cost:[],soon:true}]; // soon:true = shown, not for sale yet (its rules aren't set)
 
+/* ===== DOGS IN CAT COSTUMES — now and then a client in line has a dog dressed up as a cat. It's subtle, but you can tell:
+   floppy ears peek out under the costume ears, a wide black dog nose, a tongue out. Take it and it chases your cats:
+   every cat it catches loses stages. It runs out after catching a few, or tap Shoo! enough times ===== */
+const DOG={
+  chance:.1,             // chance a new client in line has a dog
+  fromDay:3,             // no dogs before this day
+  stages:2,              // stages a caught cat loses
+  scareMin:2,scareMax:3, // cats it catches before it runs out (fewer if there aren't that many)
+  shooTaps:3,            // taps on Shoo! to chase it out early
+  speed:1.7,             // chasing speed, × a cat's walk
+  runSpeed:2.4,          // running out the door, × a cat's walk
+  reach:4,               // how close it has to get to catch a cat, % of the floor width
+  pauseSec:.7,           // it stops for a moment after each catch
+  flinchSec:.45,         // each Shoo! tap stops it for this long
+  giveUpSec:40,          // it runs out anyway after this long
+  reduceGapSec:1.5       // reduced motion: seconds between catches (no running around)
+};
+
 /* ===== LITTER — a cat that walks up to its own stall and lingers is using the litter: a bar over its head fills while it does.
    When the bar fills, the cat's odds are checked again (same rules as always), so it's a good moment to try Advance ===== */
 const LITTER={hintSec:4}; // seconds the Advance button glows after the selected cat finishes

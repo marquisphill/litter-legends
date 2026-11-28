@@ -293,7 +293,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openModal)closeModa
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
   if(a==='adv'){const c=S.slots[i]&&S.slots[i].cat,out=advance(i);
-    if(out==='stay')playSound('stay');
+    if(out==='stay'){playSound('stay');playSound('purr');}
     else if(out==='back')playSound('back');
     else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat')treat(i);else if(a==='lid')liftLid(i);
   else if(a==='client'){selClient=b.dataset.id;if(view!=='chat')$('side').dataset.tab='door';}

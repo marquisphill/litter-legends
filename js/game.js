@@ -20,9 +20,9 @@ function newOffer(){const st=stars(),[color,stripe]=pick(COATS),[skin,shirt]=pic
   const pers=pick(pool),days=Math.round(rand(CFG.deadlineMin,CFG.deadlineMax))-(pers==='gremlin'?2:0);
   return{id:uid(),name:pick(NAMES),color,stripe,pers,days,skin,shirt,
     fee:Math.round(CFG.feeBase+st*CFG.feePerStar+rand(0,40)+(pers==='gremlin'?40:0))};}
-function updateCue(c){const p=PERS[c.pers],o=odds(c);
-  const real=o<.4?0:o<.6?1:o<.8?2:3;
-  c.cue=Math.max(0,Math.min(3,real+p.bias+(p.noise?Math.round(rand(-1,1)):0)));}
+/* what the player sees: real odds, bent by personality, plus a little daily wobble */
+function updateCue(c){c.jit=PERS[c.pers].noise?rand(-.25,.25):rand(-.05,.05);}
+const readiness=c=>{const shown=odds(c)+PERS[c.pers].bias*.2+(c.jit||0);return Math.max(0,Math.min(1,(shown-.15)/.75));};
 function fresh(){
   S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,litter:0,whisper:0,flush:0},grads:[],event:null,won:false,slots:[],queue:[],
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients are lining up outside.']};

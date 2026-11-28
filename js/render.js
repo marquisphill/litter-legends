@@ -60,11 +60,12 @@ function live(){const st=stars();
   const need=st<5?CFG.starAt[st]-S.rep:0;
   $('repnext').textContent=st>=5?'Max rating':`${need} grad${need>1?'s':''} to next star`;
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c)return;
-    const ce=$('c'+i);if(ce)ce.textContent=c.blocked?"Can't reach the toilet. The lid is down.":`Today: ${CUES[c.cue].toLowerCase()}`+(S.up.whisper?` · real odds ${Math.round(odds(c)*100)}%`:'');
+    const ce=$('c'+i);if(ce)ce.textContent=c.blocked?"Can't reach the toilet. The lid is down.":S.up.whisper?`Whisperer says: ${Math.round(odds(c)*100)}% chance right now`:'';
     const d=$('d'+i);if(d){const l=daysLeft(c);d.textContent=l<=0?'Due today!':`Due in ${l} day${l>1?'s':''}`;d.classList.toggle('late',l<=5);}
     const t=$('t'+i);if(t)t.disabled=S.coins<CFG.treatCost;});
   UPS.forEach(u=>{const b=$('b-'+u.id),l=S.up[u.id];if(b&&l<u.cost.length)b.disabled=S.coins<u.cost[l];});
-  $('log').innerHTML=S.log.map(m=>`<li>${esc(m)}</li>`).join('');}
+  $('log').innerHTML=S.log.map(m=>`<li>${esc(m)}</li>`).join('');
+  for(const w of walkers.values())mood(w);}
 
 /* ===== FLOATING TEXT OVER STALLS ===== */
 function playFX(){while(FX.length){const f=FX.shift(),el=document.createElement('span');
@@ -72,16 +73,22 @@ function playFX(){while(FX.length){const f=FX.shift(),el=document.createElement(
   $('fx').appendChild(el);setTimeout(()=>el.remove(),1400);}}
 
 /* ===== WANDERING CATS ===== */
-const newTarget=(w,i)=>{const g=geo();if(Math.random()<.3&&g.left[i]!=null){w.tx=g.left[i]+g.w/2;w.ty=70;}else{w.tx=rand(8,92);w.ty=rand(18,58);}};
+/* ready cats choose their own stall more often and linger there */
+const newTarget=(w,i)=>{const g=geo(),r=w.r||0;w.toStall=Math.random()<SIGNS.stallMin+(SIGNS.stallMax-SIGNS.stallMin)*r&&g.left[i]!=null;
+  if(w.toStall){w.tx=g.left[i]+g.w/2+rand(-3,3);w.ty=rand(64,70);}else{w.tx=rand(8,92);w.ty=rand(18,58);}};
+function mood(w){const c=S.slots[w.slot]&&S.slots[w.slot].cat;if(!c)return;const r=c.blocked?0:readiness(c);w.r=r;
+  w.el.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
+  w.el.classList.toggle('tense',r<SIGNS.tenseBelow);w.el.classList.toggle('eager',r>SIGNS.eagerAbove);
+  if(reduce){const g=geo(),near=r>.5;if(near!==w.near){w.near=near;w.x=near?g.left[w.slot]+g.w/2:rand(10,90);w.y=near?66:rand(20,55);place(w);}}}
 function syncWalkers(){const ids=new Set();
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c)return;ids.add(c.id);let w=walkers.get(c.id);
     if(!w){const el=document.createElement('button');el.className='walker';el.dataset.act='select';el.dataset.id=c.id;
       el.setAttribute('aria-label',c.name);el.innerHTML=walkerArt(c);
       const fromDoor=arriving.has(c.id);arriving.delete(c.id);
       w={el,x:fromDoor?ENTRY.x:rand(10,90),y:fromDoor?ENTRY.y:rand(20,58),wait:fromDoor?0:rand(0,2),face:1,blocked:c.blocked};
-      newTarget(w,i);$('cats').appendChild(el);walkers.set(c.id,w);}
+      w.slot=i;mood(w);newTarget(w,i);$('cats').appendChild(el);walkers.set(c.id,w);}
     if(w.blocked!==c.blocked){w.blocked=c.blocked;w.el.innerHTML=walkerArt(c);}
-    w.slot=i;w.el.classList.toggle('sel',selCat===c.id);place(w);});
+    w.slot=i;mood(w);w.el.classList.toggle('sel',selCat===c.id);place(w);});
   for(const[id,w]of walkers)if(!ids.has(id)){w.el.remove();walkers.delete(id);}}
 function place(w){w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';w.el.style.setProperty('--face',w.face);w.el.style.zIndex=Math.round(w.y);}
 let last=performance.now();
@@ -90,8 +97,10 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
     if(w.blocked){const g=geo();w.tx=g.left[w.slot]+g.w/2;w.ty=66;}
     if(w.wait>0){w.wait-=dt;continue;}
     const dx=w.tx-w.x,dy=(w.ty-w.y)*1.6,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt;
-    if(dist<stepLen){w.x=w.tx;w.y=w.ty;w.wait=rand(1,3.5);if(!w.blocked)newTarget(w,w.slot);}
-    else{w.x+=dx/dist*stepLen;w.y+=dy/dist*stepLen/1.6;if(Math.abs(dx)>.5)w.face=dx<0?-1:1;}
+    if(dist<stepLen){w.x=w.tx;w.y=w.ty;const atStall=w.toStall||w.blocked;w.el.classList.toggle('atstall',atStall);
+      w.wait=atStall?rand(1,2)+w.r*SIGNS.stallLinger:rand(1,3.5)*(1-.5*w.r);
+      if(!w.blocked)newTarget(w,w.slot);}
+    else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');w.x+=dx/dist*stepLen;w.y+=dy/dist*stepLen/1.6;if(Math.abs(dx)>.5)w.face=dx<0?-1:1;}
     place(w);}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

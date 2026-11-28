@@ -126,4 +126,17 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:v
 @keyframes shake{20%,60%{translate:-6px 0}40%,80%{translate:6px 0}}
 @keyframes rise{from{opacity:0;translate:0 10px}15%{opacity:1}to{opacity:0;translate:0 -50px}}
 @keyframes wobble{from{rotate:-4deg}to{rotate:4deg}}
-@media(prefers-reduced-motion:reduce){.tail,.stall,.card,.pile,.float{animation:none!important}}
+/* readiness signs on walking cats */
+.walker .tail{animation-duration:var(--tail,2.4s)}
+.walker svg{transform-origin:50% 100%;transition:transform .6s}
+.walker .ear{transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s}
+.walker.tense svg{transform:scaleY(.86)}
+.walker.tense .ear.l{transform:rotate(-55deg)}.walker.tense .ear.r{transform:rotate(55deg)}
+.walker.tense .tail{animation-name:droop}
+.walker.eager.atstall svg{animation:hop .5s ease-in-out infinite alternate}
+@keyframes droop{from{transform:rotate(25deg)}to{transform:rotate(40deg)}}
+@keyframes hop{from{transform:translateY(0)}to{transform:translateY(-10%)}}
+.signs{margin:0 0 10px;font-size:14px;background:var(--card);border-radius:14px;padding:10px 14px;color:var(--soft)}
+.signs b{color:var(--ink)}
+.cue:empty{display:none}
+@media(prefers-reduced-motion:reduce){.tail,.stall,.card,.pile,.float,.walker svg{animation:none!important}}

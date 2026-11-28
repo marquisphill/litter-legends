@@ -7,7 +7,7 @@ function catArt(x,y,c,confused){
   <path class="tail" d="M10 -6 q18 -4 14 -24" stroke="${c.color}" stroke-width="5" fill="none" stroke-linecap="round"/>
   <ellipse cx="0" cy="-14" rx="13" ry="15" fill="${c.color}"/>
   <path d="M-8 -22 q8 3 16 0 M-10 -15 q10 3 20 0 M-9 -8 q9 3 18 0" stroke="${c.stripe}" stroke-width="2" fill="none"/>
-  <polygon points="-10,-40 -8,-53 -1,-45" fill="${c.color}"/><polygon points="10,-40 8,-53 1,-45" fill="${c.color}"/>
+  <polygon class="ear l" points="-10,-40 -8,-53 -1,-45" fill="${c.color}"/><polygon class="ear r" points="10,-40 8,-53 1,-45" fill="${c.color}"/>
   <circle cx="0" cy="-36" r="11" fill="${c.color}"/>
   <circle cx="-4" cy="-37" r="1.9" fill="#1b1b1b"/><circle cx="4" cy="-37" r="1.9" fill="#1b1b1b"/>
   <path d="M-1.6 -33 h3.2 l-1.6 2z" fill="#e58a9a"/>

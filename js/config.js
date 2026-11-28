@@ -20,8 +20,14 @@ const CFG={
 const STAGES=['Box on the floor','Box raised halfway','Box at toilet height','Box on top of the toilet',
   'Training seat with litter','Seat with a small hole','Seat with a big hole'];
 
-/* behavior cues, worst to best */
-const CUES=['Sniffs it and walks away','Uses it, but looks nervous','Uses it most of the time','Uses it like they own the place'];
+/* ===== READINESS SIGNS — how a cat's hidden odds show up in its behavior =====
+   readiness 0 = nervous, 1 = ready. Personalities shift what the player sees. */
+const SIGNS={
+  tailSlow:3.2,tailFast:.45,   // seconds per tail swing at readiness 0 vs 1
+  stallMin:.08,stallMax:.8,    // chance the cat's next walk is to its own stall
+  stallLinger:10,              // extra seconds a ready cat waits at its stall
+  tenseBelow:.35,eagerAbove:.7 // crouch/flat ears below this; eager hop above this
+};
 
 const PERS={
   steady:{name:'Steady',hint:'What you see is what you get.',bias:0,noise:0,grow:1},

@@ -269,9 +269,14 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;
 .pname{font:700 clamp(18px,1.7vw,26px)/1.1 Fredoka,Nunito,sans-serif;overflow-wrap:anywhere}.pname .vet{white-space:nowrap}
 .ptags{flex:0 1 auto;margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 6px}
 .sayrow{flex-basis:100%;display:flex;justify-content:center;pointer-events:none}
-.pchips{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:1}
+.pchips{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:flex-end;gap:6px;z-index:1}
 .pchips span{white-space:nowrap;background:var(--paper);border-radius:999px;padding:2px 10px;font:700 15px Fredoka,Nunito,sans-serif;box-shadow:var(--sh)}
 .pchips .late{color:#fff;background:var(--coral)}
+/* days left: a big number with a small label under it, readable at a glance */
+.pchips #dd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:3.6em;padding:4px 10px 5px;border-radius:16px;line-height:1}
+.pchips #dd:empty{display:none}
+.ddn{font:700 36px/1 Fredoka,Nunito,sans-serif;letter-spacing:-.01em}.ddn.now{font-size:18px;padding:4px 0 3px}
+.ddl{font:700 12px/1.15 Fredoka,Nunito,sans-serif;color:var(--soft)}.pchips .late .ddl{color:#fff}
 .pips{display:flex;gap:5px;list-style:none;margin:0;padding:0}
 .pips li{flex:1;height:clamp(18px,2.6vh,22px);border-radius:7px;background:var(--paper2);display:grid;place-items:center;font:700 12px Fredoka,Nunito,sans-serif;color:#b5c6db}
 .pips li.done{background:var(--blue);color:#fff}
@@ -650,6 +655,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 /* the profile beside the stack is narrower: the Advance label scales with it */
 .stackmain .advance{font-size:clamp(15px,5.6vw,30px);letter-spacing:.03em}
 .stackmain .pchips{left:6px;right:6px;gap:4px}.stackmain .pchips span{font-size:13px;padding:2px 7px}.stackmain .reunitebtn{padding:2px 9px;font-size:13px}
+.stackmain .pchips #dd{padding:3px 8px 4px;border-radius:14px}.stackmain .ddn{font-size:30px}.stackmain .ddn.now{font-size:17px}.stackmain .ddl{font-size:11px}
 .stackcard .rpips{max-width:100%}
 @media (max-width:359px){
   .phonestack{grid-template-columns:60px minmax(0,1fr);gap:6px}
@@ -657,6 +663,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   .stackcard .rpips i{width:5px;height:5px}.stackcard .smeta{display:none}
   .stackmain .actions{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
   .rlab{display:none}.pchips span{font-size:12px;padding:2px 6px}
+  .stackmain .pchips #dd{padding:2px 6px 3px;min-width:3em}.stackmain .ddn{font-size:24px}.stackmain .ddl{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.stackcard.run{animation:none}}
 

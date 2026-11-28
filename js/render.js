@@ -191,14 +191,17 @@ function showView(v,smooth){view=v;if(stacked.matches){lastKey='';render();retur
 function hookSwipe(){for(const ms of document.querySelectorAll('#catdetail .panel:last-child .msgs, #catdetail .solochat .msgs, #chatsheet .msgs, #dualchat .msgs'))ms.scrollTop=ms.scrollHeight;
   const sw=$('swipe');if(!sw)return;sw.scrollLeft=view==='chat'?sw.scrollWidth-sw.clientWidth:0;syncViewUI();let t;
   sw.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const v=sw.scrollLeft>(sw.scrollWidth-sw.clientWidth)/2?'chat':'cat';if(v!==view){view=v;syncViewUI();readOpenChat();}},90);},{passive:true});}
+/* the profile's days-left badge: a big number so the deadline reads at a glance */
+function ddHTML(c){if(c.tutorial)return '<b class="ddn">∞</b><small class="ddl">no deadline</small>';const l=daysLeft(c);if(l==null)return '';
+  return l<=0?'<b class="ddn now">Today!</b><small class="ddl">last day</small>':`<b class="ddn">${l}</b><small class="ddl">${l===1?'day':'days'} left</small>`;}
 function catDetail(c,i,fl){const p=PERS[c.pers];
   return `<div class="detail ${fl&&fl.i===i?fl.type:''}">
     <div class="portrait">
       <div class="ptop"><b class="pname">${esc(c.name)}${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b><span class="ptags">${camAvail()?`<button class="camlock ${camLock===c.id?'on':''}" data-act="camlock" data-id="${c.id}" aria-pressed="${camLock===c.id}" title="${camLock===c.id?'Stop following':`Camera follows ${esc(c.name)}`}">🎯 ${camLock===c.id?'Following':'Follow'}</button>`:''}<span class="tag" title="${p.hint}">${p.name}</span>${c.tutorial||c.graduating?'':`<button class="expel ${expelArm===c.id?'armed':''}" data-act="expel" data-id="${c.id}" title="Cancel the contract: ${esc(c.name)} and their owner leave">${expelArm===c.id?'Tap again to expel':'🚪 Expel'}</button>`}</span>
         ${catSay&&catSay.id===c.id&&catSay.until>Date.now()?`<div class="sayrow"><div class="catsay" role="status">${esc(catSay.text)}</div></div>`:''}</div>
 
-      ${c.graduating&&!reduce?'<span class="rays" style="left:50%;top:58%;width:170%"></span>':''}<div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div>
-      <div class="pchips"><span title="Pays">🪙 ${c.tutorial?CFG.tutorialPay:c.fee+'+'}</span>${canReunite(c)&&!c.graduating?`<button class="reunitebtn" data-act="reunite" data-id="${c.id}" title="${esc(c.name)} has a look-alike here. Reunite the twins!" aria-label="Reunite the twins">💞<span class="rlab"> Reunite</span></button>`:moodChip(c)}<span id="dd" title="Deadline">${c.tutorial?'⏳ ∞':''}</span></div>
+      ${c.graduating&&!reduce?'<span class="rays" style="left:41%;top:58%;width:170%"></span>':''}<div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div>
+      <div class="pchips"><span title="Pays">🪙 ${c.tutorial?CFG.tutorialPay:c.fee+'+'}</span>${canReunite(c)&&!c.graduating?`<button class="reunitebtn" data-act="reunite" data-id="${c.id}" title="${esc(c.name)} has a look-alike here. Reunite the twins!" aria-label="Reunite the twins">💞<span class="rlab"> Reunite</span></button>`:moodChip(c)}<span id="dd" title="Days left before the owner's deadline">${ddHTML(c)}</span></div>
     </div>
     <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k+1}</li>`).join('')}</ol>
     <p class="cue" id="dc"></p>
@@ -267,7 +270,7 @@ function live(){const st=stars();
   starBar(st);if(shownGrads===null)shownGrads=S.grads.length;$('gradcount').textContent=shownGrads;
   const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
   if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'🚽 Lid down':S.up.whisper?`🔮 ${Math.round(odds(c)*100)}%`:'';
-    const d=$('dd');if(d&&!c.tutorial){const l=daysLeft(c);d.textContent=l<=0?'⏳ today!':`⏳ ${l}d`;d.classList.toggle('late',l<=5);}
+    const d=$('dd');if(d&&!c.tutorial){const h=ddHTML(c);if(d.innerHTML!==h)d.innerHTML=h;d.classList.toggle('late',daysLeft(c)<=5);}
     const t=$('dt');if(t){const st=S.treats||0,empty=!st&&S.coins<CFG.treatCost;const lb=$('dtl');lb.className='tcost '+(st?'free':empty?'out':'paid');lb.textContent=st?`FREE · ${st} left`:empty?'Out of treats':`Costs ${CFG.treatCost} 🪙`;
       t.classList.toggle('empty',empty);t.setAttribute('aria-label',empty?'Give treat: no treats left and not enough coins':'Give treat');}
     const pe=$('portrait');if(pe){const r=c.graduating?1:c.blocked?0:readiness(c);pe.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
@@ -277,7 +280,7 @@ function live(){const st=stars();
   UPS.forEach(u=>{const b=$('b-'+u.id),l=u.repeat?0:S.up[u.id]||0;if(b&&!u.soon&&!b.classList.contains('owned')&&l<u.cost.length)b.disabled=S.coins<u.cost[l];});
   $('ticker').textContent=S.log[0]||'';
   if(openModal==='log')$('modalbody').innerHTML=modalHTML('log');
-  for(const w of walkers.values())mood(w);}
+  placeRays();for(const w of walkers.values())mood(w);}
 
 function bankIn(d){playSound('bank');const st=$('coins').closest('.stat');st.classList.remove('bank');void st.offsetWidth;st.classList.add('bank');
   if(visible(st))floatAt(st,`+${d} 🪙${bankWhy?' '+bankWhy:''}`,true);bankWhy='';}
@@ -671,9 +674,12 @@ function poof(el){const c=centerOf(el,.6),r=el.getBoundingClientRect(),size=Math
   const t=document.createElement('span');t.className='pooftext';t.textContent='poof!';document.body.appendChild(t);
   t.animate([{transform:`translate(${c.x}px,${c.y}px) translate(-50%,-50%) scale(.5)`,opacity:0},{transform:`translate(${c.x}px,${c.y-20}px) translate(-50%,-50%) scale(1.1)`,opacity:1,offset:.3},{transform:`translate(${c.x}px,${c.y-36}px) translate(-50%,-50%) scale(1)`,opacity:0}],{duration:1100}).onfinish=()=>t.remove();}
 function centerOf(el,fy=.5){const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height*fy};}
+/* the profile's rays turn around the cat itself (it sits left of the card's middle), not the middle of the card */
+function placeRays(){for(const r of document.querySelectorAll('.portrait>.rays')){const w=r.parentElement.querySelector('.walker');if(!w)continue;
+  const b=r.parentElement.getBoundingClientRect(),c=w.getBoundingClientRect();if(!c.width)continue;r.style.left=(c.left+c.width/2-b.left)+'px';r.style.top=(c.top+c.height/2-b.top)+'px';}}
 /* slowly turning rainbow rays behind the graduating cat */
 function rays(el){if(reduce||!el)return;const box=el.closest('.portrait');if(box&&box.querySelector('.rays'))return;const r=document.createElement('span');r.className='rays';
-  if(box){box.insertBefore(r,box.firstChild);r.style.cssText='left:50%;top:55%;width:150%;';}
+  if(box){box.insertBefore(r,box.firstChild);r.style.cssText='left:41%;top:55%;width:150%;';placeRays();}
   else{const fl=$('floor'),fr=fl.getBoundingClientRect(),c=centerOf(el,.55);$('fx').appendChild(r);
     r.style.cssText=`left:${(c.x-fr.left)/fr.width*100}%;top:${(c.y-fr.top)/fr.height*100}%;width:${el.getBoundingClientRect().width*3.2}px;`;}}
 /* confetti in mixed shapes: dots, ribbons and little stars */

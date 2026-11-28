@@ -1,0 +1,205 @@
+﻿Key,Group,Setting,Value,New value,Unit,What it does
+CFG.secPerHour,Time,Seconds per game hour,1,,real sec,1 = a game day lasts 24 real seconds
+CFG.deadlineMin,Time,Client deadline (shortest),28,,days,Days a new client gives you to train their cat
+CFG.deadlineMax,Time,Client deadline (longest),36,,days,
+TIP_EVERY.0,Time,Time between client messages (min),35,,real sec,How often owners text or speak up on their own
+TIP_EVERY.1,Time,Time between client messages (max),60,,real sec,
+TIP_SHOW,Time,Speech bubble / text stays up,7,,real sec,
+CFG.evtMinDays,Time,Days between trouble (min),8,,days,Trouble = a lid left down or litter tracked on the floor
+CFG.evtMaxDays,Time,Days between trouble (max),16,,days,
+CFG.chaosEventDays,Time,Trouble sooner with a Gremlin,4,,days,Trouble comes this many days sooner while a Gremlin is enrolled
+CFG.startCoins,Money,Starting coins,30,,coins,
+CFG.feeBase,Money,Client fee: base,80,,coins,A client pays base + per star × stars + random 0–spread
+CFG.feePerStar,Money,Client fee: per star,30,,coins,
+CFG.feeSpread,Money,Client fee: random spread,40,,coins,
+CFG.tipPerDay,Money,Tip per day early,5,,coins,Extra pay for each day left on the deadline at graduation
+CFG.tutorialPay,Money,Pay for Corner / Panela,60,,coins,The two practice cats
+CFG.cleanup,Money,Accident cleanup cost,8,,coins,Lost when Advance fails
+CFG.treatCost,Money,Treat price,5,,coins,Also the shop price of a treat
+CFG.starAt.0,Stars,Graduations for star 1,1,,grads,Total graduations needed for each star
+CFG.starAt.1,Stars,Graduations for star 2,3,,grads,
+CFG.starAt.2,Stars,Graduations for star 3,6,,grads,
+CFG.starAt.3,Stars,Graduations for star 4,10,,grads,
+CFG.starAt.4,Stars,Graduations for star 5,15,,grads,5 stars = Litter Legend
+CFG.missedRepLoss,Stars,Star points lost: missed deadline,1,,points,
+CFG.growBase,Training,Confidence gained per day,18,,points/day,At stage 1; Advance odds = confidence % (so 100 = sure thing)
+CFG.stageSlow,Training,Later stages slower by,0.15,,× per stage,Stage 7 learns 1 + 6 × this slower
+CFG.startComfort,Training,Confidence at the start of a stage,15,,points,
+CFG.maxOdds,Training,Best possible Advance chance,0.95,,0–1,
+CFG.treatBoost,Training,Confidence from a treat,15,,points,
+CFG.accidentLoss,Training,Confidence lost on a failed Advance,20,,points,
+CFG.regressChance,Training,Chance a failed Advance slips a stage,0.35,,0–1,
+CFG.slipBackComfort,Training,Extra confidence after slipping back,20,,points,
+CFG.litterBoost,Training,Better litter: learning per level,0.3,,+ share,0.3 = 30% faster per level
+CFG.tutorialPerDay,Training,Corner / Panela confidence per day,200,,points/day,The practice cats learn a little every hour
+CFG.lidChance,Trouble,Chance trouble is a lid left down,0.55,,0–1,Otherwise litter gets tracked on the floor
+CFG.litterPiles,Trouble,Litter piles to sweep,3,,piles,No cat improves until they are all swept
+CFG.queueSize,Academy,Clients waiting outside,3,,clients,
+CFG.maxStalls,Academy,Most stalls you can have,8,,stalls,
+CFG.baseStalls,Academy,Stalls before the academy grows wings,4,,stalls,Each stall past this widens the academy
+CFG.walkSpeed,Academy,Cat walking speed,7,,% floor/sec,
+CFG.mobileYard,Academy,Academy width on phones,680,,px,Bigger = bigger cats on phones (you swipe around it)
+CFG.camEase,Academy,Camera follow snappiness,5,,,Higher = the camera catches up faster
+PERS.steady.weight,Personalities,Steady: how common,2,,weight,Bigger = more common (weights are compared to each other)
+PERS.steady.fromStars,Personalities,Steady: stars before it shows up,0,,stars,
+PERS.steady.grow,Personalities,Steady: learning speed,1,,×,
+PERS.steady.bias,Personalities,Steady: looks readier (+) / more nervous (−),0,,,Fools the player: shifts the readiness signs
+PERS.steady.noise,Personalities,Steady: hard to read,0,,0–1,Random wobble in the readiness signs
+PERS.diva.weight,Personalities,Diva: how common,1,,weight,Bigger = more common (weights are compared to each other)
+PERS.diva.fromStars,Personalities,Diva: stars before it shows up,0,,stars,
+PERS.diva.grow,Personalities,Diva: learning speed,1,,×,
+PERS.diva.bias,Personalities,Diva: looks readier (+) / more nervous (−),1,,,Fools the player: shifts the readiness signs
+PERS.diva.noise,Personalities,Diva: hard to read,0,,0–1,Random wobble in the readiness signs
+PERS.scaredy.weight,Personalities,Scaredy: how common,1,,weight,Bigger = more common (weights are compared to each other)
+PERS.scaredy.fromStars,Personalities,Scaredy: stars before it shows up,0,,stars,
+PERS.scaredy.grow,Personalities,Scaredy: learning speed,1.3,,×,
+PERS.scaredy.bias,Personalities,Scaredy: looks readier (+) / more nervous (−),-1,,,Fools the player: shifts the readiness signs
+PERS.scaredy.noise,Personalities,Scaredy: hard to read,0,,0–1,Random wobble in the readiness signs
+PERS.gremlin.weight,Personalities,Gremlin: how common,1,,weight,Bigger = more common (weights are compared to each other)
+PERS.gremlin.fromStars,Personalities,Gremlin: stars before it shows up,2,,stars,
+PERS.gremlin.grow,Personalities,Gremlin: learning speed,1,,×,
+PERS.gremlin.bias,Personalities,Gremlin: looks readier (+) / more nervous (−),0,,,Fools the player: shifts the readiness signs
+PERS.gremlin.noise,Personalities,Gremlin: hard to read,1,,0–1,Random wobble in the readiness signs
+PERS.gremlin.fee,Personalities,Gremlin: extra pay,40,,coins,
+PERS.gremlin.days,Personalities,Gremlin: shorter deadline,2,,days,
+SIGNS.tailSlow,Readiness signs,Tail swing when nervous,3.2,,sec,How the hidden readiness shows
+SIGNS.tailFast,Readiness signs,Tail swing when ready,0.45,,sec,
+SIGNS.stallMin,Readiness signs,Visits own stall when nervous,0.08,,0–1,Chance the next walk is to its own stall
+SIGNS.stallMax,Readiness signs,Visits own stall when ready,0.8,,0–1,
+SIGNS.stallLinger,Readiness signs,Extra wait at its stall when ready,10,,sec,
+SIGNS.tenseBelow,Readiness signs,Crouches with flat ears below,0.35,,0–1,Readiness level
+SIGNS.eagerAbove,Readiness signs,Hops eagerly above,0.7,,0–1,Readiness level
+UPS.bath.cost.0,Shop,Extra stall #1,150,,coins,The tutorial reward uses up #1 for free
+UPS.bath.cost.1,Shop,Extra stall #2,350,,coins,
+UPS.bath.cost.2,Shop,Extra stall #3,600,,coins,
+UPS.bath.cost.3,Shop,Extra stall #4,900,,coins,
+UPS.bath.cost.4,Shop,Extra stall #5,1300,,coins,
+UPS.bath.cost.5,Shop,Extra stall #6,1800,,coins,
+UPS.litter.cost.0,Shop,Better litter level 1,80,,coins,
+UPS.litter.cost.1,Shop,Better litter level 2,200,,coins,
+UPS.whisper.cost.0,Shop,Cat whisperer,250,,coins,Shows the real odds
+UPS.flush.cost.0,Shop,Auto-flush,120,,coins,No more lids left down
+REPLY.haggleBase,Chat replies,Haggle: first try works,0.6,,0–1,Odds = base − drop × haggles so far (+ bonus if happy)
+REPLY.haggleDrop,Chat replies,Haggle: odds drop per try,0.22,,0–1,
+REPLY.happyBonus,Chat replies,Haggle: bonus when owner is happy,0.1,,0–1,
+REPLY.hagglePct.0,Chat replies,Haggle: fee raise (min),0.1,,share,0.1 = +10%
+REPLY.hagglePct.1,Chat replies,Haggle: fee raise (max),0.22,,share,
+REPLY.squeezeAfter,Chat replies,Haggle: tries before deadline cuts,1,,tries,
+REPLY.squeezeChance,Chat replies,Haggle: chance a fail cuts the deadline,0.65,,0–1,
+REPLY.squeezeDays.0,Chat replies,Haggle: days cut (min),3,,days,
+REPLY.squeezeDays.1,Chat replies,Haggle: days cut (max),6,,days,
+REPLY.minDays,Chat replies,Haggle: deadline never below,12,,days,
+REPLY.warmChance,Chat replies,So excited: chance it adds days,0.7,,0–1,Owners of cats already enrolled (people in line practice instead)
+REPLY.warmDays.0,Chat replies,So excited: days added (min),1,,days,
+REPLY.warmDays.1,Chat replies,So excited: days added (max),3,,days,
+REPLY.bragStars,Chat replies,Brag: stars needed,2,,stars,
+REPLY.bragPct,Chat replies,Brag: fee raise per star,0.05,,share,Enrolled owners only
+REPLY.dazzleChance,Chat replies,Ask for treats: chance they donate,0.2,,0–1,
+REPLY.dazzleGifts.0.0,Chat replies,Donation size A,1,,treats,
+REPLY.dazzleGifts.0.1,Chat replies,Donation size A: weight,0.6,,weight,
+REPLY.dazzleGifts.1.0,Chat replies,Donation size B,5,,treats,
+REPLY.dazzleGifts.1.1,Chat replies,Donation size B: weight,0.32,,weight,
+REPLY.dazzleGifts.2.0,Chat replies,Donation size C,10,,treats,
+REPLY.dazzleGifts.2.1,Chat replies,Donation size C: weight,0.08,,weight,
+ADVICE_DAYS,Chat replies,Taking advice: days added,2,,days,"Enrolled owners, once each"
+UPSET_PENALTY,Chat replies,Haggle odds drop while upset,0.3,,0–1,
+MSG_MIX.advice,Chat replies,Owner messages: advice,0.45,,weight,Mix of what owners say on their own
+MSG_MIX.praise,Chat replies,Owner messages: praise,0.3,,weight,
+MSG_MIX.complaint,Chat replies,Owner messages: complaint,0.25,,weight,
+FRENCH.chance,French clients,Share of French clients,0.18,,0–1,
+FRENCH.mixChance,French clients,Chance a reply is lost in translation,0.45,,0–1,
+FRENCH.goodChance,French clients,Lost in translation works out well,0.5,,0–1,
+FRENCH.goodFeePct.0,French clients,Good mix-up: fee raise (min),0.25,,share,
+FRENCH.goodFeePct.1,French clients,Good mix-up: fee raise (max),0.4,,share,
+FRENCH.badFeePct.0,French clients,Bad mix-up: fee cut (min),0.15,,share,
+FRENCH.badFeePct.1,French clients,Bad mix-up: fee cut (max),0.25,,share,
+FRENCH.goodDays.0,French clients,Good mix-up: days added (min),3,,days,
+FRENCH.goodDays.1,French clients,Good mix-up: days added (max),5,,days,
+FRENCH.badDays.0,French clients,Bad mix-up: days cut (min),4,,days,
+FRENCH.badDays.1,French clients,Bad mix-up: days cut (max),6,,days,
+FRENCH.goodTreats,French clients,Good mix-up: treats,3,,treats,
+FRENCH.feeBonus,French clients,French clients pay extra,15,,coins,
+FRENCH.giftChance,French clients,Chance of a grand gift,0.07,,0–1,Once per owner
+FRENCH.giftFeePct.0,French clients,Grand gift: fee raise (min),0.6,,share,
+FRENCH.giftFeePct.1,French clients,Grand gift: fee raise (max),1,,share,
+FRENCH.giftTreats.0,French clients,Grand gift: treats (min),5,,treats,
+FRENCH.giftTreats.1,French clients,Grand gift: treats (max),10,,treats,
+FRENCH.giftDays.0,French clients,Grand gift: days (min),5,,days,
+FRENCH.giftDays.1,French clients,Grand gift: days (max),8,,days,
+GOLD.adviceLevelUp,Golden advice,Enrolled owner advice jumps a stage,0.3,,0–1,
+GOLD.minMsgs,Golden advice,Friendly texts before golden advice,6,,texts,
+GOLD.maxNeg,Golden advice,Most haggling allowed,0.01,,share,0.01 = basically none
+GOLD.chance,Golden advice,Chance per friendly text once unlocked,0.6,,0–1,
+GOLD.stayDays.0,Golden advice,Stays on after golden grad (min),18,,days,
+GOLD.stayDays.1,Golden advice,Stays on after golden grad (max),26,,days,
+GOLD.feeKeep,Golden advice,Fee for the extra stay,0.85,,share,Share of the old fee
+GOLD.veteranGrow,Golden advice,Veteran learning speed,2.2,,×,
+MOOD.min,Chat mood,Lowest mood,-5,,points,
+MOOD.max,Chat mood,Highest mood,5,,points,
+MOOD.learn,Chat mood,Learning change per mood point,0.08,,share,Happier owner = slower cat (0.08 → +5 mood = ×0.6)
+MOOD.payPerPoint,Chat mood,Graduation bonus per mood point,0.08,,share of fee,Positive mood only
+MOOD.returnAt,Chat mood,Mood for an owner to come back,3,,points,
+MOOD.returnDays.0,Chat mood,Comes back after (min),3,,days,
+MOOD.returnDays.1,Chat mood,Comes back after (max),6,,days,
+MOOD.repeatGrow,Chat mood,Repeat cat learning speed,2.5,,×,
+MOOD.repeatComfort,Chat mood,Repeat cat extra confidence per stage,25,,points,
+MOOD.carry,Chat mood,Mood a returning owner brings back,0.5,,share,
+MOOD.loyalFee,Chat mood,Returning owners pay more,0.1,,share,
+MOOD.complaint,Chat mood,Mood change: owner complains,-1,,points,
+MOOD.praise,Chat mood,Mood change: owner praises,0.5,,points,
+MOOD.msgTilt,Chat mood,Mood tilts their messages,0.05,,per point,"Happy owners praise more, grumpy ones complain more"
+MOOD.react.mid,Chat mood,"Mood change: owner answers ""mid""",0,,points,The safe reply
+MOOD.react.welcome,Chat mood,"Mood change: owner answers ""welcome""",1,,points,
+MOOD.react.hi,Chat mood,"Mood change: owner answers ""hi""",0.5,,points,
+MOOD.react.warm,Chat mood,"Mood change: owner answers ""warm""",1,,points,
+MOOD.react.warmMeh,Chat mood,"Mood change: owner answers ""warmMeh""",0,,points,
+MOOD.react.joke,Chat mood,"Mood change: owner answers ""joke""",1,,points,
+MOOD.react.thanks,Chat mood,"Mood change: owner answers ""thanks""",1,,points,
+MOOD.react.takeAgain,Chat mood,"Mood change: owner answers ""takeAgain""",0.5,,points,
+MOOD.react.soothed,Chat mood,"Mood change: owner answers ""soothed""",1,,points,
+MOOD.react.brag,Chat mood,"Mood change: owner answers ""brag""",0.5,,points,
+MOOD.react.bragNo,Chat mood,"Mood change: owner answers ""bragNo""",-1,,points,
+MOOD.react.haggleYes,Chat mood,"Mood change: owner answers ""haggleYes""",-1,,points,
+MOOD.react.haggleNo,Chat mood,"Mood change: owner answers ""haggleNo""",-1,,points,
+MOOD.react.squeeze,Chat mood,"Mood change: owner answers ""squeeze""",-2,,points,
+MOOD.react.dazzleYes,Chat mood,"Mood change: owner answers ""dazzleYes""",0.5,,points,
+MOOD.react.dazzleNo,Chat mood,"Mood change: owner answers ""dazzleNo""",-0.5,,points,
+MOOD.react.dazzleDone,Chat mood,"Mood change: owner answers ""dazzleDone""",-1,,points,
+MOOD.react.about,Chat mood,"Mood change: owner answers ""about""",0,,points,
+MOOD.react.mixGood,Chat mood,"Mood change: owner answers ""mixGood""",1,,points,
+MOOD.react.mixBad,Chat mood,"Mood change: owner answers ""mixBad""",-2,,points,
+MOOD.react.gift,Chat mood,"Mood change: owner answers ""gift""",1,,points,
+PREP.maxStages,Home practice,Head start at full mood,2,,stages,Client in line at mood +5 checks in this many stages ahead
+PREP.comfort,Home practice,Extra confidence at full mood,40,,points,
+TWIN.chance,Twins,New client is a twin,0.12,,0–1,
+TWIN.fromDay,Twins,Twins can appear from day,2,,day,
+TWIN.feeBonus,Twins,Twin owners pay more,0.25,,share,
+TWIN.haggleBonus,Twins,Twin owners: easier haggling,0.3,,0–1,
+TWIN.dazzleChance,Twins,Twin owners: donate treats,0.7,,0–1,
+TWIN.talkChance,Twins,Next message is about the twin,0.6,,0–1,
+TWIN.talks,Twins,Twin mentions before Reunite,2,,mentions,
+TWIN.giftPct,Twins,Reunion gift: coins,0.5,,share of fee,Each owner
+TWIN.giftTreats,Twins,Reunion gift: treats,3,,treats,Each owner
+TWIN.giftDays,Twins,Reunion gift: days,4,,days,Each owner
+TWIN.comfort,Twins,Reunited cat extra confidence,20,,points,
+TWIN.mood,Twins,Reunion mood boost,2,,points,
+TREAT_RUSH.radius,Treat rush,Circle size,13,,% floor width,
+TREAT_RUSH.speed,Treat rush,Other cats run at,1.6,,× walk,
+TREAT_RUSH.demandSec,Treat rush,Seconds to give the treat,10,,real sec,
+TREAT_RUSH.sulkDays,Treat rush,Sulk lasts,3,,days,
+TREAT_RUSH.sulkGrow,Treat rush,Learning while sulking,0.6,,×,
+TREAT_RUSH.holdSec,Treat rush,Treated cat stays put up to,12,,real sec,
+LATE.day,Late game,Cats become pros on day,100,,day,
+LATE.grow,Late game,Pro learning speed,2.5,,×,
+LATE.rushEvery,Late game,Rush day every,100,,days,
+LATE.rushDays,Late game,Rush day lasts,1,,days,
+LATE.rushCats,Late game,Cats that get a Rush,2,,cats,"Picked at random, one Rush each"
+LATE.rushSteps,Late game,Stages a Rush jumps,3,,stages,
+LATE.rushChance,Late game,Rush works,0.4,,0–1,
+LATE.rushGap,Late game,Time between the jumps,380,,ms,Just the animation
+ESCAPE.idleSec,Escapes,Idle time before cats sneak out,10,,real sec,
+ESCAPE.gap.0,Escapes,Between escape attempts (min),3,,real sec,
+ESCAPE.gap.1,Escapes,Between escape attempts (max),6,,real sec,
+ESCAPE.speed,Escapes,Escaping cats walk at,1.25,,× walk,
+ESCAPE.repLoss,Escapes,Star points lost per escape,1,,points,
+ESCAPE.reduceSec,Escapes,Reduced motion: seconds at the door,6,,real sec,

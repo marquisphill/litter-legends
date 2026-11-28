@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202611281735">
+<link rel="stylesheet" href="css/style.css?v=202611281748">
 </head>
 <body>
 <!-- shared SVG filters: chunky pixel look for characters -->
@@ -70,6 +70,7 @@
           <button class="iconbtn" data-act="modal" data-m="log" aria-label="What happened">📜</button>
           <button class="iconbtn" id="mutebtn" data-act="mute" aria-label="Mute sound">🔊</button>
           <button class="iconbtn" data-act="modal" data-m="help" aria-label="How to play">?</button>
+          <button class="iconbtn resetbtn" data-act="reset" aria-label="Reset game" title="Reset game (tap twice)">↺</button>
         </div>
         <span id="repnext" class="sr"></span><span id="ticker" class="sr"></span>
       </section>
@@ -81,7 +82,7 @@
         <div id="catpick" aria-label="Choose a cat"></div>
         <div id="catdetail"></div>
       </section>
-      <section class="pane" data-p="ups"><div id="ups"></div></section>
+      <section class="pane" data-p="ups"><div id="ups"></div><button class="resetlink" data-act="reset" aria-label="Reset game">↺ Reset game</button></section>
     </aside>
   </main>
 </div>
@@ -93,10 +94,10 @@
     <div id="modalbody"></div>
   </div>
 </div>
-<script src="js/config.js?v=202611281735"></script>
-<script src="js/art.js?v=202611281735"></script>
-<script src="js/audio.js?v=202611281735"></script>
-<script src="js/game.js?v=202611281735"></script>
-<script src="js/render.js?v=202611281735"></script>
+<script src="js/config.js?v=202611281748"></script>
+<script src="js/art.js?v=202611281748"></script>
+<script src="js/audio.js?v=202611281748"></script>
+<script src="js/game.js?v=202611281748"></script>
+<script src="js/render.js?v=202611281748"></script>
 </body>
 </html>

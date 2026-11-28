@@ -6,13 +6,14 @@ const esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;
 let S=null,flash=null;
 const FX=[]; // short-lived effects for the renderer, e.g. {slot, text}
 const GONE=[]; // cats whose owners just took them home (deadline passed): the renderer walks them out the door
+const STARUP=[]; // the academy just earned a star (the number): the renderer celebrates it in the middle of the screen
 
 const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
 /* chat mood bends learning speed (grumpy owner = faster, smitten owner = slower); repeat academy cats learn much faster */
 const learnMult=c=>(1-MOOD.learn*(c.mood||0))*((c.visits||1)>1?MOOD.repeatGrow:1);
 const lateGame=()=>S.day>=LATE.day; // from day 100 every cat is an old pro
-const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1)*(c.sulkUntil>S.day?TREAT_RUSH.sulkGrow:1);
+const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+CFG.litterBoost*S.up.litter):CFG.growBase/(1+c.stage*CFG.stageSlow)*PERS[c.pers].grow*(1+CFG.litterBoost*S.up.litter)*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1)*(c.sulkUntil>S.day?TREAT_RUSH.sulkGrow:1);
 /* confidence a cat starts each stage with (repeat cats start higher) */
 const baseComfort=c=>CFG.startComfort+((c.visits||1)>1?MOOD.repeatComfort:0);
 function moodShift(o,d){if(!o||!d)return 0;const b=o.mood||0;o.mood=Math.max(MOOD.min,Math.min(MOOD.max,b+d));return o.mood-b;}
@@ -76,8 +77,8 @@ function nextDay(){S.day++;
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
     if(!c.blocked&&!mess&&!c.tutorial)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
-    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-1);log(`⏰ ${c.name}'s owner picked them up unfinished. You lost a star point.`);sl.cat=null;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
-  if(S.day>=S.nextEvt){disaster();S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?4:0);}
+    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
+  if(S.day>=S.nextEvt){disaster();S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
   save();}
 
 /* returns what happened: 'up' | 'grad' | 'stay' (accident, same stage) | 'back' (accident, slipped a stage) */
@@ -86,9 +87,9 @@ function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.gradu
     if(c.stage===6){graduate(i);return 'grad';}
     c.stage++;c.comfort=baseComfort(c);updateCue(c);log(`${c.name} nailed it. Now on: ${STAGES[c.stage].toLowerCase()}.`);
     flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'Stage '+(c.stage+1)+'!'});save();return 'up';
-  }else{let out='stay';const cost=c.tutorial?0:Math.min(S.coins,CFG.cleanup);S.coins-=cost;c.comfort=Math.max(5,c.comfort-20);
+  }else{let out='stay';const cost=c.tutorial?0:Math.min(S.coins,CFG.cleanup);S.coins-=cost;c.comfort=Math.max(5,c.comfort-CFG.accidentLoss);
     let msg=c.tutorial?`💦 ${c.name} wasn't ready yet. (Practice cat: no cost.)`:`💦 Accident! ${c.name} wasn't ready. −${cost} coins for cleanup.`;
-    if(!c.tutorial&&c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=baseComfort(c)+20;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
+    if(!c.tutorial&&c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=baseComfort(c)+CFG.slipBackComfort;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
     updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:cost?'Oops! −'+cost:'Not yet',bad:true});save();return out;}}
 function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,bonus=0;
   if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;bonus=Math.round(c.fee*MOOD.payPerPoint*Math.max(0,c.mood||0));pay=c.fee+tip+bonus;}
@@ -97,7 +98,7 @@ function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,b
   const extra=[tip&&`a ${tip}-coin tip`,bonus&&`a ${bonus}-coin happy-owner bonus`].filter(Boolean).join(' and ');
   log(`🎓 ${c.name} graduated in ${S.day-c.start} days! +${pay} coins${extra?` (including ${extra})`:''} and a star point.`);
   if(queueReturn(c)){c.willReturn=true;log(`💌 ${c.name}'s owner loved it here. They'll be back with ${c.name} in a few days.`);}
-  if(stars()>before)log(`⭐ Your academy is now ${stars()} star${stars()>1?'s':''}. Clients will pay more.`);
+  if(stars()>before){log(`⭐ Your academy is now ${stars()} star${stars()>1?'s':''}. Clients will pay more.`);STARUP.push(stars());}
   if(stars()>=5&&!S.won){S.won=true;log('🏆 Five stars. You are a Litter Legend.');}
   c.graduating=true; // the renderer plays the ceremony, then calls releaseGraduate()
   flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'+'+pay+' coins'});save();}
@@ -244,10 +245,10 @@ function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;cons
 function liftLid(i){const c=S.slots[i]&&S.slots[i].cat;if(!c)return;c.blocked=false;log(`You lifted the lid. ${c.name} is back to business.`);save();}
 function sweep(k){if(!S.event||!S.event.spots)return;S.event.spots.splice(k,1);if(!S.event.spots.length){S.event=null;log('All swept up.');}save();}
 function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&&!c.blocked&&!c.graduating);
-  if(lidable.length&&Math.random()<.55){const c=pick(lidable);
+  if(lidable.length&&Math.random()<CFG.lidChance){const c=pick(lidable);
     if(S.up.flush){log('Someone tried to leave the lid down. Auto-flush said no.');return;}
     c.blocked=true;log(`🚽 Someone left the lid down. ${c.name} is stuck and losing days.`);}
-  else if(!S.event){S.event={type:'litter',spots:[0,1,2].map(()=>({x:rand(12,88),y:rand(22,58)}))};
+  else if(!S.event){S.event={type:'litter',spots:Array.from({length:CFG.litterPiles},()=>({x:rand(12,88),y:rand(22,58)}))};
     log('🧹 Litter got tracked across the floor. No cat improves until you sweep up every pile.');}}
 /* returns true if bought. Repeat items (treats) never sell out */
 function buy(id){const u=UPS.find(x=>x.id===id),l=u.repeat?0:S.up[id];if(l>=u.cost.length||S.coins<u.cost[l])return false;

@@ -227,6 +227,10 @@ function modalHTML(m){
   <p class="fine">Progress saves in this browser. The game pauses when the tab is closed.</p>
   <button class="ghost" data-act="reset" id="resetBtn">${resetArm>Date.now()?'Click again to reset everything':'Reset game'}</button>`;}
 let openModal=null;
+/* every Reset button asks "are you sure?" first: the first tap arms it for 3 seconds */
+function syncReset(){const armed=resetArm>Date.now();for(const b of document.querySelectorAll('.resetbtn,.resetlink')){b.classList.toggle('armed',armed);
+  b.textContent=armed?(b.classList.contains('resetbtn')?'Sure?':'Tap again to reset everything'):(b.classList.contains('resetbtn')?'↺':'↺ Reset game');
+  b.setAttribute('aria-label',armed?'Tap again to reset the whole game':'Reset game');}}
 function syncMute(){const m=Audio_.settings.muted,b=$('mutebtn');b.textContent=m?'🔇':'🔊';b.setAttribute('aria-label',m?'Unmute sound':'Mute sound');}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k){setVolume(k,+e.target.value);if(k==='sfx')playSound('purr');}});
 function showModal(m){openModal=m;$('modalbody').innerHTML=modalHTML(m);$('modal').hidden=false;$('modal').querySelector('.close').focus();}
@@ -560,7 +564,7 @@ function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{co
   if(c.willReturn&&t0)setTimeout(()=>{const t=ceremonyTarget(c);if(t)floatAt(t,"💌 They'll be back!",true);},T.celebrate*.5);
   setTimeout(()=>{c.glowing=true;const t=ceremonyTarget(c);t&&t.classList.add('glow');w&&w.el.classList.add('glow');if(t&&!reduce)twinkles(t,T.glow+T.fly);
     setTimeout(()=>{flySprite(ceremonyTarget(c),$('gradbtn'),T.fly,()=>{
-      shownGrads=S.grads.length;coinHold=Math.max(0,coinHold-1);bankWhy='🎓';live();const g=$('gradbtn');g.classList.add('glow','pop');if(!reduce){ripple(g);confetti(g,22);}
+      shownGrads=S.grads.length;coinHold=Math.max(0,coinHold-1);bankWhy='🎓';live();if(STARUP.length)setTimeout(starUp,reduce?200:900);const g=$('gradbtn');g.classList.add('glow','pop');if(!reduce){ripple(g);confetti(g,22);}
       setTimeout(()=>{g.classList.remove('glow','pop');celebrating.delete(c.id);document.querySelectorAll('.rays').forEach(r=>r.remove());
         const res=releaseGraduate(c.id);if(res==='levelup')levelUp();
         else if(res&&res.stay){const w2=walkers.get(c.id);if(w2){w2.el.classList.remove('celebrate','glow');w2.wait=0;}lastKey='';render();sayOwner(c,res.line,true,'reply');return;}
@@ -614,6 +618,20 @@ function flySprite(from,to,dur,done){if(!from||!to||!dur){done();return;}
     const x=r.left+r.width/2,y=r.top+r.height/2;
     p.animate([{transform:`translate(${x}px,${y}px) scale(1.2)`,opacity:1},{transform:`translate(${x+rand(-10,10)}px,${y+rand(6,22)}px) scale(.2)`,opacity:0}],{duration:700}).onfinish=()=>p.remove();},35);
   anim.onfinish=()=>{clearInterval(trail);s.remove();done();};}
+
+/* ===== A NEW STAR FOR THE ACADEMY: a big gold star bursts into the middle of the screen ===== */
+const STAR_SVG='<svg viewBox="0 0 100 96" aria-hidden="true"><path d="M50 4l13.6 28.2 30.9 4.2-22.6 21.6 5.6 30.8L50 74.1 22.5 88.8l5.6-30.8L5.5 36.4l30.9-4.2z"/></svg>';
+function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySelector('.starup')){STARUP.unshift(n);setTimeout(starUp,1500);return;}
+  playSound('star');const legend=n>=5,box=document.createElement('div');box.className='starup';box.setAttribute('role','status');
+  box.innerHTML=`<div class="starcard">${reduce?'':'<span class="rays starrays"></span>'}<div class="starbig">${STAR_SVG}<b>${n}</b></div>
+    <div class="startitle">${legend?'🏆 Litter Legend!':`${n}-star academy!`}</div>
+    <div class="starrow">${[1,2,3,4,5].map(k=>`<i class="${k<n?'on':k===n?'new':''}">${STAR_SVG}</i>`).join('')}</div>
+    <div class="starsub">${legend?'Five stars. Every cat in town wants in.':`Clients now pay +${CFG.feePerStar} coins more`}</div></div>`;
+  document.body.appendChild(box);const big=box.querySelector('.starbig');
+  if(!reduce){setTimeout(()=>{confetti(big,46);ripple(big);},450);setTimeout(()=>twinkles(big,1400),600);}
+  const st=$('stars');st.classList.remove('gift');void st.offsetWidth;st.classList.add('gift');
+  let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>box.remove(),450);};
+  setTimeout(close,reduce?2200:4200);box.addEventListener('click',close);}
 
 /* ===== TWIN REUNION =====
    1) both cats leave their spots (floor or their owner's arms) and arc to the middle  2) they bump, a big heart pops,
@@ -753,9 +771,9 @@ document.addEventListener('click',e=>{
   else if(a==='modal'){showModal(b.dataset.m);return;}
   else if(a==='mute'){setMuted(!Audio_.settings.muted);syncMute();return;}
   else if(a==='close'){closeModal();return;}
-  else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';
+  else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;syncReset();selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';doorPage=false;rushing=null;lateUntil=0;
       camLock=null;camOut();endFeast();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();if(w.dem)w.dem.remove();clearTimeout(w.escT);}walkers.clear();GONE.length=0;save();closeModal();}
-    else{resetArm=Date.now()+3000;showModal('help');setTimeout(()=>{if(openModal==='help')showModal('help')},3100);return;}}
+    else{resetArm=Date.now()+3000;syncReset();if(openModal==='help')showModal('help');setTimeout(()=>{syncReset();if(openModal==='help')showModal('help');},3100);return;}}
   render();});
 
 /* ===== GAME CLOCK ===== */

@@ -7,7 +7,15 @@ const CFG={
   startCoins:30,treatCost:5,treatBoost:15,
   growBase:18,           // confidence gained per game day at stage 1 (later stages are slower)
   startComfort:15,maxOdds:.95,
+  stageSlow:.15,         // each later stage learns this much slower (stage 7 = 1 + 6 × 0.15 = 1.9× slower)
+  litterBoost:.3,        // Better litter: learning speed +30% per level
   cleanup:8,regressChance:.35,
+  accidentLoss:20,       // confidence a cat loses on a failed Advance
+  slipBackComfort:20,    // extra confidence a cat gets after slipping back a stage
+  missedRepLoss:1,       // star points lost when an owner picks up an unfinished cat
+  lidChance:.55,         // when trouble strikes: chance it's a lid left down (otherwise litter on the floor)
+  litterPiles:3,         // litter piles to sweep
+  chaosEventDays:4,      // trouble comes this many days sooner while a Gremlin is enrolled
   feeBase:80,feePerStar:30,feeSpread:40, // a client pays feeBase + feePerStar × stars + a random 0–feeSpread
   tipPerDay:5,tutorialPay:60,
   tutorialPerDay:200,    // Corner and Panela gain this much confidence per day, a little every hour (~8 hours/stage, both graduate in ~3 days);

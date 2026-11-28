@@ -141,7 +141,7 @@ const REPLY={
   haggleBase:.6,haggleDrop:.22,happyBonus:.1, // haggle odds = base − drop × haggles so far (+ bonus if the owner is in a good mood)
   hagglePct:[.10,.22],                          // fee raise when a haggle works
   squeezeAfter:1,squeezeChance:.65,             // after this many haggles, a failed haggle may cut the deadline
-  squeezeDays:[3,6],minDays:12,
+  squeezeDays:[3,6],minDays:3,
   warmDays:[1,3],warmChance:.7,                 // "can't wait to meet" can add a little time (once per client)
   bragStars:2,bragPct:.05,                      // "best academy" works with this many stars; adds bragPct × stars to the fee (once)
   dazzleChance:.2,                              // chance a dazzle text gets a treat donation (each owner donates once)

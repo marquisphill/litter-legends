@@ -5,7 +5,7 @@ const narrow=matchMedia('(max-width: 600px)');
 const geo=()=>narrow.matches?{left:[3,27,51,75],w:22}:{left:[19,35,51,67],w:15};
 const ENTRY={x:9,y:6};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let levelUntil=0,replyOpen=false,bumped=null,selCat=null,selClient=null,resetArm=0,lastKey='',tick=0;
+let levelUntil=0,chatWith=null,typing=false,bumped=null,selCat=null,selClient=null,resetArm=0,lastKey='',tick=0;
 const walkers=new Map(),arriving=new Set(),celebrating=new Set();
 let shownGrads=null; // the wall count lags until the graduation sprite lands
 
@@ -16,7 +16,7 @@ function render(){
   if(!S.queue.find(o=>o.id===selClient))selClient=S.queue[0]&&S.queue[0].id;
   if(!S.slots.some(s=>s.cat&&s.cat.id===selCat)){const f=S.slots.find(s=>s.cat);selCat=f?f.cat.id:null;}
   const fl=flash&&flash.until>Date.now()?flash:null;
-  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.queue.map(o=>o.id+':'+o.fee+':'+o.days),selClient,replyOpen,bumped,selCat,S.up,
+  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)),selClient,chatWith,typing,bumped,selCat,S.up,
     S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
@@ -28,8 +28,10 @@ function render(){
     $('door').innerHTML=doorCard();
     const cats=S.slots.map((s,i)=>[s.cat,i]).filter(x=>x[0]);
     $('catpick').innerHTML=cats.map(([c])=>`<button class="pick ${selCat===c.id?'sel':''}" data-act="select" data-id="${c.id}" aria-label="${esc(c.name)}" title="${esc(c.name)}">${walkerArt(c,false)}</button>`).join('');
-    const pick=cats.find(([c])=>c.id===selCat);
-    $('catdetail').innerHTML=pick?catDetail(pick[0],pick[1],fl):'<p class="empty">Take a cat from the line outside ↑</p>';
+    const pick=cats.find(([c])=>c.id===selCat),chatO=chatWith&&S.queue.find(o=>o.id===chatWith);if(chatWith&&!chatO)chatWith=null;
+    $('catpick').hidden=!!chatO;
+    $('catdetail').innerHTML=chatO?chatView(chatO):pick?catDetail(pick[0],pick[1],fl):'<p class="empty">Take a cat from the line outside ↑</p>';
+    const ms=document.querySelector('.msgs');if(ms)ms.scrollTop=ms.scrollHeight;
     $('ups').innerHTML=UPS.map(u=>{const l=S.up[u.id],max=l>=u.cost.length,ic=UP_ICON[u.id];
       return `<button class="up ${max?'owned':''}" data-act="buy" data-id="${u.id}" id="b-${u.id}" ${max?'disabled':''} title="${u.name}: ${u.desc}" aria-label="${u.name}${max?' (owned)':', '+u.cost[l]+' coins'}">
         <span class="ico">${ic[0]}</span><span class="uname">${ic[1]}</span><span class="cost">${max?'✓':'🪙'+u.cost[l]}</span></button>`}).join('');
@@ -44,10 +46,19 @@ function doorCard(){const o=S.queue.find(q=>q.id===selClient);if(!o)return'';con
     <div class="doorinfo"><span class="tag" title="${p.hint}">${p.name}</span>
       <div class="nums"><span title="Pays" class="${bumped==='fee'?'bump':''}">🪙 ${o.fee}</span><span title="Deadline" class="${bumped==='days'?'bump':''}">⏳ ${o.days}d</span></div></div>
     <div class="doorbtns"><button class="take" data-act="accept" data-id="${o.id}" ${free?'':'disabled'} aria-label="Take ${esc(o.name)}">${free?'Take':'Full'}</button>
-      <button class="talkbtn ${replyOpen?'on':''}" data-act="replymenu" aria-label="Reply" aria-expanded="${replyOpen}">💬</button>
+      <button class="talkbtn ${chatWith===o.id?'on':''}" data-act="chat" data-id="${o.id}" aria-label="Text ${esc(o.name)}'s owner" aria-pressed="${chatWith===o.id}">💬</button>
       <button class="pass" data-act="pass" data-id="${o.id}" aria-label="Send away">✕</button></div>
-    ${replyOpen?`<div class="replies">${[['haggle','💰','Haggle'],['warm','😻','Can\'t wait to meet '+esc(o.name)+'!'],['about','🐾','Tell me about '+esc(o.name)],['brag','⭐','We\'re the best'],['joke','😹','Joke']]
-      .map(([k,ic,t])=>`<button class="reply" data-act="reply" data-k="${k}" data-id="${o.id}" title="${t}">${ic}<span>${k==='warm'?'So excited!':k==='about'?'About '+esc(o.name):t}</span></button>`).join('')}</div>`:''}</div>`;}
+  </div>`;}
+/* iPhone-style text thread with a client's owner (shown in the cat profile area) */
+const REPLY_CHIPS=[['haggle','💰','Haggle'],['warm','😻','So excited'],['about','🐾','About'],['brag','⭐','Brag'],['joke','😹','Joke']];
+function chatView(o){const msgs=(o.chat||[]);
+  return `<div class="chat">
+    <div class="chathead"><div class="chatav">${walkerArt(o,false)}</div><div><b>${esc(o.name)}'s owner</b><small>🪙 ${o.fee} · ⏳ ${o.days}d</small></div>
+      <button class="chatclose" data-act="chatclose" aria-label="Back to cat">✕</button></div>
+    <div class="msgs" role="log" aria-live="polite">${msgs.length?'':`<p class="chatempty">Say hi to ${esc(o.name)}'s owner 👋</p>`}
+      ${msgs.map(m=>`<div class="msg ${m.from}">${esc(m.text)}</div>`).join('')}${typing?'<div class="msg owner typing"><i></i><i></i><i></i></div>':''}</div>
+    <div class="quick">${REPLY_CHIPS.map(([k,ic,t])=>`<button class="qr" data-act="send" data-k="${k}" data-id="${o.id}" ${typing?'disabled':''}>${ic} ${k==='about'?'About '+esc(o.name):t}</button>`).join('')}</div>
+  </div>`;}
 function catDetail(c,i,fl){const p=PERS[c.pers];
   return `<div class="detail ${fl&&fl.i===i?fl.type:''}">
     <div class="portrait">
@@ -200,7 +211,14 @@ function say(k,line,buzz){const btn=$('clients').children[k],tip=$('tip');if(!bt
 function showTip(){scheduleTip();
   if(document.hidden||!S.queue.length||sayBtn)return;
   const k=Math.floor(Math.random()*S.queue.length),o=S.queue[k];
-  const pool=(TIPS[o.pers]||[]).concat(Math.random()<.25?TIPS.any:[]);say(k,pick(pool).replaceAll('{name}',o.name),true);}
+  const pool=(TIPS[o.pers]||[]).concat(Math.random()<.25?TIPS.any:[]),line=pick(pool).replaceAll('{name}',o.name);
+  if(say(k,line,true)){(o.chat=o.chat||[]).push({from:'owner',text:line});save();render();}}
+/* the player texts an owner: their message, typing dots, then the owner's answer (also shown in the street bubble) */
+function sendReply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o||typing)return;(o.chat=o.chat||[]);
+  o.chat.push({from:'me',text:fill(pick(PLAYER_LINES[kind]),o)});save();typing=true;render();
+  setTimeout(()=>{typing=false;const r=reply(id,kind),k=S.queue.findIndex(q=>q.id===id);if(!r||k<0){render();return;}
+    S.queue[k].chat.push({from:'owner',text:r.line});save();say(k,r.line,false);
+    if(r.ch){bumped=r.ch;setTimeout(()=>{bumped=null;render();},900);}log(`${S.queue[k].name}'s owner: "${r.line}"`);render();},reduce?150:800);}
 scheduleTip();
 
 /* ===== GRADUATION CEREMONY =====
@@ -248,15 +266,14 @@ document.addEventListener('click',e=>{
     if(out==='stay')playSound('stay');
     else if(out==='back')playSound('back');
     else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat')treat(i);else if(a==='lid')liftLid(i);
-  else if(a==='client'){if(selClient!==b.dataset.id)replyOpen=false;selClient=b.dataset.id;$('side').dataset.tab='door';}
-  else if(a==='replymenu'){replyOpen=!replyOpen;}
-  else if(a==='tiphaggle'){const id=b.dataset.id,r=reply(id,'haggle');if(r){selClient=id;$('side').dataset.tab='door';const k=S.queue.findIndex(o=>o.id===id);
-      say(k,r.line,false);if(r.ch){bumped=r.ch;setTimeout(()=>{bumped=null;render();},900);}log(`${S.queue[k].name}'s owner: "${r.line}"`);}}
-  else if(a==='reply'){const r=reply(b.dataset.id,b.dataset.k);if(r){const k=S.queue.findIndex(o=>o.id===b.dataset.id);say(k,r.line,false);
-      if(r.ch){bumped=r.ch;setTimeout(()=>{bumped=null;render();},900);}log(`${S.queue[k].name}'s owner: "${r.line}"`);}}
+  else if(a==='client'){selClient=b.dataset.id;if(chatWith)chatWith=selClient;else $('side').dataset.tab='door';}
+  else if(a==='chat'){chatWith=chatWith===b.dataset.id?null:b.dataset.id;if(chatWith)$('side').dataset.tab='cats';}
+  else if(a==='chatclose'){chatWith=null;}
+  else if(a==='send'){sendReply(b.dataset.id,b.dataset.k);return;}
+  else if(a==='tiphaggle'){selClient=b.dataset.id;sendReply(b.dataset.id,'haggle');return;}
   else if(a==='accept'){const before=S.queue.find(o=>o.id===b.dataset.id);const slot=accept(b.dataset.id);
     if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;$('side').dataset.tab='cats';}}
-  else if(a==='pass'){sendAway(b.dataset.id);replyOpen=false;}
+  else if(a==='pass'){if(chatWith===b.dataset.id)chatWith=null;sendAway(b.dataset.id);}
   else if(a==='sweep')sweep(+b.dataset.k);
   else if(a==='buy')buy(b.dataset.id);
   else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;selCat=b.dataset.id;$('side').dataset.tab='cats';

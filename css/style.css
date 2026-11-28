@@ -132,9 +132,27 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .reply span{overflow:hidden;text-overflow:ellipsis}
 .nums .bump{animation:bumpnum .8s ease-out;border-radius:8px}
 @keyframes bumpnum{0%{background:#fff3c4;transform:scale(1.35)}100%{background:transparent;transform:none}}
+/* text thread with an owner (replaces the cat profile while open) */
+.chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.chathead{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.chatav{height:46px;border-radius:50%;background:var(--paper2);overflow:hidden;display:grid;place-items:center}.chatav svg{height:100%}
+.chathead b{display:block;font:700 17px 'Pixelify Sans',sans-serif}.chathead small{color:var(--soft);font-weight:800}
+.chatclose{background:var(--paper2);box-shadow:none;padding:0;min-width:44px}
+.msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:4px 2px;font:600 14px/1.35 -apple-system,'Helvetica Neue',Nunito,sans-serif}
+.msg{max-width:82%;padding:7px 12px;border-radius:18px;word-wrap:break-word;animation:msgin .25s ease-out}
+.msg.owner{align-self:flex-start;background:#e9e9eb;color:#111;border-bottom-left-radius:5px}
+.msg.me{align-self:flex-end;background:#0a84ff;color:#fff;border-bottom-right-radius:5px}
+.msg.typing{display:flex;gap:4px;padding:11px 14px}.msg.typing i{width:7px;height:7px;border-radius:50%;background:#9a9aa0;animation:dots 1s infinite}
+.msg.typing i:nth-child(2){animation-delay:.15s}.msg.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dots{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes msgin{from{opacity:0;transform:translateY(6px) scale(.97)}}
+.chatempty{margin:auto;color:var(--soft);font-weight:800}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.qr{flex:1 1 auto;min-height:40px;padding:4px 10px;font-size:13px;background:var(--paper2);box-shadow:0 2px 0 var(--line);border-radius:999px;white-space:nowrap}
+.qr:disabled{opacity:.5}
 /* 3. cat profile + Advance (the main event) */
 .catpane{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;padding:10px}
-#catpick{display:flex;gap:6px}
+#catpick{display:flex;gap:6px}#catpick[hidden]{display:none}
 .pick{flex:1;height:46px;max-width:72px;padding:3px;background:var(--paper2);box-shadow:none;border:2px solid transparent;border-radius:12px;
   filter:drop-shadow(1px 0 0 rgba(255,90,180,.4)) drop-shadow(-1px 0 0 rgba(60,200,255,.45))}
 .pick svg{width:100%;height:100%}

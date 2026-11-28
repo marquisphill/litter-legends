@@ -86,6 +86,14 @@ const REPLY={
   warmDays:[1,3],warmChance:.7,                 // "can't wait to meet" can add a little time (once per client)
   bragStars:2,bragPct:.05                       // "best academy" works with this many stars; adds bragPct × stars to the fee (once)
 };
+/* what the player texts for each reply option ({name} = the client's cat) */
+const PLAYER_LINES={
+  haggle:["Any chance you could pay a bit more?","Could we talk price? {name} sounds like a lot of work.","How about a little extra for the trouble?","Let's be real, {name} deserves premium training. Premium price?"],
+  warm:["I can't wait to meet {name}!","Omg, {name} is adorable. Can't wait!","{name} is going to love it here!"],
+  about:["Tell me about {name}?","What's {name} like?","Anything I should know about {name}?"],
+  brag:["We're the best academy in town, you know.","Our grads use the toilet like royalty.","Ask around. Nobody trains cats like us."],
+  joke:["Why did the cat sit on the computer? To keep an eye on the mouse.","What do you call a pile of kittens? A meowntain.","My cats only read the purr-iodicals."]
+};
 const OWNER_LINES={
   haggleYes:["Ugh, fine. {fee} coins. {name} is worth it.","You drive a hard bargain. {fee} it is.","Okay, okay, {fee}. Just take good care of {name}!"],
   haggleNo:["No way. That's my final offer.","Nice try. The price stays.","I'm not made of coins, you know."],

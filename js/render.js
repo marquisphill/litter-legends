@@ -55,7 +55,7 @@ function doorCard(){const o=S.queue.find(q=>q.id===selClient);if(!o)return'';con
       <button class="pass" data-act="pass" data-id="${o.id}" aria-label="Send away">✕</button></div>
   </div>`;}
 /* iPhone-style text thread with a client's owner (shown in the cat profile area) */
-const REPLY_CHIPS=[['haggle','💰','Haggle'],['dazzle','🐟','Ask for treats'],['warm','😻','So excited'],['about','🐾','About'],['brag','⭐','Brag'],['joke','😹','Joke']];
+const REPLY_CHIPS=[['haggle','💰','Haggle'],['dazzle','🐟','Ask for treats'],['warm','😻','So excited'],['about','🐾','About'],['brag','⭐','Brag'],['joke','😹','Joke'],['thank','🙏','Thanks']];
 function giftCard(o){if(o.giftOffer)return `<div class="giftcard"><b>🎁 Cadeau</b><span>🪙 +${o.giftOffer.fee}</span><span>🐟 +${o.giftOffer.treats}</span><span>⏳ +${o.giftOffer.days}d</span>
     <button class="acceptgift" data-act="acceptgift" data-id="${o.id}">Accept</button></div>`;return o.gifted?'<div class="giftcard done">🎁 Gift accepted ✓</div>':'';}
 /* accepting the French grand gift: the gifts are revealed one by one over a little song */

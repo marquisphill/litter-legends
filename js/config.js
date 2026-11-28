@@ -99,6 +99,7 @@ const REPLY={
 };
 /* what the player texts for each reply option ({name} = the client's cat) */
 const PLAYER_LINES={
+  thank:["Thank you so much! 🙏","Thanks for choosing Chat le Tub!","Really appreciate you!","Thank you, that means a lot."],
   take:["Good tip, thank you! I'll keep that in mind.","Noted! Thanks for the advice.","Ooh, that's helpful. Thank you!"],
   hi:["Hi! Welcome to Chat le Tub 👋","Hey there! Who's this little one?","Hello! Thanks for choosing Chat le Tub."],
   haggle:["Any chance you could pay a bit more?","Could we talk price? {name} sounds like a lot of work.","How about a little extra for the trouble?","Let's be real, {name} deserves premium training. Premium price?"],
@@ -109,6 +110,7 @@ const PLAYER_LINES={
   joke:["Why did the cat sit on the computer? To keep an eye on the mouse.","What do you call a pile of kittens? A meowntain.","My cats only read the purr-iodicals."]
 };
 const OWNER_LINES={
+  welcome:["Aww, you're welcome!","Of course! Take good care of {name}.","Anytime, friend."],
   thanks:["Happy to help! Take an extra couple of days.","See? I know my cat. Take your time.","Finally, someone who listens!"],
   soothed:["Okay... that actually helps. Thanks.","Fine. You're forgiven.","Alright, I feel better now."],
   hi:["Hi! This is {name}. Be gentle, okay?","Hello! {name} is a little nervous today.","Hey! {name} has heard great things about you."],
@@ -138,6 +140,7 @@ const FRENCH={
 };
 /* each French line is [French, English translation]; misunderstandings also name their effect */
 const FR_LINES={
+  welcome:[["De rien, mon ami!","You're welcome, my friend!"],["Avec plaisir!","With pleasure!"]],
   thanks:[["Avec plaisir! Prenez deux jours de plus.","My pleasure! Take two more days."]],
   soothed:[["Bon... ça va mieux. Merci.","Well... that's better. Thanks."]],
   hi:[["Bonjour! Voici {name}. Soyez gentil, d'accord?","Hello! This is {name}. Be nice, okay?"],["Ah, bonjour! {name} est très spécial.","Ah, hello! {name} is very special."]],

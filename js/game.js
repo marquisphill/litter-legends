@@ -104,6 +104,7 @@ function reply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o)return null;o.h
   else if(kind==='brag'){if(!o.bragged&&stars()>=REPLY.bragStars){o.fee=Math.round(o.fee*(1+REPLY.bragPct*stars()));key='brag';ch='fee';}else key='bragNo';o.bragged=true;}
   else if(kind==='joke'){o.happy=true;key='joke';}
   else if(kind==='hi'){o.happy=o.happy||Math.random()<.5;key='hi';}
+  else if(kind==='thank'){o.happy=true;key='welcome';}
   else if(kind==='dazzle'){if(o.donated)key='dazzleDone';else if(Math.random()<REPLY.dazzleChance){let r=Math.random(),n=1;
       for(const[t,w]of REPLY.dazzleGifts){if(r<w){n=t;break;}r-=w;}S.treats=(S.treats||0)+n;o.donated=true;save();
       if(o.french){const[fr,en]=pick(FR_LINES.dazzleYes);return{line:fill(fr,o).replaceAll('{n}',n+(n===1?' friandise':' friandises')),tr:fill(en,o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n};}

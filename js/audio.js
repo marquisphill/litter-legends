@@ -1,8 +1,7 @@
 /* Litter Legends — sound. Loads short effects into the Web Audio API and plays them exactly as delivered.
    Add a sound: drop the file in /sounds and list it in SOUNDS. (Optional per-sound 'wobble' adds random pitch; off by default.) */
 const SOUNDS={
-  stay:{file:'sounds/advance_stay.wav',vol:.6},   // clicked Advance, cat wasn't ready (stays on its stage)…
-  purr:{file:'sounds/not_ready.wav',vol:.6},      // …played at the same time: the cat's little "not ready" purr
+  purr:{file:'sounds/not_ready.wav',vol:.6},      // clicked Advance, cat wasn't ready and stays on its stage (little purr)
   up:{file:'sounds/advance_up.wav',vol:.6},        // cat moves to the next stage
   back:{file:'sounds/advance_back.mp3',vol:.6},     // cat slips back a stage
   graduate:{file:'sounds/graduate.mp3',vol:.6},    // graduation ceremony (starts with the celebration, ~3.2s)

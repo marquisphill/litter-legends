@@ -101,7 +101,7 @@ function modalHTML(m){
   <button class="ghost" data-act="reset" id="resetBtn">${resetArm>Date.now()?'Click again to reset everything':'Reset game'}</button>`;}
 let openModal=null;
 function syncMute(){const m=Audio_.settings.muted,b=$('mutebtn');b.textContent=m?'🔇':'🔊';b.setAttribute('aria-label',m?'Unmute sound':'Mute sound');}
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k){setVolume(k,+e.target.value);if(k==='sfx')playSound('stay');}});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k){setVolume(k,+e.target.value);if(k==='sfx')playSound('purr');}});
 function showModal(m){openModal=m;$('modalbody').innerHTML=modalHTML(m);$('modal').hidden=false;$('modal').querySelector('.close').focus();}
 function closeModal(){openModal=null;$('modal').hidden=true;}
 
@@ -293,7 +293,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openModal)closeModa
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
   if(a==='adv'){const c=S.slots[i]&&S.slots[i].cat,out=advance(i);
-    if(out==='stay'){playSound('stay');playSound('purr');}
+    if(out==='stay')playSound('purr');
     else if(out==='back')playSound('back');
     else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat')treat(i);else if(a==='lid')liftLid(i);
   else if(a==='client'){selClient=b.dataset.id;if(view!=='chat')$('side').dataset.tab='door';}

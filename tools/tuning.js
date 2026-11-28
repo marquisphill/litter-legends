@@ -182,7 +182,7 @@ add('Twins', [
   ['TWIN.chance', 'New client is a twin', '0–1', ''], ['TWIN.fromDay', 'Twins can appear from day', 'day', ''],
   ['TWIN.feeBonus', 'Twin owners pay more', 'share', ''], ['TWIN.haggleBonus', 'Twin owners: easier haggling', '0–1', ''],
   ['TWIN.dazzleChance', 'Twin owners: donate treats', '0–1', ''], ['TWIN.talkChance', 'Next message is about the twin', '0–1', ''],
-  ['TWIN.talks', 'Twin mentions before Reunite', 'mentions', ''], ['TWIN.giftPct', 'Reunion gift: coins', 'share of fee', 'Each owner'],
+  ['TWIN.giftPct', 'Reunion gift: coins', 'share of fee', 'Each owner'],
   ['TWIN.giftTreats', 'Reunion gift: treats', 'treats', 'Each owner'], ['TWIN.giftDays', 'Reunion gift: days', 'days', 'Each owner'],
   ['TWIN.comfort', 'Reunited cat extra confidence', 'points', ''], ['TWIN.mood', 'Reunion mood boost', 'points', ''],
 ]);

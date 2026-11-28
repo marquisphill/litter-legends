@@ -290,14 +290,13 @@ const MOOD={
 
 /* ===== IDENTICAL TWINS — two client cats that look exactly alike (same personality and coat) =====
    Their owners don't know the twin is right here: they pay well, give freely, and keep talking about the lost twin.
-   Once it has come up a couple of times you can reunite the pair. */
+   Reunite appears only after the player has seen BOTH owners bring up the lost twin in chat (Phill, 2026-11-28). */
 const TWIN={
   chance:.12,fromDay:2,        // chance a new client's cat is the long-lost twin of a cat already here (from this day on)
   feeBonus:.25,                // a twin's owner offers this much more up front
   haggleBonus:.3,              // generous: haggling works far more often, never shortens the deadline or sours the mood
   dazzleChance:.7,             // generous: chance they donate treats when you ask
   talkChance:.6,               // while twins are around: chance the next client message is about the lost twin
-  talks:2,                     // twin mentions (by either owner) before you can reunite them
   giftPct:.5,giftTreats:3,giftDays:4, // each owner's thank-you: coins (share of their fee), treats, extra days
   comfort:20,mood:2,           // reunited cats in the academy gain this much confidence; each owner's mood rises this much
   lines:["{name} was separated from their twin at birth. Same face, same everything. I'd give anything to see them together again 🥺",

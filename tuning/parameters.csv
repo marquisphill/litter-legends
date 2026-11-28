@@ -190,7 +190,6 @@ TWIN.feeBonus,Twins,Twin owners pay more,0.25,,share,
 TWIN.haggleBonus,Twins,Twin owners: easier haggling,0.3,,0–1,
 TWIN.dazzleChance,Twins,Twin owners: donate treats,0.7,,0–1,
 TWIN.talkChance,Twins,Next message is about the twin,0.6,,0–1,
-TWIN.talks,Twins,Twin mentions before Reunite,2,,mentions,
 TWIN.giftPct,Twins,Reunion gift: coins,0.5,,share of fee,Each owner
 TWIN.giftTreats,Twins,Reunion gift: treats,3,,treats,Each owner
 TWIN.giftDays,Twins,Reunion gift: days,4,,days,Each owner

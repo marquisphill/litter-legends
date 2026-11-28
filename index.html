@@ -5,18 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Litter Legends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202611280317">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=202611280356">
 </head>
 <body>
+<!-- shared SVG filters: chunky pixel look for characters -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- cats (drawn around x -30..36, y -66..6) -->
+  <filter id="px" x="-30" y="-66" width="66" height="72" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
+    <feFlood x="-29.5" y="-65.5" width="2" height="2"/><feComposite x="-30" y="-66" width="3" height="3"/><feTile result="grid"/>
+    <feComposite in="SourceGraphic" in2="grid" operator="in"/><feMorphology operator="dilate" radius=".5"/>
+  </filter>
+  <!-- clients (drawn in 0..64 x 0..104) -->
+  <filter id="pxp" x="0" y="0" width="64" height="104" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
+    <feFlood x=".5" y=".5" width="2" height="2"/><feComposite x="0" y="0" width="3" height="3"/><feTile result="grid"/>
+    <feComposite in="SourceGraphic" in2="grid" operator="in"/><feMorphology operator="dilate" radius=".5"/>
+  </filter>
+</svg>
+<!-- dreamy paper cut-outs drifting behind everything -->
+<div class="paperbg" aria-hidden="true">
+  <svg class="drift a" viewBox="0 0 600 160" preserveAspectRatio="none"><path d="M0 120 C60 60 120 70 170 95 C210 40 300 30 340 85 C390 55 450 60 480 100 C530 80 580 95 600 110 V160 H0Z"/></svg>
+  <svg class="drift b" viewBox="0 0 600 160" preserveAspectRatio="none"><path d="M0 110 C40 80 110 75 150 105 C200 60 260 55 300 95 C350 70 420 65 460 100 C510 85 570 90 600 100 V160 H0Z"/></svg>
+  <svg class="puff p1" viewBox="0 0 200 90"><path d="M20 70 C0 70 0 40 25 42 C25 15 70 10 80 35 C95 5 150 10 150 40 C185 35 195 70 170 72 Z"/></svg>
+  <svg class="puff p2" viewBox="0 0 200 90"><path d="M20 70 C0 70 0 40 25 42 C25 15 70 10 80 35 C95 5 150 10 150 40 C185 35 195 70 170 72 Z"/></svg>
+  <svg class="puff p3" viewBox="0 0 200 90"><path d="M20 70 C0 70 0 40 25 42 C25 15 70 10 80 35 C95 5 150 10 150 40 C185 35 195 70 170 72 Z"/></svg>
+</div>
 <div class="app">
   <main class="game">
     <section class="stage">
       <div class="yardwrap">
         <div class="yard">
-          <div class="street"><div id="clients" aria-label="Clients waiting outside"></div></div>
+          <div class="street"><div id="clients" aria-label="Clients waiting outside"></div><div id="tip" role="status"></div></div>
           <div id="floor">
-            <div class="entrance"><span>Entrance</span></div>
+            <div class="entrance" aria-label="Entrance">IN</div>
             <div id="stalls"></div>
             <div id="cats"></div>
             <div id="mess"></div>
@@ -25,22 +46,25 @@
           </div>
         </div>
       </div>
-      <div class="ticker"><span id="ticker"></span><button class="ghost" data-act="modal" data-m="log">History</button></div>
     </section>
     <aside class="side" id="side" data-tab="cats">
       <section class="hud">
-        <div class="hudtop"><h1>Litter Legends</h1>
-          <button class="iconbtn" id="gradbtn" data-act="modal" data-m="wall" aria-label="Graduation wall">🎓 <b id="gradcount">0</b></button>
-          <button class="iconbtn" id="mutebtn" data-act="mute" aria-label="Mute sound">🔊</button>
-          <button class="iconbtn" data-act="modal" data-m="help" aria-label="How to play">?</button></div>
-        <div class="stats">
-          <div class="stat"><small id="repnext">Academy rating</small><span class="stars" id="stars">☆☆☆☆☆</span></div>
-          <div class="stat"><small id="clock">8 AM</small><span>Day <b id="day">1</b></span></div>
-          <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
+        <h1>Litter Legends</h1>
+        <div class="hudrow">
+          <span class="stat stars" id="stars" title="Academy rating">☆☆☆☆☆</span>
+          <span class="stat" title="Day"><span id="clock" class="sr">8 AM</span>Day <b id="day">1</b></span>
+          <span class="stat coins" title="Coins">🪙 <b id="coins">0</b></span>
         </div>
+        <div class="hudrow icons">
+          <button class="iconbtn" id="gradbtn" data-act="modal" data-m="wall" aria-label="Graduation wall">🎓 <b id="gradcount">0</b></button>
+          <button class="iconbtn" data-act="modal" data-m="log" aria-label="What happened">📜</button>
+          <button class="iconbtn" id="mutebtn" data-act="mute" aria-label="Mute sound">🔊</button>
+          <button class="iconbtn" data-act="modal" data-m="help" aria-label="How to play">?</button>
+        </div>
+        <span id="repnext" class="sr"></span><span id="ticker" class="sr"></span>
       </section>
       <nav class="tabs" aria-label="Panel">
-        <button data-act="tab" data-t="cats">Cats</button><button data-act="tab" data-t="door">Door</button><button data-act="tab" data-t="ups">Upgrades</button>
+        <button data-act="tab" data-t="cats">Cats</button><button data-act="tab" data-t="door">Door</button><button data-act="tab" data-t="ups">Shop</button>
       </nav>
       <section class="pane" data-p="door"><div id="door"></div></section>
       <section class="pane catpane" data-p="cats">
@@ -57,10 +81,10 @@
     <div id="modalbody"></div>
   </div>
 </div>
-<script src="js/config.js?v=202611280317"></script>
-<script src="js/art.js?v=202611280317"></script>
-<script src="js/audio.js?v=202611280317"></script>
-<script src="js/game.js?v=202611280317"></script>
-<script src="js/render.js?v=202611280317"></script>
+<script src="js/config.js?v=202611280356"></script>
+<script src="js/art.js?v=202611280356"></script>
+<script src="js/audio.js?v=202611280356"></script>
+<script src="js/game.js?v=202611280356"></script>
+<script src="js/render.js?v=202611280356"></script>
 </body>
 </html>

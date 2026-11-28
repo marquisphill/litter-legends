@@ -1,0 +1,49 @@
+/* Litter Legends — tuning, stages, personalities, upgrades, characters.
+   Change numbers and names here; no other file needs to change. */
+
+/* ===== TUNING ===== */
+const CFG={
+  secPerHour:1,          // real seconds per game hour (24 = one game day every 24 seconds)
+  startCoins:30,treatCost:5,treatBoost:15,
+  growBase:18,           // confidence gained per game day at stage 1 (later stages are slower)
+  startComfort:15,maxOdds:.95,
+  cleanup:8,regressChance:.35,
+  feeBase:80,feePerStar:30,tipPerDay:5,tutorialPay:60,
+  deadlineMin:28,deadlineMax:36,
+  evtMinDays:8,evtMaxDays:16,
+  starAt:[1,3,6,10,15],  // total graduations needed for each star
+  queueSize:3,           // clients waiting outside
+  maxStalls:4,
+  walkSpeed:7            // cat walking speed, % of floor width per second
+};
+
+const STAGES=['Box on the floor','Box raised halfway','Box at toilet height','Box on top of the toilet',
+  'Training seat with litter','Seat with a small hole','Seat with a big hole'];
+
+/* ===== READINESS SIGNS — how a cat's hidden odds show up in its behavior =====
+   readiness 0 = nervous, 1 = ready. Personalities shift what the player sees. */
+const SIGNS={
+  tailSlow:3.2,tailFast:.45,   // seconds per tail swing at readiness 0 vs 1
+  stallMin:.08,stallMax:.8,    // chance the cat's next walk is to its own stall
+  stallLinger:10,              // extra seconds a ready cat waits at its stall
+  tenseBelow:.35,eagerAbove:.7 // crouch/flat ears below this; eager hop above this
+};
+
+const PERS={
+  steady:{name:'Steady',hint:'What you see is what you get.',bias:0,noise:0,grow:1},
+  diva:{name:'Diva',hint:'Always looks more ready than they really are.',bias:1,noise:0,grow:1},
+  scaredy:{name:'Scaredy',hint:'Looks nervous even when they have it down. Learns fast.',bias:-1,noise:0,grow:1.3},
+  gremlin:{name:'Gremlin',hint:'Hard to read, and trouble follows them.',bias:0,noise:1,grow:1,chaos:true}};
+
+const UPS=[
+  {id:'bath',name:'Extra bathroom',short:'One more stall',desc:'Unlocks another stall, so you can train one more cat at a time.',cost:[150,350]},
+  {id:'litter',name:'Better litter',short:'Learn 30% faster',desc:'Cats gain confidence 30% faster.',cost:[80,200]},
+  {id:'whisper',name:'Cat whisperer',short:'See the real odds',desc:'Shows the real success odds for every cat.',cost:[250]},
+  {id:'flush',name:'Auto-flush',short:'No more lid-down',desc:'Nobody can leave the lid down anymore.',cost:[120]}];
+
+/* ===== CHARACTERS ===== */
+const STARTERS=[{name:'Corner',color:'#a9adb3',stripe:'#5f646b',pers:'steady'},{name:'Panela',color:'#b07a45',stripe:'#7e5129',pers:'scaredy'}];
+const NAMES=['Biscuit','Mochi','Shadow','Pepper','Nacho','Olive','Tofu','Gizmo','Luna','Chorizo','Waffles','Pixel','Mango','Bruno','Kiki','Sardine'];
+const COATS=[['#e9b872','#c98a3e'],['#f5f1ea','#d9cfc0'],['#3a3440','#55505c'],['#8a8f98','#5c616a'],['#f0a04b','#c76f1c'],['#6b5a4a','#45392e'],['#d8c3a5','#a58b6a']];
+/* client owners standing outside: [skin, shirt] */
+const PEOPLE=[['#8d5a3b','#3f7cc4'],['#e7b994','#e0607e'],['#5c3a24','#f2b134'],['#c68a5e','#6a4fb3'],['#f1d0b5','#2f9e8f'],['#a86b45','#d9534f']];

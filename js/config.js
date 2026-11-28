@@ -41,6 +41,27 @@ const UPS=[
   {id:'whisper',name:'Cat whisperer',short:'See the real odds',desc:'Shows the real success odds for every cat.',cost:[250]},
   {id:'flush',name:'Auto-flush',short:'No more lid-down',desc:'Nobody can leave the lid down anymore.',cost:[120]}];
 
+/* ===== CLIENT TIPS — owners in line sometimes talk about their cat. {name} = their cat ===== */
+const TIPS={
+  scaredy:["Watch out for little liars. My cat acts like he can't use the toilet, but he knows he can. Anyway, I hope you can help me, because {name} is a real tricky kitty.",
+           "{name} panics at everything. Don't believe the shaking. That cat knows exactly what to do.",
+           "If {name} looks terrified, that's just {name}. Trust the timing, not the drama."],
+  diva:["{name} struts around like a pro. Don't fall for it. That's all show.",
+        "Oh, {name} will look SO ready. Give it an extra day anyway. Trust me.",
+        "{name} thinks the toilet was built just for royalty. Still not ready, though."],
+  steady:["{name} is an open book. Hanging by the toilet? That means business.",
+          "No tricks with {name}. When that tail gets going, go for it.",
+          "{name} is the easy one. Watch the tail and the ears, you'll know."],
+  gremlin:["{name}? Good luck. Calm one day, total chaos the next.",
+           "Fair warning: when {name} is around, things go wrong. Lids, litter, all of it.",
+           "Even I can't read {name}. Watch closely and pray."],
+  any:["Pro tip: a treat works wonders when the clock is ticking.",
+       "A fast tail is a happy tail.",
+       "Flat ears mean not yet. Trust me, I've cleaned up enough."]
+};
+const TIP_EVERY=[18,35]; // seconds between tips (random in this range)
+const TIP_SHOW=7;        // seconds a tip stays up
+
 /* ===== CHARACTERS ===== */
 const STARTERS=[{name:'Corner',color:'#a9adb3',stripe:'#5f646b',pers:'steady'},{name:'Panela',color:'#b07a45',stripe:'#7e5129',pers:'scaredy'}];
 const NAMES=['Biscuit','Mochi','Shadow','Pepper','Nacho','Olive','Tofu','Gizmo','Luna','Chorizo','Waffles','Pixel','Mango','Bruno','Kiki','Sardine'];

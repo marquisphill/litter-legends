@@ -91,28 +91,30 @@ function catArt(x,y,c,confused){
 }
 
 /* a cat walking around the floor (the renderer moves it; feet are at the bottom centre) */
-function walkerArt(c){
-  return `<svg viewBox="-26 -60 56 64" aria-hidden="true"><ellipse cx="0" cy="1" rx="13" ry="3" fill="rgba(0,0,0,.18)"/>${catArt(0,0,c,c.blocked)}</svg>`;
+/* pixel=false for tiny thumbnails: the pixel filter needs at least ~40px of height to render */
+function walkerArt(c,pixel=true){
+  return `<svg viewBox="-26 -60 56 64" aria-hidden="true"><ellipse cx="0" cy="1" rx="13" ry="3" class="shadow"/><g ${pixel?'filter="url(#px)"':''}>${catArt(0,0,c,c.blocked)}</g></svg>`;
 }
 
 /* a client waiting outside, holding their cat */
 function personArt(o){
   return `<svg viewBox="0 0 64 104" aria-hidden="true">
-  <ellipse cx="32" cy="101" rx="16" ry="3" fill="rgba(0,0,0,.2)"/>
+  <ellipse cx="32" cy="101" rx="16" ry="3" class="shadow"/><g filter="url(#pxp)">
   <rect x="22" y="70" width="8" height="30" rx="3" fill="#2c2a3a"/><rect x="34" y="70" width="8" height="30" rx="3" fill="#2c2a3a"/>
   <rect x="16" y="32" width="32" height="42" rx="10" fill="${o.shirt}"/>
   <circle cx="32" cy="20" r="12" fill="${o.skin}"/>
   <path d="M20 16 q12 -14 24 0 q-2 -8 -12 -9 q-10 1 -12 9z" fill="#2a1d18"/>
   <g transform="translate(32 80) scale(.82)">${catArt(0,0,o,false)}</g>
-  <rect x="14" y="76" width="36" height="7" rx="3.5" fill="${o.skin}"/></svg>`;
+  <rect x="14" y="76" width="36" height="7" rx="3.5" fill="${o.skin}"/></g></svg>`;
 }
 
 /* one bathroom stall (an arch). c = cat assigned to it, or null when open */
 function stallArt(c,locked){
   let s=`<svg viewBox="0 0 120 120" aria-hidden="true">
   <path d="M4 120 V54 A56 56 0 0 1 116 54 V120 Z" class="arch"/>
-  <rect x="4" y="110" width="112" height="10" class="stallfloor"/>`;
-  if(locked)return s+`<text x="60" y="72" text-anchor="middle" class="sign">Locked</text></svg>`;
+  <path d="M14 120 V58 A46 46 0 0 1 106 58 V120 Z" class="archin"/>
+  <rect x="14" y="110" width="92" height="10" class="stallfloor"/>`;
+  if(locked)return s+`<g class="lock"><rect x="50" y="66" width="20" height="16" rx="3"/><path d="M54 66 v-5 a6 6 0 0 1 12 0 v5" fill="none" stroke-width="3"/></g></svg>`;
   s+=`<rect x="84" y="56" width="22" height="34" rx="4" class="por"/>
   <path d="M60 90 h40 v4 q0 12 -12 15 l1 2 h-16 l1 -2 q-14 -3 -14 -15z" class="por"/>
   <ellipse cx="80" cy="90" rx="21" ry="5" class="por"/>`;
@@ -125,7 +127,7 @@ function stallArt(c,locked){
     s+=`<ellipse cx="80" cy="89" rx="20" ry="5" class="trainer"/><ellipse cx="80" cy="88.5" rx="16" ry="3.6" class="litter"/>`;
     if(r)s+=`<ellipse cx="80" cy="88.5" rx="${r}" ry="${(r*.3).toFixed(1)}" class="water"/>`;}
   if(c&&c.blocked)s+=`<ellipse cx="80" cy="87" rx="22" ry="6" class="por"/>`;
-  if(!c)s+=`<text x="60" y="44" text-anchor="middle" class="sign">Open</text>`;
+  if(c)s+=`<circle cx="60" cy="22" r="6" fill="${c.color}" class="tagdot"/>`;
   return s+'</svg>';
 }
 

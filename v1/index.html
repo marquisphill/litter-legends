@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Litter Legends</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=202611280317">
+</head>
+<body>
+<div class="app">
+  <main class="game">
+    <section class="stage">
+      <div class="yardwrap">
+        <div class="yard">
+          <div class="street"><div id="clients" aria-label="Clients waiting outside"></div></div>
+          <div id="floor">
+            <div class="entrance"><span>Entrance</span></div>
+            <div id="stalls"></div>
+            <div id="cats"></div>
+            <div id="mess"></div>
+            <div id="fx" aria-live="polite"></div>
+            <div id="alerts"></div>
+          </div>
+        </div>
+      </div>
+      <div class="ticker"><span id="ticker"></span><button class="ghost" data-act="modal" data-m="log">History</button></div>
+    </section>
+    <aside class="side" id="side" data-tab="cats">
+      <section class="hud">
+        <div class="hudtop"><h1>Litter Legends</h1>
+          <button class="iconbtn" id="gradbtn" data-act="modal" data-m="wall" aria-label="Graduation wall">🎓 <b id="gradcount">0</b></button>
+          <button class="iconbtn" id="mutebtn" data-act="mute" aria-label="Mute sound">🔊</button>
+          <button class="iconbtn" data-act="modal" data-m="help" aria-label="How to play">?</button></div>
+        <div class="stats">
+          <div class="stat"><small id="repnext">Academy rating</small><span class="stars" id="stars">☆☆☆☆☆</span></div>
+          <div class="stat"><small id="clock">8 AM</small><span>Day <b id="day">1</b></span></div>
+          <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
+        </div>
+      </section>
+      <nav class="tabs" aria-label="Panel">
+        <button data-act="tab" data-t="cats">Cats</button><button data-act="tab" data-t="door">Door</button><button data-act="tab" data-t="ups">Upgrades</button>
+      </nav>
+      <section class="pane" data-p="door"><div id="door"></div></section>
+      <section class="pane catpane" data-p="cats">
+        <div id="catpick" aria-label="Choose a cat"></div>
+        <div id="catdetail"></div>
+      </section>
+      <section class="pane" data-p="ups"><div id="ups"></div></section>
+    </aside>
+  </main>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <button class="close" data-act="close" aria-label="Close">×</button>
+    <div id="modalbody"></div>
+  </div>
+</div>
+<script src="js/config.js?v=202611280317"></script>
+<script src="js/art.js?v=202611280317"></script>
+<script src="js/audio.js?v=202611280317"></script>
+<script src="js/game.js?v=202611280317"></script>
+<script src="js/render.js?v=202611280317"></script>
+</body>
+</html>

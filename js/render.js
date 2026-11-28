@@ -19,44 +19,43 @@ function render(){
   const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.queue.map(o=>o.id),selClient,selCat,S.up,
     S.event&&S.event.spots.length,S.grads.length,S.won,fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
-    $('alerts').innerHTML=(S.won?`<div class="alert win">🏆 Five stars. You're a Litter Legend.</div>`:'')+
-      (S.event?`<div class="alert">🧹 Litter everywhere. Click every pile: no cat improves until it's clean.</div>`:'');
+    $('alerts').innerHTML=(S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
     $('clients').innerHTML=S.queue.map(o=>`<button class="client ${o.id===selClient?'sel':''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}">${personArt(o)}</button>`).join('');
     $('stalls').innerHTML=Array.from({length:CFG.maxStalls},(_,i)=>{const sl=S.slots[i],locked=!sl,c=sl&&sl.cat;
       return `<div class="stall ${locked?'locked':''} ${fl&&fl.i===i?fl.type:''}" style="left:${geo().left[i]}%;width:${geo().w}%">${stallArt(c||null,locked)}
-      ${c?`<span class="plate">${esc(c.name)}</span>`:''}</div>`}).join('');
+</div>`}).join('');
     $('mess').innerHTML=S.event?S.event.spots.map((p,k)=>`<button class="pile" data-act="sweep" data-k="${k}" style="left:${p.x}%;top:${p.y}%" aria-label="Sweep litter">${messArt()}</button>`).join(''):'';
     $('door').innerHTML=doorCard();
     const cats=S.slots.map((s,i)=>[s.cat,i]).filter(x=>x[0]);
-    $('catpick').innerHTML=cats.map(([c])=>`<button class="pick ${selCat===c.id?'sel':''}" data-act="select" data-id="${c.id}" aria-label="${esc(c.name)}">${walkerArt(c)}<span>${esc(c.name)}</span></button>`).join('');
+    $('catpick').innerHTML=cats.map(([c])=>`<button class="pick ${selCat===c.id?'sel':''}" data-act="select" data-id="${c.id}" aria-label="${esc(c.name)}" title="${esc(c.name)}">${walkerArt(c,false)}</button>`).join('');
     const pick=cats.find(([c])=>c.id===selCat);
-    $('catdetail').innerHTML=pick?catDetail(pick[0],pick[1],fl):'<p class="empty">No cats yet. Click a client outside and take their cat.</p>';
-    $('ups').innerHTML=UPS.map(u=>{const l=S.up[u.id],max=l>=u.cost.length;
-      return `<div class="up" title="${u.desc}"><span><b>${u.name}</b><small>${u.short}</small></span><button data-act="buy" data-id="${u.id}" id="b-${u.id}" ${max?'disabled':''}>${max?'Owned':u.cost[l]}</button></div>`}).join('');
+    $('catdetail').innerHTML=pick?catDetail(pick[0],pick[1],fl):'<p class="empty">Take a cat from the line outside ↑</p>';
+    $('ups').innerHTML=UPS.map(u=>{const l=S.up[u.id],max=l>=u.cost.length,ic=UP_ICON[u.id];
+      return `<button class="up ${max?'owned':''}" data-act="buy" data-id="${u.id}" id="b-${u.id}" ${max?'disabled':''} title="${u.name}: ${u.desc}" aria-label="${u.name}${max?' (owned)':', '+u.cost[l]+' coins'}">
+        <span class="ico">${ic[0]}</span><span class="uname">${ic[1]}</span><span class="cost">${max?'✓':'🪙'+u.cost[l]}</span></button>`}).join('');
     syncWalkers();
   }
   playFX();live();
 }
+const UP_ICON={bath:['🚪','Stall'],litter:['✨','Litter'],whisper:['🔮','Whisper'],flush:['🚽','Flush']};
 function doorCard(){const o=S.queue.find(q=>q.id===selClient);if(!o)return'';const p=PERS[o.pers],free=freeSlot()>=0;
-  return `<div class="card door">
-    <div class="row"><h3><span class="kicker">At the door:</span> ${esc(o.name)}</h3><span class="tag" title="${p.hint}">${p.name}</span></div>
-    <div class="deal"><span>Pays ${o.fee} coins</span><span>Deadline ${o.days} days</span></div>
-    <div class="btns"><button data-act="accept" data-id="${o.id}" ${free?'':'disabled'}>${free?'Take this cat':'No open stall'}</button><button class="alt" data-act="pass" data-id="${o.id}">Send away</button></div></div>`;}
+  return `<div class="door" title="${esc(o.name)}">
+    <div class="doorcat">${walkerArt(o)}</div>
+    <div class="doorinfo"><span class="tag" title="${p.hint}">${p.name}</span>
+      <div class="nums"><span title="Pays">🪙 ${o.fee}</span><span title="Deadline">⏳ ${o.days}d</span></div></div>
+    <div class="doorbtns"><button class="take" data-act="accept" data-id="${o.id}" ${free?'':'disabled'} aria-label="Take ${esc(o.name)}">${free?'Take':'Full'}</button>
+      <button class="pass" data-act="pass" data-id="${o.id}" aria-label="Send away">✕</button></div></div>`;}
 function catDetail(c,i,fl){const p=PERS[c.pers];
   return `<div class="detail ${fl&&fl.i===i?fl.type:''}">
-    <div class="row"><h2><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</h2><span class="tag">${p.name}</span></div>
-    <div class="portrait"><div class="walker ${c.graduating?'celebrate':''}" id="portrait">${walkerArt(c)}</div><span class="stagechip">Stage ${c.stage+1} of 7</span></div>
-    <p class="hint">${p.hint}</p>
-    <dl class="facts">
-      <div><dt>Pays</dt><dd>${c.tutorial?'60 coins':c.fee+' + tip'}</dd></div>
-      <div><dt>Deadline</dt><dd id="dd">${c.tutorial?'None':''}</dd></div>
-      <div><dt>Stall</dt><dd>${i+1}</dd></div>
-    </dl>
-    <div><p class="stg">${STAGES[c.stage]}${c.stage<6?' → '+STAGES[c.stage+1].toLowerCase():' → graduation'}</p>
-    <ol class="track" aria-hidden="true">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}"></li>`).join('')}</ol></div>
+    <div class="portrait">
+      <div class="ptop"><b class="pname">${esc(c.name)}</b><span class="tag" title="${p.hint}">${p.name}</span></div>
+      <div class="walker ${c.graduating?'celebrate':''}" id="portrait">${walkerArt(c)}</div>
+      <div class="pchips"><span title="Pays">🪙 ${c.tutorial?60:c.fee+'+'}</span><span id="dd" title="Deadline">${c.tutorial?'⏳ ∞':''}</span></div>
+    </div>
+    <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k+1}</li>`).join('')}</ol>
     <p class="cue" id="dc"></p>
-    ${c.graduating?`<div class="gradbanner">🎓 Graduating!</div>`:c.blocked?`<button class="warn wide big" data-act="lid" data-i="${i}">Lift the lid</button>`
-      :`<div class="btns"><button class="big" data-act="adv" data-i="${i}">${c.stage===6?'Graduate':'Advance to stage '+(c.stage+2)}</button><button class="alt big" data-act="treat" data-i="${i}" id="dt">Treat · ${CFG.treatCost}</button></div>`}
+    ${c.graduating?`<div class="gradbanner">🎓</div>`:c.blocked?`<button class="advance lid" data-act="lid" data-i="${i}">Lift lid</button>`
+      :`<div class="actions"><button class="advance" data-act="adv" data-i="${i}">${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt" aria-label="Treat, ${CFG.treatCost} coins">🐟<small>${CFG.treatCost}</small></button></div>`}
   </div>`;}
 
 /* ===== POP-UP SHEETS: help, graduation wall, history ===== */
@@ -90,8 +89,8 @@ function live(){const st=stars();
   const need=st<5?CFG.starAt[st]-S.rep:0;
   $('repnext').textContent=st>=5?'Max rating':`${need} grad${need>1?'s':''} to next star`;
   const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
-  if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'The lid is down. Lift it so they can train.':S.up.whisper?`Whisperer: ${Math.round(odds(c)*100)}% chance right now`:'';
-    const d=$('dd');if(d&&!c.tutorial){const l=daysLeft(c);d.textContent=l<=0?'Due today!':`${l} day${l>1?'s':''}`;d.classList.toggle('late',l<=5);}
+  if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'🚽 Lid down':S.up.whisper?`🔮 ${Math.round(odds(c)*100)}%`:'';
+    const d=$('dd');if(d&&!c.tutorial){const l=daysLeft(c);d.textContent=l<=0?'⏳ today!':`⏳ ${l}d`;d.classList.toggle('late',l<=5);}
     const t=$('dt');if(t)t.disabled=S.coins<CFG.treatCost;
     const pe=$('portrait');if(pe){const r=c.graduating?1:c.blocked?0:readiness(c);pe.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
       pe.classList.toggle('tense',r<SIGNS.tenseBelow);pe.classList.toggle('eager',r>SIGNS.eagerAbove);pe.classList.add('atstall');}}
@@ -139,6 +138,19 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 narrow.addEventListener('change',()=>{lastKey='';render();});
+
+/* ===== CLIENT TIPS (speech bubbles on the street) ===== */
+let tipTimer=null;
+function scheduleTip(){clearTimeout(tipTimer);tipTimer=setTimeout(showTip,rand(TIP_EVERY[0],TIP_EVERY[1])*1000);}
+function showTip(){
+  if(document.hidden||!S.queue.length){scheduleTip();return;}
+  const k=Math.floor(Math.random()*S.queue.length),o=S.queue[k];
+  const pool=(TIPS[o.pers]||[]).concat(Math.random()<.25?TIPS.any:[]);const line=pick(pool).replaceAll('{name}',o.name);
+  const btn=$('clients').children[k],tip=$('tip');if(!btn){scheduleTip();return;}
+  tip.textContent=line;tip.style.left=(btn.offsetLeft+$('clients').offsetLeft+btn.offsetWidth*.85)+'px';
+  tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');btn.classList.add('talking');
+  setTimeout(()=>{tip.classList.remove('show');btn.classList.remove('talking');scheduleTip();},TIP_SHOW*1000);}
+scheduleTip();
 
 /* ===== GRADUATION CEREMONY =====
    1) the cat celebrates and holds its pose  2) it glows  3) a sprite flies from its heart to the 🎓 stat

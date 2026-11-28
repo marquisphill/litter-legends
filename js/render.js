@@ -123,7 +123,7 @@ function midChip(o){const[ic,t]=o.french?MID.frChip:(MID.chip[midContext(o)]||MI
 const midBtn=o=>{const[,ic,t]=midChip(o);return `<button class="tiphaggle mid" data-act="tipmid" data-id="${o.id}" title="A safe reply (changes nothing)">${ic} ${t}</button>`;};
 function giftCard(o){if(o.giftOffer)return `<div class="giftcard"><b>🎁 Cadeau</b><span>🪙 +${o.giftOffer.fee}</span><span>🐟 +${o.giftOffer.treats}</span><span>⏳ +${o.giftOffer.days}d</span>
     <button class="acceptgift" data-act="acceptgift" data-id="${o.id}">Accept</button></div>`;return o.gifted?'<div class="giftcard done">🎁 Gift accepted ✓</div>':'';}
-/* accepting the French grand gift: the gifts are revealed one by one over a little song */
+/* accepting the French grand gift: the gifts are revealed one by one (with the gift song, once its file exists) */
 function giftReveal(o,g){playGiftSong();camHold++;camOut();setTimeout(()=>{camHold=Math.max(0,camHold-1);},reduce?1800:4100);const box=document.createElement('div');box.className='giftreveal';box.setAttribute('role','status');
   box.innerHTML=`<div class="giftbox"><div class="gtitle">🇫🇷 Merci, ${esc(o.name)}'s owner!</div><div class="gitems"><span>🪙 +${g.fee}</span><span>🐟 +${g.treats}</span><span>⏳ +${g.days}d</span></div></div>`;
   $('floor').appendChild(box);const items=box.querySelectorAll('.gitems span');

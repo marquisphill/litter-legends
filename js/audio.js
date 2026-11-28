@@ -15,7 +15,7 @@ const SOUNDS={
   bank:{file:'sounds/client_coins.wav',vol:.6},    // coins land in your bank (graduation pay, reunion gifts)
   reunite:{file:'sounds/graduate.mp3',vol:.6},     // twins reunited (same as graduation until it gets its own file)
   gifttreat:{file:'sounds/client_treat.wav',vol:.6}, // an owner donates treats ("here you go")
-  // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (until then a built-in jingle plays)
+  // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (waiting for the file; silent until then)
 };
 /* background music: the composer's WAV exactly as delivered (8 bars at 90 BPM + its natural tail).
    It loops by starting a fresh copy every `loopSamples` (exactly 8 bars), while the previous copy's tail
@@ -69,9 +69,5 @@ function setVolume(kind,v){Audio_.settings[kind]=v;saveAudio();syncMusicVolume()
 addEventListener('pointerdown',startAudio,{once:true,capture:true});
 addEventListener('keydown',startAudio,{once:true,capture:true});
 
-/* placeholder for the French gift song: a soft bell jingle built in code. Replaced by SOUNDS.gift once that file exists */
-function playGiftSong(){if(SOUNDS.gift){playSound('gift');return;}const ctx=Audio_.ctx;if(!ctx||Audio_.settings.muted)return;
-  const v=.18*Audio_.settings.sfx,t0=ctx.currentTime+.02,notes=[[523.25,0],[659.25,.16],[783.99,.32],[1046.5,.48],[987.77,.72],[1046.5,.88],[1318.5,1.04]];
-  for(const[f,at]of notes){for(const[mult,g]of[[1,1],[2,.25],[3.01,.08]]){const o=ctx.createOscillator(),gn=ctx.createGain();o.type='sine';o.frequency.value=f*mult;
-    gn.gain.setValueAtTime(0,t0+at);gn.gain.linearRampToValueAtTime(v*g,t0+at+.01);gn.gain.exponentialRampToValueAtTime(.0001,t0+at+.9);
-    o.connect(gn).connect(ctx.destination);o.start(t0+at);o.stop(t0+at+1);}}}
+/* the French gift song: plays your file once it's listed in SOUNDS as 'gift'; silent until then (no sounds are made in code) */
+function playGiftSong(){if(SOUNDS.gift)playSound('gift');}

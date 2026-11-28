@@ -1,20 +1,20 @@
 ﻿Key,Group,Setting,Value,New value,Unit,What it does
 CFG.secPerHour,Time,Seconds per game hour,1,,real sec,1 = a game day lasts 24 real seconds
-CFG.deadlineMin,Time,Client deadline (shortest),28,,days,Days a new client gives you to train their cat
-CFG.deadlineMax,Time,Client deadline (longest),36,,days,
-TIP_EVERY.0,Time,Time between client messages (min),35,,real sec,How often owners text or speak up on their own
-TIP_EVERY.1,Time,Time between client messages (max),60,,real sec,
-TIP_SHOW,Time,Speech bubble / text stays up,7,,real sec,
-CFG.evtMinDays,Time,Days between trouble (min),8,,days,Trouble = a lid left down or litter tracked on the floor
-CFG.evtMaxDays,Time,Days between trouble (max),16,,days,
-CFG.chaosEventDays,Time,Trouble sooner with a Gremlin,4,,days,Trouble comes this many days sooner while a Gremlin is enrolled
-CFG.startCoins,Money,Starting coins,30,,coins,
+CFG.deadlineMin,Time,Client deadline (shortest),7,,days,Days a new client gives you to train their cat
+CFG.deadlineMax,Time,Client deadline (longest),14,,days,
+TIP_EVERY.0,Time,Time between client messages (min),36,,real sec,How often owners text or speak up on their own
+TIP_EVERY.1,Time,Time between client messages (max),72,,real sec,
+TIP_SHOW,Time,Speech bubble / text stays up,4,,real sec,
+CFG.evtMinDays,Time,Days between trouble (min),2,,days,Trouble = a lid left down or litter tracked on the floor
+CFG.evtMaxDays,Time,Days between trouble (max),4,,days,
+CFG.chaosEventDays,Time,Trouble sooner with a Gremlin,2,,days,Trouble comes this many days sooner while a Gremlin is enrolled
+CFG.startCoins,Money,Starting coins,50,,coins,
 CFG.feeBase,Money,Client fee: base,80,,coins,A client pays base + per star × stars + random 0–spread
 CFG.feePerStar,Money,Client fee: per star,30,,coins,
 CFG.feeSpread,Money,Client fee: random spread,40,,coins,
 CFG.tipPerDay,Money,Tip per day early,5,,coins,Extra pay for each day left on the deadline at graduation
 CFG.tutorialPay,Money,Pay for Corner / Panela,60,,coins,The two practice cats
-CFG.cleanup,Money,Accident cleanup cost,8,,coins,Lost when Advance fails
+CFG.cleanup,Money,Accident cleanup cost,5,,coins,Lost when Advance fails
 CFG.treatCost,Money,Treat price,5,,coins,Also the shop price of a treat
 CFG.starAt.0,Stars,Graduations for star 1,1,,grads,Total graduations needed for each star
 CFG.starAt.1,Stars,Graduations for star 2,3,,grads,
@@ -22,18 +22,18 @@ CFG.starAt.2,Stars,Graduations for star 3,6,,grads,
 CFG.starAt.3,Stars,Graduations for star 4,10,,grads,
 CFG.starAt.4,Stars,Graduations for star 5,15,,grads,5 stars = Litter Legend
 CFG.missedRepLoss,Stars,Star points lost: missed deadline,1,,points,
-CFG.growBase,Training,Confidence gained per day,18,,points/day,At stage 1; Advance odds = confidence % (so 100 = sure thing)
+CFG.growBase,Training,Confidence gained per day,40,,points/day,At stage 1; Advance odds = confidence % (so 100 = sure thing)
 CFG.stageSlow,Training,Later stages slower by,0.15,,× per stage,Stage 7 learns 1 + 6 × this slower
-CFG.startComfort,Training,Confidence at the start of a stage,15,,points,
+CFG.startComfort,Training,Confidence at the start of a stage,35,,points,
 CFG.maxOdds,Training,Best possible Advance chance,0.95,,0–1,
-CFG.treatBoost,Training,Confidence from a treat,15,,points,
+CFG.treatBoost,Training,Confidence from a treat,30,,points,
 CFG.accidentLoss,Training,Confidence lost on a failed Advance,20,,points,
 CFG.regressChance,Training,Chance a failed Advance slips a stage,0.35,,0–1,
-CFG.slipBackComfort,Training,Extra confidence after slipping back,20,,points,
-CFG.tutorialPerDay,Training,Corner / Panela confidence per day,200,,points/day,The practice cats learn a little every hour
+CFG.slipBackComfort,Training,Extra confidence after slipping back,50,,points,
+CFG.tutorialPerDay,Training,Corner / Panela confidence per day,300,,points/day,The practice cats learn a little every hour
 CFG.lidChance,Trouble,Chance trouble is a lid left down,0.55,,0–1,Otherwise litter gets tracked on the floor
-CFG.litterPiles,Trouble,Litter piles to sweep,3,,piles,No cat improves until they are all swept
-CFG.queueSize,Academy,Clients waiting outside,3,,clients,
+CFG.litterPiles,Trouble,Litter piles to sweep,5,,piles,No cat improves until they are all swept
+CFG.queueSize,Academy,Clients waiting outside,6,,clients,
 CFG.maxStalls,Academy,Most stalls in Level 1,4,,stalls,Four stalls + 5 stars = Level 1 complete. The floor has room for 4: keep it at 4 or lower
 CFG.walkSpeed,Academy,Cat walking speed,7,,% floor/sec,
 CFG.mobileYard,Academy,Academy width on phones,680,,px,Bigger = bigger cats on phones (you swipe around it)
@@ -124,7 +124,7 @@ FRENCH.goodChance,French clients,Lost in translation works out well,0.5,,0–1,
 FRENCH.goodFeePct.0,French clients,Good mix-up: fee raise (min),0.25,,share,
 FRENCH.goodFeePct.1,French clients,Good mix-up: fee raise (max),0.4,,share,
 FRENCH.badFeePct.0,French clients,Bad mix-up: fee cut (min),0.15,,share,
-FRENCH.badFeePct.1,French clients,Bad mix-up: fee cut (max),0.25,,share,
+FRENCH.badFeePct.1,French clients,Bad mix-up: fee cut (max),0.1,,share,
 FRENCH.goodDays.0,French clients,Good mix-up: days added (min),3,,days,
 FRENCH.goodDays.1,French clients,Good mix-up: days added (max),5,,days,
 FRENCH.badDays.0,French clients,Bad mix-up: days cut (min),4,,days,

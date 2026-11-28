@@ -6,6 +6,7 @@ const SOUNDS={
   back:{file:'sounds/advance_back.mp3',vol:.6},     // cat slips back a stage
   graduate:{file:'sounds/graduate.mp3',vol:.6},    // graduation ceremony (starts with the celebration, ~3.2s)
   levelup:{file:'sounds/graduate.mp3',vol:.6},     // level up (same as graduation for now)
+  flush:{file:'sounds/toilet_flush.wav',vol:.6},   // a new stall opens (plays together with levelup)
   talk:{file:'sounds/client_talk.mp3',vol:.6},      // a client in line starts talking (one phone buzz)
   treat:{file:'sounds/give_treat.wav',vol:.6},     // giving a treat (file used exactly as delivered)
   notreats:{file:'sounds/no_treats.wav',vol:.6},   // clicked Give treat with no treats and not enough coins

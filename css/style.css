@@ -154,6 +154,22 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
   font:700 clamp(14px,1.4vw,19px) 'Pixelify Sans',sans-serif;white-space:nowrap;box-shadow:var(--sh);animation:catsay 1.9s ease-out both}
 .catsay::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--paper);border-bottom:0}
 @keyframes catsay{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.05)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0}}
+/* phone notification from an enrolled cat's owner */
+#phone{position:absolute;top:3%;right:3%;width:min(380px,60%);z-index:160;display:flex;flex-direction:column;gap:6px;background:var(--paper);border-radius:18px;padding:8px 10px;
+  box-shadow:0 0 0 2px #e4eefa,var(--sh);opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .3s,transform .3s}
+#phone.show{opacity:1;transform:none;pointer-events:auto}
+#phone.complaint{box-shadow:0 0 0 2px #f0a3b2,var(--sh)}#phone.goldnote{box-shadow:0 0 0 3px var(--gold2),0 0 22px rgba(255,210,63,.6),var(--sh)}
+.noteopen{display:flex;gap:10px;align-items:flex-start;text-align:left;background:none;box-shadow:none;padding:0;min-height:0;font:600 14px/1.3 Nunito,sans-serif}
+.noteav{width:38px;height:42px;flex:none;border-radius:12px;background:var(--paper2);display:grid;place-items:center}.noteav svg{height:100%}
+.notebody{display:flex;flex-direction:column;gap:2px}.notebody b{font:700 13px 'Pixelify Sans',sans-serif;color:var(--soft)}
+#phone .tiphaggle{align-self:flex-start}
+.tiphaggle.golden,.giftcard.golden .acceptgift{background:linear-gradient(90deg,#fff3c4,#ffd23f);box-shadow:0 2px 0 var(--golddk)}
+.giftcard.golden{box-shadow:0 0 0 2px var(--gold2)}
+.msg.goldmsg{box-shadow:0 0 0 2px var(--gold2),0 0 12px rgba(255,210,63,.5)}
+.ptags{display:flex;gap:6px;align-items:center}
+.ownerbtn{min-height:34px;min-width:40px;padding:2px 8px;background:var(--paper);box-shadow:var(--sh);font-size:16px}
+.vet{font-size:.8em}
+.streak{font:700 12px 'Pixelify Sans',sans-serif;color:#c28a00}.streak.gold{color:#b8860b}.streak.off{color:#c2456a}
 /* French grand gift */
 .tiphaggle.gift{background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea);box-shadow:0 2px 0 #f0a3c4}
 .giftcard{align-self:flex-start;max-width:86%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border-radius:14px;

@@ -8,7 +8,7 @@ const FX=[]; // short-lived effects for the renderer, e.g. {slot, text}
 
 const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
-const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter);
+const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.veteran?GOLD.veteranGrow:1);
 const daysLeft=c=>c.due==null?null:c.due-S.day;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const log=m=>{S.log.unshift(m);S.log=S.log.slice(0,8)};
@@ -61,16 +61,26 @@ function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0;
   c.graduating=true; // the renderer plays the ceremony, then calls releaseGraduate()
   flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'+'+pay+' coins'});save();}
 /* returns 'levelup' when this release finishes the tutorial (both starter cats graduated): a free extra stall */
-function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl)return null;sl.cat=null;
+function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl)return null;
+  if(sl.cat.staying)return reenroll(sl.cat);sl.cat=null;
   if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward&&S.slots.length<CFG.maxStalls){S.tutorialReward=true;S.up.bath++;S.slots.push({cat:null});
     log('⬆ Level up! Corner and Panela both graduated. You earned a free extra stall.');save();return 'levelup';}
   save();return null;}
+/* golden graduation: the cat graduates now, then its owner asks you to keep it longer (as a fast-learning veteran) */
+function goldenGraduate(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id);if(i<0)return false;const c=S.slots[i].cat;
+  c.staying=true;c.goldenOffer=false;graduate(i);return true;}
+function reenroll(c){const days=Math.round(rand(...GOLD.stayDays));Object.assign(c,{graduating:false,staying:false,glowing:false,stage:0,comfort:CFG.startComfort,
+  start:S.day,due:S.day+days,fee:Math.round(c.fee*GOLD.feeKeep),veteran:true,stays:(c.stays||0)+1,pos:0,neg:0,golden:false});updateCue(c);
+  const[en,tr]=c.french?pick(GOLD.stayFr):[pick(GOLD.stay),null];const f=t=>t&&t.replaceAll('{name}',c.name).replaceAll('{days}',days);
+  c.chat.push({from:'owner',text:f(en),tr:f(tr)});log(`🏠 ${c.name} is staying ${days} more days as a veteran (learns ${GOLD.veteranGrow}× faster).`);save();return{stay:true,line:f(en),tr:f(tr),days};}
 /* uses a donated treat from the stash if there is one, otherwise buys one */
 function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return;if(S.treats>0)S.treats--;else if(S.coins>=CFG.treatCost)S.coins-=CFG.treatCost;else return;
   c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}
 const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
   const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;S.queue.push(newOffer());
+  /* the owner's chat (and mood) follows the cat into the academy */
+  Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted});
   log(`${c.name} (${PERS[c.pers].name}) checked in. Due in ${o.days} days for ${o.fee} coins.`);save();return i;}
 /* replying to a client in line: returns the owner's answer and what changed */
 const fill=(line,o)=>line.replaceAll('{name}',o.name).replaceAll('{fee}',o.fee).replaceAll('{days}',o.days);
@@ -82,16 +92,31 @@ function frenchMix(o){const good=Math.random()<FRENCH.goodChance,[fr,en,eff]=pic
   save();const f=t=>fill(t,o).replaceAll('{n}',n+(n===1?' friandise':' friandises'));
   return{line:f(fr),tr:fill(en,o).replaceAll('{n}',n+' treats'),ch:eff,mix:good?'good':'bad',n};}
 /* rare French grand gift: offered once per owner; nothing changes until the player accepts it */
+/* anyone you can text: a client in line, or the owner of an enrolled cat (not your own starter cats) */
+const who=id=>S.queue.find(q=>q.id===id)||S.slots.map(s=>s.cat).find(c=>c&&c.id===id&&!c.tutorial);
+const enrolled=o=>!!(o&&o.due!=null);
+const daysOf=o=>enrolled(o)?o.due-S.day:o.days;
+/* golden advice unlocks after a long, friendly chat with an enrolled cat's owner */
+function maybeGolden(o){if(!enrolled(o)||o.golden||o.goldenOffer||o.graduating)return null;const pos=o.pos||0,neg=o.neg||0;
+  if(pos+neg<GOLD.minMsgs||neg/(pos+neg)>GOLD.maxNeg||Math.random()>=GOLD.chance)return null;
+  o.goldenOffer=true;save();const f=t=>t&&t.replaceAll('{name}',o.name);if(o.french){const[a,b]=pick(GOLD.fr);return{line:f(a),tr:f(b)};}return{line:f(pick(GOLD.lines))};}
 function maybeGift(o){if(!o.french||o.gifted||o.giftOffer||Math.random()>=FRENCH.giftChance)return null;
   o.giftOffer={fee:Math.round(o.fee*rand(...FRENCH.giftFeePct)),treats:Math.round(rand(...FRENCH.giftTreats)),days:Math.round(rand(...FRENCH.giftDays))};save();
   const[a,b]=pick(FR_LINES.gift);return{line:fill(a,o),tr:fill(b,o),gift:true,ch:null};}
-function acceptGift(id){const o=S.queue.find(q=>q.id===id);if(!o||!o.giftOffer)return null;const g=o.giftOffer;
-  o.fee+=g.fee;o.days+=g.days;S.treats=(S.treats||0)+g.treats;o.gifted=true;o.happy=true;delete o.giftOffer;
+function acceptGift(id){const o=who(id);if(!o||!o.giftOffer)return null;const g=o.giftOffer;
+  o.fee+=g.fee;if(enrolled(o))o.due+=g.days;else o.days+=g.days;S.treats=(S.treats||0)+g.treats;o.gifted=true;o.happy=true;delete o.giftOffer;
   log(`🎁 ${o.name}'s owner gave a grand gift: +${g.fee} coins, +${g.treats} treats, +${g.days} days!`);save();return g;}
-function reply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o)return null;o.h=o.h||0;let key,ch=null;
+/* enrolled cats track a due day; reply logic works in "days left", so convert around it */
+function reply(id,kind){const o=who(id);if(!o)return null;const en=enrolled(o);if(en)o.days=o.due-S.day;
+  const r=replyCore(o,kind);if(en){o.due=S.day+o.days;delete o.days;}save();return r;}
+function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
   const fr=k=>{const[a,b]=pick(FR_LINES[k]);return{line:fill(a,o),tr:fill(b,o)};};
   {const g=maybeGift(o);if(g)return g;}
-  if(kind==='take'){if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days'};}
+  if(kind==='take'){let lvl=false;
+    if(enrolled(o)&&!o.graduating&&o.stage<6&&Math.random()<GOLD.adviceLevelUp){o.stage++;o.comfort=CFG.startComfort;updateCue(o);lvl=true;
+      log(`💡 ${o.name}'s owner's advice worked: ${o.name} jumped to ${STAGES[o.stage].toLowerCase()}!`);}
+    if(lvl){const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;return{...r,ch:'days',lvl};}return{...r,ch:null,lvl};}
+    if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days'};}
     save();return o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o),ch:null};}
   if(o.upset&&kind!=='haggle'&&kind!=='dazzle'){o.upset=false;o.happy=true;save();const r=o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o)};return{...r,ch:'mood'};}
   if(o.french&&kind!=='about'&&Math.random()<FRENCH.mixChance)return frenchMix(o);

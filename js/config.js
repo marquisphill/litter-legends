@@ -181,6 +181,20 @@ const FR_PRAISE=[["Cet endroit est adorable! {name} va adorer.","This place is a
 const FR_COMPLAINTS=[["Ça sent bizarre ici, non?","It smells weird in here, no?"],["J'attends depuis une éternité!","I've been waiting forever!"]];
 const ADVICE_DAYS=2;     // taking an owner's advice buys this many extra days (once per owner)
 const UPSET_PENALTY=.3;  // haggle odds drop while an owner is upset (until you reply in chat)
+/* ===== OWNERS OF ENROLLED CATS: advice level-ups and golden advice ===== */
+const GOLD={
+  adviceLevelUp:.3,            // taking an enrolled cat's owner's advice: chance that cat jumps a stage
+  minMsgs:6,maxNeg:.01,        // golden advice unlocks after this many of your texts with ≤1% negative (haggling)
+  chance:.6,                   // once unlocked, chance per friendly exchange that the owner shares it
+  stayDays:[18,26],feeKeep:.85,// after a golden graduation the cat stays: new deadline range, new fee as a share of the old
+  veteranGrow:2.2,             // cats that stay learn this many times faster
+  positive:['hi','warm','joke','thank','take','about','brag'],negative:['haggle'],
+  lines:["Okay, I trust you now. Secret trick: put {name}'s favorite blanket next to the toilet. Works every time.","Between us? {name} goes right away if you hum a little song. Try it!","Real talk: {name} only performs for an audience. Give it a cheering section!"],
+  fr:[["D'accord, un secret: mettez sa couverture près des toilettes. Ça marche toujours!","Okay, a secret: put their blanket by the toilet. Always works!"]],
+  stay:["Amazing!! Bad news though: I have to fly to Paris for work. Can {name} stay {days} more days?","You're a miracle worker! Could {name} stay {days} more days? My apartment is being renovated.","Wow! Hey, my sister is visiting with her dog. Can {name} stay {days} more days?","Incredible! I'm moving next week. Could you keep {name} {days} more days?"],
+  stayFr:[["Formidable! Mais je dois partir à Paris. {name} peut rester {days} jours de plus?","Wonderful! But I have to go to Paris. Can {name} stay {days} more days?"]]
+};
+
 const TIP_EVERY=[35,60]; // seconds between client messages (random in this range)
 const TIP_SHOW=7;        // seconds a tip stays up
 

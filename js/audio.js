@@ -16,7 +16,7 @@ const SOUNDS={
   reunite:{file:'sounds/graduate.mp3',vol:.6},     // twins reunited (same as graduation until it gets its own file)
   gifttreat:{file:'sounds/client_treat.wav',vol:.6}, // an owner donates treats ("here you go")
   // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (waiting for the file; silent until then)
-  star:{file:'sounds/star.wav',vol:.6},           // the academy earns a star (center-screen star)
+  star:{file:'sounds/star.wav',vol:.6,hushMusic:true}, // the academy earns a star (center-screen star); the main theme goes silent until it ends
   sneak:{file:'sounds/escape_sneak.wav',vol:.6},   // a cat starts sneaking out (Catch! sign appears)
   caught:{file:'sounds/escape_caught.wav',vol:.6}, // you catch an escaping cat
   escaped:{file:'sounds/escape_out.wav',vol:.6},   // a cat escapes out the door
@@ -32,7 +32,7 @@ const SOUNDS={
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
 const MUSIC={file:'music/main_theme.wav',loopSamples:940800,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz)
 const AUDIO_KEY='litter-legends-audio';
-const Audio_={ctx:null,buffers:{},music:null,musicGain:null,settings:{muted:false,sfx:.8,music:.5}};
+const Audio_={ctx:null,buffers:{},music:null,musicGain:null,hush:0,settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}
 const saveAudio=()=>{try{localStorage.setItem(AUDIO_KEY,JSON.stringify(Audio_.settings))}catch(e){}};
 
@@ -59,7 +59,7 @@ function startMusic(buf,fileRate){if(Audio_.music)return;
   pump();Audio_.music={buffer:buf,period,timer:setInterval(pump,250)};
 }
 function syncMusicVolume(){if(!Audio_.musicGain)return;const s=Audio_.settings;
-  Audio_.musicGain.gain.setTargetAtTime(s.muted?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}
+  Audio_.musicGain.gain.setTargetAtTime(s.muted||Audio_.hush>0?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}
 /* the game pauses when the tab is hidden, so the music does too */
 document.addEventListener('visibilitychange',()=>{const c=Audio_.ctx;if(!c)return;document.hidden?c.suspend():c.resume();});
 function playSound(name){
@@ -69,10 +69,14 @@ function playSound(name){
   if(ctx&&buf){if(ctx.state==='suspended')ctx.resume();
     const src=ctx.createBufferSource(),g=ctx.createGain();
     src.buffer=buf;src.playbackRate.value=1+(Math.random()*2-1)*(s.wobble||0);g.gain.value=vol;
-    src.connect(g).connect(ctx.destination);src.start();return;}
+    src.connect(g).connect(ctx.destination);if(s.hushMusic)hushMusic(src);src.start();return;}
   {try{ // engine not ready yet (first press) or file couldn't be decoded
-    const a=new Audio(s.file);a.volume=Math.min(1,vol);a.play().catch(()=>{});}catch(e){}}
+    const a=new Audio(s.file);a.volume=Math.min(1,vol);const end=s.hushMusic?hushMusic(a):()=>{};a.play().catch(end);}catch(e){}}
 }
+/* a sound marked hushMusic silences the main theme while it plays; the theme keeps its place and fades back in when the sound ends */
+function hushMusic(player){Audio_.hush++;syncMusicVolume();let done=false;
+  const end=()=>{if(done)return;done=true;Audio_.hush=Math.max(0,Audio_.hush-1);syncMusicVolume();};
+  player.addEventListener('ended',end);player.addEventListener('error',end);return end;}
 function setMuted(m){Audio_.settings.muted=m;saveAudio();syncMusicVolume();}
 function setVolume(kind,v){Audio_.settings[kind]=v;saveAudio();syncMusicVolume();}
 

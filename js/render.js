@@ -91,7 +91,7 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
     <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k+1}</li>`).join('')}</ol>
     <p class="cue" id="dc"></p>
     ${c.graduating?`<div class="gradbanner">🎓</div>`:c.blocked?`<button class="advance lid" data-act="lid" data-i="${i}">Lift lid</button>`
-      :`<div class="actions"><button class="advance" data-act="adv" data-i="${i}">${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt" aria-label="Give a treat">🐟<small id="dtl"></small></button></div>`}
+      :`<div class="actions"><button class="advance" data-act="adv" data-i="${i}">${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt"><b>🐟 Give treat</b><small id="dtl"></small></button></div>`}
   </div>`;}
 
 /* ===== POP-UP SHEETS: help, graduation wall, history ===== */
@@ -127,7 +127,7 @@ function live(){const st=stars();
   const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
   if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'🚽 Lid down':S.up.whisper?`🔮 ${Math.round(odds(c)*100)}%`:'';
     const d=$('dd');if(d&&!c.tutorial){const l=daysLeft(c);d.textContent=l<=0?'⏳ today!':`⏳ ${l}d`;d.classList.toggle('late',l<=5);}
-    const t=$('dt');if(t){const st=S.treats||0;t.disabled=!st&&S.coins<CFG.treatCost;$('dtl').textContent=st?'×'+st:CFG.treatCost+'🪙';}
+    const t=$('dt');if(t){const st=S.treats||0;t.disabled=!st&&S.coins<CFG.treatCost;$('dtl').textContent=st?`free · ${st} left`:`costs ${CFG.treatCost} 🪙`;}
     const pe=$('portrait');if(pe){const r=c.graduating?1:c.blocked?0:readiness(c);pe.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
       pe.classList.toggle('tense',r<SIGNS.tenseBelow);pe.classList.toggle('eager',r>SIGNS.eagerAbove);pe.classList.add('atstall');}}
   UPS.forEach(u=>{const b=$('b-'+u.id),l=S.up[u.id];if(b&&l<u.cost.length)b.disabled=S.coins<u.cost[l];});
@@ -328,7 +328,7 @@ document.addEventListener('click',e=>{
       selCat=c.id;view='cat';setTimeout(()=>{lastKey='';render();},1950);}
     if(out==='stay')playSound('purr');
     else if(out==='back')playSound('back');
-    else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat')treat(i);else if(a==='lid')liftLid(i);
+    else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const before=(S.treats||0)+S.coins;treat(i);if((S.treats||0)+S.coins!==before&&SOUNDS.treat)playSound('treat');}else if(a==='lid')liftLid(i);
   else if(a==='client'){selClient=b.dataset.id;view='chat';$('side').dataset.tab='cats';render();showView('chat',true);return;}
   else if(a==='chat'){$('side').dataset.tab='cats';showView(view==='chat'?'cat':'chat',true);return;}
   else if(a==='view'){showView(b.dataset.v,true);return;}

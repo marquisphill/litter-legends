@@ -9,7 +9,8 @@ const CFG={
   startComfort:15,maxOdds:.95,
   cleanup:8,regressChance:.35,
   feeBase:80,feePerStar:30,tipPerDay:5,tutorialPay:60,
-  tutorialGrow:2,        // Corner and Panela learn this many times faster, and their accidents are free with no slip-back
+  tutorialPerDay:36,     // Corner and Panela gain this much confidence per day at every stage (~2 days/stage, both graduate in ~15 days);
+                         // their accidents are free with no slip-back
   deadlineMin:28,deadlineMax:36,
   evtMinDays:8,evtMaxDays:16,
   starAt:[1,3,6,10,15],  // total graduations needed for each star

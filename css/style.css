@@ -210,7 +210,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
   background:radial-gradient(ellipse at 50% 85%,#ffffff 0 22%,transparent 23%),linear-gradient(180deg,#eaf4fd,#d6e9f9)}
 .portrait::before{content:'';position:absolute;left:-10%;right:-10%;bottom:-18%;height:42%;border-radius:50%;background:#f7fbff;box-shadow:0 -4px 0 #e2eefa}
 /* the cat sits low with headroom above, so jumps, hops and tails never leave the frame */
-.portrait .walker{position:relative;transform:none;height:52%;max-height:210px;width:auto;min-width:0;aspect-ratio:56/64;cursor:default;align-self:end;margin-bottom:13%;
+.portrait .walker{position:relative;transform:none;height:52%;max-height:235px;width:auto;min-width:0;aspect-ratio:56/64;cursor:default;align-self:end;margin-bottom:13%;translate:-9% 0;
   filter:drop-shadow(2.5px 0 0 rgba(255,90,180,.5)) drop-shadow(-2.5px 0 0 rgba(60,200,255,.55))}
 .portrait .walker:active{transform:none}
 .ptop{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:1}
@@ -224,15 +224,17 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .pips li.now{background:var(--gold2);color:var(--ink);box-shadow:0 2px 0 var(--gold)}
 .cue{margin:0;text-align:center;font:700 15px 'Pixelify Sans',sans-serif;color:var(--blue3)}
 .cue:empty{display:none}
-.actions{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:8px}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,32%);gap:8px}
 .advance{min-height:clamp(64px,8vh,80px);width:100%;border-radius:18px;font:700 clamp(24px,2.2vw,32px) 'Pixelify Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;
   color:var(--ink);background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 6px 0 var(--golddk),0 14px 22px -10px rgba(168,122,0,.7);
   border:3px solid #fff3c4;transition:filter .15s,transform .08s}
 .advance:hover{filter:brightness(1.05) saturate(1.1)}
 .advance:active{transform:translateY(5px);box-shadow:0 1px 0 var(--golddk)}
 .advance.lid{background:linear-gradient(180deg,#f7a3b3,var(--coral));color:#fff;box-shadow:0 6px 0 #c25a70;border-color:#ffd9e1}
-.treat{min-height:clamp(64px,8vh,80px);border-radius:18px;background:var(--paper2);box-shadow:0 4px 0 var(--line);font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:4px}
-.treat small{font:700 13px 'Pixelify Sans',sans-serif;color:var(--soft)}
+.treat{min-height:clamp(64px,8vh,80px);border-radius:18px;background:#e8f3fd;box-shadow:0 5px 0 #bcd6ee;border:2px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 6px;color:var(--blue3)}
+.treat b{font:700 clamp(15px,1.3vw,18px) 'Pixelify Sans',sans-serif;white-space:nowrap}
+.treat:active{transform:translateY(4px);box-shadow:0 1px 0 #bcd6ee}
+.treat small{font:700 12px 'Pixelify Sans',sans-serif;color:var(--soft)}
 .gradbanner{min-height:clamp(64px,8vh,80px);display:grid;place-items:center;border-radius:18px;font-size:32px;
   background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea,#d6e8ff,#ead9ff);background-size:200% 100%;animation:shimmer 1.6s linear infinite}
 /* 4. shop */

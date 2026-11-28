@@ -91,15 +91,15 @@ function catArt(x,y,c,confused){
 }
 
 /* a cat walking around the floor (the renderer moves it; feet are at the bottom centre) */
-/* pixel=false for tiny thumbnails: the pixel filter needs at least ~40px of height to render */
-function walkerArt(c,pixel=true){
-  return `<svg viewBox="-26 -60 56 64" aria-hidden="true"><ellipse cx="0" cy="1" rx="13" ry="3" class="shadow"/><g ${pixel?'filter="url(#px)"':''}>${catArt(0,0,c,c.blocked)}</g></svg>`;
+/* crisp vector cats (the old 8-bit pixel filter is off; pass pixel=true to bring it back) */
+function walkerArt(c,pixel=false){
+  return `<svg viewBox="-26 -60 56 64" shape-rendering="geometricPrecision" aria-hidden="true"><ellipse cx="0" cy="1" rx="13" ry="3" class="shadow"/><g ${pixel?'filter="url(#px)"':''}>${catArt(0,0,c,c.blocked)}</g></svg>`;
 }
 
 /* a client waiting outside, holding their cat */
 function personArt(o){
   return `<svg viewBox="0 0 64 104" aria-hidden="true">
-  <ellipse cx="32" cy="101" rx="16" ry="3" class="shadow"/><g filter="url(#pxp)">
+  <ellipse cx="32" cy="101" rx="16" ry="3" class="shadow"/><g>
   <rect x="22" y="70" width="8" height="30" rx="3" fill="#2c2a3a"/><rect x="34" y="70" width="8" height="30" rx="3" fill="#2c2a3a"/>
   <rect x="16" y="32" width="32" height="42" rx="10" fill="${o.shirt}"/>
   <circle cx="32" cy="20" r="12" fill="${o.skin}"/>

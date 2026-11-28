@@ -8,7 +8,7 @@ const FX=[]; // short-lived effects for the renderer, e.g. {slot, text}
 
 const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
-const grow=c=>CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.tutorial?CFG.tutorialGrow:1);
+const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter);
 const daysLeft=c=>c.due==null?null:c.due-S.day;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const log=m=>{S.log.unshift(m);S.log=S.log.slice(0,8)};

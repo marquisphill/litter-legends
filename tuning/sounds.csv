@@ -20,6 +20,7 @@ Rush fails,purr,sounds/not_ready.wav,"You, then edited by Claude",Borrows the no
 An owner's advice works and the cat moves up,up,sounds/advance_up.wav,"You, then edited by Claude",Borrows the move-up sound,,,,
 Treat rush: a cat reaches the circle and asks for a treat,purr,sounds/not_ready.wav,"You, then edited by Claude",Borrows the not-ready sound,,,,
 Treat rush: a cat gets no treat in time and sulks,back,sounds/advance_back.mp3,"You, then edited by Claude",Borrows the slip-back sound,,,,
+The dog catches a cat and it loses stages,back,sounds/advance_back.mp3,"You, then edited by Claude",Borrows the slip-back sound,New (plays with the dogcatch slot),,,
 Sound volume slider (preview),purr,sounds/not_ready.wav,"You, then edited by Claude",Borrows the not-ready sound,,,,
 French grand gift song,gift,(none yet: sounds/french_gift.mp3),-,"No sound yet: slot ready, silent until your file arrives",,,,
 The academy earns a star (center-screen star),star,(none yet: sounds/star.mp3),-,"No sound yet: slot ready, silent until your file arrives",,,,

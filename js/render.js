@@ -389,7 +389,7 @@ function placeDog(d){d.el.style.left=d.x+'%';d.el.style.top=d.y+'%';d.el.style.s
 /* cats it can still chase: client cats on the floor (never Corner and Panela), not graduating or slipping out, not caught by this dog yet */
 function dogPrey(d,w){const c=catOfW(w);return !!c&&!c.tutorial&&!c.graduating&&!d.hit.has(w.id)&&!celebrating.has(w.id)&&w.mode!=='escape'&&w.mode!=='leave'&&w.el.isConnected&&w.el.style.visibility!=='hidden';}
 function nearestPrey(d){let best=null,bd=1e9;const A=floorAspect();for(const w of walkers.values())if(dogPrey(d,w)){const k=Math.hypot(w.x-d.x,(w.y-d.y)/A);if(k<bd){bd=k;best=w;}}return best;}
-function dogCatch(d,w){const lost=dogScare(w.id);d.hit.add(w.id);d.scared++;d.target=null;d.path=[];d.wait=DOG.pauseSec;playSound('dogcatch');
+function dogCatch(d,w){const lost=dogScare(w.id);d.hit.add(w.id);d.scared++;d.target=null;d.path=[];d.wait=DOG.pauseSec;playSound('dogcatch');if(lost)playSound('back'); // it lost stages: the slip-back sound
   floatAt(w.el,lost?`😱 −${lost} stage${lost>1?'s':''}`:'😱 Eek!',false);
   /* the cat bolts to the far side of the room */
   if(w.mode==='feast'||w.mode==='demand')clearDemand(w);endUse(w);w.wait=0;w.fast=true;w.toStall=false;

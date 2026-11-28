@@ -68,6 +68,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .entrance{position:absolute;left:2.5%;top:-5%;width:12%;min-width:56px;height:10%;background:var(--gold2);border-radius:10px;
   display:grid;place-items:center;font:700 clamp(12px,1.3vw,18px) 'Pixelify Sans',sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--gold),var(--sh);z-index:2}
 #decor,#stalls,#cats,#mess,#fx{position:absolute;inset:0;pointer-events:none}
+#fx{overflow:hidden;border-radius:22px}
 .furn{position:absolute}.furn svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 0 rgba(168,122,0,.18)) drop-shadow(0 5px 6px rgba(43,58,85,.14))}
 .furn.rug svg{filter:none}.furn.board svg{filter:drop-shadow(0 2px 0 rgba(43,58,85,.15))}
 #stalls>*,#cats>*,#mess>*{pointer-events:auto}
@@ -280,18 +281,31 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .walker.celebrate{--tail:.28s}
 .walker.celebrate svg{animation:celebrate 1.2s ease-out forwards!important}
 .walker.celebrate .ear{transform:none!important}
-.walker.glow{animation:glowpulse .7s ease-in-out infinite alternate}
+.walker.glow{animation:glowpulse 1.2s linear infinite}
 .walker.leave{transition:opacity .5s,scale .5s;opacity:0;scale:1.4}
 @keyframes celebrate{0%{transform:none}15%{transform:translateY(-22%) rotate(-12deg)}30%{transform:translateY(0) scale(1.12,.88)}
   50%{transform:translateY(-30%) rotate(14deg)}70%{transform:translateY(0) scale(1.12,.88)}85%{transform:translateY(-12%)}100%{transform:translateY(-6%) scale(1.08)}}
-@keyframes glowpulse{from{filter:drop-shadow(0 0 4px #fff6a8) drop-shadow(0 0 10px #ffb3dc)}to{filter:drop-shadow(0 0 10px #fff6a8) drop-shadow(0 0 22px #a9d0f1)}}
+@keyframes glowpulse{0%{filter:drop-shadow(0 0 6px #ff6fae) drop-shadow(0 0 14px #ffd64f)}33%{filter:drop-shadow(0 0 8px #5fdba6) drop-shadow(0 0 18px #5ab8ff)}66%{filter:drop-shadow(0 0 8px #a98bff) drop-shadow(0 0 18px #ff9f68)}100%{filter:drop-shadow(0 0 6px #ff6fae) drop-shadow(0 0 14px #ffd64f)}}
 #gradbtn{transition:box-shadow .3s,background .3s}
-#gradbtn.glow{background:var(--gold2);box-shadow:0 0 0 3px #fff6a8,0 0 22px 8px var(--gold2),0 0 40px 14px #ffb3dc}
+#gradbtn.glow{background:linear-gradient(135deg,#ffe0ef,#fff1c2,#d6f7e8,#dcecff,#ebe0ff);box-shadow:0 0 0 3px #fff,0 0 0 6px #ff9fcf,0 0 26px 10px rgba(169,139,255,.55),0 0 46px 18px rgba(255,214,79,.45)}
 #gradbtn.pop b{display:inline-block;animation:countpop .6s ease-out}
 @keyframes countpop{40%{transform:scale(1.8)}}
-.sprite{position:fixed;left:0;top:0;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:4px;pointer-events:none;z-index:1000;
-  background:conic-gradient(#ff8cc6,#ffd23f,#8ef0cf,#7fb4e3,#c9a8ff,#ff8cc6);box-shadow:0 0 10px 4px rgba(255,255,255,.8),0 0 24px 10px rgba(169,208,241,.7);animation:spin .6s linear infinite}
+.sprite{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;pointer-events:none;z-index:1000;
+  background:radial-gradient(circle,#fff 0 28%,transparent 32%),conic-gradient(#ff6fae,#ff9f68,#ffd64f,#5fdba6,#5ab8ff,#a98bff,#ff6fae);
+  box-shadow:0 0 0 3px #fff,0 0 14px 6px rgba(255,111,174,.6),0 0 30px 12px rgba(90,184,255,.45);animation:spin .5s linear infinite}
 @keyframes spin{to{rotate:360deg}}
-.spark{position:fixed;left:0;top:0;width:6px;height:6px;margin:-3px;background:#fff6c2;box-shadow:0 0 6px 2px var(--gold2);pointer-events:none;z-index:999}
-.confetti{position:fixed;left:0;top:0;width:7px;height:7px;margin:-3px;pointer-events:none;z-index:999}
+.spark{position:fixed;left:0;top:0;width:8px;height:8px;margin:-4px;border-radius:50%;box-shadow:0 0 8px 2px rgba(255,255,255,.9);pointer-events:none;z-index:999}
+.confetti{position:fixed;left:0;top:0;pointer-events:none;z-index:999}
+.confetti.dot{width:9px;height:9px;margin:-4px;border-radius:50%}
+.confetti.ribbon{width:6px;height:14px;margin:-7px -3px;border-radius:3px}
+.confetti.star{width:13px;height:13px;margin:-6px;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.twinkle{position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);pointer-events:none;z-index:999;filter:drop-shadow(0 0 3px #fff)}
+.ripple{position:fixed;left:0;top:0;width:60px;height:60px;margin:-30px;border-radius:50%;pointer-events:none;z-index:998;
+  background:conic-gradient(#ff6fae,#ffd64f,#5fdba6,#5ab8ff,#a98bff,#ff6fae);-webkit-mask:radial-gradient(circle,transparent 58%,#000 60%,#000 70%,transparent 72%);mask:radial-gradient(circle,transparent 58%,#000 60%,#000 70%,transparent 72%)}
+.rays{position:absolute;aspect-ratio:1;translate:-50% -50%;pointer-events:none;z-index:0;border-radius:50%;
+  background:repeating-conic-gradient(#ff6faea0 0 10deg,transparent 10deg 20deg,#ffd64fb0 20deg 30deg,transparent 30deg 40deg,#5fdba6a0 40deg 50deg,transparent 50deg 60deg,#5ab8ffa0 60deg 70deg,transparent 70deg 80deg,#a98bffa0 80deg 90deg,transparent 90deg 100deg);
+  -webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%);animation:raysin .6s ease-out,raysturn 9s linear infinite}
+@keyframes raysin{from{opacity:0;scale:.4}}
+@keyframes raysturn{to{rotate:360deg}}
+.portrait .walker{z-index:1}
 @media(prefers-reduced-motion:reduce){.tail,.stall,.detail,.pile,.float,.walker svg,.alert,.paperbg svg{animation:none!important}}

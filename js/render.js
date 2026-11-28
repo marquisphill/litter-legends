@@ -52,7 +52,7 @@ function doorCard(){const o=S.queue.find(q=>q.id===selClient);if(!o)return'';con
       <button class="pass" data-act="pass" data-id="${o.id}" aria-label="Send away">✕</button></div>
   </div>`;}
 /* iPhone-style text thread with a client's owner (shown in the cat profile area) */
-const REPLY_CHIPS=[['haggle','💰','Haggle'],['dazzle','✨','Dazzle'],['warm','😻','So excited'],['about','🐾','About'],['brag','⭐','Brag'],['joke','😹','Joke']];
+const REPLY_CHIPS=[['haggle','💰','Haggle'],['dazzle','🐟','Ask for treats'],['warm','😻','So excited'],['about','🐾','About'],['brag','⭐','Brag'],['joke','😹','Joke']];
 function chatView(o){const msgs=(o.chat||[]);
   return `<div class="chat">
     <div class="chathead"><div class="chatav">${walkerArt(o,false)}</div><div><b>${esc(o.name)}'s owner${o.french?' 🇫🇷':''}</b><small>🪙 ${o.fee} · ⏳ ${o.days}d</small></div>
@@ -72,7 +72,7 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
   return `<div class="detail ${fl&&fl.i===i?fl.type:''}">
     <div class="portrait">
       <div class="ptop"><b class="pname">${esc(c.name)}</b><span class="tag" title="${p.hint}">${p.name}</span></div>
-      <div class="walker ${c.graduating?'celebrate':''}" id="portrait">${walkerArt(c)}</div>
+      ${c.graduating&&!reduce?'<span class="rays" style="left:50%;top:58%;width:170%"></span>':''}<div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div>
       <div class="pchips"><span title="Pays">🪙 ${c.tutorial?60:c.fee+'+'}</span><span id="dd" title="Deadline">${c.tutorial?'⏳ ∞':''}</span></div>
     </div>
     <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k+1}</li>`).join('')}</ol>
@@ -240,34 +240,51 @@ scheduleTip();
 const CEREMONY={celebrate:1300,glow:700,fly:1150,settle:1000};
 const visible=el=>el&&el.offsetParent!==null;
 function ceremonyTarget(c){const p=$('portrait');if(selCat===c.id&&visible(p))return p;const w=walkers.get(c.id);return w&&w.el;}
+/* soft-but-bright rainbow used only for ceremonies, so they pop against the pastel blues */
+const CER_COLORS=['#ff6fae','#ff9f68','#ffd64f','#5fdba6','#5ab8ff','#a98bff'];
 function celebrate(c){celebrating.add(c.id);playSound('graduate');render();
-  const w=walkers.get(c.id);if(w){w.el.classList.add('celebrate');mood(w);}
-  const t0=ceremonyTarget(c);if(t0){t0.classList.add('celebrate');if(!reduce)confetti(t0);}
+  const w=walkers.get(c.id);if(w){w.el.classList.add('celebrate');mood(w);rays(w.el);}
+  const t0=ceremonyTarget(c);if(t0){t0.classList.add('celebrate');if(t0!==(w&&w.el))rays(t0);if(!reduce)confetti(t0,40);}
   const T=reduce?{celebrate:0,glow:200,fly:0,settle:600}:CEREMONY;
-  setTimeout(()=>{const t=ceremonyTarget(c);t&&t.classList.add('glow');w&&w.el.classList.add('glow');
+  setTimeout(()=>{c.glowing=true;const t=ceremonyTarget(c);t&&t.classList.add('glow');w&&w.el.classList.add('glow');if(t&&!reduce)twinkles(t,T.glow+T.fly);
     setTimeout(()=>{flySprite(ceremonyTarget(c),$('gradbtn'),T.fly,()=>{
-      shownGrads=S.grads.length;live();const g=$('gradbtn');g.classList.add('glow','pop');
-      setTimeout(()=>{g.classList.remove('glow','pop');celebrating.delete(c.id);if(releaseGraduate(c.id)==='levelup')levelUp();render();},T.settle);});},T.glow);},T.celebrate);}
+      shownGrads=S.grads.length;live();const g=$('gradbtn');g.classList.add('glow','pop');if(!reduce){ripple(g);confetti(g,22);}
+      setTimeout(()=>{g.classList.remove('glow','pop');celebrating.delete(c.id);document.querySelectorAll('.rays').forEach(r=>r.remove());
+        if(releaseGraduate(c.id)==='levelup')levelUp();render();},T.settle);});},T.glow);},T.celebrate);}
 function levelUp(){playSound('levelup');levelUntil=Date.now()+3500;const i=S.slots.length-1;
-  FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce)confetti(st);}},50);
+  FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce){confetti(st,36);ripple(st);}}},50);
   setTimeout(render,3600);}
 function centerOf(el,fy=.5){const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height*fy};}
-function confetti(el){const o=centerOf(el,.45),cols=['#ff7ab6','#ffd36e','#7ef0c8','#7ab8ff','#c99bff'];
-  for(let k=0;k<18;k++){const d=document.createElement('span');d.className='confetti';d.style.background=cols[k%cols.length];document.body.appendChild(d);
-    const a=rand(0,Math.PI*2),dist=rand(40,110),x=o.x+Math.cos(a)*dist,y=o.y+Math.sin(a)*dist*.7-30;
-    d.animate([{transform:`translate(${o.x}px,${o.y}px) rotate(0)`,opacity:1},{transform:`translate(${x}px,${y+60}px) rotate(${rand(-540,540)}deg)`,opacity:0}],
-      {duration:rand(900,1400),easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>d.remove();}}
+/* slowly turning rainbow rays behind the graduating cat */
+function rays(el){if(reduce||!el)return;const box=el.closest('.portrait');if(box&&box.querySelector('.rays'))return;const r=document.createElement('span');r.className='rays';
+  if(box){box.insertBefore(r,box.firstChild);r.style.cssText='left:50%;top:55%;width:150%;';}
+  else{const fl=$('floor'),fr=fl.getBoundingClientRect(),c=centerOf(el,.55);$('fx').appendChild(r);
+    r.style.cssText=`left:${(c.x-fr.left)/fr.width*100}%;top:${(c.y-fr.top)/fr.height*100}%;width:${el.getBoundingClientRect().width*3.2}px;`;}}
+/* confetti in mixed shapes: dots, ribbons and little stars */
+function confetti(el,count=18){const o=centerOf(el,.45);
+  for(let k=0;k<count;k++){const d=document.createElement('span');d.className='confetti '+['dot','ribbon','star'][k%3];d.style.background=CER_COLORS[k%CER_COLORS.length];document.body.appendChild(d);
+    const a=rand(0,Math.PI*2),dist=rand(50,150),x=o.x+Math.cos(a)*dist,y=o.y+Math.sin(a)*dist*.7-40;
+    d.animate([{transform:`translate(${o.x}px,${o.y}px) rotate(0) scale(.4)`,opacity:1},{transform:`translate(${x}px,${y}px) rotate(${rand(-360,360)}deg) scale(1.1)`,opacity:1,offset:.45},
+      {transform:`translate(${x+rand(-20,20)}px,${y+90}px) rotate(${rand(-720,720)}deg) scale(.9)`,opacity:0}],{duration:rand(1200,1900),easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>d.remove();}}
+/* four-point sparkles twinkling around the glowing cat */
+function twinkles(el,dur){const end=Date.now()+dur;const iv=setInterval(()=>{if(Date.now()>end){clearInterval(iv);return;}
+  const r=el.getBoundingClientRect(),t=document.createElement('span');t.className='twinkle';t.style.background=pick(CER_COLORS);document.body.appendChild(t);
+  const x=r.left+rand(0,r.width),y=r.top+rand(0,r.height*.85);
+  t.animate([{transform:`translate(${x}px,${y}px) scale(0) rotate(0)`,opacity:1},{transform:`translate(${x}px,${y}px) scale(1.2) rotate(45deg)`,opacity:1,offset:.5},{transform:`translate(${x}px,${y-10}px) scale(0) rotate(90deg)`,opacity:0}],{duration:700}).onfinish=()=>t.remove();},70);}
+/* expanding rainbow ring */
+function ripple(el){const c=centerOf(el),d=document.createElement('span');d.className='ripple';document.body.appendChild(d);
+  d.animate([{transform:`translate(${c.x}px,${c.y}px) scale(.3)`,opacity:1},{transform:`translate(${c.x}px,${c.y}px) scale(2.6)`,opacity:0}],{duration:900,easing:'ease-out'}).onfinish=()=>d.remove();}
 function flySprite(from,to,dur,done){if(!from||!to||!dur){done();return;}
-  const a=centerOf(from,.62),b=centerOf(to),mx=(a.x+b.x)/2+rand(-60,60),my=Math.min(a.y,b.y)-90;
+  const a=centerOf(from,.62),b=centerOf(to),mx=(a.x+b.x)/2+rand(-60,60),my=Math.min(a.y,b.y)-110;
   const s=document.createElement('span');s.className='sprite';document.body.appendChild(s);
   const anim=s.animate([
     {transform:`translate(${a.x}px,${a.y}px) scale(.2)`,opacity:0},
-    {transform:`translate(${a.x}px,${a.y-24}px) scale(1.3)`,opacity:1,offset:.18},
-    {transform:`translate(${mx}px,${my}px) scale(1)`,opacity:1,offset:.6},
-    {transform:`translate(${b.x}px,${b.y}px) scale(.55)`,opacity:1}],{duration:dur,easing:'ease-in-out'});
-  const trail=setInterval(()=>{const r=s.getBoundingClientRect(),p=document.createElement('span');p.className='spark';document.body.appendChild(p);
+    {transform:`translate(${a.x}px,${a.y-28}px) scale(1.5)`,opacity:1,offset:.18},
+    {transform:`translate(${mx}px,${my}px) scale(1.1)`,opacity:1,offset:.6},
+    {transform:`translate(${b.x}px,${b.y}px) scale(.6)`,opacity:1}],{duration:dur,easing:'ease-in-out'});
+  let n=0;const trail=setInterval(()=>{const r=s.getBoundingClientRect(),p=document.createElement('span');p.className='spark';p.style.background=CER_COLORS[n++%CER_COLORS.length];document.body.appendChild(p);
     const x=r.left+r.width/2,y=r.top+r.height/2;
-    p.animate([{transform:`translate(${x}px,${y}px) scale(1)`,opacity:.9},{transform:`translate(${x+rand(-8,8)}px,${y+rand(4,16)}px) scale(.2)`,opacity:0}],{duration:600}).onfinish=()=>p.remove();},45);
+    p.animate([{transform:`translate(${x}px,${y}px) scale(1.2)`,opacity:1},{transform:`translate(${x+rand(-10,10)}px,${y+rand(6,22)}px) scale(.2)`,opacity:0}],{duration:700}).onfinish=()=>p.remove();},35);
   anim.onfinish=()=>{clearInterval(trail);s.remove();done();};}
 
 /* ===== CLICKS ===== */

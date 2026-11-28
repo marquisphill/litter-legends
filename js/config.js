@@ -95,7 +95,7 @@ const PLAYER_LINES={
   warm:["I can't wait to meet {name}!","Omg, {name} is adorable. Can't wait!","{name} is going to love it here!"],
   about:["Tell me about {name}?","What's {name} like?","Anything I should know about {name}?"],
   brag:["We're the best academy in town, you know.","Our grads use the toilet like royalty.","Ask around. Nobody trains cats like us."],
-  dazzle:["Has anyone told you your cat has impeccable taste in owners?","Honestly, you two are the best-dressed client and cat I've seen all week.","Our academy would shine brighter with a supporter like you ✨","You have the vibe of someone who donates treats to cat academies."],
+  dazzle:["Any chance you could spare a few treats for the academy? Your cat clearly has great taste in owners 😇","Our cats would LOVE a treat or two from someone as stylish as you 🐟","Would you donate some treats to the academy? You seem like a generous soul ✨","Treats for the academy? I promise every cat will know your name."],
   joke:["Why did the cat sit on the computer? To keep an eye on the mouse.","What do you call a pile of kittens? A meowntain.","My cats only read the purr-iodicals."]
 };
 const OWNER_LINES={

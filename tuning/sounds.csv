@@ -54,7 +54,7 @@ The 5th tap cleans a dirty litter (fresh litter in that stall),litterchange,(non
 Each tap on a dirty litter while cleaning it (the 5th tap too),litterscrub,sounds/litter_scoop.wav,You (byte-identical to what you delivered),Has its own sound,"None (""Litter scoop.wav"")",,,
 A new day starts,-,-,-,No sound,,,,
 Reset game,-,-,-,No sound,,,,
-"A tutorial card pops up on its own (new game, first graduate, dirty litter, tutorial done)",tutorial,(none yet: sounds/tutorial_card.mp3),-,"No sound yet: slot ready, silent until your file arrives",New,,,"Next and Skip tutorial play the button click"
+"A tutorial card pops up (practice moments, and the first time something new happens)",tutorial,(none yet: sounds/tutorial_card.mp3),-,"No sound yet: slot ready, silent until your file arrives",New,,,"Next and Skip tutorial play the button click"
 (removed) French gift jingle,gift (old),-,Claude (generated in code with tone oscillators),Removed,Deleted when you said only you make the game sounds,,,
 (removed) Button click / old not-ready blip,-,"sounds/ui_click.wav, later advance_stay.wav","You, then edited by Claude",Removed,"Trimmed 31 ms of silence, made mono, normalized to -3 dB. Removed when the purr became the only not-ready sound",,,
 (removed) First main theme,-,music/main_theme.mp3,"You, then edited by Claude",Removed,"Trimmed to 8 bars, 4 ms fade, converted to MP3. Replaced by your v3 WAV, used untouched",,,

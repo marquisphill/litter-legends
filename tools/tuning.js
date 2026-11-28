@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'TUTORIAL'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -203,9 +203,13 @@ add('Late game', [
 ]);
 add('Escapes', [
   ['ESCAPE.idleSec', 'Idle time before cats sneak out', 'real sec', ''],
+  ['ESCAPE.fromDay', 'First day cats can sneak out', 'day', 'After the practice round (Claude\'s pick)'],
   ['ESCAPE.gap.0', 'Between escape attempts (min)', 'real sec', ''], ['ESCAPE.gap.1', 'Between escape attempts (max)', 'real sec', ''],
   ['ESCAPE.speed', 'Escaping cats walk at', '× walk', ''], ['ESCAPE.repLoss', 'Star points lost per escape', 'points', ''],
   ['ESCAPE.reduceSec', 'Reduced motion: seconds at the door', 'real sec', ''],
+]);
+add('Tutorial', [
+  ['TUTORIAL.gapSec', 'Free play between set-up moments in practice', 'real sec', 'Claude\'s pick'],
 ]);
 
 const get = (obj, key) => key.split('.').reduce((o, k) => {

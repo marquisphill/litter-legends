@@ -12,7 +12,9 @@ const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
 /* chat mood bends learning speed (grumpy owner = faster, smitten owner = slower); repeat academy cats learn much faster */
 const learnMult=c=>(1-MOOD.learn*(c.mood||0))*((c.visits||1)>1?MOOD.repeatGrow:1);
-const lateGame=()=>S.day>=LATE.day; // from day 100 every cat is an old pro
+const lateGame=()=>S.day>=LATE.day;
+/* the practice part of the tutorial is running (js/tutorial.js) */
+const tutPractice=()=>TUTORIAL.on&&!!S.tut&&!S.tut.off&&!S.tut.practiceDone; // from day 100 every cat is an old pro
 const grow=c=>c.tutorial?CFG.tutorialPerDay:CFG.growBase/(1+c.stage*CFG.stageSlow)*PERS[c.pers].grow*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1)*(c.sulkUntil>S.day?TREAT_RUSH.sulkGrow:1);
 /* confidence a cat starts each stage with (repeat cats start higher) */
 const baseComfort=c=>CFG.startComfort+((c.visits||1)>1?MOOD.repeatComfort:0);
@@ -44,8 +46,8 @@ function newOffer(){
   /* a happy owner from before comes back with the same cat */
   const k=(S.alumni||[]).findIndex(a=>a.at<=S.day);if(k>=0)return returningOffer(S.alumni.splice(k,1)[0]);
   const st=stars(),[skin,shirt]=pick(PEOPLE),here=clientCats();let[color,stripe]=pick(COATS);
-  /* a dog in a cat costume (never a twin). While a practice cat is in the academy one dog always comes, so you meet one safely */
-  const practice=S.slots.some(s=>s.cat&&s.cat.tutorial);let pers=pickPers(),twin=null;const dog=practice&&!S.tutDog||Math.random()<DOG.chance;if(dog&&practice)S.tutDog=true;
+  /* a dog in a cat costume (never a twin) */
+  const practice=S.slots.some(s=>s.cat&&s.cat.tutorial);let pers=pickPers(),twin=null;const dog=!practice&&Math.random()<DOG.chance; // no dogs during practice: they start once Corner and Panela are done (Phill)
   const lonely=S.day>=TWIN.fromDay&&!dog?here.filter(x=>!x.reunited&&!twinOf(x)):[];
   if(lonely.length&&Math.random()<TWIN.chance){twin=pick(lonely);({color,stripe,pers}=twin);}
   else{const taken=new Set(here.map(lookOf));for(let n=0;n<20&&taken.has(pers+color+stripe);n++)[color,stripe]=pick(COATS);} // no look-alikes by accident
@@ -73,9 +75,8 @@ function fresh(){
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients are lining up outside.']};
   S.slots=STARTERS.map(t=>({cat:newCat(t,true)}));
   for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer());
-  if(S.queue[0].dog)[S.queue[0],S.queue[1]]=[S.queue[1],S.queue[0]]; // the practice dog waits second in line
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
-  S.tut={step:0}; // the tutorial runs once, on a new game (js/tutorial.js)
+  S.tut={seen:{}}; // the tutorial: a practice run on a new game, then a card the first time each new thing shows up (js/tutorial.js)
   S.slots.forEach(sl=>updateCue(sl.cat));return S;}
 
 /* practice cats learn a little every hour, so the tutorial moves fast */
@@ -86,8 +87,9 @@ function nextDay(){S.day++;
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
     if(!c.blocked&&!mess&&!c.tutorial)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
-    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
-  if(S.day>=S.nextEvt){disaster();S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
+    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
+  if(S.day>=S.nextEvt){if(!tutPractice())disaster(); // the practice tutorial sets up its own trouble
+    S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
   save();}
 
 /* returns what happened: 'up' | 'grad' | 'stay' (accident, same stage) | 'back' (accident, slipped a stage) */
@@ -303,5 +305,7 @@ if(!S.ups4){const was={flush:[120],litter:[80,200],bath:[150,350,600,900,1300,18
   S.up={bath:S.up.bath||0,whisper:S.up.whisper||0};if(back)S.coins+=back;S.ups4=true;
   log(`🛠 The shop now has three upgrades: Treats, New stall (up to four) and Cat whisperer.${back?` You got ${back} coins back for upgrades that are gone.`:''}`
     +(extra.length?` ${extra.map(c=>c.name).join(' and ')} went home (only four stalls now).`:''));save();}
-if(!S.tut)S.tut={done:true}; // saves from before the tutorial: no tutorial
+if(!S.tut)S.tut={seen:{},off:true}; // saves from before the tutorial: no tutorial
+else if(S.tut.step!=null)S.tut={seen:{}}; // the first tutorial (one card after another) was in progress: start the new one
+else if(S.tut.done)S.tut={seen:{},practiceDone:true}; // finished or skipped the first tutorial: first-time cards from here on
 checkLevel();

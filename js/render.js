@@ -227,11 +227,12 @@ function modalHTML(m){
   <li><b>Dirty litter:</b> after ${LITTER.dirtyAfter} visits a stall's litter is dirty (stink lines and full dots on the stall). Cats gain less there, and new clients may smell it and ask a lower price: the more dirty stalls, the likelier. 🧽 Tap a dirty litter ${LITTER.cleanTaps} times to clean it (free).</li>
   <li><b>Shop:</b> 🐟 Treats (always in stock), 🚪 New stall (up to four), 🔮 Cat whisperer (see each cat's chance to move up).</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
-  <li><b>Dogs!</b> Now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
+  <li><b>Dogs!</b> Once Corner and Panela are done, now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
+  <li><b>Escapes:</b> from day ${ESCAPE.fromDay}, a client's cat may sneak out when nobody's watching. Tap 👆 Catch! before it reaches the door.</li>
   <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Once you've seen <b>both</b> owners bring it up in chat, you can reunite them 💞.</li>
   <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
   <li>Click litter piles to sweep them. Lift the lid if someone leaves it down.</li>
-  <li><b>Tutorial:</b> a new game walks you through the academy while you train Corner and Panela. Skip it any time; Reset game starts it again.</li></ul>
+  <li><b>Tutorial:</b> a new game starts with a practice run with Corner and Panela, and a card pops up the first time you meet anything new. Skip it any time; Reset game starts it again.</li></ul>
   <h3>Sound</h3>
   <label class="vol">Sound effects <input type="range" min="0" max="1" step="0.05" data-vol="sfx" value="${Audio_.settings.sfx}"></label>
   <label class="vol">Music <input type="range" min="0" max="1" step="0.05" data-vol="music" value="${Audio_.settings.music}"></label>
@@ -472,7 +473,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)lastActive
 /* to the door, then straight up through it into the street */
 function exitPath(w){return findPath(w.x,w.y,ENTRY.x,ENTRY.y).concat([{x:ENTRY.x,y:1.5},{x:ENTRY.x,y:-9}]);}
 function maybeEscape(){const now=Date.now();
-  if(document.hidden||openModal||reuniting||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
+  if(document.hidden||openModal||reuniting||S.day<ESCAPE.fromDay||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
   const pool=[...walkers.values()].filter(w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;
     return c&&c.id===w.id&&!c.tutorial&&!c.graduating&&!c.blocked&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
   if(!pool.length)return;nextEscape=now+rand(...ESCAPE.gap)*1000;startEscape(pick(pool));}
@@ -866,7 +867,7 @@ document.addEventListener('click',e=>{
   else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;syncReset();selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';doorPage=false;rushing=null;lateUntil=0;
       camLock=null;camOut();endFeast();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();if(w.dem)w.dem.remove();endUse(w);clearTimeout(w.escT);}walkers.clear();GONE.length=0;
       /* and everything else that floats over the academy: loose dogs, the speech bubble, an owner's text, queued celebrations */
-      for(const d of [...dogs])dogGone(d);hushOff();tutHide();tutDoor=false;STARUP.length=0;document.querySelectorAll('.starup,.floatlabel').forEach(e=>e.remove());save();closeModal();}
+      for(const d of [...dogs])dogGone(d);hushOff();tutHide();tutDoor=false;tutPending=null;tutLast=Date.now();STARUP.length=0;document.querySelectorAll('.starup,.floatlabel').forEach(e=>e.remove());save();closeModal();}
     else{resetArm=Date.now()+3000;syncReset();if(openModal==='help')showModal('help');setTimeout(()=>{syncReset();if(openModal==='help')showModal('help');},3100);return;}}
   render();});
 

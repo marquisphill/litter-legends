@@ -349,6 +349,7 @@ const LATE={
 /* ===== ESCAPES — leave the game alone too long and client cats sneak out the IN door ===== */
 const ESCAPE={
   idleSec:10,                  // seconds without a tap, click or key before cats start sneaking out
+  fromDay:6,                   // no cat sneaks out before this day: escapes start after the practice round (Phill: "around a late day"; the day is Claude's pick)
   gap:[3,6],                   // seconds between escape attempts while nobody is around
   speed:1.25,                  // escaping cats walk this many times faster than usual
   repLoss:1,                   // star points lost when a cat gets away (same as a missed deadline)
@@ -364,32 +365,48 @@ const TIP_EVERY=[36,72]; // seconds between client messages (random in this rang
 const TIP_SHOW=4;        // seconds a tip stays up
 const SFX_DUCK=.3;       // while the star sound plays, other sound effects play at this share of their volume
 
-/* ===== TUTORIAL: runs once on a new game while Corner and Panela are in, one highlighted card at a time (js/tutorial.js).
-   at = what the card points at; tab = the phone tab it opens; wait = the button the player presses to go on (no Next button).
-   {cat} = the cat on screen; {cleanup} {treat} {dirty} {taps} {shoo} come from the numbers above. The game clock waits while a card is up */
+/* ===== TUTORIAL (js/tutorial.js). Practice run: on a new game the player just plays with Corner and Panela, and cards pop up
+   when things happen. Some moments are set up on cue during practice so every player meets them (cue list in tutorial.js).
+   After practice, a card still pops up the FIRST time the player meets anything new (dogs, escapes, twins…).
+   at = what the card points at; tab = the phone tab it opens; Next-less cards wait for the player to do the thing.
+   {cat} = the cat (or owner's cat) the card is about. The game clock waits while a card is up */
 const TUTORIAL={on:true,
-  steps:[
-    {title:'Welcome to Chat le Tub! 🐾',text:"Corner and Panela are your own cats. Let's train them together: no deadline, and accidents are free. You can skip this any time."},
-    {at:'pips',title:'Seven stages',text:'Every cat climbs 7 stages, from the litter box to the toilet. These dots show where {cat} is now.'},
-    {at:'portrait',title:'Read the cat',text:'You never see the real odds, so watch the cat. Ready cats hang out by their stall, wag fast, stand tall and hop. Nervous cats roam, crouch with flat ears and drag their tail.'},
-    {at:'pers',title:'Personalities can fool you',text:'Corner is Steady: what you see is true. Panela is Scaredy: looks nervous even when ready. Later you will meet Divas, who look readier than they are, and Gremlins, who are hard to read.'},
-    {at:'advance',wait:'adv',title:'Try Advance',text:'When a cat looks ready, press Advance to move it up a stage. Give it a try now!'},
-    {result:true},
-    {at:'treat',title:'Treats',text:'A treat boosts confidence right away. Donated treats are free; after that each one costs {treat} coins.'},
-    {at:'stall',title:'The litter',text:'A cat lingering at its stall is using the litter (a bar fills over its head) and gains a little confidence. After {dirty} visits the litter gets dirty: tap the 🧽 {taps} times to clean it. New clients who smell dirty litter pay less.'},
-    {at:'door',tab:'door',title:'Clients at the door',text:'Clients wait outside with their cats. Each shows the pay 🪙 and the deadline ⏳. Take needs a free stall, so it says Full until Corner or Panela graduates. ✕ sends someone away.'},
-    {at:'chat',tab:'door',title:'Owners text you',text:'Their messages slide down at the top: tap one to answer, or press 💬. The first reply is always safe. Friendly chats: the cat learns slower, but the owner pays a bonus and comes back. Grumpy owners: the cat learns faster.'},
-    {at:'shop',tab:'ups',title:'The shop',text:"🐟 Treats, 🚪 New stall (up to four) and 🔮 Cat whisperer, which shows each cat's real chance to move up."},
-    {at:'stars',title:'Stars and the goal',text:'Each graduation pays the fee, a tip for every day early, and a star point. A missed deadline loses a point. Level 1 is done at 4 stalls and 5 stars.'},
-    {title:'Watch out for…',lines:['🏃 A cat sneaking out the door: tap Catch!','🐟 Treat rush: give one cat a treat and the others run over. Tap Shoo!, or treat the ones that get in.','🐶 A dog in a cat costume (floppy ears, dog nose): it chases your cats. Tap Shoo! {shoo} times.','🧹 Litter on the floor: tap the piles. 🚽 Lid down: Lift lid.']},
-    {at:'advance',tab:'cats',title:'Your turn!',text:'Train Corner and Panela until both graduate. Watch them, and press Advance when they look ready.'}],
-  result:{up:{title:'It worked! 🎉',text:'{cat} moved up a stage. Each stage is a little harder than the last.'},
-    no:{title:'Not ready yet',text:"No harm done: practice cats are free. With a client's cat an accident costs {cleanup} coins for cleanup, and the cat may slip back a stage."}},
-  /* cards that pop up during practice, when it happens */
-  grad:{at:'grads',title:'First graduate! 🎓',text:'{cat} made it to the toilet! You earned coins and a star point, and {cat} is on the graduation wall. The stall is free: you can take a client at the door now.'},
-  dirty:{at:'scrub',title:'Dirty litter',text:'This litter is dirty. Tap the 🧽 {taps} times to clean it.'},
-  done:{title:'Tutorial done! 🏁',text:'Corner and Panela both graduated, and you earned a free extra stall. Clients have deadlines, so keep an eye on the ⏳. Have fun!'},
-  next:'Next',skip:'Skip tutorial',finish:"Let's go!"};
+  gapSec:10, // seconds of free play between set-up moments during practice (Claude's pick)
+  cards:{
+    hi:{at:'advance',title:'Welcome to Chat le Tub! 🐾',text:"Meet Corner and Panela, your very own cats. No deadline, no stress, accidents are on the house. A cat that's ready hangs by its stall, wags fast and stands tall. When one looks ready, smash Advance!"},
+    advUp:{at:'pips',title:'Nailed it! 🎉',text:"{cat} moved up a stage! 7 stages and they're on the big-kid toilet. Heads up: every stage is a little harder than the last."},
+    advNo:{at:'portrait',title:'Ehh… not yet 😅',text:"{cat} wasn't feeling it. Free for practice cats, but with a client's cat that's a mess: {cleanup} coins to clean up, and it might slip back a stage. Look before you leap!"},
+    pers:{at:'pers',title:"Don't trust every face 🎭",text:"Corner is Steady: what you see is what you get. Panela is Scaredy: looks like a nervous wreck even when she's got it. Later you'll meet Divas, who fake it, and Gremlins, who are a total mystery."},
+    litter:{at:'stall',title:'Potty break 🚽',text:"See the little bar over that cat? It's doing its business in the litter, and that's a confidence boost. The number that pops up is bent by personality too, so read it with a grain of salt."},
+    dirty:{at:'scrub',title:'Ew. Dirty litter 🤢',text:"After {dirty} visits the litter gets gross. Tap the 🧽 {taps} times to clean it. Leave it dirty and new clients smell it and pay you less. Nobody likes a stinky academy."},
+    text:{at:'phone',wait:true,title:"You've got a message 📱",text:'Owners text you! Tap the message to open the chat.'},
+    reply:{at:'quick',title:'Talk it out 💬',text:"The first reply is always safe. Be sweet and owners pay a bonus and come back later, but their cat gets spoiled and learns slower. Be grumpy and the cat learns faster. Chat with someone still in line and they'll practice at home!"},
+    french:{at:'phone',title:'Bonjour! 🇫🇷',text:"This owner only speaks French, and there's no translation. Read it and pick a reply that fits. Get it wrong and it's lost in translation: sometimes great, sometimes not. French owners might even surprise you with a big gift 🎁."},
+    treat:{at:'treat',tab:'cats',wait:true,title:'Treat time 🐟',text:"Treats give a cat a confidence boost right away. Free ones from owners go first, then they cost {treat} coins. Give {cat} one now!"},
+    mess:{at:'pile',wait:true,title:'Who made this mess?! 🧹',text:'Litter all over the floor! No cat learns a thing until it\'s clean. Tap every pile to sweep it up.'},
+    lid:{at:'lid',tab:'cats',wait:true,title:"Lid's down! 🚽",text:'Somebody left the lid down and {cat} is stuck. Hit Lift lid!'},
+    grad:{at:'stars',title:'First graduate! 🎓',text:"{cat} made it to the toilet! That's coins and a star point. Graduates fill up your stars up here. Level 1 goal: 4 stalls and 5 stars."},
+    take:{at:'take',tab:'door',wait:true,title:'Business time 💼',text:'A stall just opened up! Every client shows their pay 🪙 and their deadline ⏳. Pick one and hit Take.'},
+    client:{at:'deadline',tab:'cats',title:"Clock's ticking ⏳",text:"{cat} is a paying client. Graduate them before the deadline or the owner takes them home and you lose a star point. Every day early means a tip!"},
+    shop:{at:'shop',tab:'ups',title:'Shopping spree 🛍️',text:"Spend your coins here: 🐟 Treats, 🚪 a new stall (up to 4), and 🔮 Cat whisperer, which shows each cat's real odds."},
+    done:{title:"You're a natural! 🏁",text:"Corner and Panela both graduated, and you scored a free extra stall. From here it's all you. Keep an eye out: when something new shows up, I'll pop in and explain it."},
+    /* first time the player meets these, any time */
+    rush:{at:'shoo',wait:true,title:'TREAT RUSH! 🏃',text:'Uh oh, the others smelled it. Tap Shoo! before they reach the circle, or treat the ones that get in. Ignore them and they sulk.'},
+    sulk:{at:'cat',title:'Somebody is sulking 😾',text:"{cat} didn't get a treat and is NOT happy: back a stage, and slower to train for a few days. Ouch."},
+    escape:{at:'catch',wait:true,title:'Hey! Get back here! 🐾',text:'{cat} is sneaking out the door! Tap Catch! quick, or you lose the client and a star point. Cats sneak out when nobody\'s watching.'},
+    dog:{at:'dogshoo',wait:true,title:"That's… not a cat 🐶",text:'A dog in a cat costume! See the floppy ears and the dog nose? It chases your client cats and scares them back stages. Tap Shoo! {shoo} times to kick it out. Next time, look closely before you hit Take.'},
+    twins:{at:'twin',title:'Wait… twins?! 👯',text:'This cat looks EXACTLY like {cat}. Long-lost twins! Their owners will keep talking about it. Listen to both of them, then reunite the twins for some sweet gifts.'},
+    reunite:{at:'reunite',title:'Family reunion 💞',text:"You've heard both owners. Hit Reunite and watch the magic happen!"},
+    smell:{at:'smell',title:'Something stinks 👃',text:"{cat}'s owner smelled your dirty litter and dropped their price. Keep those litters clean!"},
+    prep:{at:'prep',title:'Homework! 🏋️',text:"Being friendly with someone still in line makes them practice at home. Their cat checks in a stage or two ahead."},
+    back:{at:'back',title:'Welcome back! 🔁',text:"{cat}'s owner loved it here and came back. Repeat cats learn way faster the second time."},
+    golden:{at:'phone',title:'Secret advice ✨',text:"After all that friendly chatting, {cat}'s owner has a secret. Take the advice and {cat} graduates on the spot, then stays a while as a fast-learning veteran."},
+    gift:{at:'phone',title:'Un cadeau! 🎁',text:"{cat}'s owner wants to give you a grand gift: more coins, treats and days. Say yes!"},
+    missed:{title:'Too late ⏰',text:'An owner came to pick up their cat before it graduated. You lost a star point. Watch those deadlines!'},
+    whisper:{at:'odds',tab:'cats',title:'Cat whisperer 🔮',text:'Now you see the real chance that each cat moves up. No more guessing… mostly.'},
+    rushday:{at:'rushbtn',tab:'cats',title:'Rush day! ⚡',text:'Every 100 days a couple of cats get one Rush each, today only. It tries to jump them several stages at once. Feeling lucky?'},
+    pros:{title:'Day 100! 🌟',text:'Your cats are old pros now and learn way faster. Look at you go.'}},
+  skip:'Skip tutorial',next:'Next',ok:'Got it!',finish:"Let's go!"};
 
 /* ===== CHARACTERS ===== */
 const STARTERS=[{name:'Corner',color:'#a9adb3',stripe:'#5f646b',pers:'steady'},{name:'Panela',color:'#b07a45',stripe:'#7e5129',pers:'scaredy'}];

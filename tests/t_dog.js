@@ -95,7 +95,7 @@ async function withDog(page, o = {}) {
     const { browser, page, errors } = await open('desk');
     const n = await page.evaluate(() => { const first = S.queue.map(q => !!q.dog); S.tutDog = true; S.slots.forEach(s => { if (s.cat) s.cat.tutorial = false; }); S.day = 20; let d = 0, tw = 0; for (let k = 0; k < 2000; k++) { const o = newOffer(); if (o.dog) { d++; if (twinOf(o)) tw++; } } return { d, tw, first }; });
     ok(n.d > 120 && n.d < 290 && !n.tw, `about ${(n.d / 20).toFixed(1)}% of new clients have a dog (DOG.chance ${0.1 * 100}%), never a twin`);
-    ok(n.first[1] === true, 'a new game: Corner and Panela are in, and the second client in line is a dog ' + JSON.stringify(n.first));
+    ok(!n.first.some(Boolean), 'a new game: Corner and Panela are in, and no dog is in line (dogs come after practice) ' + JSON.stringify(n.first));
     ok(!errors.length, 'no page errors ' + errors.join(' | '));
     await browser.close();
   }

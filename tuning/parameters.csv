@@ -211,8 +211,10 @@ LATE.rushSteps,Late game,Stages a Rush jumps,3,,stages,
 LATE.rushChance,Late game,Rush works,0.4,,0–1,
 LATE.rushGap,Late game,Time between the jumps,380,,ms,Just the animation
 ESCAPE.idleSec,Escapes,Idle time before cats sneak out,10,,real sec,
+ESCAPE.fromDay,Escapes,First day cats can sneak out,6,,day,After the practice round (Claude's pick)
 ESCAPE.gap.0,Escapes,Between escape attempts (min),3,,real sec,
 ESCAPE.gap.1,Escapes,Between escape attempts (max),6,,real sec,
 ESCAPE.speed,Escapes,Escaping cats walk at,1.25,,× walk,
 ESCAPE.repLoss,Escapes,Star points lost per escape,1,,points,
 ESCAPE.reduceSec,Escapes,Reduced motion: seconds at the door,6,,real sec,
+TUTORIAL.gapSec,Tutorial,Free play between set-up moments in practice,10,,real sec,Claude's pick

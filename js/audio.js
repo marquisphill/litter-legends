@@ -9,9 +9,10 @@ const SOUNDS={
   talk:{file:'sounds/client_talk.mp3',vol:.6},      // a client in line starts talking (one phone buzz)
   // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (until then a built-in jingle plays)
 };
-/* background music. samples = exact loop length (8 bars at 90 BPM = 940,800 samples), so the loop is seamless even if a
-   browser leaves MP3 encoder padding in the decoded audio */
-const MUSIC={file:'music/main_theme.mp3',samples:940800,vol:.45};
+/* background music: the composer's WAV exactly as delivered (8 bars at 90 BPM + its natural tail).
+   It loops by starting a fresh copy every `loopSamples` (exactly 8 bars), while the previous copy's tail
+   is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
+const MUSIC={file:'music/main_theme.wav',loopSamples:940800,vol:.45};
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},music:null,musicGain:null,settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}
@@ -29,10 +30,9 @@ function startAudio(){
   fetch(MUSIC.file).then(r=>r.arrayBuffer()).then(b=>Audio_.ctx.decodeAudioData(b)).then(startMusic).catch(()=>{});
 }
 function startMusic(buf){
-  const ctx=Audio_.ctx,sr=buf.sampleRate,extra=Math.max(0,buf.length-MUSIC.samples);
-  const off=Math.min(extra,1105)/sr,len=Math.min(MUSIC.samples,buf.length)/sr; // 1105 = typical MP3 encoder delay
-  const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=off;src.loopEnd=off+len;
-  src.connect(Audio_.musicGain);src.start(0,off);Audio_.music=src;
+  const ctx=Audio_.ctx,period=MUSIC.loopSamples/buf.sampleRate;let next=ctx.currentTime+.05;
+  const pump=()=>{while(next<ctx.currentTime+1.5){const src=ctx.createBufferSource();src.buffer=buf;src.connect(Audio_.musicGain);src.start(next);next+=period;}};
+  pump();Audio_.music={buffer:buf,period,timer:setInterval(pump,250)};
 }
 function syncMusicVolume(){if(!Audio_.musicGain)return;const s=Audio_.settings;
   Audio_.musicGain.gain.setTargetAtTime(s.muted?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}

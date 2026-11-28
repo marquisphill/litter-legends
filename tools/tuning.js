@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -92,7 +92,7 @@ add('Shop', [
   ['LITTER.hintSec', 'Advance glows after a litter visit', 'real sec', 'Treats cost is CFG.treatCost'],
   ['LITTER.dirtyAfter', 'Visits before a litter is dirty', 'visits', ''],
   ['LITTER.dirtyGain', 'Dirty litter gives', 'share of gain', '0.5 = half the confidence (at least 1)'],
-  ['LITTER.smellChance', 'Smell complaint chance per dirty stall', '0–1', 'Each new client: this × dirty stalls (they arrive upset)'],
+  ['LITTER.smellChance', 'Smell complaint chance per dirty stall', '0–1', 'Each new client: this × dirty stalls (they ask a lower price)'],
   ['LITTER.smellFeeCut', 'Smelly client lowers their price by', 'share of fee', "0.15 = 15% (Claude's pick)"],
   ['LITTER.cleanTaps', 'Taps to clean a dirty litter', 'taps', 'Free'],
   ['LITTER.gain.0', 'Confidence from one litter visit (min)', 'confidence', 'Always some'], ['LITTER.gain.1', 'Confidence from one litter visit (max)', 'confidence', ''],
@@ -182,7 +182,7 @@ add('Twins', [
   ['TWIN.chance', 'New client is a twin', '0–1', ''], ['TWIN.fromDay', 'Twins can appear from day', 'day', ''],
   ['TWIN.feeBonus', 'Twin owners pay more', 'share', ''], ['TWIN.haggleBonus', 'Twin owners: easier haggling', '0–1', ''],
   ['TWIN.dazzleChance', 'Twin owners: donate treats', '0–1', ''], ['TWIN.talkChance', 'Next message is about the twin', '0–1', ''],
-  ['TWIN.talks', 'Twin mentions before Reunite', 'mentions', ''], ['TWIN.giftPct', 'Reunion gift: coins', 'share of fee', 'Each owner'],
+  ['TWIN.giftPct', 'Reunion gift: coins', 'share of fee', 'Each owner'],
   ['TWIN.giftTreats', 'Reunion gift: treats', 'treats', 'Each owner'], ['TWIN.giftDays', 'Reunion gift: days', 'days', 'Each owner'],
   ['TWIN.comfort', 'Reunited cat extra confidence', 'points', ''], ['TWIN.mood', 'Reunion mood boost', 'points', ''],
 ]);
@@ -190,6 +190,9 @@ add('Treat rush', [
   ['TREAT_RUSH.radius', 'Circle size', '% floor width', ''], ['TREAT_RUSH.speed', 'Other cats run at', '× walk', ''],
   ['TREAT_RUSH.demandSec', 'Seconds to give the treat', 'real sec', ''], ['TREAT_RUSH.sulkDays', 'Sulk lasts', 'days', ''],
   ['TREAT_RUSH.sulkGrow', 'Learning while sulking', '×', ''], ['TREAT_RUSH.holdSec', 'Treated cat stays put up to', 'real sec', ''],
+]);
+add('Sound', [
+  ['SFX_DUCK', 'Other sound effects during the star sound', '× volume', 'Turned down while the star sound plays'],
 ]);
 add('Late game', [
   ['LATE.day', 'Cats become pros on day', 'day', ''], ['LATE.grow', 'Pro learning speed', '×', ''],

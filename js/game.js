@@ -36,8 +36,9 @@ const lookOf=o=>o.pers+o.color+o.stripe+(o.dog?'dog':'');
 /* every client cat on screen: waiting in line, or enrolled (not the starter cats, not mid-ceremony) */
 const clientCats=()=>S.queue.concat(S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating));
 function twinOf(o){if(!o||o.tutorial||o.reunited||o.dog)return null;const k=lookOf(o);return clientCats().find(x=>x!==o&&!x.reunited&&lookOf(x)===k)||null;}
-/* the reunite option opens once the owners have talked about the lost twin enough */
-const canReunite=o=>{const t=twinOf(o);return !!t&&(o.twinTalk||0)+(t.twinTalk||0)>=TWIN.talks;};
+/* the reunite option opens only once the player has seen BOTH owners bring up the lost twin in their chats
+   (twinHeard: set when that owner's chat is on screen with a twin message in it, or when they answer about it) */
+const canReunite=o=>{const t=twinOf(o);return !!t&&!!o.twinHeard&&!!t.twinHeard;};
 function twinLine(o){if(o.french){const[a,b]=pick(TWIN.fr);return[fill(a,o),fill(b,o)];}return[fill(pick(TWIN.lines),o),null];}
 function newOffer(){
   /* a happy owner from before comes back with the same cat */
@@ -51,8 +52,8 @@ function newOffer(){
   const french=Math.random()<FRENCH.chance,names=(french?FRENCH.names:NAMES).filter(n=>!twin||n!==twin.name);
   const o={id:uid(),name:pick(names),color,stripe,pers,days:daysFor(pers),skin,shirt,french,
     fee:Math.round(feeFor(pers,french)*(twin?1+TWIN.feeBonus:1)),...(dog?{dog:true}:{})};
-  /* dirty litter: the more stalls need cleaning, the likelier a new client smells it, arrives upset and lowers their price */
-  const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smell=true;o.upset=true;o.fee=Math.max(10,Math.round(o.fee*(1-LITTER.smellFeeCut)));moodShift(o,MOOD.complaint);}
+  /* dirty litter: the more stalls need cleaning, the likelier a new client smells it and lowers their price (that's the only effect) */
+  const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smelled=true;o.fee=Math.max(10,Math.round(o.fee*(1-LITTER.smellFeeCut)));}
   return o;}
 /* stalls whose litter needs cleaning */
 const dirtyStalls=()=>S.slots.filter(s=>(s.uses||0)>=LITTER.dirtyAfter).length;
@@ -158,7 +159,7 @@ function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0|
   const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;S.queue.push(newOffer());
   /* the owner's chat (and mood) follows the cat into the academy */
   Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted,
-    mood:o.mood||0,twinTalk:o.twinTalk||0,reunited:o.reunited});
+    mood:o.mood||0,twinHeard:o.twinHeard,reunited:o.reunited});
   log(`${c.name} (${PERS[c.pers].name}) checked in. Due in ${o.days} days for ${o.fee} coins.`);
   /* the owner practiced at home: the cat starts ahead */
   const h=headStart(o);if(h.stages||h.comfort){c.stage=Math.min(5,h.stages);c.comfort=Math.min(100,c.comfort+h.comfort);updateCue(c);c.practiced=h;
@@ -249,7 +250,7 @@ function replyCore(o,kind){o.h=o.h||0;let key,ch=null;const inLine=!enrolled(o);
       return{line:fill(pick(OWNER_LINES.dazzleYes),o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n,key:'dazzleYes'};}else key='dazzleNo';}
   else if(kind==='about'){save();
     /* a twin's owner can't stop talking about the lost twin */
-    if(twin){o.twinTalk=(o.twinTalk||0)+1;const[a,b]=twinLine(o);return{line:a,tr:b,ch:null,key:'about',twin:true};}
+    if(twin){o.twinHeard=true;const[a,b]=twinLine(o);return{line:a,tr:b,ch:null,key:'about',twin:true};}
     if(o.french){const[fr,en]=pick(FR_TIPS[o.pers]||FR_TIPS.any);return{line:fill(fr,o),tr:fill(en,o),ch:null,key:'about'};}
     return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null,key:'about'};}
   save();if(o.french&&FR_LINES[key]){const[fr,en]=pick(FR_LINES[key]);return{line:fill(fr,o),tr:fill(en,o),ch,key};}

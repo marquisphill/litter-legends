@@ -98,8 +98,8 @@ async function setup(page, o = {}) {
     accept(a.id); const ca = S.slots[0].cat;
     accept(S.queue[0].id); const cb = S.slots[1].cat; cb.mood = -3; cb.pers = 'gremlin';
     // twin of Mochi waiting in line
-    const t = S.queue[0]; Object.assign(t, { pers: ca.pers, color: ca.color, stripe: ca.stripe, name: 'Tofu', twinTalk: 1 });
-    ca.twinTalk = 1; ca.mood = 4; ca.visits = o.repeat ? 2 : 1; ca.veteran = !!o.vet;
+    const t = S.queue[0]; Object.assign(t, { pers: ca.pers, color: ca.color, stripe: ca.stripe, name: 'Tofu', twinHeard: true, chat: [{ from: 'owner', text: TWIN.lines[1].replaceAll('{name}', 'Tofu'), twin: true }] });
+    ca.twinHeard = true; ca.mood = 4; ca.visits = o.repeat ? 2 : 1; ca.veteran = !!o.vet;
     ca.chat = [{ from: 'me', text: 'Hi! Welcome to Chat le Tub 👋' }, { from: 'owner', text: 'Hi! This is Mochi. Be gentle, okay?' },
       { from: 'owner', text: TWIN.lines[0].replaceAll('{name}', 'Mochi'), twin: true }];
     if (o.third) { accept(S.queue[1].id); }

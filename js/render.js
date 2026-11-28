@@ -192,7 +192,7 @@ function showTip(){
   const pool=(TIPS[o.pers]||[]).concat(Math.random()<.25?TIPS.any:[]);const line=pick(pool).replaceAll('{name}',o.name);
   const btn=$('clients').children[k],tip=$('tip');if(!btn){scheduleTip();return;}
   tip.textContent=line;tip.style.left=(btn.offsetLeft+$('clients').offsetLeft+btn.offsetWidth*.85)+'px';
-  tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');btn.classList.add('talking');
+  tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');btn.classList.add('talking');playSound('talk');
   setTimeout(()=>{tip.classList.remove('show');btn.classList.remove('talking');scheduleTip();},TIP_SHOW*1000);}
 scheduleTip();
 

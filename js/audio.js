@@ -14,14 +14,14 @@ const SOUNDS={
   coins:{file:'sounds/client_coins.wav',vol:.6},   // an owner raises their price (agrees to pay more)
   bank:{file:'sounds/coins_in_bank.wav',vol:.6},  // coins land in your bank: any time your coins go up (client pays at graduation, reunion gifts)
   reunite:{file:'sounds/graduate.mp3',vol:.6},     // twins reunited (same as graduation until it gets its own file)
-  gifttreat:{file:'sounds/client_treat.wav',vol:.6}, // an owner donates treats ("here you go")
+  gifttreat:{file:'sounds/client_gives_treats.wav',vol:.6}, // an owner donates treats (also the reunion treat gift): "client gives treats to academy.wav"
   // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (waiting for the file; silent until then)
   star:{file:'sounds/star.wav',vol:.6,hushMusic:true,duckSfx:true}, // the academy earns a star (center-screen star); the main theme goes silent until it ends
   sneak:{file:'sounds/escape_sneak.wav',vol:.6},   // a cat starts sneaking out (Catch! sign appears)
   caught:{file:'sounds/escape_caught.wav',vol:.6}, // you catch an escaping cat
   escaped:{file:'sounds/escape_out.wav',vol:.6,hushMusic:true}, // a cat escapes out the door; the main theme goes silent until it ends
   door:{file:'sounds/door_open.wav',vol:.6},     // Take: the door opens and the client's cat comes in (dogs in costume too)
-  sweep:{file:'sounds/broom_sweep.wav',vol:.6},   // tap a litter pile on the academy floor to sweep it
+  sweep:{file:'sounds/broom_sweep.wav',vol:SWEEP_VOL},   // tap a litter pile on the academy floor to sweep it
   lid:{file:'sounds/lift_lid.wav',vol:.6},        // Lift the lid (someone left a stall's lid down)
   click:{file:'sounds/button_click.wav',vol:.6},  // a button press that has no sound of its own
   rush:{file:'sounds/treat_rush.wav',vol:.6},      // treat rush starts (the other cats come running)
@@ -33,10 +33,10 @@ const SOUNDS={
   // litterchange:{file:'sounds/litter_change.mp3',vol:.6}, // the last tap cleans a dirty litter: fresh litter in that stall (waiting for the file; silent until then)
   // tutorial:{file:'sounds/tutorial_card.mp3',vol:.6}, // a tutorial card pops up (practice moments, and the first time something new happens); Next/Skip presses play the button click (waiting for the file; silent until then)
 };
-/* background music: the composer's WAV exactly as delivered (8 bars at 90 BPM + its natural tail).
-   It loops by starting a fresh copy every `loopSamples` (exactly 8 bars), while the previous copy's tail
+/* background music: the composer's WAV exactly as delivered ("Main theme music_v4.wav": 16 bars at 90 BPM + a short quiet tail).
+   It loops by starting a fresh copy every `loopSamples` (16 bars less half a beat, per Phill's ear), while the previous copy's tail
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
-const MUSIC={file:'music/main_theme.wav',loopSamples:940800,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz)
+const MUSIC={file:'music/main_theme.wav',loopSamples:1866900,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars (1,881,600) minus half a beat (14,700), because Phill heard a gap at the restart (2026-11-28)
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},music:null,musicGain:null,hush:0,duck:0,sfxBus:null,playing:{},settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}

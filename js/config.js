@@ -90,6 +90,7 @@ const REPLY={
 };
 /* what the player texts for each reply option ({name} = the client's cat) */
 const PLAYER_LINES={
+  take:["Good tip, thank you! I'll keep that in mind.","Noted! Thanks for the advice.","Ooh, that's helpful. Thank you!"],
   hi:["Hi! Welcome to Chat le Tub 👋","Hey there! Who's this little one?","Hello! Thanks for choosing Chat le Tub."],
   haggle:["Any chance you could pay a bit more?","Could we talk price? {name} sounds like a lot of work.","How about a little extra for the trouble?","Let's be real, {name} deserves premium training. Premium price?"],
   warm:["I can't wait to meet {name}!","Omg, {name} is adorable. Can't wait!","{name} is going to love it here!"],
@@ -99,6 +100,8 @@ const PLAYER_LINES={
   joke:["Why did the cat sit on the computer? To keep an eye on the mouse.","What do you call a pile of kittens? A meowntain.","My cats only read the purr-iodicals."]
 };
 const OWNER_LINES={
+  thanks:["Happy to help! Take an extra couple of days.","See? I know my cat. Take your time.","Finally, someone who listens!"],
+  soothed:["Okay... that actually helps. Thanks.","Fine. You're forgiven.","Alright, I feel better now."],
   hi:["Hi! This is {name}. Be gentle, okay?","Hello! {name} is a little nervous today.","Hey! {name} has heard great things about you."],
   haggleYes:["Ugh, fine. {fee} coins. {name} is worth it.","You drive a hard bargain. {fee} it is.","Okay, okay, {fee}. Just take good care of {name}!"],
   haggleNo:["No way. That's my final offer.","Nice try. The price stays.","I'm not made of coins, you know."],
@@ -124,6 +127,8 @@ const FRENCH={
 };
 /* each French line is [French, English translation]; misunderstandings also name their effect */
 const FR_LINES={
+  thanks:[["Avec plaisir! Prenez deux jours de plus.","My pleasure! Take two more days."]],
+  soothed:[["Bon... ça va mieux. Merci.","Well... that's better. Thanks."]],
   hi:[["Bonjour! Voici {name}. Soyez gentil, d'accord?","Hello! This is {name}. Be nice, okay?"],["Ah, bonjour! {name} est très spécial.","Ah, hello! {name} is very special."]],
   haggleYes:[["Bon, d'accord. {fee} pièces.","Fine, okay. {fee} coins."],["Vous êtes dur en affaires! {fee}.","You drive a hard bargain! {fee}."]],
   haggleNo:[["Non, non et non.","No, no, and no."],["C'est mon dernier prix.","That's my final price."]],
@@ -151,7 +156,15 @@ const FR_TIPS={
   any:[["Les friandises, ça marche toujours.","Treats always work."]]
 };
 
-const TIP_EVERY=[18,35]; // seconds between tips (random in this range)
+/* unprompted client messages: advice (player can take it), praise (player can haggle), complaints (player must reply in chat) */
+const MSG_MIX={advice:.45,praise:.3,complaint:.25};
+const PRAISE=["This place is adorable. {name} is going to thrive here!","I've heard amazing things about Chat le Tub.","Your academy is the talk of the cat park!","Honestly? Best-smelling cat school in town."];
+const COMPLAINTS=["Is it supposed to smell like this in here?","I've been waiting forever. Do you even want {name}?","The last academy at least offered coffee.","Hmm. Your toilets look... used."];
+const FR_PRAISE=[["Cet endroit est adorable! {name} va adorer.","This place is adorable! {name} will love it."],["On dit que Chat le Tub est la meilleure!","They say Chat le Tub is the best!"]];
+const FR_COMPLAINTS=[["Ça sent bizarre ici, non?","It smells weird in here, no?"],["J'attends depuis une éternité!","I've been waiting forever!"]];
+const ADVICE_DAYS=2;     // taking an owner's advice buys this many extra days (once per owner)
+const UPSET_PENALTY=.3;  // haggle odds drop while an owner is upset (until you reply in chat)
+const TIP_EVERY=[35,60]; // seconds between client messages (random in this range)
 const TIP_SHOW=7;        // seconds a tip stays up
 
 /* ===== CHARACTERS ===== */

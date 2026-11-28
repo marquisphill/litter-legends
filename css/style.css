@@ -58,6 +58,9 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .tiptext{flex:1}
 .tiphaggle{flex:none;min-height:36px;padding:3px 12px;font-size:13px;background:#fff3c4;box-shadow:0 2px 0 var(--gold);border-radius:999px}
 .client.talking{animation:talk .35s ease-in-out infinite alternate}
+.client .mood{position:absolute;top:-4%;left:-12%;font-size:clamp(12px,1.2vw,18px);line-height:1}
+#tip.complaint{box-shadow:0 0 0 2px #f0a3b2,var(--sh)}
+#tip.complaint::before{border-right-color:var(--paper)}
 .client.talking::before{content:'💬';position:absolute;top:-6%;right:-14%;font-size:clamp(12px,1.2vw,18px)}
 @keyframes talk{to{transform:translateY(-3%)}}
 /* the floor is a stacked sheet of paper */
@@ -120,8 +123,8 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .door{padding:8px 10px;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center}
 .doorcat{height:60px;filter:drop-shadow(1.2px 0 0 rgba(255,90,180,.45)) drop-shadow(-1.2px 0 0 rgba(60,200,255,.5))}
 .doorcat svg{width:100%;height:100%}
-.doorinfo{display:grid;gap:4px;justify-items:start}
-.nums{display:flex;flex-wrap:wrap;gap:2px 10px;font:700 16px 'Pixelify Sans',sans-serif}.nums span{white-space:nowrap}
+.doorinfo{display:grid;gap:4px;justify-items:start;position:relative}
+.nums{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font:700 16px 'Pixelify Sans',sans-serif}.nums span{white-space:nowrap}
 .doorbtns{display:flex;gap:6px}
 .take{background:var(--blue2);color:#fff;box-shadow:0 3px 0 var(--blue3);min-height:44px;padding:6px 16px}
 .pass{background:var(--paper2);box-shadow:none;min-width:44px;padding:0;color:var(--soft)}
@@ -134,8 +137,18 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .replies{grid-area:r;display:flex;flex-wrap:wrap;gap:6px}
 .reply{flex:1 1 auto;min-height:38px;padding:4px 10px;background:var(--paper2);box-shadow:0 2px 0 var(--line);font-size:13px;display:flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap}
 .reply span{overflow:hidden;text-overflow:ellipsis}
-.nums .bump{animation:bumpnum .8s ease-out;border-radius:8px}
-@keyframes bumpnum{0%{background:#fff3c4;transform:scale(1.35)}100%{background:transparent;transform:none}}
+.num{position:relative;display:inline-flex;white-space:nowrap;align-items:baseline;gap:4px;line-height:1.25;border-radius:10px;padding:0 5px;transform-origin:left center;align-self:center}
+.num.bump{animation:bumpnum 2.2s cubic-bezier(.2,.9,.3,1) both;z-index:3}
+.num.bump.gain{--hl:#d9f5e3;--hc:#2f8f5b}.num.bump.loss{--hl:#ffe0e6;--hc:#c2456a}
+@keyframes bumpnum{0%{transform:scale(1)}12%{transform:scale(1.75);background:var(--hl);color:var(--hc);box-shadow:0 0 0 3px var(--hl)}
+  70%{transform:scale(1.5);background:var(--hl);color:var(--hc);box-shadow:0 0 0 3px var(--hl)}100%{transform:scale(1);background:transparent}}
+.num .delta{font:700 .72em 'Pixelify Sans',sans-serif;font-style:normal;color:var(--hc);white-space:nowrap;animation:deltaup 2.2s ease-out both}
+@keyframes deltaup{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.why{align-self:start;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;justify-self:start;animation:deltaup 2.4s ease-out both}
+.why.gain{background:#d9f5e3;color:#2f8f5b}.why.loss{background:#ffe0e6;color:#c2456a}
+.nums.mini{display:inline-flex;gap:4px;font:800 13px Nunito,sans-serif;color:var(--soft)}
+.floatlabel{position:fixed;left:0;top:0;z-index:1001;pointer-events:none;white-space:nowrap;font:700 15px 'Pixelify Sans',sans-serif;padding:3px 10px;border-radius:999px;box-shadow:var(--sh)}
+.floatlabel.gain{background:#d9f5e3;color:#2f8f5b}.floatlabel.loss{background:#ffe0e6;color:#c2456a}
 /* swipe between the cat profile and the client chat */
 .swipenav{display:flex;justify-content:center;gap:6px}
 .swipenav button{min-height:32px;min-width:56px;padding:2px 12px;border-radius:999px;background:var(--paper2);box-shadow:none;font-size:15px}
@@ -177,7 +190,8 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .portrait{flex:1;min-height:90px;position:relative;border-radius:18px;display:grid;place-items:center;overflow:hidden;
   background:radial-gradient(ellipse at 50% 85%,#ffffff 0 22%,transparent 23%),linear-gradient(180deg,#eaf4fd,#d6e9f9)}
 .portrait::before{content:'';position:absolute;left:-10%;right:-10%;bottom:-18%;height:42%;border-radius:50%;background:#f7fbff;box-shadow:0 -4px 0 #e2eefa}
-.portrait .walker{position:relative;transform:none;height:80%;max-height:250px;width:auto;min-width:0;aspect-ratio:56/64;cursor:default;
+/* the cat sits low with headroom above, so jumps, hops and tails never leave the frame */
+.portrait .walker{position:relative;transform:none;height:52%;max-height:210px;width:auto;min-width:0;aspect-ratio:56/64;cursor:default;align-self:end;margin-bottom:13%;
   filter:drop-shadow(2.5px 0 0 rgba(255,90,180,.5)) drop-shadow(-2.5px 0 0 rgba(60,200,255,.55))}
 .portrait .walker:active{transform:none}
 .ptop{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:1}

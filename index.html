@@ -6,14 +6,14 @@
 <title>Chat le Tub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202611280451">
+<link rel="stylesheet" href="css/style.css?v=202611280458">
 </head>
 <body>
 <!-- shared SVG filters: chunky pixel look for characters -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <!-- cats (drawn around x -30..36, y -66..6) -->
-  <filter id="px" x="-30" y="-66" width="66" height="72" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
-    <feFlood x="-29.5" y="-65.5" width="2" height="2"/><feComposite x="-30" y="-66" width="3" height="3"/><feTile result="grid"/>
+  <!-- cats: drawn around x -30..36, y -66..6; region padded for swinging tails and flattened ears -->
+  <filter id="px" x="-42" y="-72" width="90" height="92" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
+    <feFlood x="-41.5" y="-71.5" width="2" height="2"/><feComposite x="-42" y="-72" width="3" height="3"/><feTile result="grid"/>
     <feComposite in="SourceGraphic" in2="grid" operator="in"/><feMorphology operator="dilate" radius=".5"/>
   </filter>
   <!-- clients (drawn in 0..64 x 0..104) -->
@@ -83,10 +83,10 @@
     <div id="modalbody"></div>
   </div>
 </div>
-<script src="js/config.js?v=202611280451"></script>
-<script src="js/art.js?v=202611280451"></script>
-<script src="js/audio.js?v=202611280451"></script>
-<script src="js/game.js?v=202611280451"></script>
-<script src="js/render.js?v=202611280451"></script>
+<script src="js/config.js?v=202611280458"></script>
+<script src="js/art.js?v=202611280458"></script>
+<script src="js/audio.js?v=202611280458"></script>
+<script src="js/game.js?v=202611280458"></script>
+<script src="js/render.js?v=202611280458"></script>
 </body>
 </html>

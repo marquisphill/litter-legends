@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Litter Legends · Cat archetypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+/* model sheet: the game stylesheet locks scrolling, so this page unlocks it */
+html,body{height:auto;overflow:auto}
+.page{max-width:1200px;margin:0 auto;padding:24px max(3vw,14px) 48px}
+.page>p{color:var(--soft);max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px;margin-top:18px}
+.type{background:var(--card);border-radius:20px;padding:16px 18px}
+.type h2{font-size:24px}
+.type .traits{margin:4px 0 10px;color:var(--soft);font-size:14px}
+.poses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--floorA);border-radius:14px;padding:10px 6px 6px}
+.pose{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:800;color:var(--soft)}
+.pose .walker{position:relative;transform:none;width:100%;max-width:150px;min-width:0;cursor:default;outline:0}
+.pose .walker:active{transform:none}
+.coats{display:flex;gap:6px;margin-top:10px;align-items:flex-end;flex-wrap:wrap}
+.coats .walker{position:relative;transform:none;width:64px;min-width:0;cursor:default}
+.coats span{font-size:12px;color:var(--soft);font-weight:700;align-self:center;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Cat archetypes</h1>
+  <p>The core cats, one per personality. Same height, different build, fur and face. Each is shown nervous, neutral and ready (the readiness animations from the game), plus a few coat colors. Lock these in before we build named characters with colors and accessories.</p>
+  <div class="grid" id="grid"></div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/art.js"></script>
+<script>
+{
+const SHEET=[
+  {pers:'steady',traits:'Medium build · short tabby coat · calm round eyes · neat tail',coat:['#a9adb3','#5f646b']},
+  {pers:'diva',traits:'Slim under long fluffy fur · neck ruff · plume tail · lashes · chin up',coat:['#f1dcc0','#c9a77f']},
+  {pers:'scaredy',traits:'Skinny · short fine fur · oversized ears · huge eyes · worried brows · tail tucked',coat:['#34303a','#4a4552']},
+  {pers:'gremlin',traits:'Chunky · scruffy tufts · notched and bent ears · mismatched eyes · snaggletooth · kinked tail',coat:['#b8743a','#7a4a20']}];
+const POSES=[['Nervous','tense',3.2],['Neutral','',1.6],['Ready','eager atstall',.45]];
+const cat=(pers,coat,cls,tail)=>`<div class="walker ${cls}" style="--tail:${tail}s">${walkerArt({pers,color:coat[0],stripe:coat[1]})}</div>`;
+document.getElementById('grid').innerHTML=SHEET.map(a=>`<section class="type">
+  <h2>${PERS[a.pers].name}</h2><p class="traits">${a.traits}</p>
+  <div class="poses">${POSES.map(([label,cls,t])=>`<div class="pose">${cat(a.pers,a.coat,cls,t)}${label}</div>`).join('')}</div>
+  <div class="coats"><span>Coats</span>${COATS.slice(0,6).map(co=>cat(a.pers,co,'',1.6)).join('')}</div>
+</section>`).join('');
+}
+</script>
+</body>
+</html>

@@ -86,10 +86,8 @@ const LITTER={
   dirtyAfter:2,    // visits before a stall's litter is dirty and needs cleaning
   cleanTaps:5,     // taps on a dirty litter to clean it (free; Phill's rule)
   dirtyGain:.5,    // dirty litter: a visit gives this share of the usual confidence (always at least 1)
-  smellChance:.15, // each dirty stall adds this chance that a new client in line complains about the smell (and arrives upset)
+  smellChance:.15, // each dirty stall adds this chance that a new client smells it and lowers their price
   smellFeeCut:.15, // a client who smells it lowers their price by this share (Claude's pick: 15%)
-  smell:["Ugh, what is that smell?! Do you ever change the litter?","Phew. Someone needs to change a litter box in there.","It smells like a zoo out here. Is {name} going to be okay in that?","I can smell your litter from the sidewalk. Not a great sign."],
-  smellFr:[["Pouah ! Ça sent la litière sale ici !","Yuck! It smells like dirty litter in here!"],["Vous changez la litière parfois ?","Do you ever change the litter?"]]
 };
 
 /* ===== ACADEMY LAYOUT — furniture in % of the floor (x,y = top-left, w,h = size).

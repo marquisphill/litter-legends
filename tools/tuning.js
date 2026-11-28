@@ -92,7 +92,7 @@ add('Shop', [
   ['LITTER.hintSec', 'Advance glows after a litter visit', 'real sec', 'Treats cost is CFG.treatCost'],
   ['LITTER.dirtyAfter', 'Visits before a litter is dirty', 'visits', ''],
   ['LITTER.dirtyGain', 'Dirty litter gives', 'share of gain', '0.5 = half the confidence (at least 1)'],
-  ['LITTER.smellChance', 'Smell complaint chance per dirty stall', '0–1', 'Each new client: this × dirty stalls (they arrive upset)'],
+  ['LITTER.smellChance', 'Smell complaint chance per dirty stall', '0–1', 'Each new client: this × dirty stalls (they ask a lower price)'],
   ['LITTER.smellFeeCut', 'Smelly client lowers their price by', 'share of fee', "0.15 = 15% (Claude's pick)"],
   ['LITTER.cleanTaps', 'Taps to clean a dirty litter', 'taps', 'Free'],
   ['LITTER.gain.0', 'Confidence from one litter visit (min)', 'confidence', 'Always some'], ['LITTER.gain.1', 'Confidence from one litter visit (max)', 'confidence', ''],

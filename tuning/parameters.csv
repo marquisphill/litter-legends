@@ -73,7 +73,7 @@ UPS.whisper.cost.0,Shop,Cat whisperer,500,,coins,Shows each cat's chance of movi
 LITTER.hintSec,Shop,Advance glows after a litter visit,4,,real sec,Treats cost is CFG.treatCost
 LITTER.dirtyAfter,Shop,Visits before a litter is dirty,2,,visits,
 LITTER.dirtyGain,Shop,Dirty litter gives,0.5,,share of gain,0.5 = half the confidence (at least 1)
-LITTER.smellChance,Shop,Smell complaint chance per dirty stall,0.15,,0–1,Each new client: this × dirty stalls (they arrive upset)
+LITTER.smellChance,Shop,Smell complaint chance per dirty stall,0.15,,0–1,Each new client: this × dirty stalls (they ask a lower price)
 LITTER.smellFeeCut,Shop,Smelly client lowers their price by,0.15,,share of fee,0.15 = 15% (Claude's pick)
 LITTER.cleanTaps,Shop,Taps to clean a dirty litter,5,,taps,Free
 LITTER.gain.0,Shop,Confidence from one litter visit (min),2,,confidence,Always some

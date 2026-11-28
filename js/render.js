@@ -94,7 +94,7 @@ ${dirty?`<button class="scrub" data-act="scrub" data-i="${i}" style="left:${(at[
         <span class="ico">${ic[0]}</span><span class="uname">${ic[1]}</span><span class="cost">${max?'✓':'🪙'+u.cost[l]}</span></button>`}).join('');
     syncWalkers();
   }
-  playFX();live();playGone();greetReturners();smellComplaints();
+  playFX();live();playGone();greetReturners();
 }
 /* ===== PHONES: THE CAT STACK — every academy cat as a card down the side of the profile; tap one to switch, the camera locks on ===== */
 function stackCard(c){const w=walkers.get(c.id),run=w&&w.mode==='escape',st=c.graduating?'grad':run?'run':w&&w.mode==='demand'?'want':c.blocked?'lid':'';
@@ -224,7 +224,7 @@ function modalHTML(m){
   <li><b>The safe reply</b> (first chat button) always answers whatever the owner just said and changes nothing. On phones, close the chat with ✕ or by swiping it down.</li>
   <li><b>Home practice 🏋️:</b> friendly chats with someone still in line don't earn money or time. Their owner practices at home instead, so the cat checks in a stage or two ahead.</li>
   <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done it gains a little confidence and a 💪 number pops up. Read it like the other signs: Divas look like they gained more than they did, Scaredy cats less, Gremlins are hard to read. A good moment to try Advance, but don't rush it.</li>
-  <li><b>Dirty litter:</b> after ${LITTER.dirtyAfter} visits a stall's litter is dirty (stink lines and full dots on the stall). Cats gain less there, and new clients may smell it, arrive upset and lower their price: the more dirty stalls, the likelier. 🧽 Tap a dirty litter ${LITTER.cleanTaps} times to clean it (free).</li>
+  <li><b>Dirty litter:</b> after ${LITTER.dirtyAfter} visits a stall's litter is dirty (stink lines and full dots on the stall). Cats gain less there, and new clients may smell it and ask a lower price: the more dirty stalls, the likelier. 🧽 Tap a dirty litter ${LITTER.cleanTaps} times to clean it (free).</li>
   <li><b>Shop:</b> 🐟 Treats (always in stock), 🚪 New stall (up to four), 🔮 Cat whisperer (see each cat's chance to move up).</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
   <li><b>Dogs!</b> Now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
@@ -597,12 +597,6 @@ function showTip(){scheduleTip();
   else{if(o.french){const[a,b]=pick(FR_COMPLAINTS);line=nm(a);tr=nm(b);}else line=nm(pick(COMPLAINTS));o.upset=true;md=moodShift(o,MOOD.complaint);}
   if(o.french)o.frKind=kind;
   if(sayOwner(o,line,true,kind)){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,kind});popMood(o,md);save();lastKey='';render();}}
-/* a new client smelled the dirty litter: they complain as soon as they're in line (and arrive upset) */
-let smellT=null;
-function smellComplaints(){if(smellT||reuniting)return;const o=S.queue.find(q=>q.smell);if(!o)return;
-  smellT=setTimeout(()=>{smellT=null;if(!o.smell||!S.queue.includes(o))return;delete o.smell;
-    const[en,tr]=o.french?pick(LITTER.smellFr):[pick(LITTER.smell),null],f=t=>t&&fill(t,o);if(o.french)o.frKind='complaint';
-    (o.chat=o.chat||[]).push({from:'owner',text:f(en),tr:f(tr),kind:'complaint'});save();if(sayOwner(o,f(en),true,'complaint')){popMood(o,MOOD.complaint);lastKey='';render();}},1400);}
 /* an owner who loved the academy is back in line: they say hello */
 function greetReturners(){if(greetT||reuniting)return;const o=S.queue.find(q=>q.greet);if(!o)return;
   greetT=setTimeout(()=>{greetT=null;if(!o.greet||!S.queue.includes(o))return;delete o.greet;

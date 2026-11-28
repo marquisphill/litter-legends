@@ -1,4 +1,4 @@
-// dirty litter: uses per stall, less confidence, smell complaints + lower price, tap 5 times to clean; practice cats safe from the dog
+// dirty litter: uses per stall, less confidence, smell lowers the price (only effect), tap 5 times to clean; practice cats safe from the dog
 const { open, setup, audit, OUT } = require('./lib');
 const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
 (async () => {
@@ -20,16 +20,15 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => { window._f = []; const o = window.floatAt; window.floatAt = (el, t, g) => { _f.push(t); o(el, t, g); }; const w = walkers.get(S.slots[0].cat.id); S.slots[0].uses = 3; w.use = { dur: 1, bar: document.createElement('div') }; useDone(w); });
     ok(await page.evaluate(() => _f.some(t => /confidence · 💩 dirty litter/.test(t))), 'the pop-up says "dirty litter": ' + await page.evaluate(() => _f[0]));
     // smell complaints get likelier with more dirty stalls
-    const sm = await page.evaluate(() => { const rate = n => { S.slots.forEach((s, i) => { s.uses = i < n ? 2 : 0; }); let k = 0; for (let j = 0; j < 2000; j++) if (newOffer().smell) k++; return k / 2000; }; return [0, 1, 2, 3].map(rate); });
+    const sm = await page.evaluate(() => { const rate = n => { S.slots.forEach((s, i) => { s.uses = i < n ? 2 : 0; }); let k = 0; for (let j = 0; j < 2000; j++) if (newOffer().smelled) k++; return k / 2000; }; return [0, 1, 2, 3].map(rate); });
     ok(sm[0] === 0 && sm[1] > .1 && sm[1] < .2 && sm[2] > sm[1] && sm[3] > sm[2], `share of new clients who smell it with 0/1/2/3 dirty stalls: ${sm.map(x => Math.round(x * 100) + '%').join(' / ')}`);
-    // a new client who smelled it complains right away, and arrives upset
-    await page.evaluate(() => { S.slots.forEach(s => { s.uses = 2; }); hushOff(); const o = newOffer(); o.smell = true; o.upset = true; S.queue[2] = o; lastKey = ''; render(); });
+    // the lower price is the only effect: no complaint, not upset, mood unchanged
+    await page.evaluate(() => { S.slots.forEach(s => { s.uses = 2; }); hushOff(); let o; do o = newOffer(); while (!o.smelled || o.dog || o.greet); S.queue[2] = o; lastKey = ''; render(); });
     await page.waitForTimeout(2000);
-    const c = await page.evaluate(() => { const o = S.queue[2]; return { pill: $('phone').classList.contains('show') && $('phone').querySelector('.notetext').textContent, upset: o.upset, chat: (o.chat || []).map(m => m.text).join(' | '), pending: !!o.smell }; });
-    ok(c.pill && /smell|litter|litière|sent|zoo/i.test(c.pill) && c.upset && !c.pending && c.chat.includes(c.pill), `they complain: "${c.pill}" (upset: ${c.upset})`);
-    await page.screenshot({ path: `${OUT}/litter-smell-${size}.png` });
+    const c = await page.evaluate(() => { const o = S.queue[2]; return { pill: $('phone').classList.contains('show'), upset: !!o.upset, mood: o.mood || 0, chat: (o.chat || []).length }; });
+    ok(!c.pill && !c.upset && c.mood === 0 && !c.chat, `a client who smells it doesn't complain or arrive upset (notification ${c.pill}, upset ${c.upset}, mood ${c.mood}, messages ${c.chat})`);
     // a client who smells it lowers their price
-    const fee = await page.evaluate(() => { const avg = d => { S.slots.forEach(s => { s.uses = d ? 2 : 0; }); let t = 0, m = 0; for (let j = 0; j < 3000; j++) { const o = newOffer(); if (!o.dog && (!d || o.smell)) { t += o.fee; m++; } } return [t / m, m]; };
+    const fee = await page.evaluate(() => { const avg = d => { S.slots.forEach(s => { s.uses = d ? 2 : 0; }); let t = 0, m = 0; for (let j = 0; j < 3000; j++) { const o = newOffer(); if (!o.dog && (!d || o.smelled)) { t += o.fee; m++; } } return [t / m, m]; };
       const [clean] = avg(false), [smelly, m] = avg(true); return { clean, smelly, m, cut: LITTER.smellFeeCut }; });
     ok(fee.m > 50 && fee.smelly < fee.clean * .9 && fee.smelly > fee.clean * .75, `clients who smell it ask less: ${Math.round(fee.smelly)} vs ${Math.round(fee.clean)} coins on average (cut ${Math.round(fee.cut * 100)}%)`);
     // cleaning: no shop tile; tap a dirty litter 5 times, free

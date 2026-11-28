@@ -52,8 +52,8 @@ function newOffer(){
   const french=Math.random()<FRENCH.chance,names=(french?FRENCH.names:NAMES).filter(n=>!twin||n!==twin.name);
   const o={id:uid(),name:pick(names),color,stripe,pers,days:daysFor(pers),skin,shirt,french,
     fee:Math.round(feeFor(pers,french)*(twin?1+TWIN.feeBonus:1)),...(dog?{dog:true}:{})};
-  /* dirty litter: the more stalls need cleaning, the likelier a new client smells it, arrives upset and lowers their price */
-  const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smell=true;o.upset=true;o.fee=Math.max(10,Math.round(o.fee*(1-LITTER.smellFeeCut)));moodShift(o,MOOD.complaint);}
+  /* dirty litter: the more stalls need cleaning, the likelier a new client smells it and lowers their price (that's the only effect) */
+  const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smelled=true;o.fee=Math.max(10,Math.round(o.fee*(1-LITTER.smellFeeCut)));}
   return o;}
 /* stalls whose litter needs cleaning */
 const dirtyStalls=()=>S.slots.filter(s=>(s.uses||0)>=LITTER.dirtyAfter).length;

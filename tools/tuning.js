@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -190,6 +190,9 @@ add('Treat rush', [
   ['TREAT_RUSH.radius', 'Circle size', '% floor width', ''], ['TREAT_RUSH.speed', 'Other cats run at', '× walk', ''],
   ['TREAT_RUSH.demandSec', 'Seconds to give the treat', 'real sec', ''], ['TREAT_RUSH.sulkDays', 'Sulk lasts', 'days', ''],
   ['TREAT_RUSH.sulkGrow', 'Learning while sulking', '×', ''], ['TREAT_RUSH.holdSec', 'Treated cat stays put up to', 'real sec', ''],
+]);
+add('Sound', [
+  ['SFX_DUCK', 'Other sound effects during the star sound', '× volume', 'Turned down while the star sound plays'],
 ]);
 add('Late game', [
   ['LATE.day', 'Cats become pros on day', 'day', ''], ['LATE.grow', 'Pro learning speed', '×', ''],

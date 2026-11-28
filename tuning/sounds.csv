@@ -22,7 +22,7 @@ Treat rush: a cat gets no treat in time and sulks,back,sounds/advance_back.mp3,"
 The dog catches a cat and it loses stages,back,sounds/advance_back.mp3,"You, then edited by Claude",Borrows the slip-back sound,New (plays with the dogcatch slot),,,
 Sound volume slider (preview),purr,sounds/not_ready.wav,"You, then edited by Claude",Borrows the not-ready sound,,,,
 French grand gift song,gift,(none yet: sounds/french_gift.mp3),-,"No sound yet: slot ready, silent until your file arrives",,,,
-The academy earns a star (center-screen star),star,sounds/star.wav,You (byte-identical to what you delivered),Has its own sound,"None (""The academy earns a star (center-screen star).wav""). The main theme goes silent while it plays and comes back when it ends",,,
+The academy earns a star (center-screen star),star,sounds/star.wav,You (byte-identical to what you delivered),Has its own sound,"None (""The academy earns a star (center-screen star).wav""). The main theme goes silent while it plays and comes back when it ends. Other sound effects play at SFX_DUCK (0.3) of their volume until it ends",,,
 Level 1 complete (four stalls and five stars),level,(none yet: sounds/level_complete.mp3),-,"No sound yet: slot ready, silent until your file arrives",New,,,
 A cat finishes in the litter (bar over its head fills),litterdone,(none yet: sounds/litter_done.mp3),-,"No sound yet: slot ready, silent until your file arrives",New,,,
 A cat is expelled (dust poof),poof,(none yet: sounds/poof.wav),-,"No sound yet: slot ready, silent until your file arrives",,,,

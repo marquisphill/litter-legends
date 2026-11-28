@@ -747,3 +747,14 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 /* the door card: the cat's name with its personality */
 .dhead{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
 .dname{font:600 15px Fredoka,Nunito,sans-serif;color:var(--ink)}
+
+/* litter: a dot per visit since it was changed; dirty litter has clumps and stink lines; fresh litter sparkles for a moment */
+.pip{fill:#fff;stroke:#c9a36b;stroke-width:1.4}.pip.on{fill:#d9b27a}.pip.dirty{fill:#9c7442;stroke:#7a5a33}
+.clump{fill:#8a6a3f}
+.stink path{fill:none;stroke:#8fbf6a;stroke-width:2.6;stroke-linecap:round;opacity:0;animation:stink 2.4s ease-in-out infinite}
+@keyframes stink{0%{opacity:0;transform:translateY(4px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-8px)}}
+.stall.fresh svg{animation:freshpop .7s ease-out}
+@keyframes freshpop{40%{filter:drop-shadow(0 0 10px #fff6a8) brightness(1.08)}}
+.up{position:relative}
+.upbadge{position:absolute;top:3px;right:5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#9c7442;color:#fff;font:700 11px/18px Fredoka,Nunito,sans-serif;font-style:normal}
+@media(prefers-reduced-motion:reduce){.stink path{animation:none;opacity:.8}.stall.fresh svg{animation:none}}

@@ -55,14 +55,14 @@ const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
   {id:'bath',name:'New stall',short:'One more cat',desc:'A new stall (toilet), so you can train one more cat at a time. Four stalls and a 5-star academy complete Level 1.',cost:[150,350]},
   {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance. Cheat mode!',cost:[500]},
-  {id:'litter',name:'Change litter',short:'Fresh litter',desc:'Change the litter in every stall.',cost:[],soon:true}]; // soon:true = shown, not for sale yet (its rules aren't set)
+  {id:'litter',name:'Change litter',short:'Fresh litter',desc:'Fresh litter in every stall. Litter gets dirty after two cats use it.',cost:[10],repeat:true}]; // cost = coins to change every stall at once
 
 /* ===== DOGS IN CAT COSTUMES — now and then a client in line has a dog dressed up as a cat. It's subtle, but you can tell:
    floppy ears peek out under the costume ears, a wide black dog nose, a tongue out. Take it and it chases your cats:
-   every cat it catches loses stages. It runs out after catching a few, or tap Shoo! enough times ===== */
+   every cat it catches loses stages (never Corner and Panela, your practice cats). It runs out after catching a few,
+   or tap Shoo! enough times ===== */
 const DOG={
-  chance:.1,             // chance a new client in line has a dog
-  fromDay:3,             // no dogs before this day
+  chance:.1,             // chance a new client in line has a dog (and one always comes while Corner or Panela are in the academy)
   stages:2,              // stages a caught cat loses
   scareMin:2,scareMax:3, // cats it catches before it runs out (fewer if there aren't that many)
   shooTaps:3,            // taps on Shoo! to chase it out early
@@ -83,7 +83,12 @@ const LITTER={
   hintSec:4,       // seconds the Advance button glows after the selected cat finishes
   gain:[2,5],      // confidence a cat really gains each time it finishes in the litter
   showBias:.6,     // how far personality bends the shown number: Diva (bias +1) shows ×1.6, Scaredy (bias −1) shows ×0.4
-  showNoise:.7     // Gremlins are hard to read: the shown number is off by up to ±70%
+  showNoise:.7,    // Gremlins are hard to read: the shown number is off by up to ±70%
+  dirtyAfter:2,    // visits before a stall's litter is dirty and needs changing (Change litter in the shop)
+  dirtyGain:.5,    // dirty litter: a visit gives this share of the usual confidence (always at least 1)
+  smellChance:.15, // each dirty stall adds this chance that a new client in line complains about the smell (and arrives upset)
+  smell:["Ugh, what is that smell?! Do you ever change the litter?","Phew. Someone needs to change a litter box in there.","It smells like a zoo out here. Is {name} going to be okay in that?","I can smell your litter from the sidewalk. Not a great sign."],
+  smellFr:[["Pouah ! Ça sent la litière sale ici !","Yuck! It smells like dirty litter in here!"],["Vous changez la litière parfois ?","Do you ever change the litter?"]]
 };
 
 /* ===== ACADEMY LAYOUT — furniture in % of the floor (x,y = top-left, w,h = size).

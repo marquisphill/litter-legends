@@ -21,6 +21,7 @@ const SOUNDS={
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
   // woof:{file:'sounds/dog_woof.mp3',vol:.6},      // you took a dog in a cat costume and it runs in (waiting for the file; silent until then)
   // dogcatch:{file:'sounds/dog_catch.mp3',vol:.6}, // the dog catches a cat (waiting for the file; silent until then)
+  // litterchange:{file:'sounds/litter_change.mp3',vol:.6}, // Change litter in the shop: fresh litter in every stall (waiting for the file; silent until then)
 };
 /* background music: the composer's WAV exactly as delivered (8 bars at 90 BPM + its natural tail).
    It loops by starting a fresh copy every `loopSamples` (exactly 8 bars), while the previous copy's tail

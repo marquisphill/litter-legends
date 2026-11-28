@@ -43,13 +43,19 @@ function newOffer(){
   /* a happy owner from before comes back with the same cat */
   const k=(S.alumni||[]).findIndex(a=>a.at<=S.day);if(k>=0)return returningOffer(S.alumni.splice(k,1)[0]);
   const st=stars(),[skin,shirt]=pick(PEOPLE),here=clientCats();let[color,stripe]=pick(COATS);
-  let pers=pickPers(),twin=null;const dog=S.day>=DOG.fromDay&&Math.random()<DOG.chance; // a dog in a cat costume (never a twin)
+  /* a dog in a cat costume (never a twin). While a practice cat is in the academy one dog always comes, so you meet one safely */
+  const practice=S.slots.some(s=>s.cat&&s.cat.tutorial);let pers=pickPers(),twin=null;const dog=practice&&!S.tutDog||Math.random()<DOG.chance;if(dog&&practice)S.tutDog=true;
   const lonely=S.day>=TWIN.fromDay&&!dog?here.filter(x=>!x.reunited&&!twinOf(x)):[];
   if(lonely.length&&Math.random()<TWIN.chance){twin=pick(lonely);({color,stripe,pers}=twin);}
   else{const taken=new Set(here.map(lookOf));for(let n=0;n<20&&taken.has(pers+color+stripe);n++)[color,stripe]=pick(COATS);} // no look-alikes by accident
   const french=Math.random()<FRENCH.chance,names=(french?FRENCH.names:NAMES).filter(n=>!twin||n!==twin.name);
-  return{id:uid(),name:pick(names),color,stripe,pers,days:daysFor(pers),skin,shirt,french,
-    fee:Math.round(feeFor(pers,french)*(twin?1+TWIN.feeBonus:1)),...(dog?{dog:true}:{})};}
+  const o={id:uid(),name:pick(names),color,stripe,pers,days:daysFor(pers),skin,shirt,french,
+    fee:Math.round(feeFor(pers,french)*(twin?1+TWIN.feeBonus:1)),...(dog?{dog:true}:{})};
+  /* dirty litter: the more stalls need changing, the likelier a new client smells it and arrives upset */
+  const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smell=true;o.upset=true;moodShift(o,MOOD.complaint);}
+  return o;}
+/* stalls whose litter needs changing */
+const dirtyStalls=()=>S.slots.filter(s=>(s.uses||0)>=LITTER.dirtyAfter).length;
 function returningOffer(a){log(`🔁 ${a.name} is back! Repeat academy cats learn much faster.`);
   return{id:uid(),name:a.name,color:a.color,stripe:a.stripe,pers:a.pers,days:daysFor(a.pers),skin:a.skin,shirt:a.shirt,french:a.french,
     fee:Math.round(feeFor(a.pers,a.french)*(1+MOOD.loyalFee)),mood:a.mood,visits:a.visits,chat:a.chat,greet:true};}
@@ -66,6 +72,7 @@ function fresh(){
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients are lining up outside.']};
   S.slots=STARTERS.map(t=>({cat:newCat(t,true)}));
   for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer());
+  if(S.queue[0].dog)[S.queue[0],S.queue[1]]=[S.queue[1],S.queue[0]]; // the practice dog waits second in line
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
   S.slots.forEach(sl=>updateCue(sl.cat));return S;}
 
@@ -179,10 +186,12 @@ function maybeGift(o){if(!o.french||o.gifted||o.giftOffer||Math.random()>=FRENCH
   const[a,b]=pick(FR_LINES.gift);return{line:fill(a,o),tr:fill(b,o),gift:true,ch:null};}
 /* a cat finished in the litter: it really gains a little confidence; returns {real, shown}, where shown is the number the player
    sees, bent by personality (Diva bigger, Scaredy smaller, Gremlin random; never below 1) */
-function litterDone(id){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===id);if(!c||c.graduating)return null;
-  const real=Math.round(rand(...LITTER.gain)),p=PERS[c.pers];c.comfort=Math.min(100,c.comfort+real);updateCue(c);
+function litterDone(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id),c=sl&&sl.cat;if(!c||c.graduating)return null;
+  /* dirty litter (used LITTER.dirtyAfter times since it was changed) gives less */
+  const dirty=(sl.uses||0)>=LITTER.dirtyAfter,p=PERS[c.pers];sl.uses=(sl.uses||0)+1;
+  const real=Math.max(1,Math.round(rand(...LITTER.gain)*(dirty?LITTER.dirtyGain:1)));c.comfort=Math.min(100,c.comfort+real);updateCue(c);
   let shown=real*(1+(p.bias||0)*LITTER.showBias);if(p.noise)shown*=rand(1-LITTER.showNoise,1+LITTER.showNoise);save();
-  return{real,shown:Math.max(1,Math.round(shown))};}
+  return{real,shown:Math.max(1,Math.round(shown)),dirty};}
 /* taking a dog in a cat costume: it never gets a stall, it's loose in the academy (the renderer runs the chase) and its owner leaves */
 function acceptDog(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0||!S.queue[k].dog)return null;const o=S.queue.splice(k,1)[0];S.queue.push(newOffer());
   log(`🐶 That was no cat! ${o.name} is a dog in a cat costume, and it's chasing your cats!`);save();return o;}
@@ -269,7 +278,9 @@ function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&
 /* returns true if bought. Repeat items (treats) never sell out */
 function buy(id){const u=UPS.find(x=>x.id===id);if(!u)return false;const l=u.repeat?0:S.up[id]||0;if(u.soon||l>=u.cost.length||S.coins<u.cost[l])return false;
   if(id==='bath'&&S.slots.length>=CFG.maxStalls)return false;
+  if(id==='litter'&&!S.slots.some(s=>s.uses))return false; // already fresh everywhere
   S.coins-=u.cost[l];if(id==='treats'){S.treats=(S.treats||0)+1;save();return true;}
+  if(id==='litter'){S.slots.forEach(s=>{s.uses=0;});log('✨ Fresh litter in every stall.');save();return true;}
   S.up[id]=l+1;if(id==='bath')S.slots.push({cat:null});log(`Bought ${u.name}.`);checkLevel();save();return true;}
 /* Level 1 is done with four stalls and a 5-star academy. Level 2 isn't built yet: the game says so and play carries on */
 const levelDone=()=>S.slots.length>=CFG.maxStalls&&stars()>=5;

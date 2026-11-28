@@ -16,7 +16,11 @@ const SOUNDS={
   reunite:{file:'sounds/graduate.mp3',vol:.6},     // twins reunited (same as graduation until it gets its own file)
   gifttreat:{file:'sounds/client_treat.wav',vol:.6}, // an owner donates treats ("here you go")
   // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (waiting for the file; silent until then)
-  // star:{file:'sounds/star.mp3',vol:.6},         // the academy earns a star (waiting for the file; silent until then)
+  star:{file:'sounds/star.wav',vol:.6},           // the academy earns a star (center-screen star)
+  sneak:{file:'sounds/escape_sneak.wav',vol:.6},   // a cat starts sneaking out (Catch! sign appears)
+  caught:{file:'sounds/escape_caught.wav',vol:.6}, // you catch an escaping cat
+  escaped:{file:'sounds/escape_out.wav',vol:.6},   // a cat escapes out the door
+  rush:{file:'sounds/treat_rush.wav',vol:.6},      // treat rush starts (the other cats come running)
   // level:{file:'sounds/level_complete.mp3',vol:.6}, // Level 1 complete: four stalls and five stars (waiting for the file; silent until then)
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
   // woof:{file:'sounds/dog_woof.mp3',vol:.6},      // you took a dog in a cat costume and it runs in (waiting for the file; silent until then)

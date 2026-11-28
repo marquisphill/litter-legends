@@ -463,16 +463,16 @@ function maybeEscape(){const now=Date.now();
   if(!pool.length)return;nextEscape=now+rand(...ESCAPE.gap)*1000;startEscape(pick(pool));}
 function startEscape(w){const c=S.slots[w.slot].cat;w.mode='escape';w.wait=0;w.path=exitPath(w);w.el.classList.add('escaping');w.el.classList.remove('atstall');
   const b=document.createElement('button');b.className='catchme';b.dataset.act='catch';b.dataset.id=w.id;b.textContent='👆 Catch!';
-  b.setAttribute('aria-label',`Catch ${c.name} before they escape`);$('cats').appendChild(b);w.cta=b;
+  b.setAttribute('aria-label',`Catch ${c.name} before they escape`);$('cats').appendChild(b);w.cta=b;playSound('sneak');
   if(reduce){w.x=ENTRY.x;w.y=ENTRY.y;place(w);w.escT=setTimeout(()=>escaped(w),ESCAPE.reduceSec*1000);}placeCta(w);panTo(ENTRY.x+20,ENTRY.y+22,true);
   if(stacked.matches)render();}
 function placeCta(w){const b=w.cta;if(!b)return;b.style.left=w.x+'%';b.style.top=w.y+'%';b.style.setProperty('--lift',w.el.offsetHeight+'px');b.style.zIndex=Math.max(130,Math.round(w.y)+60);}
 function stopEscape(w){if(!w||w.mode!=='escape')return false;clearTimeout(w.escT);w.mode=null;w.el.classList.remove('escaping');if(w.cta){w.cta.remove();w.cta=null;}
   if(stacked.matches)setTimeout(render,0);return true;}
-function catchCat(w){if(!stopEscape(w))return;w.path=[];w.wait=rand(1,1.8);floatAt(w.el,'🐾 Caught!',true);w.el.classList.add('caught');setTimeout(()=>w.el.classList.remove('caught'),700);}
+function catchCat(w){if(!stopEscape(w))return;w.path=[];w.wait=rand(1,1.8);playSound('caught');floatAt(w.el,'🐾 Caught!',true);w.el.classList.add('caught');setTimeout(()=>w.el.classList.remove('caught'),700);}
 /* it made it out: the owner hears about it right away */
 function escaped(w){if(w.mode!=='escape')return;clearTimeout(w.escT);if(w.cta){w.cta.remove();w.cta=null;}
-  const c=escapeCat(w.id);if(!c){stopEscape(w);return;}w.mode=null;
+  const c=escapeCat(w.id);if(!c){stopEscape(w);return;}w.mode=null;playSound('escaped');
   if(lineChat===c.id)lineChat=null;unread.delete(c.id);lastKey='';render();
   const[en]=c.french?pick(ESCAPE.ownerFr):[pick(ESCAPE.owner)];phoneNote(c,fill(en,{...c,days:daysOf(c)}),true,'complaint');}
 /* ===== TREAT RUSH: one cat gets a treat, the others come running. Shoo them before they reach the circle;
@@ -486,7 +486,7 @@ function startFeast(id){if(feast||reuniting)return;const host=walkers.get(id);if
   host.wait=TREAT_RUSH.holdSec;host.path=[];
   const z=document.createElement('div');z.className='treatzone';z.style.cssText=`left:${host.x}%;top:${host.y}%;width:${feastR()*2}%`;$('fx').appendChild(z);
   const b=document.createElement('button');b.className='catchme shoo';b.dataset.act='shoo';b.textContent='👋 Shoo!';b.setAttribute('aria-label','Shoo the other cats away');$('cats').appendChild(b);
-  feast={id,cx:host.x,cy:host.y,zone:z,shoo:b,t0:Date.now()};
+  feast={id,cx:host.x,cy:host.y,zone:z,shoo:b,t0:Date.now()};playSound('rush');
   b.style.left=feast.cx+'%';b.style.top=feast.cy+'%';b.style.setProperty('--lift',(host.el.offsetHeight+10)+'px');b.style.zIndex=140;
   for(const w of runners){w.mode='feast';w.wait=0;w.el.classList.add('rushing');w.el.classList.remove('atstall');w.path=findPath(w.x,w.y,feast.cx,feast.cy);}
   /* swipeable academies: bring the circle into view (or move the camera lock to the treated cat) */

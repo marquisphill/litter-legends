@@ -9,38 +9,50 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="band top wrap">
-  <div>
-    <h1>Litter Legends</h1>
-    <p class="goal">Goal: build a 5-star cat toilet-training academy. Graduate client cats before their owners' deadlines to get paid and earn stars.</p>
-  </div>
+<header class="bar wrap">
+  <h1>Litter Legends</h1>
   <div class="stats">
-    <div class="stat"><small>Day</small><span id="day">1</span></div>
-    <div class="stat coins"><small>Coins</small><span id="coins">0</span></div>
     <div class="stat"><small id="repnext">Academy rating</small><span class="stars" id="stars">☆☆☆☆☆</span></div>
+    <div class="stat"><small id="clock">8 AM</small><span>Day <b id="day">1</b></span></div>
+    <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
   </div>
 </header>
-<main class="band wrap" style="padding-top:8px">
+<div class="wrap intro">
+  <p class="goal">Goal: build a 5-star cat toilet-training academy. Take clients from the line outside, train their cats in your bathroom stalls, and graduate them before the deadline.</p>
   <details class="how"><summary>How it works</summary><ul>
-    <li><b>Take clients.</b> Owners drop off a cat with a fee and a deadline. Each bathroom holds one cat.</li>
-    <li><b>Read the cat.</b> Watch how the cat behaves to judge if it's ready for the next stage. Personalities can fool you.</li>
+    <li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
+    <li><b>Read the cat.</b> Its card shows how it's behaving today. Personalities can fool you.</li>
     <li><b>Advance or wait.</b> Advancing too early risks an accident (cleanup costs coins, and the cat may slip back a stage). Waiting too long blows the deadline.</li>
-    <li><b>Treats</b> cost 5 coins and boost a cat's confidence right away. Use them when you're short on time.</li>
-    <li><b>Graduate</b> a cat (stage 7 done) to collect the fee plus a tip for every day early, and a star point. Miss a deadline and the owner takes the cat back, and you lose a point.</li>
-    <li>Spend coins on upgrades: more bathrooms mean more clients at once.</li>
+    <li><b>Treats</b> cost 5 coins and boost a cat's confidence right away.</li>
+    <li><b>Graduate</b> a cat (stage 7 done) for the fee, a tip for every day early, and a star point. Miss a deadline and you lose a point.</li>
+    <li>Click a cat on the floor to jump to its card. Click litter piles to sweep them.</li>
   </ul></details>
   <div id="alerts"></div>
-  <section class="stations" id="stations" aria-label="Bathrooms"></section>
+</div>
+<main class="game wrap">
+  <section class="yard" aria-label="Academy">
+    <div class="street"><div id="clients" aria-label="Clients waiting outside"></div></div>
+    <div id="floor">
+      <div class="entrance"><span>Entrance</span></div>
+      <div id="stalls"></div>
+      <div id="cats"></div>
+      <div id="mess"></div>
+      <div id="fx" aria-live="polite"></div>
+    </div>
+  </section>
+  <aside class="side">
+    <div id="door"></div>
+    <h2>Cats in the academy</h2>
+    <div id="cards"></div>
+    <h2>Upgrades</h2>
+    <div id="ups"></div>
+  </aside>
 </main>
-<section class="band wrap" style="padding-top:0">
-  <h2>Upgrades</h2>
-  <div class="grid4" id="ups"></div>
-</section>
-<section class="band wrap cols" style="padding-top:0">
+<section class="wrap cols">
   <div><h2>Graduation wall</h2><div id="wall"></div></div>
   <div><h2>What happened</h2><ul class="log" id="log"></ul></div>
 </section>
-<footer class="band wrap" style="padding-top:0">
+<footer class="wrap">
   <span>Progress saves in this browser. The game pauses when the tab is closed.</span>
   <button class="ghost" data-act="reset" id="resetBtn">Reset game</button>
 </footer>

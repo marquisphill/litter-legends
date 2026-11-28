@@ -90,6 +90,9 @@ add('Shop', [
   ['UPS.bath.cost.1', 'New stall (4th stall)', 'coins', ''],
   ['UPS.whisper.cost.0', 'Cat whisperer', 'coins', "Shows each cat's chance of moving up a stage"],
   ['LITTER.hintSec', 'Advance glows after a litter visit', 'real sec', 'Treats cost is CFG.treatCost; Change litter has no price until its rules are set'],
+  ['LITTER.gain.0', 'Confidence from one litter visit (min)', 'confidence', 'Always some'], ['LITTER.gain.1', 'Confidence from one litter visit (max)', 'confidence', ''],
+  ['LITTER.showBias', 'How much personality bends the shown gain', '×', 'Diva shows ×(1 + this), Scaredy ×(1 − this)'],
+  ['LITTER.showNoise', 'Gremlin: shown gain off by up to', '± share', '0.7 = ±70%'],
 ]);
 add('Dogs in cat costumes', [
   ['DOG.chance', 'Chance a new client has a dog', '0–1', 'Dressed up as a cat; the tells are floppy ears, a dog nose and a tongue'],

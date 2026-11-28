@@ -76,8 +76,15 @@ const DOG={
 };
 
 /* ===== LITTER — a cat that walks up to its own stall and lingers is using the litter: a bar over its head fills while it does.
-   When the bar fills, the cat's odds are checked again (same rules as always), so it's a good moment to try Advance ===== */
-const LITTER={hintSec:4}; // seconds the Advance button glows after the selected cat finishes
+   When it's done the cat always gains a little confidence, and a pop-up shows how much. The number you see is bent by personality
+   (like every other readiness sign): a Diva looks like she gained a lot when it was a little, a Scaredy cat the other way round,
+   a Gremlin is anyone's guess. It's a good moment to try Advance, but the odds are the real ones ===== */
+const LITTER={
+  hintSec:4,       // seconds the Advance button glows after the selected cat finishes
+  gain:[2,5],      // confidence a cat really gains each time it finishes in the litter
+  showBias:.6,     // how far personality bends the shown number: Diva (bias +1) shows ×1.6, Scaredy (bias −1) shows ×0.4
+  showNoise:.7     // Gremlins are hard to read: the shown number is off by up to ±70%
+};
 
 /* ===== ACADEMY LAYOUT — furniture in % of the floor (x,y = top-left, w,h = size).
    block:true = cats must walk around it. Keep blocking items above y≈62 so the stall row stays clear. ===== */

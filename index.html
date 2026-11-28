@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202611281847">
+<link rel="stylesheet" href="css/style.css?v=202611281955">
 </head>
 <body>
 <!-- shared SVG filters: chunky pixel look for characters -->
@@ -38,7 +38,7 @@
         <div class="yard">
           <!-- the camera: on swipeable screens the view follows a cat when you lock onto it -->
           <div class="cam" id="cam">
-          <div class="street"><div id="clients" aria-label="Clients waiting outside"></div><div id="tip" role="status"></div></div>
+          <div class="street"><div id="clients" aria-label="Clients waiting outside"></div></div>
           <div id="floor">
             <div class="entrance" aria-label="Entrance">IN</div>
             <div id="decor" aria-hidden="true"></div>
@@ -49,7 +49,6 @@
           </div>
           </div>
           <div id="alerts"></div>
-          <div id="phone" role="status"></div>
           <button id="camtag" data-act="camoff" hidden></button>
         </div>
       </div>
@@ -94,10 +93,12 @@
     <div id="modalbody"></div>
   </div>
 </div>
-<script src="js/config.js?v=202611281847"></script>
-<script src="js/art.js?v=202611281847"></script>
-<script src="js/audio.js?v=202611281847"></script>
-<script src="js/game.js?v=202611281847"></script>
-<script src="js/render.js?v=202611281847"></script>
+  <!-- client messages: a heads-up notification at the top of the screen (tap it to open the chat) -->
+  <div id="phone" role="status" aria-live="polite"></div>
+<script src="js/config.js?v=202611281955"></script>
+<script src="js/art.js?v=202611281955"></script>
+<script src="js/audio.js?v=202611281955"></script>
+<script src="js/game.js?v=202611281955"></script>
+<script src="js/render.js?v=202611281955"></script>
 </body>
 </html>

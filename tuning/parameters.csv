@@ -71,6 +71,10 @@ UPS.bath.cost.0,Shop,New stall (3rd stall),150,,coins,The tutorial reward gives 
 UPS.bath.cost.1,Shop,New stall (4th stall),350,,coins,
 UPS.whisper.cost.0,Shop,Cat whisperer,500,,coins,Shows each cat's chance of moving up a stage
 LITTER.hintSec,Shop,Advance glows after a litter visit,4,,real sec,Treats cost is CFG.treatCost; Change litter has no price until its rules are set
+LITTER.gain.0,Shop,Confidence from one litter visit (min),2,,confidence,Always some
+LITTER.gain.1,Shop,Confidence from one litter visit (max),5,,confidence,
+LITTER.showBias,Shop,How much personality bends the shown gain,0.6,,×,"Diva shows ×(1 + this), Scaredy ×(1 − this)"
+LITTER.showNoise,Shop,Gremlin: shown gain off by up to,0.7,,± share,0.7 = ±70%
 DOG.chance,Dogs in cat costumes,Chance a new client has a dog,0.1,,0–1,"Dressed up as a cat; the tells are floppy ears, a dog nose and a tongue"
 DOG.fromDay,Dogs in cat costumes,No dogs before day,3,,day,
 DOG.stages,Dogs in cat costumes,Stages a caught cat loses,2,,stages,

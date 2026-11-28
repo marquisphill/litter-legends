@@ -177,6 +177,12 @@ function maybeGolden(o){if(!enrolled(o)||o.golden||o.goldenOffer||o.graduating)r
 function maybeGift(o){if(!o.french||o.gifted||o.giftOffer||Math.random()>=FRENCH.giftChance)return null;
   o.giftOffer={fee:Math.round(o.fee*rand(...FRENCH.giftFeePct)),treats:Math.round(rand(...FRENCH.giftTreats)),days:Math.round(rand(...FRENCH.giftDays))};save();
   const[a,b]=pick(FR_LINES.gift);return{line:fill(a,o),tr:fill(b,o),gift:true,ch:null};}
+/* a cat finished in the litter: it really gains a little confidence; returns {real, shown}, where shown is the number the player
+   sees, bent by personality (Diva bigger, Scaredy smaller, Gremlin random; never below 1) */
+function litterDone(id){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===id);if(!c||c.graduating)return null;
+  const real=Math.round(rand(...LITTER.gain)),p=PERS[c.pers];c.comfort=Math.min(100,c.comfort+real);updateCue(c);
+  let shown=real*(1+(p.bias||0)*LITTER.showBias);if(p.noise)shown*=rand(1-LITTER.showNoise,1+LITTER.showNoise);save();
+  return{real,shown:Math.max(1,Math.round(shown))};}
 /* taking a dog in a cat costume: it never gets a stall, it's loose in the academy (the renderer runs the chase) and its owner leaves */
 function acceptDog(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0||!S.queue[k].dog)return null;const o=S.queue.splice(k,1)[0];S.queue.push(newOffer());
   log(`🐶 That was no cat! ${o.name} is a dog in a cat costume, and it's chasing your cats!`);save();return o;}

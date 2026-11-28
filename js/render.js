@@ -40,7 +40,7 @@ function render(){
   {const sc=selCatObj();if(view==='chat'&&!(sc&&!sc.tutorial))view='cat';}
   {const sh=sheetChat();if(sh)unread.delete(sh.id);}
   if(camLock&&(!camAvail()||!S.slots.some(s=>s.cat&&s.cat.id===camLock&&!s.cat.graduating)))camLock=null; // the followed cat left (or the academy fits on screen): let go
-  {const t=$('camtag'),c=camLock&&S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock);t.hidden=!c;if(c){t.textContent=panView.matches?'🎯 ✕':`🎯 ${c.name} ✕`;t.title=`Stop following ${c.name}`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
+  {const t=$('camtag'),c=camLock&&S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock);t.hidden=!c;if(c){t.textContent=`🎯 Following ${c.name} ✕`;t.title=`The camera is following ${c.name}. Tap to stop`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
   const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
     clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
@@ -108,7 +108,7 @@ const UP_ICON={treats:['🐟','Treat'],bath:['🚪','Stall'],whisper:['🔮','Wh
 function doorCard(o=S.queue.find(q=>q.id===selClient)){if(!o)return'';const p=PERS[o.pers],free=freeSlot()>=0;
   return `<div class="door${o.id===selClient?' sel':''}" title="${esc(o.name)}">
     <div class="doorcat">${walkerArt(o)}</div>
-    <div class="doorinfo"><span class="tag" title="${p.hint}">${p.name}${o.french?' · 🇫🇷':''}${(o.visits||1)>1?' · 🔁':''}</span>
+    <div class="doorinfo"><span class="dhead"><b class="dname">${esc(o.name)}</b><span class="tag" title="${p.hint}">${p.name}${o.french?' · 🇫🇷':''}${(o.visits||1)>1?' · 🔁':''}</span></span>
       <div class="nums">${numSpan(o,'fee','Pays',`🪙 ${o.fee}`)}${numSpan(o,'days','Deadline',`⏳ ${o.days}d`)}${headStart(o).p>0?numSpan(o,'prep',esc(prepTitle(o)),prepText(o)):''}${o.mood?`<span class="dmood" title="${esc(moodTitle(o))}">${moodFace(o.mood)}</span>`:''}</div>${bump&&bump.id===o.id?`<span class="why ${bump.delta>0?'gain':'loss'}">${bump.why}</span>`:''}</div>
     <div class="doorbtns"><button class="take" data-act="accept" data-id="${o.id}" ${free?'':'disabled'} aria-label="Take ${esc(o.name)}">${free?'Take':'Full'}</button>
       <button class="talkbtn ${lineChat===o.id?'on':''}" data-act="chat" data-id="${o.id}" aria-label="Text ${esc(o.name)}'s owner" aria-pressed="${lineChat===o.id}">💬</button>
@@ -169,6 +169,7 @@ function chatView(o,sheet){const msgs=(o.chat||[]),now=new Date(),hh=`${(now.get
     <div class="statusbar"><span>${hh}</span><span class="island" aria-hidden="true"></span><span>▂▄▆ 🔋</span></div>
     <div class="chathead">${av}
       <div class="chatwho"><b>${esc(o.name)}'s owner${o.french?' 🇫🇷':''}${(o.visits||1)>1?' <span title="Back again">🔁</span>':''}</b><small class="nums mini">${numSpan(o,'fee','Pays',`🪙 ${o.fee}`)} · ${numSpan(o,'days','Deadline',`⏳ ${daysOf(o)}d`)}${streakChip(o)}${enrolled(o)?'':' · '+numSpan(o,'prep',esc(prepTitle(o)),prepText(o))}</small></div>${moodMeter(o)}${sheet?'<button class="chatclose" data-act="closechat" aria-label="Close chat" title="Close">✕</button>':''}</div>
+    ${!enrolled(o)&&S.queue.includes(o)?`<div class="chatdeal">${freeSlot()>=0?`<button class="take" data-act="accept" data-id="${o.id}" data-from="chat" aria-label="Take ${esc(o.name)} into the academy">✓ Take ${esc(o.name)}</button>`:''}<button class="pass" data-act="pass" data-id="${o.id}" aria-label="Cancel the contract with ${esc(o.name)}'s owner (they leave the line)">✕ Cancel contract</button></div>`:''}
     <div class="msgs" role="log" aria-live="polite">${msgs.length?'':`<p class="chatempty">Say hi to ${esc(o.name)}'s owner 👋</p>`}
       ${msgs.map((m,mi)=>`<div class="msg ${m.from}${m.mix?' mix '+m.mix:''}${m.golden?' goldmsg':''}${m.twin?' twinmsg':''}">${esc(m.text)}</div>`+gotCard(m)+(m.gift?giftCard(o):'')+(mi===lastGold?goldenCard(o):'')+(mi===lastTwin?reuniteCard(o):'')).join('')}${typing?'<div class="msg owner typing"><i></i><i></i><i></i></div>':''}</div>
     <div class="quick">${[midChip(o)].concat(REPLY_CHIPS.map(c=>!msgs.length&&c[0]==='warm'?['hi','👋','Say hi','Say hi']:c)).map(([k,ic,t,full])=>{const f=esc(full.replace('{name}',o.name));
@@ -216,7 +217,7 @@ function modalHTML(m){
   <li><b>🎯 Follow</b> on a cat's profile (or tapping the cat in a chat) locks the camera onto it. Tap the 🎯 tag on the academy to let go.</li>
   <li><b>The safe reply</b> (first chat button) always answers whatever the owner just said and changes nothing. On phones, close the chat with ✕ or by swiping it down.</li>
   <li><b>Home practice 🏋️:</b> friendly chats with someone still in line don't earn money or time. Their owner practices at home instead, so the cat checks in a stage or two ahead.</li>
-  <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done, its odds are checked again, so that's a good moment to try Advance. Same odds as always: don't rush it.</li>
+  <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done it gains a little confidence and a 💪 number pops up. Read it like the other signs: Divas look like they gained more than they did, Scaredy cats less, Gremlins are hard to read. A good moment to try Advance, but don't rush it.</li>
   <li><b>Shop:</b> 🐟 Treats (always in stock), 🚪 New stall (up to four), 🔮 Cat whisperer (see each cat's chance to move up), ✨ Change litter (coming soon).</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
   <li><b>Dogs!</b> Now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your cats; each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
@@ -318,7 +319,7 @@ const pannable=()=>{const y=yardWrap();return y&&(y.scrollWidth>y.clientWidth+1|
 function panTo(x,y,smooth){if(!pannable()||camLock)return;const yw=yardWrap(),fr=$('floor').getBoundingClientRect(),wr=yw.getBoundingClientRect();
   yw.scrollTo({left:yw.scrollLeft+fr.left+fr.width*x/100-(wr.left+wr.width/2),top:yw.scrollTop+fr.top+fr.height*y/100-(wr.top+wr.height/2),behavior:smooth&&!reduce?'smooth':'auto'});}
 /* on phones the alerts and owner texts sit over the visible part of the academy, not somewhere on the big floor */
-function placeOverlays(){const host=document.querySelector(panView.matches?'.stage':'.yard');for(const id of['alerts','phone','camtag']){const el=$(id);if(el.parentElement!==host)host.appendChild(el);}}
+function placeOverlays(){const host=document.querySelector(panView.matches?'.stage':'.yard');for(const id of['alerts','camtag']){const el=$(id);if(el.parentElement!==host)host.appendChild(el);}}
 book.addEventListener('change',()=>{lastKey='';render();});
 stacked.addEventListener('change',()=>{placeOverlays();lastKey='';render();setTimeout(()=>panTo(40,-20,false),50);});
 panView.addEventListener('change',()=>{placeOverlays();lastKey='';render();setTimeout(()=>panTo(40,-20,false),50);});placeOverlays();
@@ -338,7 +339,7 @@ function syncWalkers(){if(!blockedCells)buildGrid();const ids=new Set();
     if(!w){const el=document.createElement('button');el.className='walker';el.dataset.act='select';el.dataset.id=c.id;
       el.setAttribute('aria-label',c.name);el.innerHTML=walkerArt(c);
       const fromDoor=arriving.has(c.id);arriving.delete(c.id);const p=fromDoor?ENTRY:randomFreePoint();
-      w={id:c.id,el,x:p.x,y:p.y,wait:fromDoor?0:rand(0,2),face:1,blocked:c.blocked,path:[],lastOdds:odds(c)};
+      w={id:c.id,el,x:p.x,y:p.y,wait:fromDoor?0:rand(0,2),face:1,blocked:c.blocked,path:[]};
       w.slot=i;mood(w);newTarget(w,i,c.blocked);$('cats').appendChild(el);walkers.set(c.id,w);}
     if(w.blocked!==c.blocked){w.blocked=c.blocked;w.el.innerHTML=walkerArt(c);if(c.blocked){stopEscape(w);endUse(w);newTarget(w,i,true);}}
     w.slot=i;mood(w);w.el.classList.toggle('sel',selCat===c.id);w.el.classList.toggle('twin',canReunite(c));place(w);});
@@ -418,16 +419,15 @@ function dogsStep(dt){const A=floorAspect();for(const d of [...dogs]){
   placeDog(d);}}
 
 /* ===== LITTER: a cat lingering at its own stall is using the litter. A bar over its head fills for as long as it stays;
-   when it fills, the cat's odds are checked again (same rules as always) and the change shows: ↑ / ↓ (the % too with the Cat whisperer) */
-function startUse(w){const c=catOfW(w);if(!c||c.graduating||w.wait<=0)return;endUse(w);
+   when it fills, the cat gains a little confidence and a pop-up shows how much (bent by personality; the real odds too with the
+   Cat whisperer). Nobody uses the litter while it's tracked all over the floor */
+function startUse(w){const c=catOfW(w);if(!c||c.graduating||w.wait<=0||S.event&&S.event.type==='litter')return;endUse(w);
   const b=document.createElement('div');b.className='usebar';b.setAttribute('aria-hidden','true');b.innerHTML='<i></i>';$('cats').appendChild(b);
   w.use={dur:w.wait,bar:b};b.style.left=w.x+'%';b.style.top=w.y+'%';b.style.setProperty('--lift',(w.el.offsetHeight+4)+'px');b.style.zIndex=Math.max(125,Math.round(w.y)+55);}
 function useBar(w){const u=w.use;u.bar.firstChild.style.transform=`scaleX(${Math.min(1,1-w.wait/u.dur).toFixed(3)})`;}
 function endUse(w){if(!w.use)return;w.use.bar.remove();w.use=null;}
-function useDone(w){endUse(w);const c=catOfW(w);if(!c||c.graduating)return;
-  updateCue(c);mood(w);const now=odds(c),d=now-(w.lastOdds==null?now:w.lastOdds);w.lastOdds=now;
-  const arrow=d>.005?' ↑':d<-.005?' ↓':'';
-  floatAt(w.el,S.up.whisper?`🔮 ${Math.round(now*100)}%${arrow}`:`✓ Done${arrow}`,d>=-.005);playSound('litterdone');
+function useDone(w){endUse(w);const c=catOfW(w);if(!c||c.graduating)return;const r=litterDone(c.id);if(!r)return;mood(w);
+  floatAt(w.el,`💪 +${r.shown} confidence${S.up.whisper?` · 🔮 ${Math.round(odds(c)*100)}%`:''}`,true);playSound('litterdone');
   /* the profile's Advance button glows for a moment: a good time to try (the odds are the same as ever) */
   if(selCat===c.id){const i=S.slots.findIndex(s=>s.cat===c),b=document.querySelector(`.advance[data-act="adv"][data-i="${i}"]`);
     if(b){b.classList.remove('ripe');void b.offsetWidth;b.classList.add('ripe');clearTimeout(b._ripe);b._ripe=setTimeout(()=>b.classList.remove('ripe'),LITTER.hintSec*1000);}}}
@@ -523,42 +523,49 @@ renderDecor();
 /* ===== CLIENT TIPS (speech bubbles on the street) ===== */
 let tipTimer=null;
 function scheduleTip(){clearTimeout(tipTimer);tipTimer=setTimeout(showTip,rand(TIP_EVERY[0],TIP_EVERY[1])*1000);}
-/* a client says something in a speech bubble; buzz=true for unprompted tips (phone buzz) */
-let sayTimer=null,sayBtn=null,sayId=null;
-/* who's talking: the speaker bobs with a big speech badge and a ring, the rest of the line fades back */
+/* ===== CLIENT MESSAGES: a heads-up notification at the top of the screen, like a phone's. It shows who it's from and most of
+   the message; tap it to open the whole chat, or swipe it up to dismiss. The action buttons (Haggle, Take advice, Reunite…) ride along.
+   If that client's chat is already open, the message just lands in the chat ===== */
+let sayBtn=null,sayId=null;
+/* who's talking in line: the speaker bobs with a big speech badge and a ring, the rest of the line fades back */
 function markTalker(id){sayId=id;for(const b of $('clients').children){b.classList.toggle('talking',!!id&&b.dataset.id===id);b.classList.toggle('hush',!!id&&b.dataset.id!==id);}}
-function hushOff(){clearTimeout(sayTimer);$('tip').classList.remove('show');markTalker(null);sayBtn=null;}
-function say(k,line,buzz,kind='praise'){const btn=$('clients').children[k],tip=$('tip');if(!btn)return false;
-  clearTimeout(sayTimer);sayBtn=btn;
-  const o=S.queue[k],frB=o.french&&['advice','praise','complaint'].includes(kind),btnHTML=kind==='twin'&&canReunite(o)?`<button class="tiphaggle reunite" data-act="reunite" data-id="${o.id}">💞 Reunite</button>`:frB?`<button class="tiphaggle" data-act="tiptake" data-id="${o.id}">👍 Take advice</button><button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}">💰 Haggle</button>`:kind==='gift'&&o.giftOffer?`<button class="tiphaggle gift" data-act="acceptgift" data-id="${o.id}">🎁 Accept gift</button>`:kind==='advice'?`<button class="tiphaggle" data-act="tiptake" data-id="${o.id}">👍 Take advice</button>`
-    :kind==='praise'?`<button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}" aria-label="Haggle with ${esc(o.name)}'s owner">💰 Haggle</button>`:'';
-  const safe=['advice','praise','complaint','twin','back'].includes(kind)?midBtn(o):'';
-  tip.innerHTML=`<span class="tipbody"><span class="tipwho"><span class="tipav" aria-hidden="true">${walkerArt(o,false)}</span><b>${esc(o.name)}'s owner</b></span><span class="tiptext"></span></span>${btnHTML}${safe}`;tip.classList.toggle('complaint',kind==='complaint'&&!o.french);tip.classList.toggle('twin',kind==='twin');
-  tip.querySelector('.tiptext').textContent=line;
-  /* the bubble fills the open street to the right of the line; its tail points back at the speaker */
-  const cl=$('clients'),start=cl.offsetLeft+cl.offsetWidth+14;tip.style.left=start+'px';tip.style.setProperty('--tail',Math.max(8,start-(cl.offsetLeft+btn.offsetLeft+btn.offsetWidth*.6))+'px');
-  if(stacked.matches){clearTimeout(noteTimer);$('phone').classList.remove('show');}
-  if(panView.matches&&Date.now()-lastActive>4000)panTo(45,-6,true); // swipeable academy: show who's talking
-  tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');markTalker(o.id);if(buzz)playSound('talk');
-  sayTimer=setTimeout(hushOff,TIP_SHOW*1000);return true;}
-/* who's talking: a client in line gets the street bubble; an enrolled cat's owner texts (phone notification) */
-function sayOwner(o,line,buzz,kind){markUnread(o);const k=S.queue.indexOf(o);if(k>=0)return say(k,line,buzz,kind);return phoneNote(o,line,buzz,kind);}
 let noteTimer=null;
-function phoneNote(o,line,buzz,kind){const el=$('phone');if(!el)return false;clearTimeout(noteTimer);
-  const btn=kind==='golden'?`<button class="tiphaggle golden" data-act="golden" data-id="${o.id}">✨ Take advice</button>`
+function hushOff(){clearTimeout(noteTimer);$('phone').classList.remove('show');markTalker(null);sayBtn=null;}
+/* the buttons a message comes with */
+function noteActs(o,kind){
+  const b=kind==='golden'?`<button class="tiphaggle golden" data-act="golden" data-id="${o.id}">✨ Take advice</button>`
     :kind==='twin'&&canReunite(o)?`<button class="tiphaggle reunite" data-act="reunite" data-id="${o.id}">💞 Reunite</button>`
     :kind==='gift'&&o.giftOffer?`<button class="tiphaggle gift" data-act="acceptgift" data-id="${o.id}">🎁 Accept gift</button>`
     :o.french&&['advice','praise','complaint'].includes(kind)?`<button class="tiphaggle" data-act="tiptake" data-id="${o.id}">👍 Take advice</button><button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}">💰 Haggle</button>`
     :kind==='advice'?`<button class="tiphaggle" data-act="tiptake" data-id="${o.id}">👍 Take advice</button>`
-    :kind==='praise'?`<button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}">💰 Haggle</button>`:'';
-  el.innerHTML=`<button class="noteopen" data-act="openchat" data-id="${o.id}" aria-label="Open chat with ${esc(o.name)}'s owner"><span class="noteav">${walkerArt(o,false)}</span>
-    <span class="notebody"><b>📱 ${esc(o.name)}'s owner</b><span class="notetext"></span></span></button>${btn}${['advice','praise','complaint','twin','back'].includes(kind)&&who(o.id)?midBtn(o):''}`;el.querySelector('.notetext').textContent=line;
-  el.classList.toggle('complaint',kind==='complaint');el.classList.toggle('goldnote',kind==='golden');el.classList.toggle('twinnote',kind==='twin');
-  if(stacked.matches&&sayBtn)hushOff();
-  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');if(buzz)playSound('talk');
-  noteTimer=setTimeout(()=>el.classList.remove('show'),(kind==='golden'?TIP_SHOW*2:TIP_SHOW)*1000);return true;}
+    :kind==='praise'?`<button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}" aria-label="Haggle with ${esc(o.name)}'s owner">💰 Haggle</button>`:'';
+  return b+(['advice','praise','complaint','twin','back'].includes(kind)&&who(o.id)?midBtn(o):'');}
+/* is this client's chat on screen right now? */
+function chatShowing(o){if(stacked.matches)return sheetChat()===o;if(lineChat===o.id)return true;
+  return selCat===o.id&&(view==='chat'||book.matches);}
+function notify(o,line,buzz,kind){const el=$('phone'),inLine=S.queue.includes(o);
+  if(inLine){sayBtn=o.id;markTalker(o.id);if(panView.matches&&Date.now()-lastActive>4000)panTo(45,-6,true);} // swipeable academy: show who's talking
+  else markTalker(null);
+  if(chatShowing(o)){clearTimeout(noteTimer);el.classList.remove('show');noteTimer=setTimeout(hushOff,TIP_SHOW*1000);if(buzz)playSound('talk');return true;}
+  clearTimeout(noteTimer);const acts=noteActs(o,kind);
+  el.innerHTML=`<button class="noteopen" data-act="openchat" data-id="${o.id}" aria-label="Open the chat with ${esc(o.name)}'s owner"><span class="noteav">${walkerArt(o,false)}</span>
+    <span class="notebody"><b><span>${esc(o.name)}'s owner</span><small>${inLine?'in line · ':''}now</small></b><span class="notetext"></span></span></button>${acts?`<div class="noteacts">${acts}</div>`:''}`;
+  el.querySelector('.notetext').textContent=line;
+  el.classList.toggle('complaint',kind==='complaint'&&!o.french);el.classList.toggle('goldnote',kind==='golden');el.classList.toggle('twinnote',kind==='twin');
+  el.style.transform='';el.classList.remove('show');void el.offsetWidth;el.classList.add('show');if(buzz)playSound('talk');
+  noteTimer=setTimeout(hushOff,(kind==='golden'?TIP_SHOW*2:TIP_SHOW)*1000);return true;}
+/* a client in line says something (k = their place in line) */
+function say(k,line,buzz,kind='praise'){const o=S.queue[k];return o?notify(o,line,buzz,kind):false;}
+function sayOwner(o,line,buzz,kind){markUnread(o);return notify(o,line,buzz,kind);}
+const phoneNote=(o,line,buzz,kind)=>notify(o,line,buzz,kind);
+/* swipe the notification up to dismiss it */
+(()=>{const el=$('phone');let y0=null,dy=0;
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('.noteacts'))return;y0=e.clientY;dy=0;});
+  addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.min(0,e.clientY-y0);if(dy<-4){el.style.transition='none';el.style.transform=`translate(-50%,${dy}px)`;}});
+  addEventListener('pointerup',()=>{if(y0==null)return;el.style.transition='';const swiped=dy<-30;y0=null;if(swiped){el.dataset.swiped='1';hushOff();setTimeout(()=>{el.style.transform='';delete el.dataset.swiped;},350);}else el.style.transform='';});
+  el.addEventListener('click',e=>{if(el.dataset.swiped){e.stopPropagation();e.preventDefault();}},true);})();
 function showTip(){scheduleTip();
-  if(document.hidden||sayBtn||reuniting)return;
+  if(document.hidden||$('phone').classList.contains('show')||reuniting)return;
   /* twins around: their owners keep bringing up the long-lost twin */
   {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),[line,tr]=twinLine(o);o.twinTalk=(o.twinTalk||0)+1;
     if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true});save();lastKey='';render();}else o.twinTalk--;return;}}
@@ -705,7 +712,7 @@ function startReunion(id){if(reuniting)return;const a=who(id),b=a&&twinOf(a);if(
   camOut();endFeast();[a,b].forEach(o=>{const w=walkers.get(o.id);stopEscape(w);if(w)clearDemand(w);});const from=[catSpot(a),catSpot(b)];
   (a.chat=a.chat||[]).push({from:'me',text:fill(pick(TWIN.ask),a)});
   coinHold++;const res=reunite(id);if(!res){coinHold--;return;}
-  reuniting=true;hushOff();$('phone').classList.remove('show');
+  reuniting=true;hushOff();
   const hid=[a,b].map(o=>{const w=walkers.get(o.id);if(w){w.el.style.visibility='hidden';return w.el;}lent.add(o.id);return null;}).filter(Boolean);
   lastKey='';render();
   reunionShow(a,b,res,from,()=>{hid.forEach(el=>el.style.visibility='');lent.clear();reuniting=false;
@@ -777,7 +784,7 @@ document.addEventListener('click',e=>{
   /* a client in line: just their chat (their cat has no profile until it checks in) */
   else if(a==='client'){const id=b.dataset.id;selClient=id;lineChat=id;doorPage=false;unread.delete(id);$('side').dataset.tab='cats';render();return;}
   else if(a==='chat'){const id=b.dataset.id;lineChat=lineChat===id?null:id;doorPage=false;if(lineChat)unread.delete(id);$('side').dataset.tab='cats';render();return;}
-  else if(a==='ownerchat'||a==='openchat'){const id=b.dataset.id;$('phone').classList.remove('show');doorPage=false;$('side').dataset.tab='cats';
+  else if(a==='ownerchat'||a==='openchat'){const id=b.dataset.id;hushOff();doorPage=false;$('side').dataset.tab='cats';
     if(S.queue.some(q=>q.id===id)){lineChat=id;selClient=id;}else{lineChat=null;selCat=id;view='chat';}unread.delete(id);render();return;}
   else if(a==='golden'){const id=b.dataset.id,o=who(id);if(!o||!o.goldenOffer)return;$('phone').classList.remove('show');
     o.chat.push({from:'me',text:"Omg, trying it right now! Thank you!! 🥹"});save();lineChat=null;selCat=id;
@@ -818,10 +825,11 @@ document.addEventListener('click',e=>{
   else if(a==='tipmid'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'mid');return;}
   else if(a==='tiptake'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'take');return;}
   else if(a==='accept'&&S.queue.some(q=>q.id===b.dataset.id&&q.dog)){const id=b.dataset.id;if(freeSlot()<0)return;const o=acceptDog(id);if(!o)return;
-    if(lineChat===id)lineChat=null;unread.delete(id);if(selClient===id)selClient=null;doorPage=false;letDogIn(o);}
+    if(lineChat===id)lineChat=null;unread.delete(id);if(selClient===id)selClient=S.queue[0]&&S.queue[0].id;letDogIn(o);}
   else if(a==='accept'){const id=b.dataset.id,slot=accept(id);
-    if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';doorPage=false;if(c.practiced)FX.push({slot,text:c.practiced.stages?`🏋️ Practiced! Stage ${c.stage+1}`:'🏋️ Practiced!'});panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;
-      if(unread.has(id)){unread.set(c.id,unread.get(id));unread.delete(id);}$('side').dataset.tab='cats';}}
+    if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';if(selClient===id||!S.queue.some(q=>q.id===selClient))selClient=S.queue[0]&&S.queue[0].id;if(c.practiced)FX.push({slot,text:c.practiced.stages?`🏋️ Practiced! Stage ${c.stage+1}`:'🏋️ Practiced!'});panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;
+      if(unread.has(id)){unread.set(c.id,unread.get(id));unread.delete(id);}
+      if(b.dataset.from==='chat'){lineChat=null;selCat=c.id;view='chat';doorPage=false;lastKey='';render();showView('chat',false);return;}}}
   else if(a==='pass'){const id=b.dataset.id;sendAway(id);if(lineChat===id)lineChat=null;unread.delete(id);}
   else if(a==='sweep')sweep(+b.dataset.k);
   else if(a==='buy'){const id=b.dataset.id,n=S.slots.length,ok=buy(id);
@@ -835,7 +843,9 @@ document.addEventListener('click',e=>{
   else if(a==='mute'){setMuted(!Audio_.settings.muted);syncMute();return;}
   else if(a==='close'){closeModal();return;}
   else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;syncReset();selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';doorPage=false;rushing=null;lateUntil=0;
-      camLock=null;camOut();endFeast();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();if(w.dem)w.dem.remove();clearTimeout(w.escT);}walkers.clear();GONE.length=0;save();closeModal();}
+      camLock=null;camOut();endFeast();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();if(w.dem)w.dem.remove();endUse(w);clearTimeout(w.escT);}walkers.clear();GONE.length=0;
+      /* and everything else that floats over the academy: loose dogs, the speech bubble, an owner's text, queued celebrations */
+      for(const d of [...dogs])dogGone(d);hushOff();STARUP.length=0;document.querySelectorAll('.starup,.floatlabel').forEach(e=>e.remove());save();closeModal();}
     else{resetArm=Date.now()+3000;syncReset();if(openModal==='help')showModal('help');setTimeout(()=>{syncReset();if(openModal==='help')showModal('help');},3100);return;}}
   render();});
 

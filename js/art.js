@@ -3,7 +3,7 @@
 
 /* ===== CAT ARCHETYPES =====
    One drawing per personality, all the same height (feet at y=0, ear tips near y=-55).
-   Every archetype keeps class="tail" and class="ear l"/"ear r" so the readiness animations work.
+   Every archetype keeps class="tail" and class="ear l"/"ear r" (a group holding the whole ear, inside included) so the readiness animations work.
    c.color = main coat, c.stripe = markings. */
 const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16&255)*.3+(n>>8&255)*.59+(n&255)*.11)/255;};
 const pupil=c=>lum(c.color)<.35?'#f6d365':'#1b1b1b';
@@ -18,8 +18,8 @@ const ARCH={
     <ellipse cx="0" cy="-12" rx="7" ry="10" fill="#fff" opacity=".18"/>
     <path d="M-8 -22 q8 3 16 0 M-10 -15 q10 3 20 0 M-9 -8 q9 3 18 0" stroke="${c.stripe}" stroke-width="2" fill="none"/>
     <ellipse cx="-5" cy="-1" rx="4" ry="2.4" fill="${c.color}"/><ellipse cx="5" cy="-1" rx="4" ry="2.4" fill="${c.color}"/>
-    <polygon class="ear l" points="-10,-40 -8,-53 -1,-45" fill="${c.color}"/><polygon class="ear r" points="10,-40 8,-53 1,-45" fill="${c.color}"/>
-    <polygon points="-8,-43 -7.5,-49 -4,-45" fill="#e8a0ae"/><polygon points="8,-43 7.5,-49 4,-45" fill="#e8a0ae"/>
+    <g class="ear l"><polygon points="-10,-40 -8,-53 -1,-45" fill="${c.color}"/><polygon points="-8,-43 -7.5,-49 -4,-45" fill="#e8a0ae"/></g>
+    <g class="ear r"><polygon points="10,-40 8,-53 1,-45" fill="${c.color}"/><polygon points="8,-43 7.5,-49 4,-45" fill="#e8a0ae"/></g>
     <circle cx="0" cy="-36" r="11" fill="${c.color}"/>
     <path d="M-5 -45 l1 3 M0 -46 v3 M5 -45 l-1 3" stroke="${c.stripe}" stroke-width="1.6" stroke-linecap="round"/>
     <ellipse cx="0" cy="-31.5" rx="5.5" ry="3.6" fill="#fff" opacity=".3"/>
@@ -37,9 +37,8 @@ const ARCH={
     <g fill="${c.color}">${[-10,-6,-2,2,6,10].map(x=>`<circle cx="${x}" cy="${-25+Math.abs(x)*.25}" r="4.2"/>`).join('')}</g>
     <g fill="#fff" opacity=".28">${[-7,-2.5,2.5,7].map(x=>`<circle cx="${x}" cy="-23.5" r="3.2"/>`).join('')}</g>
     <ellipse cx="-3.5" cy="-1" rx="3.2" ry="2.2" fill="${c.color}"/><ellipse cx="3.5" cy="-1" rx="3.2" ry="2.2" fill="${c.color}"/>
-    <polygon class="ear l" points="-9,-43 -8.5,-57 -2,-47" fill="${c.color}"/><polygon class="ear r" points="9,-43 8.5,-57 2,-47" fill="${c.color}"/>
-    <path d="M-8.5 -57 l-1 -3 M8.5 -57 l1 -3" stroke="${c.color}" stroke-width="1.4" stroke-linecap="round"/>
-    <polygon points="-7.5,-46 -7.5,-53 -4,-47" fill="#e8a0ae"/><polygon points="7.5,-46 7.5,-53 4,-47" fill="#e8a0ae"/>
+    <g class="ear l"><polygon points="-9,-43 -8.5,-57 -2,-47" fill="${c.color}"/><path d="M-8.5 -57 l-1 -3" stroke="${c.color}" stroke-width="1.4" stroke-linecap="round"/><polygon points="-7.5,-46 -7.5,-53 -4,-47" fill="#e8a0ae"/></g>
+    <g class="ear r"><polygon points="9,-43 8.5,-57 2,-47" fill="${c.color}"/><path d="M8.5 -57 l1 -3" stroke="${c.color}" stroke-width="1.4" stroke-linecap="round"/><polygon points="7.5,-46 7.5,-53 4,-47" fill="#e8a0ae"/></g>
     <circle cx="0" cy="-38" r="10.5" fill="${c.color}"/>
     <polygon points="-10,-38 -15.5,-34 -10,-32" fill="${c.color}"/><polygon points="10,-38 15.5,-34 10,-32" fill="${c.color}"/>
     <path d="M-7 -38.4 q2.5 -2 5 0 M2 -38.4 q2.5 -2 5 0" stroke="#1b1b1b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
@@ -54,8 +53,8 @@ const ARCH={
     <path d="M-9 -1 q-2 -14 2 -26 h14 q4 12 2 26 q-9 3 -18 0z" fill="${c.color}"/>
     <path d="M-3 -18 l1 2 M2 -14 l1 2 M-4 -9 l1 2 M3 -6 l1 2" stroke="${c.stripe}" stroke-width="1" stroke-linecap="round"/>
     <rect x="-6" y="-6" width="3" height="6" rx="1.5" fill="${c.color}"/><rect x="3" y="-6" width="3" height="6" rx="1.5" fill="${c.color}"/>
-    <polygon class="ear l" points="-11,-40 -13,-58 -2,-45" fill="${c.color}"/><polygon class="ear r" points="11,-40 13,-58 2,-45" fill="${c.color}"/>
-    <polygon points="-9.5,-43 -11,-54 -4,-45.5" fill="#e8a0ae"/><polygon points="9.5,-43 11,-54 4,-45.5" fill="#e8a0ae"/>
+    <g class="ear l"><polygon points="-11,-40 -13,-58 -2,-45" fill="${c.color}"/><polygon points="-9.5,-43 -11,-54 -4,-45.5" fill="#e8a0ae"/></g>
+    <g class="ear r"><polygon points="11,-40 13,-58 2,-45" fill="${c.color}"/><polygon points="9.5,-43 11,-54 4,-45.5" fill="#e8a0ae"/></g>
     <circle cx="0" cy="-36" r="11" fill="${c.color}"/>
     <circle cx="-4.5" cy="-37" r="3.8" fill="#fff"/><circle cx="4.5" cy="-37" r="3.8" fill="#fff"/>
     <circle cx="-4.2" cy="-36.6" r="2.6" fill="#1b1b1b"/><circle cx="4.2" cy="-36.6" r="2.6" fill="#1b1b1b"/>
@@ -91,8 +90,8 @@ const DOG_ART=(c)=>{const e=pupil(c);return `
     <ellipse cx="0" cy="-14" rx="14" ry="14.5" fill="${c.color}"/>
     <ellipse cx="0" cy="-11" rx="7" ry="9" fill="#fff" opacity=".2"/>
     <ellipse cx="-5.5" cy="-1" rx="4.6" ry="2.6" fill="${c.color}"/><ellipse cx="5.5" cy="-1" rx="4.6" ry="2.6" fill="${c.color}"/>
-    <polygon class="ear l" points="-9.5,-41 -8,-54 -1.5,-46" fill="${c.color}"/><polygon class="ear r" points="9.5,-41 8,-54 1.5,-46" fill="${c.color}"/>
-    <polygon points="-7.8,-44 -7.4,-50 -4,-46" fill="#e8a0ae"/><polygon points="7.8,-44 7.4,-50 4,-46" fill="#e8a0ae"/>
+    <g class="ear l"><polygon points="-9.5,-41 -8,-54 -1.5,-46" fill="${c.color}"/><polygon points="-7.8,-44 -7.4,-50 -4,-46" fill="#e8a0ae"/></g>
+    <g class="ear r"><polygon points="9.5,-41 8,-54 1.5,-46" fill="${c.color}"/><polygon points="7.8,-44 7.4,-50 4,-46" fill="#e8a0ae"/></g>
     <circle cx="0" cy="-36" r="11.5" fill="${c.color}"/>
     <path d="M-10.4 -41 q10.4 -8.4 20.8 0" stroke="#3b3a48" stroke-width="1.5" fill="none" stroke-linecap="round"/>
     <path d="M-9.6 -41.5 q-6.2 2 -5.4 11.5 q1.2 2.8 3.9 .8 q-.4 -6.4 2.3 -9.6z" fill="${c.stripe}"/>

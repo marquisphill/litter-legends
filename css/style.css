@@ -1,7 +1,7 @@
 /* VOICE: dreamy, soft, playful — a pastel paper diorama with glitchy 8-bit cats.
    IDEA: the academy is cut from layered paper; the cats are pixel sprites with an RGB-split glow.
    PICTURE: the floor plan as a paper sheet; drifting paper "cloud" cut-outs behind it.
-   COLOUR and TYPE: pastel blues + whites, deep yellow only for what matters (Advance). Pixelify Sans + Nunito.
+   COLOUR and TYPE: pastel blues + whites, deep yellow only for what matters (Advance). Fredoka (rounded, clear digits) + Nunito.
    LAYOUT: one screen, no scroll. Academy left; right panel: HUD, door, big cat profile + Advance, shop. */
 
 /* ===== PALETTE — tweak these to restyle ===== */
@@ -17,7 +17,7 @@
 html,body{height:100%}
 body{margin:0;color:var(--ink);font:600 15px/1.35 Nunito,system-ui,sans-serif;overflow:hidden;
   background:linear-gradient(180deg,#eef7fe 0%,var(--sky) 45%,var(--sky2) 100%)}
-h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 /* ===== PAPER CUT-OUT BACKGROUND ===== */
@@ -69,7 +69,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
   background-image:conic-gradient(#fdeebf 25%,transparent 0 50%,#fdeebf 0 75%,transparent 0);background-size:52px 52px;
   box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 9px #f3dca0,0 4px 0 #f0d896,0 8px 0 #e6c977,var(--sh)}
 .entrance{position:absolute;left:2.5%;top:-5%;width:12%;min-width:56px;height:10%;background:var(--gold2);border-radius:10px;
-  display:grid;place-items:center;font:700 clamp(12px,1.3vw,18px) 'Pixelify Sans',sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--gold),var(--sh);z-index:2}
+  display:grid;place-items:center;font:700 clamp(12px,1.3vw,18px) Fredoka,Nunito,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--gold),var(--sh);z-index:2}
 #decor,#stalls,#cats,#mess,#fx{position:absolute;inset:0;pointer-events:none}
 #fx{overflow:hidden;border-radius:22px}
 .furn{position:absolute}.furn svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 0 rgba(168,122,0,.18)) drop-shadow(0 5px 6px rgba(43,58,85,.14))}
@@ -77,7 +77,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 #stalls>*,#cats>*,#mess>*{pointer-events:auto}
 #alerts{position:absolute;top:4%;left:50%;transform:translateX(-50%);z-index:120;display:flex;gap:6px;pointer-events:none;width:max-content;max-width:94%;flex-wrap:wrap;justify-content:center}
 #alerts:not(:empty)~#phone{top:calc(4% + 46px)}
-.alert{white-space:nowrap;background:var(--coral);color:#fff;border-radius:999px;padding:6px 16px;font:700 18px 'Pixelify Sans',sans-serif;box-shadow:0 3px 0 #d0657c,var(--sh);animation:bob 1s ease-in-out infinite alternate}
+.alert{white-space:nowrap;background:var(--coral);color:#fff;border-radius:999px;padding:6px 16px;font:700 18px Fredoka,Nunito,sans-serif;box-shadow:0 3px 0 #d0657c,var(--sh);animation:bob 1s ease-in-out infinite alternate}
 .alert.win{background:var(--gold2);color:var(--ink);box-shadow:0 3px 0 var(--gold),var(--sh)}
 @keyframes bob{to{transform:translateY(-4px)}}
 
@@ -100,7 +100,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .shadow{fill:rgba(43,58,85,.14)}
 .pile{position:absolute;width:6%;min-width:32px;aspect-ratio:2;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;min-height:0;transform:translate(-50%,-50%);z-index:90;animation:wobble 1.2s ease-in-out infinite alternate}
 .pile svg{width:100%;height:100%;display:block}
-.float{position:absolute;bottom:42%;transform:translateX(-50%);font:700 18px 'Pixelify Sans',sans-serif;color:var(--blue3);background:var(--paper);border-radius:999px;padding:2px 12px;white-space:nowrap;box-shadow:var(--sh);animation:rise 1.4s ease-out forwards;z-index:100}
+.float{position:absolute;bottom:42%;transform:translateX(-50%);font:700 18px Fredoka,Nunito,sans-serif;color:var(--blue3);background:var(--paper);border-radius:999px;padding:2px 12px;white-space:nowrap;box-shadow:var(--sh);animation:rise 1.4s ease-out forwards;z-index:100}
 .float.bad{color:var(--coral)}
 
 /* ===== RIGHT PANEL ===== */
@@ -112,24 +112,24 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .hud h1{font-size:clamp(20px,1.7vw,26px);color:var(--blue3)}
 .hudrow{display:flex;gap:6px;align-items:center}
 .stat{flex:1;background:var(--paper2);border-radius:12px;padding:5px 10px;font-weight:800;white-space:nowrap;text-align:center}
-.stat b{font-family:'Pixelify Sans',sans-serif;font-size:18px}
-.stat.stars{font:700 17px 'Pixelify Sans',sans-serif}
+.stat b{font-family:Fredoka,Nunito,sans-serif;font-size:18px}
+.stat.stars{font:700 17px Fredoka,Nunito,sans-serif}
 .stat.coins{background:#fff6d6}
 .stat.treats{background:#e6f2fc}.stat.treats.gift{animation:gift .9s ease-out}
 @keyframes gift{0%{transform:scale(1)}30%{transform:scale(1.25);background:#fff3c4;box-shadow:0 0 0 3px var(--gold2)}100%{transform:none}}
 .hudrow.icons .iconbtn{flex:1}
 .iconbtn{background:var(--paper2);color:var(--ink);box-shadow:none;min-height:38px;padding:4px 8px;font-size:16px}
-.iconbtn b{font-family:'Pixelify Sans',sans-serif}
+.iconbtn b{font-family:Fredoka,Nunito,sans-serif}
 /* 2. door */
 .door{padding:8px 10px;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center}
 .doorcat{height:60px;filter:drop-shadow(1.2px 0 0 rgba(255,90,180,.45)) drop-shadow(-1.2px 0 0 rgba(60,200,255,.5))}
 .doorcat svg{width:100%;height:100%}
 .doorinfo{display:grid;gap:4px;justify-items:start;position:relative}
-.nums{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font:700 16px 'Pixelify Sans',sans-serif}.nums span{white-space:nowrap}
+.nums{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font:700 16px Fredoka,Nunito,sans-serif}.nums span{white-space:nowrap}
 .doorbtns{display:flex;gap:6px}
 .take{background:var(--blue2);color:#fff;box-shadow:0 3px 0 var(--blue3);min-height:44px;padding:6px 16px}
 .pass{background:var(--paper2);box-shadow:none;min-width:44px;padding:0;color:var(--soft)}
-.tag{font-size:12px;font-weight:800;background:#e8f2fc;color:var(--blue3);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.tag{font-size:12.5px;font-weight:800;background:#e8f2fc;color:var(--blue3);border-radius:999px;padding:1px 9px;white-space:nowrap}
 /* replies */
 .door{grid-template-areas:'cat info btns' 'r r r'}
 .doorcat{grid-area:cat}.doorinfo{grid-area:info}.doorbtns{grid-area:btns}
@@ -146,16 +146,16 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .num.bump.gain{--hl:#d9f5e3;--hc:#2f8f5b}.num.bump.loss{--hl:#ffe0e6;--hc:#c2456a}
 @keyframes bumpnum{0%{transform:scale(1)}12%{transform:scale(1.75);background:var(--hl);color:var(--hc);box-shadow:0 0 0 3px var(--hl)}
   70%{transform:scale(1.5);background:var(--hl);color:var(--hc);box-shadow:0 0 0 3px var(--hl)}100%{transform:scale(1);background:transparent}}
-.num .delta{font:700 .72em 'Pixelify Sans',sans-serif;font-style:normal;color:var(--hc);white-space:nowrap;animation:deltaup 2.2s ease-out both}
+.num .delta{font:700 .72em Fredoka,Nunito,sans-serif;font-style:normal;color:var(--hc);white-space:nowrap;animation:deltaup 2.2s ease-out both}
 @keyframes deltaup{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 .why{align-self:start;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;justify-self:start;animation:deltaup 2.4s ease-out both}
 .why.gain{background:#d9f5e3;color:#2f8f5b}.why.loss{background:#ffe0e6;color:#c2456a}
 .nums.mini{display:inline-flex;gap:4px;font:800 13px Nunito,sans-serif;color:var(--soft)}
-.floatlabel{position:fixed;left:0;top:0;z-index:1001;pointer-events:none;white-space:nowrap;font:700 15px 'Pixelify Sans',sans-serif;padding:3px 10px;border-radius:999px;box-shadow:var(--sh)}
+.floatlabel{position:fixed;left:0;top:0;z-index:1001;pointer-events:none;white-space:nowrap;font:700 15px Fredoka,Nunito,sans-serif;padding:3px 10px;border-radius:999px;box-shadow:var(--sh)}
 .floatlabel.gain{background:#d9f5e3;color:#2f8f5b}.floatlabel.loss{background:#ffe0e6;color:#c2456a}
 /* the cat talks back in its portrait */
 .catsay{position:relative;max-width:100%;text-align:center;background:var(--paper);border-radius:16px;padding:5px 14px;
-  font:700 clamp(13px,1.3vw,18px)/1.2 'Pixelify Sans',sans-serif;box-shadow:var(--sh);animation:catsay 1.9s ease-out both}
+  font:700 clamp(13px,1.3vw,18px)/1.2 Fredoka,Nunito,sans-serif;box-shadow:var(--sh);animation:catsay 1.9s ease-out both}
 .catsay::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--paper);border-bottom:0}
 @keyframes catsay{0%{opacity:0;transform:translateY(8px) scale(.8)}12%{opacity:1;transform:scale(1.05)}20%{transform:none}85%{opacity:1}100%{opacity:0}}
 /* phone notification from an enrolled cat's owner */
@@ -165,7 +165,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 #phone.complaint{box-shadow:0 0 0 2px #f0a3b2,var(--sh)}#phone.goldnote{box-shadow:0 0 0 3px var(--gold2),0 0 22px rgba(255,210,63,.6),var(--sh)}
 .noteopen{display:flex;gap:10px;align-items:flex-start;text-align:left;background:none;box-shadow:none;padding:0;min-height:0;font:600 14px/1.3 Nunito,sans-serif}
 .noteav{width:38px;height:42px;flex:none;border-radius:12px;background:var(--paper2);display:grid;place-items:center}.noteav svg{height:100%}
-.notebody{display:flex;flex-direction:column;gap:2px}.notebody b{font:700 13px 'Pixelify Sans',sans-serif;color:var(--soft)}
+.notebody{display:flex;flex-direction:column;gap:2px}.notebody b{font:700 13px Fredoka,Nunito,sans-serif;color:var(--soft)}
 #phone .tiphaggle{align-self:flex-start}
 .tiphaggle.golden,.giftcard.golden .acceptgift{background:linear-gradient(90deg,#fff3c4,#ffd23f);box-shadow:0 2px 0 var(--golddk)}
 .giftcard.golden{box-shadow:0 0 0 2px var(--gold2)}
@@ -174,32 +174,32 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .expel{min-height:30px;padding:2px 10px;border-radius:999px;background:var(--paper);box-shadow:none;border:1.5px solid #f3c4cf;color:#c2456a;font:800 12px Nunito,sans-serif}
 .expel.armed{background:var(--coral);color:#fff;border-color:var(--coral)}
 .dust{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:1002;background:radial-gradient(circle at 40% 35%,#ffffff,#e9e4dc 55%,#d8d1c6);box-shadow:0 0 10px rgba(200,190,175,.6)}
-.pooftext{position:fixed;left:0;top:0;pointer-events:none;z-index:1003;font:700 22px 'Pixelify Sans',sans-serif;color:#9a8f80;text-shadow:0 2px 0 #fff}
+.pooftext{position:fixed;left:0;top:0;pointer-events:none;z-index:1003;font:700 22px Fredoka,Nunito,sans-serif;color:#9a8f80;text-shadow:0 2px 0 #fff}
 .vet{font-size:.8em}
-.streak{font:700 12px 'Pixelify Sans',sans-serif;color:#c28a00}.streak.gold{color:#b8860b}.streak.off{color:#c2456a}
+.streak{font:700 12px Fredoka,Nunito,sans-serif;color:#c28a00}.streak.gold{color:#b8860b}.streak.off{color:#c2456a}
 /* French grand gift */
 .tiphaggle.gift{background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea);box-shadow:0 2px 0 #f0a3c4}
 .giftcard{align-self:flex-start;max-width:86%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border-radius:14px;
-  background:linear-gradient(135deg,#fff1f6,#fff8dc,#eafaf3);box-shadow:0 0 0 2px #ffc9dd;font:700 14px 'Pixelify Sans',sans-serif}
+  background:linear-gradient(135deg,#fff1f6,#fff8dc,#eafaf3);box-shadow:0 0 0 2px #ffc9dd;font:700 14px Fredoka,Nunito,sans-serif}
 .giftcard b{width:100%}.giftcard.done{box-shadow:0 0 0 2px #bfe8cf;color:#2f8f5b}
-.acceptgift{min-height:36px;padding:4px 14px;border-radius:999px;background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 3px 0 var(--golddk);font:700 14px 'Pixelify Sans',sans-serif}
+.acceptgift{min-height:36px;padding:4px 14px;border-radius:999px;background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 3px 0 var(--golddk);font:700 14px Fredoka,Nunito,sans-serif}
 .giftreveal{position:absolute;inset:0;display:grid;place-items:center;z-index:200;background:rgba(255,255,255,.35);border-radius:22px;animation:fadein .3s ease-out}
 .giftreveal.out{opacity:0;transition:opacity .5s}
 .giftbox{background:var(--paper);border-radius:24px;padding:18px 26px;box-shadow:0 0 0 4px #ffd6e6,0 0 0 8px #fff1b8,var(--sh);text-align:center;animation:pop .5s}
-.gtitle{font:700 clamp(18px,2vw,26px) 'Pixelify Sans',sans-serif;color:var(--blue3);margin-bottom:10px}
+.gtitle{font:700 clamp(18px,2vw,26px) Fredoka,Nunito,sans-serif;color:var(--blue3);margin-bottom:10px}
 .gitems{display:flex;gap:14px;justify-content:center}
-.gitems span{font:700 clamp(20px,2.4vw,32px) 'Pixelify Sans',sans-serif;padding:6px 14px;border-radius:16px;background:#f3faf5;color:#2f8f5b;opacity:0;transform:scale(.4)}
+.gitems span{font:700 clamp(20px,2.4vw,32px) Fredoka,Nunito,sans-serif;padding:6px 14px;border-radius:16px;background:#f3faf5;color:#2f8f5b;opacity:0;transform:scale(.4)}
 .gitems span.on{opacity:1;transform:none;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
 @keyframes fadein{from{opacity:0}}
 /* swipe between the cat profile and the client chat */
 /* big Cat | Chat switch: Chat is a strong blue button, distinct from the yellow Advance */
 .swipenav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.seg{position:relative;min-height:clamp(38px,5.4vh,46px);border-radius:16px;font:700 17px 'Pixelify Sans',sans-serif;transition:transform .08s}
+.seg{position:relative;min-height:clamp(38px,5.4vh,46px);border-radius:16px;font:700 17px Fredoka,Nunito,sans-serif;transition:transform .08s}
 .seg.cat{background:var(--paper2);color:var(--ink);box-shadow:0 4px 0 var(--line)}
 .seg.chat{background:linear-gradient(180deg,#6cc4ff,#3b8fe0);color:#fff;box-shadow:0 5px 0 #2a6fb3,0 10px 18px -10px rgba(42,111,179,.7);border:2px solid #d6ecff}
 .seg.on{outline:3px solid var(--gold2);outline-offset:2px}
 .seg:active{transform:translateY(3px)}
-.badge{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--coral);color:#fff;font:700 13px/22px 'Pixelify Sans',sans-serif;box-shadow:0 0 0 2px #fff;animation:bob .9s ease-in-out infinite alternate}
+.badge{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--coral);color:#fff;font:700 13px/22px Fredoka,Nunito,sans-serif;box-shadow:0 0 0 2px #fff;animation:bob .9s ease-in-out infinite alternate}
 .swipe{flex:1;min-height:0;min-width:0;display:flex;gap:28px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
 .swipe::-webkit-scrollbar{display:none}
 .panel{flex:0 0 100%;min-width:0;min-height:0;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:8px}
@@ -216,7 +216,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .chatwho{min-width:0}.chatwho b{overflow-wrap:anywhere}.chathead .nums.mini{flex-wrap:wrap}
 .chatav{height:46px;width:46px;min-height:0;padding:0;border-radius:50%;background:var(--paper2);box-shadow:0 0 0 2px #fff,0 0 0 4px #cfe5f8;overflow:hidden;display:grid;place-items:center;cursor:pointer}.chatav svg{height:100%}
 .chatav{cursor:default}button.chatav{cursor:pointer}button.chatav:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gold2)}
-.chathead b{display:block;font:700 17px 'Pixelify Sans',sans-serif}.chathead small{color:var(--soft);font-weight:800}
+.chathead b{display:block;font:700 17px Fredoka,Nunito,sans-serif}.chathead small{color:var(--soft);font-weight:800}
 .chatclose{background:var(--paper2);box-shadow:none;padding:0;min-width:44px}
 .msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:4px 2px;font:600 14px/1.35 -apple-system,'Helvetica Neue',Nunito,sans-serif}
 .msg{max-width:82%;padding:7px 12px;border-radius:18px;word-wrap:break-word;animation:msgin .25s ease-out}
@@ -230,7 +230,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .msg .tr{display:block;margin-top:3px;font-size:11.5px;opacity:.65;font-style:italic}
 .msg.mix.good{box-shadow:0 0 0 2px #8fd6a9}.msg.mix.bad{box-shadow:0 0 0 2px #f0a3b2}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.qr{min-height:38px;padding:3px 2px;font:800 11.5px/1.05 Nunito,sans-serif;background:var(--paper2);box-shadow:0 2px 0 var(--line);border-radius:12px;
+.qr{min-height:38px;padding:3px 2px;font:800 12.5px/1.05 Nunito,sans-serif;background:var(--paper2);box-shadow:0 2px 0 var(--line);border-radius:12px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
 .qr i{font-style:normal;font-size:15px;line-height:1}.qr span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .qr:disabled{opacity:.5}
@@ -252,33 +252,33 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
   filter:drop-shadow(2.5px 0 0 rgba(255,90,180,.5)) drop-shadow(-2.5px 0 0 rgba(60,200,255,.55))}
 .portrait .walker:active{transform:none}
 .ptop{position:absolute;left:10px;right:10px;top:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 6px;z-index:2}
-.pname{font:700 clamp(18px,1.7vw,26px)/1.1 'Pixelify Sans',sans-serif;overflow-wrap:anywhere}.pname .vet{white-space:nowrap}
+.pname{font:700 clamp(18px,1.7vw,26px)/1.1 Fredoka,Nunito,sans-serif;overflow-wrap:anywhere}.pname .vet{white-space:nowrap}
 .ptags{flex:0 1 auto;margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 6px}
 .sayrow{flex-basis:100%;display:flex;justify-content:center;pointer-events:none}
 .pchips{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:1}
-.pchips span{white-space:nowrap;background:var(--paper);border-radius:999px;padding:2px 10px;font:700 15px 'Pixelify Sans',sans-serif;box-shadow:var(--sh)}
+.pchips span{white-space:nowrap;background:var(--paper);border-radius:999px;padding:2px 10px;font:700 15px Fredoka,Nunito,sans-serif;box-shadow:var(--sh)}
 .pchips .late{color:#fff;background:var(--coral)}
 .pips{display:flex;gap:5px;list-style:none;margin:0;padding:0}
-.pips li{flex:1;height:clamp(18px,2.6vh,22px);border-radius:7px;background:var(--paper2);display:grid;place-items:center;font:700 12px 'Pixelify Sans',sans-serif;color:#b5c6db}
+.pips li{flex:1;height:clamp(18px,2.6vh,22px);border-radius:7px;background:var(--paper2);display:grid;place-items:center;font:700 12px Fredoka,Nunito,sans-serif;color:#b5c6db}
 .pips li.done{background:var(--blue);color:#fff}
 .pips li.now{background:var(--gold2);color:var(--ink);box-shadow:0 2px 0 var(--gold)}
-.cue{margin:0;text-align:center;font:700 15px 'Pixelify Sans',sans-serif;color:var(--blue3)}
+.cue{margin:0;text-align:center;font:700 15px Fredoka,Nunito,sans-serif;color:var(--blue3)}
 .cue:empty{display:none}
 .actions{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:8px}
-.advance{min-height:clamp(56px,7.4vh,80px);width:100%;border-radius:18px;font:700 clamp(24px,2.2vw,32px) 'Pixelify Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;
+.advance{min-height:clamp(56px,7.4vh,80px);width:100%;border-radius:18px;font:700 clamp(24px,2.2vw,32px) Fredoka,Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;
   color:var(--ink);background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 6px 0 var(--golddk),0 14px 22px -10px rgba(168,122,0,.7);
   border:3px solid #fff3c4;transition:filter .15s,transform .08s}
 .advance:hover{filter:brightness(1.05) saturate(1.1)}
 .advance:active{transform:translateY(5px);box-shadow:0 1px 0 var(--golddk)}
 .advance.lid{background:linear-gradient(180deg,#f7a3b3,var(--coral));color:#fff;box-shadow:0 6px 0 #c25a70;border-color:#ffd9e1}
 .treat{min-height:clamp(56px,7.4vh,80px);border-radius:18px;background:#e8f3fd;box-shadow:0 5px 0 #bcd6ee;border:2px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 5px;color:var(--blue3);overflow:hidden}
-.treat b{font:700 clamp(14px,1.15vw,18px)/1.05 'Pixelify Sans',sans-serif;text-align:center}
+.treat b{font:700 clamp(14px,1.15vw,18px)/1.05 Fredoka,Nunito,sans-serif;text-align:center}
 .treat:active{transform:translateY(4px);box-shadow:0 1px 0 #bcd6ee}
 .treat.empty{background:var(--paper2);color:#9fb2c8;box-shadow:0 3px 0 var(--line)}
 .treat.nope{animation:shake .45s}
 .treat small{color:var(--soft)}
 /* the price tag: a clear pill in a plain, readable font */
-.tcost{font:800 clamp(11px,.9vw,14px)/1.1 Nunito,system-ui,sans-serif;letter-spacing:.2px;padding:3px 8px;border-radius:999px;text-align:center;max-width:100%;font-variant-numeric:tabular-nums}
+.tcost{font:800 clamp(12px,.95vw,14px)/1.1 Nunito,system-ui,sans-serif;letter-spacing:.2px;padding:3px 8px;border-radius:999px;text-align:center;max-width:100%;font-variant-numeric:tabular-nums}
 .tcost.free{background:#dff5e3;color:#23804a;box-shadow:inset 0 0 0 1.5px #9fdcb0}
 .tcost.paid{background:#fff3c4;color:#8a5a00;box-shadow:inset 0 0 0 1.5px var(--gold)}
 .treat.empty small.tcost.out{background:#fde4ea;color:#c2456a;box-shadow:inset 0 0 0 1.5px #f3c4cf}
@@ -287,12 +287,12 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 /* 4. shop */
 #ups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px}
 .up{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;min-height:64px;background:var(--paper2);box-shadow:none;border-radius:14px}
-.up .ico{font-size:20px;line-height:1}.up .uname{font-size:11px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.up .ico{font-size:20px;line-height:1}.up .uname{font-size:12px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .up.nope{animation:shake .45s}
-.up .cost{font:700 13px 'Pixelify Sans',sans-serif}
+.up .cost{font:700 13px Fredoka,Nunito,sans-serif}
 .up.owned{opacity:1;background:#eef7ee}.up.owned .cost{color:#3f9b6b}
 .up:disabled:not(.owned){opacity:.45}
-.empty{color:var(--soft);margin:auto;text-align:center;font:700 16px 'Pixelify Sans',sans-serif}
+.empty{color:var(--soft);margin:auto;text-align:center;font:700 16px Fredoka,Nunito,sans-serif}
 
 /* buttons */
 button{font:800 15px Nunito,sans-serif;min-height:44px;padding:8px 14px;border-radius:14px;border:0;cursor:pointer;color:var(--ink);background:var(--paper);box-shadow:var(--sh)}
@@ -363,7 +363,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 /* ===== CAT / SCENE DETAILS ===== */
 .por{fill:var(--porcelain);stroke:var(--porcelain-edge);stroke-width:1.2}
 .box{fill:var(--box)}.litter{fill:var(--litter)}.stool{fill:#d9b98a}.trainer{fill:#f7b8c8}.water{fill:var(--water)}
-.q{font:700 18px 'Pixelify Sans',sans-serif;fill:var(--coral)}
+.q{font:700 18px Fredoka,Nunito,sans-serif;fill:var(--coral)}
 .tail{transform-box:fill-box;transform-origin:0% 100%;animation:sway 2.4s ease-in-out infinite alternate}
 @keyframes sway{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
 @keyframes pop{50%{transform:scale(1.05)}}
@@ -427,7 +427,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 @keyframes moodshake{20%,60%{transform:translateX(-3px) scale(1.3)}40%,80%{transform:translateX(3px) scale(1.3)}}
 .dmood{font-size:18px;line-height:1;cursor:help}
 .mchip{white-space:nowrap}.mchip.soft{color:#c2456a}.mchip.tough{color:var(--blue3)}.mchip.easy{color:#2f8f5b}
-.msg.sys{align-self:center;background:none;color:var(--soft);font:700 12px 'Pixelify Sans',sans-serif;padding:2px 8px}
+.msg.sys{align-self:center;background:none;color:var(--soft);font:700 12px Fredoka,Nunito,sans-serif;padding:2px 8px}
 /* a client still in line: their chat fills the panel (no cat profile yet) */
 .solochat{flex:1;min-height:0;display:flex}
 
@@ -437,7 +437,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .client.unread::before{content:'💬';position:absolute;top:-6%;right:0;font-size:clamp(12px,1.2vw,18px)}
 
 /* ===== TWINS ===== */
-.reunitebtn,.tiphaggle.reunite,.acceptgift.reunite{background:linear-gradient(180deg,#ffd6e7,#ff9fc8);color:var(--ink);box-shadow:0 3px 0 #e0709c;font-family:'Pixelify Sans',sans-serif}
+.reunitebtn,.tiphaggle.reunite,.acceptgift.reunite{background:linear-gradient(180deg,#ffd6e7,#ff9fc8);color:var(--ink);box-shadow:0 3px 0 #e0709c;font-family:Fredoka,Nunito,sans-serif}
 .reunitebtn{min-height:30px;padding:2px 12px;border-radius:999px;font-size:clamp(13px,1.1vw,15px);white-space:nowrap;animation:twinbob 1.2s ease-in-out infinite alternate}
 @keyframes twinbob{to{transform:translateY(-3px)}}
 .giftcard.twin{box-shadow:0 0 0 2px #ffb3d1;background:linear-gradient(135deg,#fff0f6,#fff8e1)}
@@ -457,10 +457,10 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .rcard{position:absolute;translate:-50% 0;text-align:center;background:var(--paper);border-radius:22px;padding:8px 22px 10px;
   box-shadow:0 0 0 4px #ffd6e6,0 0 0 8px #fff1b8,var(--sh);opacity:0;scale:.5}
 .rcard.on{opacity:1;scale:1;transition:scale .45s cubic-bezier(.3,1.6,.5,1),opacity .2s}
-.rtitle{font:700 clamp(22px,3.4vw,46px)/1 'Pixelify Sans',sans-serif;color:#e0607e;text-shadow:0 2px 0 #ffe3ee}
-.rnames{margin-top:4px;font:700 clamp(13px,1.5vw,20px) 'Pixelify Sans',sans-serif;color:var(--ink);overflow-wrap:anywhere}.rnames i{font-style:normal}
+.rtitle{font:700 clamp(22px,3.4vw,46px)/1 Fredoka,Nunito,sans-serif;color:#e0607e;text-shadow:0 2px 0 #ffe3ee}
+.rnames{margin-top:4px;font:700 clamp(13px,1.5vw,20px) Fredoka,Nunito,sans-serif;color:var(--ink);overflow-wrap:anywhere}.rnames i{font-style:normal}
 .ritems{position:absolute;display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;padding:0 8px}
-.ritems span{font:700 clamp(15px,2vw,26px) 'Pixelify Sans',sans-serif;padding:4px 12px;border-radius:14px;background:#fff;color:#2f8f5b;box-shadow:0 0 0 2px #bfe8cf,var(--sh);opacity:0;transform:scale(.4)}
+.ritems span{font:700 clamp(15px,2vw,26px) Fredoka,Nunito,sans-serif;padding:4px 12px;border-radius:14px;background:#fff;color:#2f8f5b;box-shadow:0 0 0 2px #bfe8cf,var(--sh);opacity:0;transform:scale(.4)}
 .ritems span.on{opacity:1;transform:none;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
 .rcat{position:fixed;left:0;top:0;transform-origin:50% 100%;pointer-events:none;z-index:995;filter:drop-shadow(2px 0 0 rgba(255,90,180,.5)) drop-shadow(-2px 0 0 rgba(60,200,255,.55))}
 .rcat svg{width:100%;height:100%;display:block;overflow:visible}
@@ -474,7 +474,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 /* ===== ESCAPES ===== */
 /* the Catch! sign rides above an escaping cat; it's the loudest thing on the floor until you tap it */
 .catchme{position:absolute;transform:translate(-50%,calc(-100% - var(--lift,48px)));min-height:34px;padding:3px 12px;border-radius:999px;white-space:nowrap;
-  font:700 clamp(13px,1.2vw,17px) 'Pixelify Sans',sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--gold2),var(--gold));
+  font:700 clamp(13px,1.2vw,17px) Fredoka,Nunito,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--gold2),var(--gold));
   box-shadow:0 3px 0 var(--golddk),0 0 0 3px #fff,0 6px 14px rgba(168,122,0,.45);animation:catchme .5s ease-in-out infinite alternate}
 .catchme::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--gold);border-bottom:0}
 @keyframes catchme{to{translate:0 -5px;scale:1.06}}
@@ -594,34 +594,47 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .yard>#alerts{top:18.4%}
 .yard>#alerts:not(:empty)~#phone{top:calc(18.4% + 46px)}
 #camtag{position:absolute;z-index:170;min-height:32px;padding:3px 12px;border-radius:999px;white-space:nowrap;
-  font:700 clamp(13px,1.1vw,15px) 'Pixelify Sans',sans-serif;background:var(--paper);color:var(--ink);box-shadow:0 0 0 2px var(--gold2),var(--sh)}
+  font:700 clamp(13px,1.1vw,15px) Fredoka,Nunito,sans-serif;background:var(--paper);color:var(--ink);box-shadow:0 0 0 2px var(--gold2),var(--sh)}
 #camtag[hidden]{display:none}
 .yard>#camtag{top:2.5%;left:3%}
 .stage>#camtag{top:8px;right:8px;padding:3px 10px}
 .camlock{min-height:30px;padding:2px 10px;border-radius:999px;background:var(--paper);box-shadow:none;border:1.5px solid #cfe5f8;color:var(--blue3);font:800 12px Nunito,sans-serif;white-space:nowrap}
 .camlock.on{background:var(--gold2);border-color:var(--gold);color:var(--ink)}
 
-/* ===== PHONES: THE CAT ROSTER ===== */
-.rosterhead{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
-.rosterhead b{font:700 17px 'Pixelify Sans',sans-serif;color:var(--blue3)}.rosterhead span{font:700 15px 'Pixelify Sans',sans-serif;color:var(--soft)}
-.rosterlist{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:min-content;gap:8px;padding:2px 2px 6px}
-.rostercard{position:relative;display:flex;align-items:center;gap:8px;min-height:84px;padding:8px;border-radius:16px;text-align:left;background:var(--paper2);box-shadow:0 3px 0 var(--line)}
-.rostercard:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
-.rostercard.lid{box-shadow:0 0 0 2px #f3c4cf,0 3px 0 var(--line)}
-.rostercard.running{box-shadow:0 0 0 3px var(--gold2),0 3px 0 var(--golddk);animation:shake .6s ease-in-out infinite}
-.rart{flex:none;width:52px;height:60px;filter:drop-shadow(1px 0 0 rgba(255,90,180,.4)) drop-shadow(-1px 0 0 rgba(60,200,255,.45))}.rart svg{width:100%;height:100%}
-.rinfo{min-width:0;display:flex;flex-direction:column;gap:4px}
-.rinfo b{font:700 15px/1.1 'Pixelify Sans',sans-serif;overflow-wrap:anywhere}.rinfo b i{font-style:normal;font-size:12px}
+/* ===== PHONES: THE CAT STACK (cards down the side of the profile) ===== */
+.phonestack{flex:1;min-height:0;display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px}
+.rail{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 2px 6px;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.stackcard{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:6px 3px 5px;border-radius:14px;
+  background:var(--paper2);box-shadow:0 2px 0 var(--line);border:2px solid transparent}
+.stackcard.sel{border-color:var(--gold);background:#fff9e6;box-shadow:0 2px 0 var(--gold)}
+.stackcard.lid{border-color:#f3c4cf}.stackcard.run{border-color:var(--gold2);animation:shake .6s ease-in-out infinite}.stackcard.grad{border-color:#ffc9dd}
+.stackcard .rart{width:42px;height:48px}
+.stackcard b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/1.1 Fredoka,Nunito,sans-serif}
+.stackcard .rpips{gap:2px}.stackcard .rpips i{width:7px;height:7px;border-radius:2px}
+.smeta{display:flex;flex-wrap:wrap;justify-content:center;gap:0 3px;font:600 12px Fredoka,Nunito,sans-serif;color:var(--soft)}.smeta i{font-style:normal;font-size:11px}.smeta .late{color:#c2456a}
+.sflag{position:absolute;top:3px;left:4px;font-size:13px;line-height:1}
+.stackcard .udot{top:5px;right:5px}
+.stackcard.free{justify-content:center;background:transparent;box-shadow:none;border:2px dashed #cfe0f2;color:var(--blue3);padding:10px 3px}
+.stackcard.free b{font-size:20px}.stackcard.free small{font:800 12px Nunito,sans-serif;color:var(--soft)}
+.stackmain{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+.stackchat{flex:none;min-height:40px}
+.rart{flex:none;filter:drop-shadow(1px 0 0 rgba(255,90,180,.4)) drop-shadow(-1px 0 0 rgba(60,200,255,.45))}.rart svg{width:100%;height:100%}
 .rpips{display:flex;gap:3px}.rpips i{width:9px;height:9px;border-radius:3px;background:#dbe8f5}.rpips i.done{background:var(--blue)}.rpips i.now{background:var(--gold2);box-shadow:0 1px 0 var(--gold)}
-.rmeta{display:flex;flex-wrap:wrap;gap:2px 8px;font:700 13px 'Pixelify Sans',sans-serif;color:var(--soft)}.rmeta .late{color:#c2456a}
-.rstate{align-self:flex-start;font:800 11px Nunito,sans-serif;border-radius:999px;padding:1px 7px;background:#fff}
-.rstate.grad{color:#8a5a00;background:#fff3c4}.rstate.run{color:#8a5a00;background:var(--gold2)}.rstate.lid{color:#c2456a;background:#ffe0e6}
-.rostercard.free{flex-direction:column;justify-content:center;align-items:center;gap:2px;background:transparent;box-shadow:none;border:2px dashed #cfe0f2;color:var(--blue3)}
-.rostercard.free b{font:700 15px 'Pixelify Sans',sans-serif}.rostercard.free small{color:var(--soft);font-weight:800}
-.rostercard .udot{top:7px;right:7px}
-@media (max-width:359px){.rosterlist{grid-template-columns:1fr}.rostercard{min-height:68px}}
-/* the profile on phones: back to the roster, and the owner chat */
-.phonenav{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
-.seg.back{background:var(--paper2);color:var(--ink);box-shadow:0 4px 0 var(--line)}
-.phonenav .back:only-child{justify-self:start;padding:0 22px}
-@media(prefers-reduced-motion:reduce){.rostercard.running{animation:none}}
+/* the profile beside the stack is narrower: the Advance label scales with it */
+.stackmain .advance{font-size:clamp(15px,5.6vw,30px);letter-spacing:.03em}
+.stackmain .pchips{left:6px;right:6px;gap:4px}.stackmain .pchips span{font-size:13px;padding:2px 7px}.stackmain .reunitebtn{padding:2px 9px;font-size:13px}
+.stackcard .rpips{max-width:100%}
+@media (max-width:359px){
+  .phonestack{grid-template-columns:60px minmax(0,1fr);gap:6px}
+  .stackcard{padding:5px 2px 4px}.stackcard .rart{width:32px;height:36px}.stackcard b{font-size:12px}
+  .stackcard .rpips i{width:5px;height:5px}.stackcard .smeta{display:none}
+  .stackmain .actions{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .rlab{display:none}.pchips span{font-size:12px;padding:2px 6px}
+}
+@media(prefers-reduced-motion:reduce){.stackcard.run{animation:none}}
+
+/* ===== LATE GAME: ⚡ RUSH ===== */
+.rush{width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px;
+  font:700 17px Fredoka,Nunito,sans-serif;color:var(--ink);background:linear-gradient(90deg,#fff3c4,#ffe08a,#fff3c4);box-shadow:0 3px 0 var(--gold),0 0 0 2px #fff inset}
+.rush small{font:800 12.5px Nunito,sans-serif;color:#8a5a00}
+.rush:disabled{opacity:.5;cursor:not-allowed}

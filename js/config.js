@@ -267,6 +267,17 @@ const TWIN={
   frThanks:[["Incroyable! {name} et {twin}, enfin réunis! Merci mille fois! 💞","Incredible! {name} and {twin}, together at last! A thousand thanks!"]]
 };
 
+/* ===== THE LATE GAME — from day 100 your cats are old pros ===== */
+const LATE={
+  day:100,                     // the day it starts
+  grow:2.5,                    // every cat learns this many times faster
+  rushSteps:3,                 // ⚡ Rush: tries to advance a cat this many stages in rapid succession
+  rushChance:.4,               // ...and works this often
+  rushPerDay:2,                // rushes per game day (so up to 2 cats a day)
+  rushGap:380,                 // ms between the rapid stage-ups
+  fail:["Whoa, too fast!","Slow down, boss!","Nope. Too much, too soon."]
+};
+
 /* ===== ESCAPES — leave the game alone too long and client cats sneak out the IN door ===== */
 const ESCAPE={
   idleSec:10,                  // seconds without a tap, click or key before cats start sneaking out

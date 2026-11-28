@@ -16,8 +16,8 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* unread: owner id → unread texts. lineChat: a client in line whose chat is open (their cat has no profile yet).
    view: 'cat' | 'chat' — the selected academy cat's profile, or its own owner's chat */
 let unread=new Map(),expelArm=null,lineChat=null,catSay=null,levelUntil=0,view='cat',typing=false,bump=null,moodPop=null,selCat=null,selClient=null,resetArm=0,lastKey='',tick=0;
-let reuniting=false,lastCoins=null,coinHold=0,bankWhy='',greetT=null;
-let camLock=null,camHold=0,rosterOpen=true; // rosterOpen: phones show the roster of academy cats instead of one profile // camLock: the cat the camera follows (null = free). camHold: big overlays that need the camera zoomed out
+let lateUntil=0,reuniting=false,lastCoins=null,coinHold=0,bankWhy='',greetT=null;
+let camLock=null,camHold=0,rushing=null; // rushing: the cat mid-⚡ Rush (buttons wait) // camLock: the cat the camera follows (null = free). camHold: big overlays that need the camera zoomed out
 const cam={z:1,x:null,y:null};
 const walkers=new Map(),arriving=new Set(),celebrating=new Set(),lent=new Set(); // lent: clients whose held cat is off at a reunion
 const selCatObj=()=>S.slots.map(s=>s.cat).find(c=>c&&c.id===selCat)||null;
@@ -36,16 +36,16 @@ const clockLabel=h=>`${(h+11)%12+1} ${h<12?'AM':'PM'}`;
 function render(){
   if(!S.queue.find(o=>o.id===selClient))selClient=S.queue[0]&&S.queue[0].id;
   if(lineChat&&!S.queue.some(o=>o.id===lineChat))lineChat=null;
-  if(!S.slots.some(s=>s.cat&&s.cat.id===selCat)){if(selCat)rosterOpen=true;const f=S.slots.find(s=>s.cat);selCat=f?f.cat.id:null;}
+  if(!S.slots.some(s=>s.cat&&s.cat.id===selCat)){const f=S.slots.find(s=>s.cat);selCat=f?f.cat.id:null;}
   {const sc=selCatObj();if(view==='chat'&&!(sc&&!sc.tutorial))view='cat';}
   {const sh=sheetChat();if(sh)unread.delete(sh.id);}
   if(camLock&&!S.slots.some(s=>s.cat&&s.cat.id===camLock&&!s.cat.graduating))camLock=null; // the followed cat left: let go
   {const t=$('camtag'),c=camLock&&S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock);t.hidden=!c;if(c){t.textContent=panView.matches?'🎯 ✕':`🎯 ${c.name} ✕`;t.title=`Stop following ${c.name}`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
   const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
-    clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,camLock,rosterOpen&&stacked.matches,[...walkers.values()].filter(w=>w.mode==='escape').map(w=>w.id),S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),fl&&fl.i+fl.type]);
+    clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,camLock,lateGame()&&[rushLeft(),rushing],[...walkers.values()].filter(w=>w.mode==='escape').map(w=>w.id),S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
-    $('alerts').innerHTML=(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
+    $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">🌟 Day ${LATE.day}: pros! ⚡ Rush</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
     $('clients').innerHTML=S.queue.map(o=>`<button class="client ${o.id===selClient?'sel':''} ${o.upset&&!o.french?'upset':''} ${lent.has(o.id)?'lent':''} ${unread.has(o.id)?'unread':''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}${o.upset?' (upset)':''}${unread.has(o.id)?' (new message)':''}">${personArt(o)}${o.upset?'<span class="mood" aria-hidden="true">😤</span>':''}${canReunite(o)?'<span class="twinmark" aria-hidden="true">💗</span>':''}</button>`).join('');
     $('stalls').innerHTML=Array.from({length:CFG.maxStalls},(_,i)=>{const sl=S.slots[i],locked=!sl,c=sl&&sl.cat;
       return `<div class="stall ${locked?'locked':''} ${fl&&fl.i===i?fl.type:''}" style="left:${geo().left[i]}%;width:${geo().w}%">${stallArt(c||null,locked)}
@@ -61,15 +61,16 @@ function render(){
       dc.innerHTML=o?chatView(o):'<p class="empty">Tap someone in line, or a cat, to chat 💬</p>';if(o)unread.delete(o.id);}else dc.innerHTML='';}
     if(dual){const sc=pick&&pick[0];
       $('catdetail').innerHTML=`<div class="swipe" id="swipe"><section class="panel" aria-label="Cat profile"><div class="chips">${chips}</div>${sc?catDetail(sc,pick[1],fl):'<p class="empty">Take a cat from the line outside ↑</p>'}</section></div>`;}
-    else if(phone&&rosterOpen){$('catdetail').innerHTML=rosterView();}
     else if(lc&&!phone){
       /* a client still in line: their cat has no profile yet, so it's just the chat */
       $('catdetail').innerHTML=`<section class="solochat" aria-label="Chat with ${esc(lc.name)}'s owner">${chatView(lc)}</section>`;
     }else{
       /* an academy cat: swipe (or tap 🐱 / 💬) between its profile and its own owner's chat. Starter cats have no owner */
       const sc=pick&&pick[0],owner=sc&&!sc.tutorial,un=owner&&unread.get(sc.id);
-      $('catdetail').innerHTML=phone?`<div class="swipenav phonenav"><button class="seg back" data-act="roster" aria-label="Back to all cats">‹ Cats</button>${owner?`<button class="seg chat" data-act="view" data-v="chat">💬 Chat${un?`<span class="badge">${un}</span>`:''}</button>`:''}</div>
-        <div class="swipe" id="swipe"><section class="panel" aria-label="Cat profile">${sc?catDetail(sc,pick[1],fl):''}</section></div>`:(owner?`<div class="swipenav" role="tablist"><button class="seg cat" data-act="view" data-v="cat" role="tab">🐱 Cat</button><button class="seg chat" data-act="view" data-v="chat" role="tab">💬 Chat${un?`<span class="badge">${un}</span>`:''}</button></div>`:'')+
+      /* phones: every cat stacked down the left as a card; the selected one's profile beside it */
+      $('catdetail').innerHTML=phone?`<div class="phonestack"><nav class="rail" aria-label="Cats in the academy">${stackCards()}</nav>
+        <div class="stackmain">${sc?`${owner?`<button class="seg chat stackchat" data-act="view" data-v="chat">💬 Chat${un?`<span class="badge">${un}</span>`:''}</button>`:''}
+          <div class="swipe" id="swipe"><section class="panel" aria-label="Cat profile">${catDetail(sc,pick[1],fl)}</section></div>`:'<p class="empty">Take a cat from the line outside ↑</p>'}</div></div>`:(owner?`<div class="swipenav" role="tablist"><button class="seg cat" data-act="view" data-v="cat" role="tab">🐱 Cat</button><button class="seg chat" data-act="view" data-v="chat" role="tab">💬 Chat${un?`<span class="badge">${un}</span>`:''}</button></div>`:'')+
         `<div class="swipe" id="swipe"><section class="panel" aria-label="Cat profile"><div class="chips">${chips}</div>${sc?catDetail(sc,pick[1],fl):'<p class="empty">Take a cat from the line outside ↑</p>'}</section>
         ${owner&&!phone?`<section class="panel" aria-label="Owner chat">${chatView(sc)}</section>`:''}</div>`;
     }
@@ -85,19 +86,17 @@ function render(){
   }
   playFX();live();playGone();greetReturners();
 }
-/* ===== PHONES: THE ROSTER (Cats tab) — every cat in the academy; tap one for its profile, the camera locks on ===== */
-function rosterCard(c){const w=walkers.get(c.id),run=w&&w.mode==='escape';
-  const badges=(c.veteran?'🏅':'')+((c.visits||1)>1?'🔁':'')+(c.reunited?'💞':'')+(canReunite(c)?'💗':'');
-  const state=c.graduating?'<span class="rstate grad">🎓 Graduating</span>':run?'<span class="rstate run">🏃 Escaping!</span>':c.blocked?'<span class="rstate lid">🚽 Lid down</span>':'';
-  return `<button class="rostercard${run?' running':''}${c.blocked?' lid':''}" data-act="rosterpick" data-id="${c.id}" aria-label="${esc(c.name)}, stage ${c.stage+1} of 7${unread.has(c.id)?', new message':''}">
-    <span class="rart">${walkerArt(c,false)}</span>
-    <span class="rinfo"><b>${esc(c.name)}${badges?` <i>${badges}</i>`:''}</b>
-      <span class="rpips" aria-hidden="true">${STAGES.map((_,k)=>`<i class="${k<c.stage?'done':k===c.stage?'now':''}"></i>`).join('')}</span>
-      <span class="rmeta"><span data-days="${c.id}">${c.tutorial?'⏳ ∞':''}</span>${S.up.whisper?`<span data-odds="${c.id}"></span>`:''}${camLock===c.id?'<span title="The camera follows this cat">🎯</span>':''}</span>${state}</span>
-    ${unread.has(c.id)?'<span class="udot" aria-hidden="true"></span>':''}</button>`;}
-function rosterView(){const cats=S.slots.map(s=>s.cat).filter(Boolean),free=S.slots.filter(s=>!s.cat).length;
-  return `<div class="rosterhead"><b>🐾 In the academy</b><span>${cats.length} / ${S.slots.length}</span></div>
-    <div class="rosterlist">${cats.map(rosterCard).join('')}${free?`<button class="rostercard free" data-act="tab" data-t="door"><b>＋ ${free>1?free+' free stalls':'Free stall'}</b><small>Take a cat at the door</small></button>`:''}</div>`;}
+/* ===== PHONES: THE CAT STACK — every academy cat as a card down the side of the profile; tap one to switch, the camera locks on ===== */
+function stackCard(c){const w=walkers.get(c.id),run=w&&w.mode==='escape',st=c.graduating?'grad':run?'run':c.blocked?'lid':'';
+  const badges=(c.veteran?'🏅':'')+((c.visits||1)>1?'🔁':'')+(c.reunited?'💞':'')+(canReunite(c)?'💗':'')+(camLock===c.id?'🎯':'');
+  const what={grad:'graduating',run:'escaping!',lid:'lid down'}[st];
+  return `<button class="stackcard${selCat===c.id?' sel':''}${st?' '+st:''}" data-act="rosterpick" data-id="${c.id}" aria-label="${esc(c.name)}, stage ${c.stage+1} of 7${what?', '+what:''}${unread.has(c.id)?', new message':''}" aria-pressed="${selCat===c.id}">
+    <span class="rart">${walkerArt(c,false)}</span><b>${esc(c.name)}</b>
+    <span class="rpips" aria-hidden="true">${STAGES.map((_,k)=>`<i class="${k<c.stage?'done':k===c.stage?'now':''}"></i>`).join('')}</span>
+    <span class="smeta"><span data-days="${c.id}">${c.tutorial?'⏳ ∞':''}</span>${badges?`<i>${badges}</i>`:''}</span>
+    ${st?`<span class="sflag" aria-hidden="true">${{grad:'🎓',run:'🏃',lid:'🚽'}[st]}</span>`:''}${unread.has(c.id)?'<span class="udot" aria-hidden="true"></span>':''}</button>`;}
+function stackCards(){const cats=S.slots.map(s=>s.cat).filter(Boolean),free=S.slots.filter(s=>!s.cat).length;
+  return cats.map(stackCard).join('')+(free?`<button class="stackcard free" data-act="tab" data-t="door" aria-label="${free} free stall${free>1?'s':''}: take a cat at the door"><b>＋</b><small>${free>1?free+' free':'Free'}</small></button>`:'');}
 /* a number that just changed swells up with its +/− so the player sees what happened */
 function numSpan(o,field,title,txt){const b=bump&&bump.id===o.id&&bump.field===field;
   return `<span title="${title}" class="num ${b?'bump '+(bump.delta>0?'gain':'loss'):''}">${txt}${b?`<em class="delta">${bump.delta>0?'+':''}${bump.delta}${field==='days'?'d':''}</em>`:''}</span>`;}
@@ -178,12 +177,13 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
         ${catSay&&catSay.id===c.id&&catSay.until>Date.now()?`<div class="sayrow"><div class="catsay" role="status">${esc(catSay.text)}</div></div>`:''}</div>
 
       ${c.graduating&&!reduce?'<span class="rays" style="left:50%;top:58%;width:170%"></span>':''}<div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div>
-      <div class="pchips"><span title="Pays">🪙 ${c.tutorial?CFG.tutorialPay:c.fee+'+'}</span>${canReunite(c)&&!c.graduating?`<button class="reunitebtn" data-act="reunite" data-id="${c.id}" title="${esc(c.name)} has a look-alike here. Reunite the twins!">💞 Reunite</button>`:moodChip(c)}<span id="dd" title="Deadline">${c.tutorial?'⏳ ∞':''}</span></div>
+      <div class="pchips"><span title="Pays">🪙 ${c.tutorial?CFG.tutorialPay:c.fee+'+'}</span>${canReunite(c)&&!c.graduating?`<button class="reunitebtn" data-act="reunite" data-id="${c.id}" title="${esc(c.name)} has a look-alike here. Reunite the twins!" aria-label="Reunite the twins">💞<span class="rlab"> Reunite</span></button>`:moodChip(c)}<span id="dd" title="Deadline">${c.tutorial?'⏳ ∞':''}</span></div>
     </div>
     <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k+1}</li>`).join('')}</ol>
     <p class="cue" id="dc"></p>
     ${c.graduating?`<div class="gradbanner">🎓</div>`:c.blocked?`<button class="advance lid" data-act="lid" data-i="${i}">Lift lid</button>`
-      :`<div class="actions"><button class="advance" data-act="adv" data-i="${i}">${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt"><b>🐟 Give treat</b><small id="dtl"></small></button></div>`}
+      :(lateGame()?`<button class="rush" data-act="rush" data-i="${i}" ${rushLeft()&&!rushing?'':'disabled'} title="Try to jump ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance)">⚡ Rush +${LATE.rushSteps}<small>${Math.round(LATE.rushChance*100)}% · ${rushLeft()} left today</small></button>`:'')
+      +`<div class="actions"><button class="advance" data-act="adv" data-i="${i}" ${rushing?'disabled':''}>${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt"><b>🐟 Give treat</b><small id="dtl"></small></button></div>`}
   </div>`;}
 
 /* ===== POP-UP SHEETS: help, graduation wall, history ===== */
@@ -197,6 +197,7 @@ function modalHTML(m){
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
   <li><b>Advance or wait.</b> Too early and there's an accident (cleanup costs coins, and the cat may slip back). Too late and the deadline passes.</li>
   <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟.</li>
+  <li><b>Day ${LATE.day}</b>: your cats are old pros and learn ${LATE.grow}× faster. <b>⚡ Rush</b> tries to push a cat ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance, ${LATE.rushPerDay} a day).</li>
   <li><b>🎯 Follow</b> on a cat's profile (or tapping the cat in a chat) locks the camera onto it. Tap the 🎯 tag on the academy to let go.</li>
   <li><b>The safe reply</b> (first chat button) always answers whatever the owner just said and changes nothing. On phones, close the chat with ✕ or by swiping it down.</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
@@ -375,10 +376,10 @@ function startEscape(w){const c=S.slots[w.slot].cat;w.mode='escape';w.wait=0;w.p
   const b=document.createElement('button');b.className='catchme';b.dataset.act='catch';b.dataset.id=w.id;b.textContent='👆 Catch!';
   b.setAttribute('aria-label',`Catch ${c.name} before they escape`);$('cats').appendChild(b);w.cta=b;
   if(reduce){w.x=ENTRY.x;w.y=ENTRY.y;place(w);w.escT=setTimeout(()=>escaped(w),ESCAPE.reduceSec*1000);}placeCta(w);panTo(ENTRY.x+20,ENTRY.y+22,true);
-  if(stacked.matches&&rosterOpen)render();}
+  if(stacked.matches)render();}
 function placeCta(w){const b=w.cta;if(!b)return;b.style.left=w.x+'%';b.style.top=w.y+'%';b.style.setProperty('--lift',w.el.offsetHeight+'px');b.style.zIndex=Math.max(130,Math.round(w.y)+60);}
 function stopEscape(w){if(!w||w.mode!=='escape')return false;clearTimeout(w.escT);w.mode=null;w.el.classList.remove('escaping');if(w.cta){w.cta.remove();w.cta=null;}
-  if(stacked.matches&&rosterOpen)setTimeout(render,0);return true;}
+  if(stacked.matches)setTimeout(render,0);return true;}
 function catchCat(w){if(!stopEscape(w))return;w.path=[];w.wait=rand(1,1.8);floatAt(w.el,'🐾 Caught!',true);w.el.classList.add('caught');setTimeout(()=>w.el.classList.remove('caught'),700);}
 /* it made it out: the owner hears about it right away */
 function escaped(w){if(w.mode!=='escape')return;clearTimeout(w.escT);if(w.cta){w.cta.remove();w.cta=null;}
@@ -624,18 +625,27 @@ document.addEventListener('click',e=>{
   else if(a==='client'){const id=b.dataset.id;selClient=id;lineChat=id;unread.delete(id);$('side').dataset.tab='cats';render();return;}
   else if(a==='chat'){const id=b.dataset.id;lineChat=lineChat===id?null:id;if(lineChat)unread.delete(id);$('side').dataset.tab='cats';render();return;}
   else if(a==='ownerchat'||a==='openchat'){const id=b.dataset.id;$('phone').classList.remove('show');$('side').dataset.tab='cats';
-    if(S.queue.some(q=>q.id===id)){lineChat=id;selClient=id;}else{lineChat=null;selCat=id;view='chat';rosterOpen=false;}unread.delete(id);render();return;}
+    if(S.queue.some(q=>q.id===id)){lineChat=id;selClient=id;}else{lineChat=null;selCat=id;view='chat';}unread.delete(id);render();return;}
   else if(a==='golden'){const id=b.dataset.id,o=who(id);if(!o||!o.goldenOffer)return;$('phone').classList.remove('show');
-    o.chat.push({from:'me',text:"Omg, trying it right now! Thank you!! 🥹"});save();lineChat=null;selCat=id;rosterOpen=false;
+    o.chat.push({from:'me',text:"Omg, trying it right now! Thank you!! 🥹"});save();lineChat=null;selCat=id;
     coinHold++;if(goldenGraduate(id)){view='cat';render();showView('cat',false);celebrate(o,true);}else coinHold--;return;}
   else if(a==='view'){const c=selCatObj();if(b.dataset.v==='chat'&&!(c&&!c.tutorial))return;showView(b.dataset.v,true);return;}
-  else if(a==='tocat'){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===b.dataset.id);if(c){lineChat=null;selCat=c.id;view='cat';camLock=c.id;rosterOpen=false;lastKey='';render();showView('cat',true);}return;}
+  else if(a==='tocat'){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===b.dataset.id);if(c){lineChat=null;selCat=c.id;view='cat';camLock=c.id;lastKey='';render();showView('cat',true);}return;}
   else if(a==='camlock'){setCamLock(camLock===b.dataset.id?null:b.dataset.id);return;}
   else if(a==='camoff'){setCamLock(null);return;}
   /* roster: open that cat's profile and lock the camera on it (an escaping cat is caught on the way) */
-  else if(a==='rosterpick'){const id=b.dataset.id,w=walkers.get(id);if(w&&w.mode==='escape')catchCat(w);selCat=id;lineChat=null;view='cat';rosterOpen=false;camLock=id;lastKey='';render();return;}
-  else if(a==='roster'){rosterOpen=true;lastKey='';render();return;}
+  else if(a==='rosterpick'){const id=b.dataset.id,w=walkers.get(id);if(w&&w.mode==='escape')catchCat(w);selCat=id;lineChat=null;view='cat';camLock=id;lastKey='';render();return;}
   else if(a==='reunite'){startReunion(b.dataset.id);return;}
+  /* ⚡ Rush: on a hit, the stage-ups land one after another */
+  else if(a==='rush'){if(rushing)return;const c=S.slots[i]&&S.slots[i].cat,ok=rushTry(i);if(ok==null)return;
+    if(!ok){catSay={id:c.id,text:pick(LATE.fail),until:Date.now()+1900};playSound('purr');flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:'⚡ Too fast!',bad:true});
+      lastKey='';render();setTimeout(()=>{lastKey='';render();},1950);return;}
+    rushing=c.id;let k=0;const step=()=>{const out=rushStep(i);
+      if(out==='up'){playSound('up');flash={i,type:'yay',until:Date.now()+500};FX.push({slot:i,text:'⚡ Stage '+(c.stage+1)+'!'});}
+      if(out==='grad'){rushing=null;celebrate(c);return;}
+      if(out!=='up'||++k>=LATE.rushSteps){rushing=null;lastKey='';render();return;}
+      lastKey='';render();setTimeout(step,reduce?0:LATE.rushGap);};
+    step();return;}
   else if(a==='closechat'){closeChat();return;}
   else if(a==='catch'){catchCat(walkers.get(b.dataset.id));return;}
   else if(a==='expel'){const id=b.dataset.id;if(expelArm!==id){expelArm=id;render();setTimeout(()=>{if(expelArm===id){expelArm=null;render();}},2500);return;}
@@ -649,7 +659,7 @@ document.addEventListener('click',e=>{
   else if(a==='tipmid'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'mid');return;}
   else if(a==='tiptake'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'take');return;}
   else if(a==='accept'){const id=b.dataset.id,slot=accept(id);
-    if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';rosterOpen=false;panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;
+    if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;
       if(unread.has(id)){unread.set(c.id,unread.get(id));unread.delete(id);}$('side').dataset.tab='cats';}}
   else if(a==='pass'){const id=b.dataset.id;sendAway(id);if(lineChat===id)lineChat=null;unread.delete(id);}
   else if(a==='sweep')sweep(+b.dataset.k);
@@ -657,18 +667,22 @@ document.addEventListener('click',e=>{
     /* the shop's treats: one per tap, straight into the stash */
     if(id==='treats'){if(ok){playSound('treat');popStat($('treatstat'),'+1 🐟');}else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');}live();return;}
     if(S.slots.length>n){render();newStall();return;}}
-  else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;{const w=walkers.get(b.dataset.id);if(w&&w.mode==='escape')catchCat(w);if(w&&b.classList.contains('pick'))panTo(w.x,w.y-5,true);}selCat=b.dataset.id;if(camLock)camLock=selCat;rosterOpen=false;lineChat=null;$('side').dataset.tab='cats';view='cat';
+  else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;{const w=walkers.get(b.dataset.id);if(w&&w.mode==='escape')catchCat(w);if(w&&b.classList.contains('pick'))panTo(w.x,w.y-5,true);}selCat=b.dataset.id;if(camLock)camLock=selCat;lineChat=null;$('side').dataset.tab='cats';view='cat';
     render();return;}
-  else if(a==='tab'){$('side').dataset.tab=b.dataset.t;if(b.dataset.t==='cats'&&stacked.matches&&!rosterOpen){rosterOpen=true;lastKey='';render();}return;} // Cats always opens the roster
+  else if(a==='tab'){$('side').dataset.tab=b.dataset.t;return;}
   else if(a==='modal'){showModal(b.dataset.m);return;}
   else if(a==='mute'){setMuted(!Audio_.settings.muted);syncMute();return;}
   else if(a==='close'){closeModal();return;}
   else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';
-      camLock=null;camOut();rosterOpen=true;for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();clearTimeout(w.escT);}walkers.clear();GONE.length=0;save();closeModal();}
+      camLock=null;camOut();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();clearTimeout(w.escT);}walkers.clear();GONE.length=0;save();closeModal();}
     else{resetArm=Date.now()+3000;showModal('help');setTimeout(()=>{if(openModal==='help')showModal('help')},3100);return;}}
   render();});
 
 /* ===== GAME CLOCK ===== */
 setInterval(()=>{if(document.hidden)return;maybeEscape();tick++;if(tick<CFG.secPerHour)return;tick=0;
-  S.hour++;hourTick();if(S.hour>=24){S.hour=0;nextDay();render();}else{save();live();}},1000);
+  S.hour++;hourTick();if(S.hour>=24){S.hour=0;nextDay();lateNews();render();}else{save();live();}},1000);
+/* day 100: the cats are old pros and ⚡ Rush unlocks */
+function lateNews(){if(!lateGame()||S.lateShown)return;S.lateShown=true;
+  log(`🌟 Day ${LATE.day}! Your cats are old pros now: they learn ${LATE.grow}× faster, and ⚡ Rush can push a cat ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance, ${LATE.rushPerDay} a day).`);
+  save();lateUntil=Date.now()+6000;playSound('levelup');setTimeout(()=>{lastKey='';render();},6100);}
 render();save();syncMute();panTo(40,-20,false); // phones start at the top: the street and the door

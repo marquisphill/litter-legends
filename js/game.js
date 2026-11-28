@@ -11,7 +11,8 @@ const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
 /* chat mood bends learning speed (grumpy owner = faster, smitten owner = slower); repeat academy cats learn much faster */
 const learnMult=c=>(1-MOOD.learn*(c.mood||0))*((c.visits||1)>1?MOOD.repeatGrow:1);
-const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.veteran?GOLD.veteranGrow:1)*learnMult(c);
+const lateGame=()=>S.day>=LATE.day; // from day 100 every cat is an old pro
+const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1);
 /* confidence a cat starts each stage with (repeat cats start higher) */
 const baseComfort=c=>CFG.startComfort+((c.visits||1)>1?MOOD.repeatComfort:0);
 function moodShift(o,d){if(!o||!d)return 0;const b=o.mood||0;o.mood=Math.max(MOOD.min,Math.min(MOOD.max,b+d));return o.mood-b;}
@@ -117,6 +118,13 @@ function reenroll(c){const days=Math.round(rand(...GOLD.stayDays));Object.assign
   start:S.day,due:S.day+days,fee:Math.round(c.fee*GOLD.feeKeep),veteran:true,stays:(c.stays||0)+1,pos:0,neg:0,golden:false});updateCue(c);
   const[en,tr]=c.french?pick(GOLD.stayFr):[pick(GOLD.stay),null];const f=t=>t&&t.replaceAll('{name}',c.name).replaceAll('{days}',days);
   c.chat.push({from:'owner',text:f(en),tr:f(tr)});log(`🏠 ${c.name} is staying ${days} more days as a veteran (learns ${GOLD.veteranGrow}× faster).`);save();return{stay:true,line:f(en),tr:f(tr),days};}
+/* ⚡ Rush (late game): a few rushes a day; each one has a chance to push a cat several stages in rapid succession */
+function rushLeft(){if(!lateGame())return 0;if(S.rushDay!==S.day){S.rushDay=S.day;S.rushUsed=0;}return Math.max(0,LATE.rushPerDay-(S.rushUsed||0));}
+function rushTry(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating||!rushLeft())return null;S.rushUsed++;
+  const ok=Math.random()<LATE.rushChance;if(!ok)log(`⚡ ${c.name} couldn't keep up with the rush.`);save();return ok;}
+/* one stage of a successful rush: 'up', or 'grad' when it was already on the last stage */
+function rushStep(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return null;if(c.stage===6){graduate(i);return 'grad';}
+  c.stage++;c.comfort=baseComfort(c);updateCue(c);log(`⚡ Rush! ${c.name} is on: ${STAGES[c.stage].toLowerCase()}.`);save();return 'up';}
 /* uses a donated treat from the stash if there is one, otherwise buys one */
 function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return;if(S.treats>0)S.treats--;else if(S.coins>=CFG.treatCost)S.coins-=CFG.treatCost;else return;
   c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}

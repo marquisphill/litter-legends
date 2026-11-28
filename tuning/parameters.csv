@@ -201,6 +201,7 @@ TREAT_RUSH.demandSec,Treat rush,Seconds to give the treat,10,,real sec,
 TREAT_RUSH.sulkDays,Treat rush,Sulk lasts,3,,days,
 TREAT_RUSH.sulkGrow,Treat rush,Learning while sulking,0.6,,×,
 TREAT_RUSH.holdSec,Treat rush,Treated cat stays put up to,12,,real sec,
+SWEEP_VOL,Sound,Broom sweep volume,0.3,,0–1,Other sound effects play at 0.6
 SFX_DUCK,Sound,Other sound effects during the star sound,0.3,,× volume,Turned down while the star sound plays
 LATE.day,Late game,Cats become pros on day,100,,day,
 LATE.grow,Late game,Pro learning speed,2.5,,×,

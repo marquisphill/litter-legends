@@ -7,6 +7,7 @@ const SOUNDS={
   graduate:{file:'sounds/graduate.mp3',vol:.6},    // graduation ceremony (starts with the celebration, ~3.2s)
   levelup:{file:'sounds/graduate.mp3',vol:.6},     // level up (same as graduation for now)
   talk:{file:'sounds/client_talk.mp3',vol:.6},      // a client in line starts talking (one phone buzz)
+  // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (until then a built-in jingle plays)
 };
 /* background music. samples = exact loop length (8 bars at 90 BPM = 940,800 samples), so the loop is seamless even if a
    browser leaves MP3 encoder padding in the decoded audio */
@@ -53,3 +54,10 @@ function setVolume(kind,v){Audio_.settings[kind]=v;saveAudio();syncMusicVolume()
 
 addEventListener('pointerdown',startAudio,{once:true,capture:true});
 addEventListener('keydown',startAudio,{once:true,capture:true});
+
+/* placeholder for the French gift song: a soft bell jingle built in code. Replaced by SOUNDS.gift once that file exists */
+function playGiftSong(){if(SOUNDS.gift){playSound('gift');return;}const ctx=Audio_.ctx;if(!ctx||Audio_.settings.muted)return;
+  const v=.18*Audio_.settings.sfx,t0=ctx.currentTime+.02,notes=[[523.25,0],[659.25,.16],[783.99,.32],[1046.5,.48],[987.77,.72],[1046.5,.88],[1318.5,1.04]];
+  for(const[f,at]of notes){for(const[mult,g]of[[1,1],[2,.25],[3.01,.08]]){const o=ctx.createOscillator(),gn=ctx.createGain();o.type='sine';o.frequency.value=f*mult;
+    gn.gain.setValueAtTime(0,t0+at);gn.gain.linearRampToValueAtTime(v*g,t0+at+.01);gn.gain.exponentialRampToValueAtTime(.0001,t0+at+.9);
+    o.connect(gn).connect(ctx.destination);o.start(t0+at);o.stop(t0+at+1);}}}

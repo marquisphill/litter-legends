@@ -81,8 +81,16 @@ function frenchMix(o){const good=Math.random()<FRENCH.goodChance,[fr,en,eff]=pic
   else{n=FRENCH.goodTreats;S.treats=(S.treats||0)+n;}
   save();const f=t=>fill(t,o).replaceAll('{n}',n+(n===1?' friandise':' friandises'));
   return{line:f(fr),tr:fill(en,o).replaceAll('{n}',n+' treats'),ch:eff,mix:good?'good':'bad',n};}
+/* rare French grand gift: offered once per owner; nothing changes until the player accepts it */
+function maybeGift(o){if(!o.french||o.gifted||o.giftOffer||Math.random()>=FRENCH.giftChance)return null;
+  o.giftOffer={fee:Math.round(o.fee*rand(...FRENCH.giftFeePct)),treats:Math.round(rand(...FRENCH.giftTreats)),days:Math.round(rand(...FRENCH.giftDays))};save();
+  const[a,b]=pick(FR_LINES.gift);return{line:fill(a,o),tr:fill(b,o),gift:true,ch:null};}
+function acceptGift(id){const o=S.queue.find(q=>q.id===id);if(!o||!o.giftOffer)return null;const g=o.giftOffer;
+  o.fee+=g.fee;o.days+=g.days;S.treats=(S.treats||0)+g.treats;o.gifted=true;o.happy=true;delete o.giftOffer;
+  log(`🎁 ${o.name}'s owner gave a grand gift: +${g.fee} coins, +${g.treats} treats, +${g.days} days!`);save();return g;}
 function reply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o)return null;o.h=o.h||0;let key,ch=null;
   const fr=k=>{const[a,b]=pick(FR_LINES[k]);return{line:fill(a,o),tr:fill(b,o)};};
+  {const g=maybeGift(o);if(g)return g;}
   if(kind==='take'){if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days'};}
     save();return o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o),ch:null};}
   if(o.upset&&kind!=='haggle'&&kind!=='dazzle'){o.upset=false;o.happy=true;save();const r=o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o)};return{...r,ch:'mood'};}

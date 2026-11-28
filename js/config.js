@@ -59,6 +59,15 @@ const ACADEMY=[
   {t:'yarn',x:71,y:38,w:3,h:5}
 ];
 
+/* what a cat says (speech bubble in its portrait) when you push it before it's ready */
+const CAT_NOT_READY={
+  steady:["Not yet.","Give me a minute.","Almost... not quite."],
+  diva:["Ew. Not today.","Do I LOOK ready?","I'll go when I'm good and ready."],
+  scaredy:["I c-can't!","Too scary!","Not yet, please!"],
+  gremlin:["Make me.","Nope.","Heh. No."]
+};
+const CAT_SLIPPED=["Whoa, too fast!","Back it up!","Nope, nope, nope."];
+
 /* ===== CLIENT TIPS — owners in line sometimes talk about their cat. {name} = their cat ===== */
 const TIPS={
   scaredy:["Watch out for little liars. My cat acts like he can't use the toilet, but he knows he can. Anyway, I hope you can help me, because {name} is a real tricky kitty.",
@@ -123,6 +132,8 @@ const FRENCH={
   goodChance:.5,               // when misunderstood: chance it works out in your favor
   goodFeePct:[.25,.4],badFeePct:[.15,.25],goodDays:[3,5],badDays:[4,6],goodTreats:3,
   feeBonus:15,
+  giftChance:.07,              // rare: chance a French owner offers a grand gift (once per owner) when you reply, or in their own message
+  giftFeePct:[.6,1],giftTreats:[5,10],giftDays:[5,8], // what the grand gift contains (all three)
   names:['Croissant','Brioche','Mimi','Pompon','Camembert','Éclair','Madeleine']
 };
 /* each French line is [French, English translation]; misunderstandings also name their effect */
@@ -141,6 +152,8 @@ const FR_LINES={
   dazzleYes:[["Vous êtes un charmeur! Voilà {n}.","You're a charmer! Here's {n}."]],
   dazzleNo:[["Non merci, monsieur le charmeur.","No thanks, Mr. Charmer."]],
   dazzleDone:[["J'ai déjà donné!","I already gave!"]],
+  gift:[["Mon ami! Chat le Tub mérite un cadeau. Pour vous!","My friend! Chat le Tub deserves a gift. For you!"],["Vous êtes formidables! Acceptez ce petit cadeau, je vous en prie.","You're wonderful! Please accept this little gift."]],
+  giftThanks:[["Avec plaisir! Vive Chat le Tub!","My pleasure! Long live Chat le Tub!"]],
   mixGood:[["Vous dites que {name} est un génie? Exactement! {fee} pièces!","You're saying {name} is a genius? Exactly! {fee} coins!","fee"],
            ["Vous aimez le fromage aussi?! Prenez {days} jours, mon ami!","You love cheese too?! Take {days} days, my friend!","days"],
            ["Ah, vous voulez des friandises? Tenez, {n}!","Ah, you want treats? Here, {n}!","treats"]],

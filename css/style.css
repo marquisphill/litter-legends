@@ -149,6 +149,25 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .nums.mini{display:inline-flex;gap:4px;font:800 13px Nunito,sans-serif;color:var(--soft)}
 .floatlabel{position:fixed;left:0;top:0;z-index:1001;pointer-events:none;white-space:nowrap;font:700 15px 'Pixelify Sans',sans-serif;padding:3px 10px;border-radius:999px;box-shadow:var(--sh)}
 .floatlabel.gain{background:#d9f5e3;color:#2f8f5b}.floatlabel.loss{background:#ffe0e6;color:#c2456a}
+/* the cat talks back in its portrait */
+.catsay{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:2;background:var(--paper);border-radius:16px;padding:6px 14px;
+  font:700 clamp(14px,1.4vw,19px) 'Pixelify Sans',sans-serif;white-space:nowrap;box-shadow:var(--sh);animation:catsay 1.9s ease-out both}
+.catsay::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--paper);border-bottom:0}
+@keyframes catsay{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.05)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0}}
+/* French grand gift */
+.tiphaggle.gift{background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea);box-shadow:0 2px 0 #f0a3c4}
+.giftcard{align-self:flex-start;max-width:86%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border-radius:14px;
+  background:linear-gradient(135deg,#fff1f6,#fff8dc,#eafaf3);box-shadow:0 0 0 2px #ffc9dd;font:700 14px 'Pixelify Sans',sans-serif}
+.giftcard b{width:100%}.giftcard.done{box-shadow:0 0 0 2px #bfe8cf;color:#2f8f5b}
+.acceptgift{min-height:36px;padding:4px 14px;border-radius:999px;background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 3px 0 var(--golddk);font:700 14px 'Pixelify Sans',sans-serif}
+.giftreveal{position:absolute;inset:0;display:grid;place-items:center;z-index:200;background:rgba(255,255,255,.35);border-radius:22px;animation:fadein .3s ease-out}
+.giftreveal.out{opacity:0;transition:opacity .5s}
+.giftbox{background:var(--paper);border-radius:24px;padding:18px 26px;box-shadow:0 0 0 4px #ffd6e6,0 0 0 8px #fff1b8,var(--sh);text-align:center;animation:pop .5s}
+.gtitle{font:700 clamp(18px,2vw,26px) 'Pixelify Sans',sans-serif;color:var(--blue3);margin-bottom:10px}
+.gitems{display:flex;gap:14px;justify-content:center}
+.gitems span{font:700 clamp(20px,2.4vw,32px) 'Pixelify Sans',sans-serif;padding:6px 14px;border-radius:16px;background:#f3faf5;color:#2f8f5b;opacity:0;transform:scale(.4)}
+.gitems span.on{opacity:1;transform:none;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+@keyframes fadein{from{opacity:0}}
 /* swipe between the cat profile and the client chat */
 .swipenav{display:flex;justify-content:center;gap:6px}
 .swipenav button{min-height:32px;min-width:56px;padding:2px 12px;border-radius:999px;background:var(--paper2);box-shadow:none;font-size:15px}

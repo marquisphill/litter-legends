@@ -37,6 +37,7 @@ The site is live on GitHub Pages from `main`. The owner is the game's designer a
 - `tests/lib.js`: `open(size, {dsf, reduce, escapes})` opens a fresh game (sounds are recorded in `window._sounds` instead of played, idle escapes off unless `escapes:true`, tutorial off unless `tutorial:true`); `setup(page, {third, french, ...})` builds a standard mid-game state; `audit(page)` reports page scroll, overlapping pieces, and clipped/spilling elements.
 - Sizes to check for anything visual: 1366×768, 1920×1080, 390×844, plus foldables — Z Fold 7 inner 750×730, cover 411×860, the 280×653 cover, fold portrait/landscape, and book/tabletop hinge postures (`tests/t_fold.js` emulates the hinge with CDP `displayFeature`; take hinge screenshots with CDP `Page.captureScreenshot`, because Playwright's screenshot drops the emulation).
 - Write a new suite (`tests/t_<feature>.js`) for each new feature, add it to `tests/run.sh`, and run the related suites (or all of them) before pushing.
+- Known flake: `t_twinchat` sometimes throws in `twinSays` (a random line without the expected cat); re-run it.
 - Known audit noise: the client-message notification covers the top bar while it's showing (intended); the red unread badge on the phone Chat button sticks out of the corner (intended).
 
 ## Code map
@@ -56,6 +57,7 @@ No build step: plain JavaScript files sharing globals, loaded in this order by `
 
 - **Clock:** one game hour per `CFG.secPerHour` real seconds; pauses while the tab is hidden.
 - **Training:** 7 stages. Real odds = confidence (capped); hidden from the player, shown through behavior (tail speed, ears, stall visits), bent by personality: Diva looks readier than she is, Scaredy looks worse, Gremlin is hard to read, Steady is honest. Treats boost confidence. A failed Advance costs cleanup coins and confidence and may slip a stage.
+- **Cat profile:** days left is a big badge in the profile's bottom-right corner (big number, "days left" under it; coral at 5 or fewer, "Today!" on the last day, ∞ for practice cats; `ddHTML` in render.js). A graduating cat's rainbow rays turn around the cat itself, not the card's middle (`placeRays`).
 - **Clients:** 3 in line; fee + deadline per client; pay at graduation = fee + tip per day early + happy-owner bonus. Missed deadline: the owner takes the cat, −1 star point. Stars at the grad counts in `CFG.starAt`. The HUD's star ribbon (`starBar` in render.js, `#stars`) draws five gold stars (the next one fills up as points come in) and says how many more graduates the next star needs ("grads" where the box is narrow).
 - **Practice cats Corner & Panela:** no deadline, free accidents, never caught by dogs, free stall when both graduate.
 - **Shop — exactly three upgrades:** Treats (always in stock), New stall (up to 4), Cat whisperer (shows real odds). Cleaning litter is NOT a shop item (Phill, 2026-11-28). Level 1 complete at 4 stalls + 5 stars → "Level 2 is coming soon" card.

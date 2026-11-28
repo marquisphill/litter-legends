@@ -366,6 +366,33 @@ const PICKUP={owner:["Time's up. I'm taking {name} home, finished or not 😤","
 const TIP_EVERY=[36,72]; // seconds between client messages (random in this range)
 const TIP_SHOW=4;        // seconds a tip stays up
 
+/* ===== TUTORIAL: runs once on a new game while Corner and Panela are in, one highlighted card at a time (js/tutorial.js).
+   at = what the card points at; tab = the phone tab it opens; wait = the button the player presses to go on (no Next button).
+   {cat} = the cat on screen; {cleanup} {treat} {dirty} {taps} {shoo} come from the numbers above. The game clock waits while a card is up */
+const TUTORIAL={on:true,
+  steps:[
+    {title:'Welcome to Chat le Tub! 🐾',text:"Corner and Panela are your own cats. Let's train them together: no deadline, and accidents are free. You can skip this any time."},
+    {at:'pips',title:'Seven stages',text:'Every cat climbs 7 stages, from the litter box to the toilet. These dots show where {cat} is now.'},
+    {at:'portrait',title:'Read the cat',text:'You never see the real odds, so watch the cat. Ready cats hang out by their stall, wag fast, stand tall and hop. Nervous cats roam, crouch with flat ears and drag their tail.'},
+    {at:'pers',title:'Personalities can fool you',text:'Corner is Steady: what you see is true. Panela is Scaredy: looks nervous even when ready. Later you will meet Divas, who look readier than they are, and Gremlins, who are hard to read.'},
+    {at:'advance',wait:'adv',title:'Try Advance',text:'When a cat looks ready, press Advance to move it up a stage. Give it a try now!'},
+    {result:true},
+    {at:'treat',title:'Treats',text:'A treat boosts confidence right away. Donated treats are free; after that each one costs {treat} coins.'},
+    {at:'stall',title:'The litter',text:'A cat lingering at its stall is using the litter (a bar fills over its head) and gains a little confidence. After {dirty} visits the litter gets dirty: tap the 🧽 {taps} times to clean it. New clients who smell dirty litter pay less.'},
+    {at:'door',tab:'door',title:'Clients at the door',text:'Clients wait outside with their cats. Each shows the pay 🪙 and the deadline ⏳. Take needs a free stall, so it says Full until Corner or Panela graduates. ✕ sends someone away.'},
+    {at:'chat',tab:'door',title:'Owners text you',text:'Their messages slide down at the top: tap one to answer, or press 💬. The first reply is always safe. Friendly chats: the cat learns slower, but the owner pays a bonus and comes back. Grumpy owners: the cat learns faster.'},
+    {at:'shop',tab:'ups',title:'The shop',text:"🐟 Treats, 🚪 New stall (up to four) and 🔮 Cat whisperer, which shows each cat's real chance to move up."},
+    {at:'stars',title:'Stars and the goal',text:'Each graduation pays the fee, a tip for every day early, and a star point. A missed deadline loses a point. Level 1 is done at 4 stalls and 5 stars.'},
+    {title:'Watch out for…',lines:['🏃 A cat sneaking out the door: tap Catch!','🐟 Treat rush: give one cat a treat and the others run over. Tap Shoo!, or treat the ones that get in.','🐶 A dog in a cat costume (floppy ears, dog nose): it chases your cats. Tap Shoo! {shoo} times.','🧹 Litter on the floor: tap the piles. 🚽 Lid down: Lift lid.']},
+    {at:'advance',tab:'cats',title:'Your turn!',text:'Train Corner and Panela until both graduate. Watch them, and press Advance when they look ready.'}],
+  result:{up:{title:'It worked! 🎉',text:'{cat} moved up a stage. Each stage is a little harder than the last.'},
+    no:{title:'Not ready yet',text:"No harm done: practice cats are free. With a client's cat an accident costs {cleanup} coins for cleanup, and the cat may slip back a stage."}},
+  /* cards that pop up during practice, when it happens */
+  grad:{at:'grads',title:'First graduate! 🎓',text:'{cat} made it to the toilet! You earned coins and a star point, and {cat} is on the graduation wall. The stall is free: you can take a client at the door now.'},
+  dirty:{at:'scrub',title:'Dirty litter',text:'This litter is dirty. Tap the 🧽 {taps} times to clean it.'},
+  done:{title:'Tutorial done! 🏁',text:'Corner and Panela both graduated, and you earned a free extra stall. Clients have deadlines, so keep an eye on the ⏳. Have fun!'},
+  next:'Next',skip:'Skip tutorial',finish:"Let's go!"};
+
 /* ===== CHARACTERS ===== */
 const STARTERS=[{name:'Corner',color:'#a9adb3',stripe:'#5f646b',pers:'steady'},{name:'Panela',color:'#b07a45',stripe:'#7e5129',pers:'scaredy'}];
 const NAMES=['Biscuit','Mochi','Shadow','Pepper','Nacho','Olive','Tofu','Gizmo','Luna','Chorizo','Waffles','Pixel','Mango','Bruno','Kiki','Sardine'];

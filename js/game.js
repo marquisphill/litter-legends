@@ -74,6 +74,7 @@ function fresh(){
   for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer());
   if(S.queue[0].dog)[S.queue[0],S.queue[1]]=[S.queue[1],S.queue[0]]; // the practice dog waits second in line
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
+  S.tut={step:0}; // the tutorial runs once, on a new game (js/tutorial.js)
   S.slots.forEach(sl=>updateCue(sl.cat));return S;}
 
 /* practice cats learn a little every hour, so the tutorial moves fast */
@@ -301,4 +302,5 @@ if(!S.ups4){const was={flush:[120],litter:[80,200],bath:[150,350,600,900,1300,18
   S.up={bath:S.up.bath||0,whisper:S.up.whisper||0};if(back)S.coins+=back;S.ups4=true;
   log(`🛠 The shop now has three upgrades: Treats, New stall (up to four) and Cat whisperer.${back?` You got ${back} coins back for upgrades that are gone.`:''}`
     +(extra.length?` ${extra.map(c=>c.name).join(' and ')} went home (only four stalls now).`:''));save();}
+if(!S.tut)S.tut={done:true}; // saves from before the tutorial: no tutorial
 checkLevel();

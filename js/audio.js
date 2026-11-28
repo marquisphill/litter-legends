@@ -31,6 +31,7 @@ const SOUNDS={
   // dogcatch:{file:'sounds/dog_catch.mp3',vol:.6}, // the dog catches a cat (waiting for the file; silent until then)
   litterscrub:{file:'sounds/litter_scoop.wav',vol:.6}, // each tap on a dirty litter while cleaning it, the last (5th) tap too ("Litter scoop.wav")
   // litterchange:{file:'sounds/litter_change.mp3',vol:.6}, // the last tap cleans a dirty litter: fresh litter in that stall (waiting for the file; silent until then)
+  // tutorial:{file:'sounds/tutorial_card.mp3',vol:.6}, // a tutorial card pops up on its own (new game, first graduate, dirty litter, tutorial done); Next/Skip presses play the button click (waiting for the file; silent until then)
 };
 /* background music: the composer's WAV exactly as delivered (8 bars at 90 BPM + its natural tail).
    It loops by starting a fresh copy every `loopSamples` (exactly 8 bars), while the previous copy's tail

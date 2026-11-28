@@ -22,6 +22,8 @@ async function open(size, opts = {}) {
   await page.evaluate(() => { window._sounds = []; window.playSound = n => { _sounds.push(n); SOUND_CALLS++; }; });
   // idle escapes would wander cats out mid-test; only the escape tests keep them
   if (!opts.escapes) await page.evaluate(() => { ESCAPE.idleSec = 1e9; });
+  // the tutorial would hold the clock and cover the screen; only the tutorial tests keep it
+  if (!opts.tutorial) await page.evaluate(() => { TUTORIAL.on = false; tutHide(); });
   return { browser, page, errors };
 }
 

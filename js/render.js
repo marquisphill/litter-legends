@@ -225,7 +225,8 @@ function modalHTML(m){
   <li><b>Dogs!</b> Now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
   <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Listen, then reunite them 💞.</li>
   <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
-  <li>Click litter piles to sweep them. Lift the lid if someone leaves it down.</li></ul>
+  <li>Click litter piles to sweep them. Lift the lid if someone leaves it down.</li>
+  <li><b>Tutorial:</b> a new game walks you through the academy while you train Corner and Panela. Skip it any time; Reset game starts it again.</li></ul>
   <h3>Sound</h3>
   <label class="vol">Sound effects <input type="range" min="0" max="1" step="0.05" data-vol="sfx" value="${Audio_.settings.sfx}"></label>
   <label class="vol">Music <input type="range" min="0" max="1" step="0.05" data-vol="music" value="${Audio_.settings.music}"></label>
@@ -567,7 +568,7 @@ const phoneNote=(o,line,buzz,kind)=>notify(o,line,buzz,kind);
   addEventListener('pointerup',()=>{if(y0==null)return;el.style.transition='';const swiped=dy<-30;y0=null;if(swiped){el.dataset.swiped='1';hushOff();setTimeout(()=>{el.style.transform='';delete el.dataset.swiped;},350);}else el.style.transform='';});
   el.addEventListener('click',e=>{if(el.dataset.swiped){e.stopPropagation();e.preventDefault();}},true);})();
 function showTip(){scheduleTip();
-  if(document.hidden||$('phone').classList.contains('show')||reuniting)return;
+  if(document.hidden||$('phone').classList.contains('show')||reuniting||tutPause())return;
   /* twins around: their owners keep bringing up the long-lost twin */
   {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),[line,tr]=twinLine(o);o.twinTalk=(o.twinTalk||0)+1;
     if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true});save();lastKey='';render();}else o.twinTalk--;return;}}
@@ -786,7 +787,7 @@ document.addEventListener('click',e=>{
       selCat=c.id;view='cat';setTimeout(()=>{lastKey='';render();},1950);}
     if(out==='stay')playSound('purr');
     else if(out==='back')playSound('back');
-    else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const tc=S.slots[i]&&S.slots[i].cat,tw=tc&&walkers.get(tc.id);if(tw&&tw.mode==='demand'){feed(tc.id);return;} // it was waiting for this
+    else if(out==='up'&&SOUNDS.up)playSound('up');tutAdvanced(out);if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const tc=S.slots[i]&&S.slots[i].cat,tw=tc&&walkers.get(tc.id);if(tw&&tw.mode==='demand'){feed(tc.id);return;} // it was waiting for this
     const before=(S.treats||0)+S.coins;treat(i);if((S.treats||0)+S.coins!==before){playSound('treat');if(tc)startFeast(tc.id);} // the others come running
     else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;}}else if(a==='lid'){playSound('lid');liftLid(i);}
   /* a client in line: just their chat (their cat has no profile until it checks in) */
@@ -857,12 +858,13 @@ document.addEventListener('click',e=>{
   else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;syncReset();selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';doorPage=false;rushing=null;lateUntil=0;
       camLock=null;camOut();endFeast();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();if(w.dem)w.dem.remove();endUse(w);clearTimeout(w.escT);}walkers.clear();GONE.length=0;
       /* and everything else that floats over the academy: loose dogs, the speech bubble, an owner's text, queued celebrations */
-      for(const d of [...dogs])dogGone(d);hushOff();STARUP.length=0;document.querySelectorAll('.starup,.floatlabel').forEach(e=>e.remove());save();closeModal();}
+      for(const d of [...dogs])dogGone(d);hushOff();tutHide();tutDoor=false;STARUP.length=0;document.querySelectorAll('.starup,.floatlabel').forEach(e=>e.remove());save();closeModal();}
     else{resetArm=Date.now()+3000;syncReset();if(openModal==='help')showModal('help');setTimeout(()=>{syncReset();if(openModal==='help')showModal('help');},3100);return;}}
   render();});
 
 /* ===== GAME CLOCK ===== */
-setInterval(()=>{if(document.hidden)return;maybeEscape();tick++;if(tick<CFG.secPerHour)return;tick=0;
+setInterval(()=>{if(document.hidden||tutPause())return;maybeEscape(); // the clock waits while a tutorial card is up
+  tick++;if(tick<CFG.secPerHour)return;tick=0;
   S.hour++;hourTick();if(S.hour>=24){S.hour=0;nextDay();lateNews();render();}else{save();live();}},1000);
 /* day 100: the cats are old pros. Every 100 days: ⚡ Rush day for a couple of cats */
 function lateNews(){let news='';

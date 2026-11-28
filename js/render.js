@@ -253,6 +253,7 @@ function sendReply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o||typing)ret
   o.chat.push({from:'me',text:fill(pick(PLAYER_LINES[kind]),o)});save();typing=true;render();
   setTimeout(()=>{typing=false;const before={fee:o.fee,days:o.days,treats:S.treats||0};const r=reply(id,kind),k=S.queue.findIndex(q=>q.id===id);if(!r||k<0){render();return;}
     const field=['fee','days','treats'].find(f=>(f==='treats'?(S.treats||0):o[f])!==before[f]);
+    if(field==='fee'&&o.fee>before.fee)playSound('coins');else if(field==='treats')playSound('gifttreat');
     if(field&&field!=='treats'){const delta=o[field]-before[field];bump={id,field,delta,why:whyFor(kind,r,field,delta)};clearTimeout(bump.t);
       setTimeout(()=>{if(bump&&bump.id===id&&bump.field===field){bump=null;render();}},2400);}
     S.queue[k].chat.push({from:'owner',text:r.line,tr:r.tr,mix:r.mix,gift:r.gift});save();say(k,r.line,false,r.gift?'gift':'reply');

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Litter Legends</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band top wrap">
+  <div>
+    <h1>Litter Legends</h1>
+    <p class="goal">Goal: build a 5-star cat toilet-training academy. Graduate client cats before their owners' deadlines to get paid and earn stars.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><small>Day</small><span id="day">1</span></div>
+    <div class="stat coins"><small>Coins</small><span id="coins">0</span></div>
+    <div class="stat"><small id="repnext">Academy rating</small><span class="stars" id="stars">☆☆☆☆☆</span></div>
+  </div>
+</header>
+<main class="band wrap" style="padding-top:8px">
+  <details class="how"><summary>How it works</summary><ul>
+    <li><b>Take clients.</b> Owners drop off a cat with a fee and a deadline. Each bathroom holds one cat.</li>
+    <li><b>Read the cat.</b> Watch how the cat behaves to judge if it's ready for the next stage. Personalities can fool you.</li>
+    <li><b>Advance or wait.</b> Advancing too early risks an accident (cleanup costs coins, and the cat may slip back a stage). Waiting too long blows the deadline.</li>
+    <li><b>Treats</b> cost 5 coins and boost a cat's confidence right away. Use them when you're short on time.</li>
+    <li><b>Graduate</b> a cat (stage 7 done) to collect the fee plus a tip for every day early, and a star point. Miss a deadline and the owner takes the cat back, and you lose a point.</li>
+    <li>Spend coins on upgrades: more bathrooms mean more clients at once.</li>
+  </ul></details>
+  <div id="alerts"></div>
+  <section class="stations" id="stations" aria-label="Bathrooms"></section>
+</main>
+<section class="band wrap" style="padding-top:0">
+  <h2>Upgrades</h2>
+  <div class="grid4" id="ups"></div>
+</section>
+<section class="band wrap cols" style="padding-top:0">
+  <div><h2>Graduation wall</h2><div id="wall"></div></div>
+  <div><h2>What happened</h2><ul class="log" id="log"></ul></div>
+</section>
+<footer class="band wrap" style="padding-top:0">
+  <span>Progress saves in this browser. The game pauses when the tab is closed.</span>
+  <button class="ghost" data-act="reset" id="resetBtn">Reset game</button>
+</footer>
+<script src="js/config.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+</body>
+</html>

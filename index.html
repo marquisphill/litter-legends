@@ -10,16 +10,6 @@
 </head>
 <body>
 <div class="app">
-  <header class="bar">
-    <h1>Litter Legends</h1>
-    <div class="stats">
-      <div class="stat"><small id="repnext">Academy rating</small><span class="stars" id="stars">☆☆☆☆☆</span></div>
-      <div class="stat"><small id="clock">8 AM</small><span>Day <b id="day">1</b></span></div>
-      <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
-      <button class="iconbtn" data-act="modal" data-m="wall" aria-label="Graduation wall">🎓 <b id="gradcount">0</b></button>
-      <button class="iconbtn" data-act="modal" data-m="help" aria-label="How to play">?</button>
-    </div>
-  </header>
   <main class="game">
     <section class="stage">
       <div class="yardwrap">
@@ -38,15 +28,25 @@
       <div class="ticker"><span id="ticker"></span><button class="ghost" data-act="modal" data-m="log">History</button></div>
     </section>
     <aside class="side" id="side" data-tab="cats">
+      <section class="hud">
+        <div class="hudtop"><h1>Litter Legends</h1>
+          <button class="iconbtn" data-act="modal" data-m="wall" aria-label="Graduation wall">🎓 <b id="gradcount">0</b></button>
+          <button class="iconbtn" data-act="modal" data-m="help" aria-label="How to play">?</button></div>
+        <div class="stats">
+          <div class="stat"><small id="repnext">Academy rating</small><span class="stars" id="stars">☆☆☆☆☆</span></div>
+          <div class="stat"><small id="clock">8 AM</small><span>Day <b id="day">1</b></span></div>
+          <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
+        </div>
+      </section>
       <nav class="tabs" aria-label="Panel">
         <button data-act="tab" data-t="cats">Cats</button><button data-act="tab" data-t="door">Door</button><button data-act="tab" data-t="ups">Upgrades</button>
       </nav>
       <section class="pane" data-p="door"><div id="door"></div></section>
-      <section class="pane" data-p="cats">
-        <h2>Your cats <small>Ready cats stay by their stall, wag fast and stand tall.</small></h2>
-        <div id="cards"></div>
+      <section class="pane catpane" data-p="cats">
+        <div id="catpick" aria-label="Choose a cat"></div>
+        <div id="catdetail"></div>
       </section>
-      <section class="pane" data-p="ups"><h2>Upgrades</h2><div id="ups"></div></section>
+      <section class="pane" data-p="ups"><div id="ups"></div></section>
     </aside>
   </main>
 </div>

@@ -13,6 +13,7 @@ const clockLabel=h=>`${(h+11)%12+1} ${h<12?'AM':'PM'}`;
 /* ===== STATIC PARTS (rebuilt only when something structural changes) ===== */
 function render(){
   if(!S.queue.find(o=>o.id===selClient))selClient=S.queue[0]&&S.queue[0].id;
+  if(!S.slots.some(s=>s.cat&&s.cat.id===selCat)){const f=S.slots.find(s=>s.cat);selCat=f?f.cat.id:null;}
   const fl=flash&&flash.until>Date.now()?flash:null;
   const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked]),S.queue.map(o=>o.id),selClient,selCat,S.up,
     S.event&&S.event.spots.length,S.grads.length,S.won,fl&&fl.i+fl.type]);
@@ -26,7 +27,9 @@ function render(){
     $('mess').innerHTML=S.event?S.event.spots.map((p,k)=>`<button class="pile" data-act="sweep" data-k="${k}" style="left:${p.x}%;top:${p.y}%" aria-label="Sweep litter">${messArt()}</button>`).join(''):'';
     $('door').innerHTML=doorCard();
     const cats=S.slots.map((s,i)=>[s.cat,i]).filter(x=>x[0]);
-    $('cards').innerHTML=cats.length?cats.map(([c,i])=>catCard(c,i,fl)).join(''):'<p class="empty">No cats yet. Click a client outside and take their cat.</p>';
+    $('catpick').innerHTML=cats.map(([c])=>`<button class="pick ${selCat===c.id?'sel':''}" data-act="select" data-id="${c.id}" aria-label="${esc(c.name)}">${walkerArt(c)}<span>${esc(c.name)}</span></button>`).join('');
+    const pick=cats.find(([c])=>c.id===selCat);
+    $('catdetail').innerHTML=pick?catDetail(pick[0],pick[1],fl):'<p class="empty">No cats yet. Click a client outside and take their cat.</p>';
     $('ups').innerHTML=UPS.map(u=>{const l=S.up[u.id],max=l>=u.cost.length;
       return `<div class="up" title="${u.desc}"><span><b>${u.name}</b><small>${u.short}</small></span><button data-act="buy" data-id="${u.id}" id="b-${u.id}" ${max?'disabled':''}>${max?'Owned':u.cost[l]}</button></div>`}).join('');
     syncWalkers();
@@ -35,19 +38,24 @@ function render(){
 }
 function doorCard(){const o=S.queue.find(q=>q.id===selClient);if(!o)return'';const p=PERS[o.pers],free=freeSlot()>=0;
   return `<div class="card door">
-    <div class="row"><h3><span class="kicker">At the door:</span> ${esc(o.name)}</h3><span class="tag">${p.name}</span></div>
-    <p class="hint">${p.hint}</p>
+    <div class="row"><h3><span class="kicker">At the door:</span> ${esc(o.name)}</h3><span class="tag" title="${p.hint}">${p.name}</span></div>
     <div class="deal"><span>Pays ${o.fee} coins</span><span>Deadline ${o.days} days</span></div>
     <div class="btns"><button data-act="accept" data-id="${o.id}" ${free?'':'disabled'}>${free?'Take this cat':'No open stall'}</button><button class="alt" data-act="pass" data-id="${o.id}">Send away</button></div></div>`;}
-function catCard(c,i,fl){const p=PERS[c.pers];
-  return `<div class="card cat ${selCat===c.id?'sel':''} ${fl&&fl.i===i?fl.type:''}" id="card-${c.id}" data-act="select" data-id="${c.id}">
-    <h3><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</h3>
-    <div class="meta"><span class="tag">${p.name}</span>${c.tutorial?'<span>No deadline</span>':`<span class="due" id="d${i}"></span>`}</div>
-    <div class="meta"><span>Stage ${c.stage+1}/7</span><span>${c.tutorial?'60 coins':c.fee+' + tip'}</span></div>
-    <ol class="track" aria-hidden="true" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}"></li>`).join('')}</ol>
-    <p class="cue" id="c${i}"></p>
-    ${c.blocked?`<button class="warn wide" data-act="lid" data-i="${i}">Lift the lid</button>`
-      :`<div class="btns"><button data-act="adv" data-i="${i}">${c.stage===6?'Graduate':'Advance'}</button><button class="alt" data-act="treat" data-i="${i}" id="t${i}" aria-label="Give a treat for ${CFG.treatCost} coins">Treat ${CFG.treatCost}</button></div>`}
+function catDetail(c,i,fl){const p=PERS[c.pers];
+  return `<div class="detail ${fl&&fl.i===i?fl.type:''}">
+    <div class="row"><h2><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</h2><span class="tag">${p.name}</span></div>
+    <div class="portrait"><div class="walker" id="portrait">${walkerArt(c)}</div><span class="stagechip">Stage ${c.stage+1} of 7</span></div>
+    <p class="hint">${p.hint}</p>
+    <dl class="facts">
+      <div><dt>Pays</dt><dd>${c.tutorial?'60 coins':c.fee+' + tip'}</dd></div>
+      <div><dt>Deadline</dt><dd id="dd">${c.tutorial?'None':''}</dd></div>
+      <div><dt>Stall</dt><dd>${i+1}</dd></div>
+    </dl>
+    <div><p class="stg">${STAGES[c.stage]}${c.stage<6?' → '+STAGES[c.stage+1].toLowerCase():' → graduation'}</p>
+    <ol class="track" aria-hidden="true">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}"></li>`).join('')}</ol></div>
+    <p class="cue" id="dc"></p>
+    ${c.blocked?`<button class="warn wide big" data-act="lid" data-i="${i}">Lift the lid</button>`
+      :`<div class="btns"><button class="big" data-act="adv" data-i="${i}">${c.stage===6?'Graduate':'Advance to stage '+(c.stage+2)}</button><button class="alt big" data-act="treat" data-i="${i}" id="dt">Treat · ${CFG.treatCost}</button></div>`}
   </div>`;}
 
 /* ===== POP-UP SHEETS: help, graduation wall, history ===== */
@@ -75,10 +83,12 @@ function live(){const st=stars();
   $('stars').textContent='★'.repeat(st)+'☆'.repeat(5-st);$('gradcount').textContent=S.grads.length;
   const need=st<5?CFG.starAt[st]-S.rep:0;
   $('repnext').textContent=st>=5?'Max rating':`${need} grad${need>1?'s':''} to next star`;
-  S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c)return;
-    const ce=$('c'+i);if(ce)ce.textContent=c.blocked?'Lid is down!':S.up.whisper?`Whisperer: ${Math.round(odds(c)*100)}%`:'';
-    const d=$('d'+i);if(d){const l=daysLeft(c);d.textContent=l<=0?'Due today!':`Due ${l}d`;d.classList.toggle('late',l<=5);}
-    const t=$('t'+i);if(t)t.disabled=S.coins<CFG.treatCost;});
+  const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
+  if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'The lid is down. Lift it so they can train.':S.up.whisper?`Whisperer: ${Math.round(odds(c)*100)}% chance right now`:'';
+    const d=$('dd');if(d&&!c.tutorial){const l=daysLeft(c);d.textContent=l<=0?'Due today!':`${l} day${l>1?'s':''}`;d.classList.toggle('late',l<=5);}
+    const t=$('dt');if(t)t.disabled=S.coins<CFG.treatCost;
+    const pe=$('portrait');if(pe){const r=c.blocked?0:readiness(c);pe.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
+      pe.classList.toggle('tense',r<SIGNS.tenseBelow);pe.classList.toggle('eager',r>SIGNS.eagerAbove);pe.classList.add('atstall');}}
   UPS.forEach(u=>{const b=$('b-'+u.id),l=S.up[u.id];if(b&&l<u.cost.length)b.disabled=S.coins<u.cost[l];});
   $('ticker').textContent=S.log[0]||'';
   if(openModal==='log')$('modalbody').innerHTML=modalHTML('log');
@@ -135,7 +145,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='sweep')sweep(+b.dataset.k);
   else if(a==='buy')buy(b.dataset.id);
   else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;selCat=b.dataset.id;$('side').dataset.tab='cats';
-    render();const card=$('card-'+selCat);if(card&&b.classList.contains('walker'))card.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});return;}
+    render();return;}
   else if(a==='tab'){$('side').dataset.tab=b.dataset.t;return;}
   else if(a==='modal'){showModal(b.dataset.m);return;}
   else if(a==='close'){closeModal();return;}

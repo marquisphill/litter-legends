@@ -9,54 +9,53 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="bar wrap">
-  <h1>Litter Legends</h1>
-  <div class="stats">
-    <div class="stat"><small id="repnext">Academy rating</small><span class="stars" id="stars">☆☆☆☆☆</span></div>
-    <div class="stat"><small id="clock">8 AM</small><span>Day <b id="day">1</b></span></div>
-    <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
-  </div>
-</header>
-<div class="wrap intro">
-  <p class="goal">Goal: build a 5-star cat toilet-training academy. Take clients from the line outside, train their cats in your bathroom stalls, and graduate them before the deadline.</p>
-  <details class="how"><summary>How it works</summary><ul>
-    <li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
-    <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag faster and stand tall. Nervous cats roam and crouch. Personalities can fool you.</li>
-    <li><b>Advance or wait.</b> Advancing too early risks an accident (cleanup costs coins, and the cat may slip back a stage). Waiting too long blows the deadline.</li>
-    <li><b>Treats</b> cost 5 coins and boost a cat's confidence right away.</li>
-    <li><b>Graduate</b> a cat (stage 7 done) for the fee, a tip for every day early, and a star point. Miss a deadline and you lose a point.</li>
-    <li>Click a cat on the floor to jump to its card. Click litter piles to sweep them.</li>
-  </ul></details>
-  <div id="alerts"></div>
-</div>
-<main class="game wrap">
-  <section class="yard" aria-label="Academy">
-    <div class="street"><div id="clients" aria-label="Clients waiting outside"></div></div>
-    <div id="floor">
-      <div class="entrance"><span>Entrance</span></div>
-      <div id="stalls"></div>
-      <div id="cats"></div>
-      <div id="mess"></div>
-      <div id="fx" aria-live="polite"></div>
+<div class="app">
+  <header class="bar">
+    <h1>Litter Legends</h1>
+    <div class="stats">
+      <div class="stat"><small id="repnext">Academy rating</small><span class="stars" id="stars">☆☆☆☆☆</span></div>
+      <div class="stat"><small id="clock">8 AM</small><span>Day <b id="day">1</b></span></div>
+      <div class="stat coins"><small>Coins</small><b id="coins">0</b></div>
+      <button class="iconbtn" data-act="modal" data-m="wall" aria-label="Graduation wall">🎓 <b id="gradcount">0</b></button>
+      <button class="iconbtn" data-act="modal" data-m="help" aria-label="How to play">?</button>
     </div>
-  </section>
-  <aside class="side">
-    <div id="door"></div>
-    <h2>Cats in the academy</h2>
-    <p class="signs"><b>Reading the signs:</b> a ready cat hangs out by its stall, wags fast, stands tall and hops while it waits. A nervous cat roams, crouches with flat ears and drags its tail.</p>
-    <div id="cards"></div>
-    <h2>Upgrades</h2>
-    <div id="ups"></div>
-  </aside>
-</main>
-<section class="wrap cols">
-  <div><h2>Graduation wall</h2><div id="wall"></div></div>
-  <div><h2>What happened</h2><ul class="log" id="log"></ul></div>
-</section>
-<footer class="wrap">
-  <span>Progress saves in this browser. The game pauses when the tab is closed.</span>
-  <button class="ghost" data-act="reset" id="resetBtn">Reset game</button>
-</footer>
+  </header>
+  <main class="game">
+    <section class="stage">
+      <div class="yardwrap">
+        <div class="yard">
+          <div class="street"><div id="clients" aria-label="Clients waiting outside"></div></div>
+          <div id="floor">
+            <div class="entrance"><span>Entrance</span></div>
+            <div id="stalls"></div>
+            <div id="cats"></div>
+            <div id="mess"></div>
+            <div id="fx" aria-live="polite"></div>
+            <div id="alerts"></div>
+          </div>
+        </div>
+      </div>
+      <div class="ticker"><span id="ticker"></span><button class="ghost" data-act="modal" data-m="log">History</button></div>
+    </section>
+    <aside class="side" id="side" data-tab="cats">
+      <nav class="tabs" aria-label="Panel">
+        <button data-act="tab" data-t="cats">Cats</button><button data-act="tab" data-t="door">Door</button><button data-act="tab" data-t="ups">Upgrades</button>
+      </nav>
+      <section class="pane" data-p="door"><div id="door"></div></section>
+      <section class="pane" data-p="cats">
+        <h2>Your cats <small>Ready cats stay by their stall, wag fast and stand tall.</small></h2>
+        <div id="cards"></div>
+      </section>
+      <section class="pane" data-p="ups"><h2>Upgrades</h2><div id="ups"></div></section>
+    </aside>
+  </main>
+</div>
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <button class="close" data-act="close" aria-label="Close">×</button>
+    <div id="modalbody"></div>
+  </div>
+</div>
 <script src="js/config.js"></script>
 <script src="js/art.js"></script>
 <script src="js/game.js"></script>

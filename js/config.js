@@ -36,10 +36,10 @@ const PERS={
   gremlin:{name:'Gremlin',hint:'Hard to read, and trouble follows them.',bias:0,noise:1,grow:1,chaos:true}};
 
 const UPS=[
-  {id:'bath',name:'Extra bathroom',desc:'Unlocks another stall, so you can train one more cat at a time.',cost:[150,350]},
-  {id:'litter',name:'Better litter',desc:'Cats gain confidence 30% faster.',cost:[80,200]},
-  {id:'whisper',name:'Cat whisperer',desc:'Shows the real success odds for every cat.',cost:[250]},
-  {id:'flush',name:'Auto-flush',desc:'Nobody can leave the lid down anymore.',cost:[120]}];
+  {id:'bath',name:'Extra bathroom',short:'One more stall',desc:'Unlocks another stall, so you can train one more cat at a time.',cost:[150,350]},
+  {id:'litter',name:'Better litter',short:'Learn 30% faster',desc:'Cats gain confidence 30% faster.',cost:[80,200]},
+  {id:'whisper',name:'Cat whisperer',short:'See the real odds',desc:'Shows the real success odds for every cat.',cost:[250]},
+  {id:'flush',name:'Auto-flush',short:'No more lid-down',desc:'Nobody can leave the lid down anymore.',cost:[120]}];
 
 /* ===== CHARACTERS ===== */
 const STARTERS=[{name:'Corner',color:'#a9adb3',stripe:'#5f646b',pers:'steady'},{name:'Panela',color:'#b07a45',stripe:'#7e5129',pers:'scaredy'}];

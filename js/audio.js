@@ -5,8 +5,11 @@ const SOUNDS={
   up:{file:'sounds/advance_up.wav',vol:.6},        // cat moves to the next stage
   // back:{file:'sounds/advance_back.wav',vol:.6}, // cat slips back a stage        (waiting for the file)
 };
+/* background music. samples = exact loop length (8 bars at 130 BPM), so the loop is seamless even if a
+   browser leaves MP3 encoder padding in the decoded audio */
+const MUSIC={file:'music/main_theme.mp3',samples:651323,vol:.45};
 const AUDIO_KEY='litter-legends-audio';
-const Audio_={ctx:null,buffers:{},settings:{muted:false,sfx:.8,music:.5}};
+const Audio_={ctx:null,buffers:{},music:null,musicGain:null,settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}
 const saveAudio=()=>{try{localStorage.setItem(AUDIO_KEY,JSON.stringify(Audio_.settings))}catch(e){}};
 
@@ -18,7 +21,19 @@ function startAudio(){
   for(const[name,s]of Object.entries(SOUNDS))
     fetch(s.file).then(r=>r.arrayBuffer()).then(b=>Audio_.ctx.decodeAudioData(b)).then(buf=>{Audio_.buffers[name]=buf;})
       .catch(()=>{Audio_.buffers[name]=null;}); // e.g. opened from disk: fall back to <audio> below
+  Audio_.musicGain=Audio_.ctx.createGain();Audio_.musicGain.connect(Audio_.ctx.destination);syncMusicVolume();
+  fetch(MUSIC.file).then(r=>r.arrayBuffer()).then(b=>Audio_.ctx.decodeAudioData(b)).then(startMusic).catch(()=>{});
 }
+function startMusic(buf){
+  const ctx=Audio_.ctx,sr=buf.sampleRate,extra=Math.max(0,buf.length-MUSIC.samples);
+  const off=Math.min(extra,1105)/sr,len=Math.min(MUSIC.samples,buf.length)/sr; // 1105 = typical MP3 encoder delay
+  const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=off;src.loopEnd=off+len;
+  src.connect(Audio_.musicGain);src.start(0,off);Audio_.music=src;
+}
+function syncMusicVolume(){if(!Audio_.musicGain)return;const s=Audio_.settings;
+  Audio_.musicGain.gain.setTargetAtTime(s.muted?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}
+/* the game pauses when the tab is hidden, so the music does too */
+document.addEventListener('visibilitychange',()=>{const c=Audio_.ctx;if(!c)return;document.hidden?c.suspend():c.resume();});
 function playSound(name){
   const s=SOUNDS[name];if(!s||Audio_.settings.muted)return;
   const vol=s.vol*Audio_.settings.sfx;if(vol<=0)return;
@@ -30,8 +45,8 @@ function playSound(name){
   {try{ // engine not ready yet (first press) or file couldn't be decoded
     const a=new Audio(s.file);a.volume=Math.min(1,vol);a.play().catch(()=>{});}catch(e){}}
 }
-function setMuted(m){Audio_.settings.muted=m;saveAudio();}
-function setVolume(kind,v){Audio_.settings[kind]=v;saveAudio();}
+function setMuted(m){Audio_.settings.muted=m;saveAudio();syncMusicVolume();}
+function setVolume(kind,v){Audio_.settings[kind]=v;saveAudio();syncMusicVolume();}
 
 addEventListener('pointerdown',startAudio,{once:true,capture:true});
 addEventListener('keydown',startAudio,{once:true,capture:true});

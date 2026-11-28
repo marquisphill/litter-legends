@@ -74,7 +74,7 @@ function modalHTML(m){
   <li>Click litter piles to sweep them. Lift the lid if someone leaves it down.</li></ul>
   <h3>Sound</h3>
   <label class="vol">Sound effects <input type="range" min="0" max="1" step="0.05" data-vol="sfx" value="${Audio_.settings.sfx}"></label>
-  <label class="vol">Music <small>(coming soon)</small> <input type="range" min="0" max="1" step="0.05" data-vol="music" value="${Audio_.settings.music}"></label>
+  <label class="vol">Music <input type="range" min="0" max="1" step="0.05" data-vol="music" value="${Audio_.settings.music}"></label>
   <p class="fine">Progress saves in this browser. The game pauses when the tab is closed.</p>
   <button class="ghost" data-act="reset" id="resetBtn">${resetArm>Date.now()?'Click again to reset everything':'Reset game'}</button>`;}
 let openModal=null;

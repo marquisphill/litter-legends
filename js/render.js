@@ -50,7 +50,7 @@ function doorCard(){const o=S.queue.find(q=>q.id===selClient);if(!o)return'';con
       <button class="pass" data-act="pass" data-id="${o.id}" aria-label="Send away">✕</button></div>
   </div>`;}
 /* iPhone-style text thread with a client's owner (shown in the cat profile area) */
-const REPLY_CHIPS=[['haggle','💰','Haggle'],['warm','😻','So excited'],['about','🐾','About'],['brag','⭐','Brag'],['joke','😹','Joke']];
+const REPLY_CHIPS=[['haggle','💰','Haggle'],['dazzle','✨','Dazzle'],['warm','😻','So excited'],['about','🐾','About'],['brag','⭐','Brag'],['joke','😹','Joke']];
 function chatView(o){const msgs=(o.chat||[]);
   return `<div class="chat">
     <div class="chathead"><div class="chatav">${walkerArt(o,false)}</div><div><b>${esc(o.name)}'s owner</b><small>🪙 ${o.fee} · ⏳ ${o.days}d</small></div>
@@ -69,7 +69,7 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
     <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k+1}</li>`).join('')}</ol>
     <p class="cue" id="dc"></p>
     ${c.graduating?`<div class="gradbanner">🎓</div>`:c.blocked?`<button class="advance lid" data-act="lid" data-i="${i}">Lift lid</button>`
-      :`<div class="actions"><button class="advance" data-act="adv" data-i="${i}">${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt" aria-label="Treat, ${CFG.treatCost} coins">🐟<small>${CFG.treatCost}</small></button></div>`}
+      :`<div class="actions"><button class="advance" data-act="adv" data-i="${i}">${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt" aria-label="Give a treat">🐟<small id="dtl"></small></button></div>`}
   </div>`;}
 
 /* ===== POP-UP SHEETS: help, graduation wall, history ===== */
@@ -98,14 +98,14 @@ function closeModal(){openModal=null;$('modal').hidden=true;}
 
 /* ===== NUMBERS THAT CHANGE EVERY TICK ===== */
 function live(){const st=stars();
-  $('day').textContent=S.day;$('clock').textContent=clockLabel(S.hour);$('coins').textContent=S.coins;
-  $('stars').textContent='★'.repeat(st)+'☆'.repeat(5-st);if(shownGrads===null)shownGrads=S.grads.length;$('gradcount').textContent=shownGrads;
+  $('day').textContent=S.day;$('treatcount').textContent=S.treats||0;$('clock').textContent=clockLabel(S.hour);$('coins').textContent=S.coins;
+  $('stars').textContent=`⭐ ${st}/5`;$('stars').title=`Academy rating: ${st} of 5 stars`;if(shownGrads===null)shownGrads=S.grads.length;$('gradcount').textContent=shownGrads;
   const need=st<5?CFG.starAt[st]-S.rep:0;
   $('repnext').textContent=st>=5?'Max rating':`${need} grad${need>1?'s':''} to next star`;
   const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
   if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'🚽 Lid down':S.up.whisper?`🔮 ${Math.round(odds(c)*100)}%`:'';
     const d=$('dd');if(d&&!c.tutorial){const l=daysLeft(c);d.textContent=l<=0?'⏳ today!':`⏳ ${l}d`;d.classList.toggle('late',l<=5);}
-    const t=$('dt');if(t)t.disabled=S.coins<CFG.treatCost;
+    const t=$('dt');if(t){const st=S.treats||0;t.disabled=!st&&S.coins<CFG.treatCost;$('dtl').textContent=st?'×'+st:CFG.treatCost+'🪙';}
     const pe=$('portrait');if(pe){const r=c.graduating?1:c.blocked?0:readiness(c);pe.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
       pe.classList.toggle('tense',r<SIGNS.tenseBelow);pe.classList.toggle('eager',r>SIGNS.eagerAbove);pe.classList.add('atstall');}}
   UPS.forEach(u=>{const b=$('b-'+u.id),l=S.up[u.id];if(b&&l<u.cost.length)b.disabled=S.coins<u.cost[l];});
@@ -218,7 +218,8 @@ function sendReply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o||typing)ret
   o.chat.push({from:'me',text:fill(pick(PLAYER_LINES[kind]),o)});save();typing=true;render();
   setTimeout(()=>{typing=false;const r=reply(id,kind),k=S.queue.findIndex(q=>q.id===id);if(!r||k<0){render();return;}
     S.queue[k].chat.push({from:'owner',text:r.line});save();say(k,r.line,false);
-    if(r.ch){bumped=r.ch;setTimeout(()=>{bumped=null;render();},900);}log(`${S.queue[k].name}'s owner: "${r.line}"`);render();},reduce?150:800);}
+    if(r.ch==='treats'){const ts=$('treatstat');ts.classList.remove('gift');void ts.offsetWidth;ts.classList.add('gift');if(!reduce)confetti(ts);}
+    else if(r.ch){bumped=r.ch;setTimeout(()=>{bumped=null;render();},900);}log(`${S.queue[k].name}'s owner: "${r.line}"`);render();},reduce?150:800);}
 scheduleTip();
 
 /* ===== GRADUATION CEREMONY =====

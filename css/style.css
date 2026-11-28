@@ -107,8 +107,10 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .hudrow{display:flex;gap:6px;align-items:center}
 .stat{flex:1;background:var(--paper2);border-radius:12px;padding:5px 10px;font-weight:800;white-space:nowrap;text-align:center}
 .stat b{font-family:'Pixelify Sans',sans-serif;font-size:18px}
-.stat.stars{color:var(--gold);letter-spacing:1px;font-size:16px}
+.stat.stars{font:700 17px 'Pixelify Sans',sans-serif}
 .stat.coins{background:#fff6d6}
+.stat.treats{background:#e6f2fc}.stat.treats.gift{animation:gift .9s ease-out}
+@keyframes gift{0%{transform:scale(1)}30%{transform:scale(1.25);background:#fff3c4;box-shadow:0 0 0 3px var(--gold2)}100%{transform:none}}
 .hudrow.icons .iconbtn{flex:1}
 .iconbtn{background:var(--paper2);color:var(--ink);box-shadow:none;min-height:38px;padding:4px 8px;font-size:16px}
 .iconbtn b{font-family:'Pixelify Sans',sans-serif}
@@ -227,7 +229,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   .game{display:flex;flex-direction:column;gap:8px}
   .side{display:contents}
   .hud{order:-1;grid-template-columns:auto 1fr;align-items:center;padding:8px 10px}
-  .hud h1{font-size:18px}.hud .hudrow:not(.icons){grid-column:2}.hud .hudrow.icons{grid-column:1/-1}
+  .hud{grid-template-columns:1fr}.hud h1{display:none}
   .stage{order:0;flex:none}
   .yardwrap{container-type:normal;display:block;flex:none}
   .yard{aspect-ratio:6/5;width:min(100%,calc((100dvh - 520px) * 6 / 5));margin:0 auto}

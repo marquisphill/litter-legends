@@ -84,7 +84,9 @@ const REPLY={
   squeezeAfter:1,squeezeChance:.65,             // after this many haggles, a failed haggle may cut the deadline
   squeezeDays:[3,6],minDays:12,
   warmDays:[1,3],warmChance:.7,                 // "can't wait to meet" can add a little time (once per client)
-  bragStars:2,bragPct:.05                       // "best academy" works with this many stars; adds bragPct × stars to the fee (once)
+  bragStars:2,bragPct:.05,                      // "best academy" works with this many stars; adds bragPct × stars to the fee (once)
+  dazzleChance:.2,                              // chance a dazzle text gets a treat donation (each owner donates once)
+  dazzleGifts:[[1,.6],[5,.32],[10,.08]]         // [treats, weight]: usually 1, sometimes 5, rarely 10
 };
 /* what the player texts for each reply option ({name} = the client's cat) */
 const PLAYER_LINES={
@@ -92,6 +94,7 @@ const PLAYER_LINES={
   warm:["I can't wait to meet {name}!","Omg, {name} is adorable. Can't wait!","{name} is going to love it here!"],
   about:["Tell me about {name}?","What's {name} like?","Anything I should know about {name}?"],
   brag:["We're the best academy in town, you know.","Our grads use the toilet like royalty.","Ask around. Nobody trains cats like us."],
+  dazzle:["Has anyone told you your cat has impeccable taste in owners?","Honestly, you two are the best-dressed client and cat I've seen all week.","Our academy would shine brighter with a supporter like you ✨","You have the vibe of someone who donates treats to cat academies."],
   joke:["Why did the cat sit on the computer? To keep an eye on the mouse.","What do you call a pile of kittens? A meowntain.","My cats only read the purr-iodicals."]
 };
 const OWNER_LINES={
@@ -102,6 +105,9 @@ const OWNER_LINES={
   warmMeh:["Ha, everybody says that.","Sure, sure.","{name} isn't impressed. Yet."],
   brag:["Top academy, huh? Okay, I'll add a little. {fee} coins.","Your reputation precedes you. {fee} coins.","I've heard good things. {fee} it is."],
   bragNo:["With THAT rating? Ha!","Stars first, then we talk.","Prove it, then brag."],
+  dazzleYes:["Oh stop it, you! Fine, here's {n} for the academy 🐟","You're too sweet. Take {n}, on me!","Flattery works on me. {n} for your cats!"],
+  dazzleNo:["Ha, nice try, charmer.","Flattery won't fill your treat jar.","Cute. Still no."],
+  dazzleDone:["I already gave! Don't get greedy.","You got your treats, sweetie.","One donation per customer!"],
   joke:["Ha! {name} would love that one.","Please don't tell {name} I laughed.","Okay, you're funny. I like you."]
 };
 

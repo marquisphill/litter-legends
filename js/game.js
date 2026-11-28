@@ -64,8 +64,9 @@ function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!
   if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward&&S.slots.length<CFG.maxStalls){S.tutorialReward=true;S.up.bath++;S.slots.push({cat:null});
     log('⬆ Level up! Corner and Panela both graduated. You earned a free extra stall.');save();return 'levelup';}
   save();return null;}
-function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating||S.coins<CFG.treatCost)return;
-  S.coins-=CFG.treatCost;c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}
+/* uses a donated treat from the stash if there is one, otherwise buys one */
+function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return;if(S.treats>0)S.treats--;else if(S.coins>=CFG.treatCost)S.coins-=CFG.treatCost;else return;
+  c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}
 const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
   const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;S.queue.push(newOffer());
@@ -81,6 +82,9 @@ function reply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o)return null;o.h
   else if(kind==='warm'){if(!o.warmed&&Math.random()<REPLY.warmChance){o.days+=Math.round(rand(...REPLY.warmDays));o.happy=true;key='warm';ch='days';}else key='warmMeh';o.warmed=true;}
   else if(kind==='brag'){if(!o.bragged&&stars()>=REPLY.bragStars){o.fee=Math.round(o.fee*(1+REPLY.bragPct*stars()));key='brag';ch='fee';}else key='bragNo';o.bragged=true;}
   else if(kind==='joke'){o.happy=true;key='joke';}
+  else if(kind==='dazzle'){if(o.donated)key='dazzleDone';else if(Math.random()<REPLY.dazzleChance){let r=Math.random(),n=1;
+      for(const[t,w]of REPLY.dazzleGifts){if(r<w){n=t;break;}r-=w;}S.treats=(S.treats||0)+n;o.donated=true;save();
+      return{line:fill(pick(OWNER_LINES.dazzleYes),o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n};}else key='dazzleNo';}
   else if(kind==='about'){save();return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null};}
   save();return{line:fill(pick(OWNER_LINES[key]),o),ch};}
 function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;const o=S.queue.splice(k,1)[0];S.queue.push(newOffer());

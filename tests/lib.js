@@ -19,7 +19,7 @@ async function open(size, opts = {}) {
   await page.goto(URL);
   await page.waitForTimeout(400);
   // record sounds instead of playing them
-  await page.evaluate(() => { window._sounds = []; window.playSound = n => { _sounds.push(n); }; });
+  await page.evaluate(() => { window._sounds = []; window.playSound = n => { _sounds.push(n); SOUND_CALLS++; }; });
   // idle escapes would wander cats out mid-test; only the escape tests keep them
   if (!opts.escapes) await page.evaluate(() => { ESCAPE.idleSec = 1e9; });
   return { browser, page, errors };

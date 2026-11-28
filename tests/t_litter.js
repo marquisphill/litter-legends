@@ -44,7 +44,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     const t1 = await page.evaluate(() => ({ coins: S.coins, stink0: !!document.querySelectorAll('.stall')[0].querySelector('.stink'), dirty2: S.slots[2].uses, sponges: document.querySelectorAll('.scrub').length, snd: _sounds.filter(x => /litter(scrub|change)/.test(x)), log: S.log[0] }));
     ok(taps.slice(0, 4).every(t => t.uses === 2) && taps.map(t => t.left).slice(0, 4).join() === '4,3,2,1', `taps 1–4 count down: ${taps.map(t => t.left).join(' → ')}`);
     ok(taps[4].uses === 0 && !t1.stink0 && t1.dirty2 === 2 && t1.sponges === 1 && t1.coins === t0.coins, `the 5th tap cleans only that stall, free (coins ${t0.coins} → ${t1.coins}): "${t1.log}"`);
-    ok(t1.snd.join() === 'litterscrub,litterscrub,litterscrub,litterscrub,litterchange', 'sound slots called: ' + t1.snd.join(', '));
+    ok(t1.snd.join() === 'litterscrub,litterscrub,litterscrub,litterscrub,litterscrub,litterchange', 'every tap scoops; the 5th also calls litterchange: ' + t1.snd.join(', '));
     ok(await page.evaluate(() => scrubLitter(1) === -1), 'tapping a fresh stall does nothing');
     console.log('   audit:', (await audit(page)).join(' | ') || 'clean');
     ok(!errors.length, 'no page errors ' + errors.join(' | '));

@@ -20,12 +20,13 @@ const SOUNDS={
   sneak:{file:'sounds/escape_sneak.wav',vol:.6},   // a cat starts sneaking out (Catch! sign appears)
   caught:{file:'sounds/escape_caught.wav',vol:.6}, // you catch an escaping cat
   escaped:{file:'sounds/escape_out.wav',vol:.6,hushMusic:true}, // a cat escapes out the door; the main theme goes silent until it ends
+  click:{file:'sounds/button_click.wav',vol:.6},  // a button press that has no sound of its own
   rush:{file:'sounds/treat_rush.wav',vol:.6},      // treat rush starts (the other cats come running)
   // level:{file:'sounds/level_complete.mp3',vol:.6}, // Level 1 complete: four stalls and five stars (waiting for the file; silent until then)
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
   // woof:{file:'sounds/dog_woof.mp3',vol:.6},      // you took a dog in a cat costume and it runs in (waiting for the file; silent until then)
   // dogcatch:{file:'sounds/dog_catch.mp3',vol:.6}, // the dog catches a cat (waiting for the file; silent until then)
-  // litterscrub:{file:'sounds/litter_scrub.mp3',vol:.6}, // each tap on a dirty litter while cleaning it (waiting for the file; silent until then)
+  litterscrub:{file:'sounds/litter_scoop.wav',vol:.6}, // each tap on a dirty litter while cleaning it, the last (5th) tap too ("Litter scoop.wav")
   // litterchange:{file:'sounds/litter_change.mp3',vol:.6}, // the last tap cleans a dirty litter: fresh litter in that stall (waiting for the file; silent until then)
 };
 /* background music: the composer's WAV exactly as delivered (8 bars at 90 BPM + its natural tail).
@@ -63,7 +64,8 @@ function syncMusicVolume(){if(!Audio_.musicGain)return;const s=Audio_.settings;
   Audio_.musicGain.gain.setTargetAtTime(s.muted||Audio_.hush>0?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}
 /* the game pauses when the tab is hidden, so the music does too */
 document.addEventListener('visibilitychange',()=>{const c=Audio_.ctx;if(!c)return;document.hidden?c.suspend():c.resume();});
-function playSound(name){
+let SOUND_CALLS=0; // counts playSound calls, so a button press can tell whether it already made a sound
+function playSound(name){SOUND_CALLS++;
   const s=SOUNDS[name];if(!s||Audio_.settings.muted)return;
   const vol=s.vol*Audio_.settings.sfx;if(vol<=0)return;
   const ctx=Audio_.ctx,buf=Audio_.buffers[name];

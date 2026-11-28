@@ -843,7 +843,7 @@ document.addEventListener('click',e=>{
   /* a dirty litter: every tap scrubs, the last one cleans that stall */
   else if(a==='scrub'){const i=+b.dataset.i,left=scrubLitter(i);if(left<0)return;
     if(left){playSound('litterscrub');b.querySelector('b').textContent=left;b.setAttribute('aria-label',`Clean the dirty litter: ${plural(left,'tap')} left`);b.classList.remove('rub');void b.offsetWidth;b.classList.add('rub');return;}
-    playSound('litterchange');lastKey='';render();const st=document.querySelectorAll('.stall')[i];if(st){st.classList.remove('fresh');void st.offsetWidth;st.classList.add('fresh');}return;}
+    playSound('litterscrub');playSound('litterchange');lastKey='';render();const st=document.querySelectorAll('.stall')[i];if(st){st.classList.remove('fresh');void st.offsetWidth;st.classList.add('fresh');}return;}
   else if(a==='buy'){const id=b.dataset.id,n=S.slots.length,ok=buy(id);
     /* the shop's treats: one per tap, straight into the stash */
     if(id==='treats'){if(ok){playSound('treat');popStat($('treatstat'),'+1 🐟');}else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');}live();return;}
@@ -873,3 +873,8 @@ function lateNews(){let news='';
 render();save();syncMute();panTo(40,-20,false); // phones start at the top: the street and the door
 lateNews(); // a save loaded on a Rush day still tells you who can rush
 if(STARUP.length)setTimeout(starUp,1200); // e.g. a save that just finished Level 1
+/* button clicks: a button press plays the click, unless the press already made its own sound (Advance, treats, Catch!, ...).
+   Cats and dogs on the floor are buttons too, but tapping them isn't a button click. */
+let clickN0=0;
+addEventListener('click',()=>{clickN0=SOUND_CALLS;},true); // before the press is handled
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(b&&!b.classList.contains('walker')&&SOUND_CALLS===clickN0)playSound('click');}); // after it

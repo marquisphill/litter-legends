@@ -839,7 +839,7 @@ document.addEventListener('click',e=>{
       if(unread.has(id)){unread.set(c.id,unread.get(id));unread.delete(id);}
       if(b.dataset.from==='chat'){lineChat=null;selCat=c.id;view='chat';doorPage=false;lastKey='';render();showView('chat',false);return;}}}
   else if(a==='pass'){const id=b.dataset.id;sendAway(id);if(lineChat===id)lineChat=null;unread.delete(id);}
-  else if(a==='sweep')sweep(+b.dataset.k);
+  else if(a==='sweep'){playSound('sweep');sweep(+b.dataset.k);}
   /* a dirty litter: every tap scrubs, the last one cleans that stall */
   else if(a==='scrub'){const i=+b.dataset.i,left=scrubLitter(i);if(left<0)return;
     if(left){playSound('litterscrub');b.querySelector('b').textContent=left;b.setAttribute('aria-label',`Clean the dirty litter: ${plural(left,'tap')} left`);b.classList.remove('rub');void b.offsetWidth;b.classList.add('rub');return;}

@@ -49,7 +49,7 @@ Deadline almost up (days turn red),-,-,-,No sound,,,,
 Trouble: someone leaves the lid down,-,-,-,No sound,,,,
 Lift the lid,-,-,-,No sound,,,,
 Trouble: litter tracked across the floor,-,-,-,No sound,,,,
-Sweep a litter pile,-,-,-,No sound,,,,
+Sweep a litter pile,sweep,sounds/broom_sweep.wav,You (byte-identical to what you delivered),Has its own sound,"None (""broom sweep.wav""). Plays on each pile you tap",,,
 Buy the Cat whisperer,-,-,-,No sound,,,,
 The 5th tap cleans a dirty litter (fresh litter in that stall),litterchange,(none yet: sounds/litter_change.mp3),-,"No sound yet: slot ready, silent until your file arrives",New,,,"Was Change litter in the shop; that upgrade is gone, cleaning is now tapping the litter"
 Each tap on a dirty litter while cleaning it (the 5th tap too),litterscrub,sounds/litter_scoop.wav,You (byte-identical to what you delivered),Has its own sound,"None (""Litter scoop.wav"")",,,

@@ -34,9 +34,9 @@ const SOUNDS={
   // tutorial:{file:'sounds/tutorial_card.mp3',vol:.6}, // a tutorial card pops up on its own (new game, first graduate, dirty litter, tutorial done); Next/Skip presses play the button click (waiting for the file; silent until then)
 };
 /* background music: the composer's WAV exactly as delivered ("Main theme music_v4.wav": 16 bars at 90 BPM + a short quiet tail).
-   It loops by starting a fresh copy every `loopSamples` (exactly 16 bars), while the previous copy's tail
+   It loops by starting a fresh copy every `loopSamples` (16 bars less half a beat, per Phill's ear), while the previous copy's tail
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
-const MUSIC={file:'music/main_theme.wav',loopSamples:1881600,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars × 4 beats × 29,400
+const MUSIC={file:'music/main_theme.wav',loopSamples:1866900,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars (1,881,600) minus half a beat (14,700), because Phill heard a gap at the restart (2026-11-28)
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},music:null,musicGain:null,hush:0,duck:0,sfxBus:null,playing:{},settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}

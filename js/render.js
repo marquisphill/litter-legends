@@ -788,7 +788,7 @@ document.addEventListener('click',e=>{
     else if(out==='back')playSound('back');
     else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const tc=S.slots[i]&&S.slots[i].cat,tw=tc&&walkers.get(tc.id);if(tw&&tw.mode==='demand'){feed(tc.id);return;} // it was waiting for this
     const before=(S.treats||0)+S.coins;treat(i);if((S.treats||0)+S.coins!==before){playSound('treat');if(tc)startFeast(tc.id);} // the others come running
-    else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;}}else if(a==='lid')liftLid(i);
+    else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;}}else if(a==='lid'){playSound('lid');liftLid(i);}
   /* a client in line: just their chat (their cat has no profile until it checks in) */
   else if(a==='client'){const id=b.dataset.id;selClient=id;lineChat=id;doorPage=false;unread.delete(id);$('side').dataset.tab='cats';render();return;}
   else if(a==='chat'){const id=b.dataset.id;lineChat=lineChat===id?null:id;doorPage=false;if(lineChat)unread.delete(id);$('side').dataset.tab='cats';render();return;}

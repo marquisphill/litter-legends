@@ -22,6 +22,7 @@ const SOUNDS={
   escaped:{file:'sounds/escape_out.wav',vol:.6,hushMusic:true}, // a cat escapes out the door; the main theme goes silent until it ends
   door:{file:'sounds/door_open.wav',vol:.6},     // Take: the door opens and the client's cat comes in (dogs in costume too)
   sweep:{file:'sounds/broom_sweep.wav',vol:.6},   // tap a litter pile on the academy floor to sweep it
+  lid:{file:'sounds/lift_lid.wav',vol:.6},        // Lift the lid (someone left a stall's lid down)
   click:{file:'sounds/button_click.wav',vol:.6},  // a button press that has no sound of its own
   rush:{file:'sounds/treat_rush.wav',vol:.6},      // treat rush starts (the other cats come running)
   // level:{file:'sounds/level_complete.mp3',vol:.6}, // Level 1 complete: four stalls and five stars (waiting for the file; silent until then)

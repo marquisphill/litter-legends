@@ -26,6 +26,10 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => { S.event = { type: 'litter', spots: [{ x: 40, y: 40 }, { x: 60, y: 45 }] }; lastKey = ''; render(); }); await page.waitForTimeout(300);
     const sw = await page.evaluate(() => { _sounds.length = 0; const b = document.querySelector('button[data-act=sweep]'); if (!b) return 'no pile button'; b.click(); return _sounds.join(',') + (S.event && S.event.spots.length === 1 ? '' : ' (pile not swept)'); });
     ok(sw === 'sweep', `tapping a litter pile sweeps it with the broom sound: "${sw}"`);
+    // Lift the lid: its own sound (and no extra click)
+    await page.evaluate(() => { const c = S.slots[1].cat; c.blocked = true; selCat = c.id; view = 'cat'; $('side').dataset.tab = 'cats'; doorPage = false; lastKey = ''; render(); }); await page.waitForTimeout(300);
+    const lid = await page.evaluate(() => { _sounds.length = 0; const b = document.querySelector('button[data-act=lid]'); if (!b) return 'no lid button'; b.click(); return _sounds.join(',') + (S.slots[1].cat.blocked ? ' (still blocked)' : ''); });
+    ok(lid === 'lid', `Lift the lid plays the lid sound: "${lid}"`);
     const cat = await page.evaluate(() => { _sounds.length = 0; const w = [...walkers.values()][0]; w.el.click(); return _sounds.join(','); });
     ok(!/click/.test(cat), `tapping a cat on the floor: no click ("${cat}")`);
     ok(!errors.length, 'no page errors ' + errors.join(' | '));

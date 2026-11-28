@@ -33,10 +33,10 @@ const SOUNDS={
   // litterchange:{file:'sounds/litter_change.mp3',vol:.6}, // the last tap cleans a dirty litter: fresh litter in that stall (waiting for the file; silent until then)
   // tutorial:{file:'sounds/tutorial_card.mp3',vol:.6}, // a tutorial card pops up on its own (new game, first graduate, dirty litter, tutorial done); Next/Skip presses play the button click (waiting for the file; silent until then)
 };
-/* background music: the composer's WAV exactly as delivered (8 bars at 90 BPM + its natural tail).
-   It loops by starting a fresh copy every `loopSamples` (exactly 8 bars), while the previous copy's tail
+/* background music: the composer's WAV exactly as delivered ("Main theme music_v4.wav": 16 bars at 90 BPM + a short quiet tail).
+   It loops by starting a fresh copy every `loopSamples` (exactly 16 bars), while the previous copy's tail
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
-const MUSIC={file:'music/main_theme.wav',loopSamples:940800,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz)
+const MUSIC={file:'music/main_theme.wav',loopSamples:1881600,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars × 4 beats × 29,400
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},music:null,musicGain:null,hush:0,duck:0,sfxBus:null,playing:{},settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}

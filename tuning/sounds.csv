@@ -10,7 +10,7 @@ Give treat with no treats and not enough coins,notreats,sounds/no_treats.wav,You
 An owner raises their price (agrees to pay more),coins,sounds/client_coins.wav,You (byte-identical to what you delivered),Has its own sound,"None (""client give coins.wav"")",,,
 An owner donates treats (also the treat gift at a reunion),gifttreat,sounds/client_gives_treats.wav,You (byte-identical to what you delivered),Has its own sound,"None (""client gives treats to academy.wav"")",,,
 A new stall opens (the flush on its own),flush,sounds/toilet_flush.wav,You (byte-identical to what you delivered),Has its own sound,"None. Plays alone, no level-up sound on top (Phill, 2026-11-28)",,,
-Background music (loops),MUSIC,music/main_theme.wav,You (byte-identical to what you delivered),Has its own sound,"None (""Main theme music_v3.wav""). It loops by starting a new copy every 8 bars; the file isn't cut",,,
+Background music (loops),MUSIC,music/main_theme.wav,You (byte-identical to what you delivered),Has its own sound,"None (""Main theme music_v4.wav"", the longer 16-bar version; replaced v3 on 2026-11-28). It loops by starting a new copy every 16 bars; the file isn't cut",,,
 "Coins land in your bank (any time your coins go up: client pays at graduation, reunion gifts)",bank,sounds/coins_in_bank.wav,You (byte-identical to what you delivered),Has its own sound,"None (""coins in the bank.wav"")",,,
 Day 100 and Rush day announcements,levelup,sounds/graduate.mp3,"You, then edited by Claude",Borrows the graduation sound,,,,
 Twins reunited,reunite,sounds/graduate.mp3,"You, then edited by Claude",Borrows the graduation sound,,,,

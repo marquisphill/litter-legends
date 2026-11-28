@@ -4,25 +4,25 @@
 /* ===== TUNING ===== */
 const CFG={
   secPerHour:1,          // real seconds per game hour (24 = one game day every 24 seconds)
-  startCoins:30,treatCost:5,treatBoost:15,
-  growBase:18,           // confidence gained per game day at stage 1 (later stages are slower)
-  startComfort:15,maxOdds:.95,
+  startCoins:50,treatCost:5,treatBoost:30,
+  growBase:40,           // confidence gained per game day at stage 1 (later stages are slower)
+  startComfort:35,maxOdds:.95,
   stageSlow:.15,         // each later stage learns this much slower (stage 7 = 1 + 6 × 0.15 = 1.9× slower)
-  cleanup:8,regressChance:.35,
+  cleanup:5,regressChance:.35,
   accidentLoss:20,       // confidence a cat loses on a failed Advance
-  slipBackComfort:20,    // extra confidence a cat gets after slipping back a stage
+  slipBackComfort:50,    // extra confidence a cat gets after slipping back a stage
   missedRepLoss:1,       // star points lost when an owner picks up an unfinished cat
   lidChance:.55,         // when trouble strikes: chance it's a lid left down (otherwise litter on the floor)
-  litterPiles:3,         // litter piles to sweep
-  chaosEventDays:4,      // trouble comes this many days sooner while a Gremlin is enrolled
+  litterPiles:5,         // litter piles to sweep
+  chaosEventDays:2,      // trouble comes this many days sooner while a Gremlin is enrolled
   feeBase:80,feePerStar:30,feeSpread:40, // a client pays feeBase + feePerStar × stars + a random 0–feeSpread
   tipPerDay:5,tutorialPay:60,
-  tutorialPerDay:200,    // Corner and Panela gain this much confidence per day, a little every hour (~8 hours/stage, both graduate in ~3 days);
+  tutorialPerDay:300,    // Corner and Panela gain this much confidence per day, a little every hour (~5–6 hours/stage, both graduate in ~2 days);
                          // their accidents are free with no slip-back
-  deadlineMin:28,deadlineMax:36,
-  evtMinDays:8,evtMaxDays:16,
+  deadlineMin:7,deadlineMax:14,
+  evtMinDays:2,evtMaxDays:4,
   starAt:[1,3,6,10,15],  // total graduations needed for each star
-  queueSize:3,           // clients waiting outside
+  queueSize:6,           // clients waiting outside
   maxStalls:4,           // the most stalls in Level 1. Four stalls + a 5-star academy = Level 1 complete
   walkSpeed:7,           // cat walking speed, % of floor width per second
   mobileYard:680,        // phones: the academy is drawn at least this many px wide (bigger cats) and you swipe around it
@@ -184,7 +184,7 @@ const FRENCH={
   /* no translations are shown: the player must read the French. Answer an owner's message with a fitting reply or it backfires */
   rightReply:{advice:['take','thank'],praise:['haggle','thank','warm','brag'],complaint:['warm','joke','hi','thank']},
   goodChance:.5,               // when misunderstood: chance it works out in your favor
-  goodFeePct:[.25,.4],badFeePct:[.15,.25],goodDays:[3,5],badDays:[4,6],goodTreats:3,
+  goodFeePct:[.25,.4],badFeePct:[.15,0.1],goodDays:[3,5],badDays:[4,6],goodTreats:3,
   feeBonus:15,
   giftChance:.07,              // rare: chance a French owner offers a grand gift (once per owner) when you reply, or in their own message
   giftFeePct:[.6,1],giftTreats:[5,10],giftDays:[5,8], // what the grand gift contains (all three)
@@ -363,8 +363,8 @@ const ESCAPE={
 const PICKUP={owner:["Time's up. I'm taking {name} home, finished or not 😤","Deadline's passed. Come on, {name}, we're leaving.","I said {days} days. I'm here for {name}."],
   ownerFr:[["C'est l'heure. Je ramène {name} à la maison.","Time's up. I'm taking {name} home."]]};
 
-const TIP_EVERY=[35,60]; // seconds between client messages (random in this range)
-const TIP_SHOW=7;        // seconds a tip stays up
+const TIP_EVERY=[36,72]; // seconds between client messages (random in this range)
+const TIP_SHOW=4;        // seconds a tip stays up
 
 /* ===== CHARACTERS ===== */
 const STARTERS=[{name:'Corner',color:'#a9adb3',stripe:'#5f646b',pers:'steady'},{name:'Panela',color:'#b07a45',stripe:'#7e5129',pers:'scaredy'}];

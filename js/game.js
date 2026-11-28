@@ -40,16 +40,16 @@ function nextDay(){S.day++;
   if(S.day>=S.nextEvt){disaster();S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?4:0);}
   save();}
 
-function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating)return;
+/* returns what happened: 'up' | 'grad' | 'stay' (accident, same stage) | 'back' (accident, slipped a stage) */
+function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating)return null;
   if(Math.random()<odds(c)){
-    if(c.stage===6)return graduate(i);
+    if(c.stage===6){graduate(i);return 'grad';}
     c.stage++;c.comfort=CFG.startComfort;updateCue(c);log(`${c.name} nailed it. Now on: ${STAGES[c.stage].toLowerCase()}.`);
-    flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'Stage '+(c.stage+1)+'!'});
-  }else{const cost=Math.min(S.coins,CFG.cleanup);S.coins-=cost;c.comfort=Math.max(5,c.comfort-20);
+    flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'Stage '+(c.stage+1)+'!'});save();return 'up';
+  }else{let out='stay';const cost=Math.min(S.coins,CFG.cleanup);S.coins-=cost;c.comfort=Math.max(5,c.comfort-20);
     let msg=`💦 Accident! ${c.name} wasn't ready. −${cost} coins for cleanup.`;
-    if(c.stage>0&&Math.random()<CFG.regressChance){c.stage--;c.comfort=CFG.startComfort+20;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
-    updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:'Oops! −'+cost,bad:true});}
-  save();}
+    if(c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=CFG.startComfort+20;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
+    updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:'Oops! −'+cost,bad:true});save();return out;}}
 function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0;
   if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;pay=c.fee+tip;}
   S.coins+=pay;S.rep++;S.grads.unshift({name:c.name,color:c.color,days:S.day-c.start,pay});

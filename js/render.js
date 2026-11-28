@@ -79,7 +79,7 @@ function modalHTML(m){
   <button class="ghost" data-act="reset" id="resetBtn">${resetArm>Date.now()?'Click again to reset everything':'Reset game'}</button>`;}
 let openModal=null;
 function syncMute(){const m=Audio_.settings.muted,b=$('mutebtn');b.textContent=m?'🔇':'🔊';b.setAttribute('aria-label',m?'Unmute sound':'Mute sound');}
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k){setVolume(k,+e.target.value);if(k==='sfx')playSound('click');}});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k){setVolume(k,+e.target.value);if(k==='sfx')playSound('stay');}});
 function showModal(m){openModal=m;$('modalbody').innerHTML=modalHTML(m);$('modal').hidden=false;$('modal').querySelector('.close').focus();}
 function closeModal(){openModal=null;$('modal').hidden=true;}
 
@@ -176,9 +176,12 @@ function flySprite(from,to,dur,done){if(!from||!to||!dur){done();return;}
 /* ===== CLICKS ===== */
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openModal)closeModal();});
-document.addEventListener('click',e=>{if(e.target.closest('button'))playSound('click');
+document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
-  if(a==='adv'){const c=S.slots[i]&&S.slots[i].cat;advance(i);if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat')treat(i);else if(a==='lid')liftLid(i);
+  if(a==='adv'){const c=S.slots[i]&&S.slots[i].cat,out=advance(i);
+    if(out==='stay')playSound('stay');
+    else if(out==='back')playSound(SOUNDS.back?'back':'stay'); // placeholder until the slip-back sound arrives
+    else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat')treat(i);else if(a==='lid')liftLid(i);
   else if(a==='client'){selClient=b.dataset.id;$('side').dataset.tab='door';}
   else if(a==='accept'){const before=S.queue.find(o=>o.id===b.dataset.id);const slot=accept(b.dataset.id);
     if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;$('side').dataset.tab='cats';}}

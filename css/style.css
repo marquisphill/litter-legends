@@ -256,7 +256,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .ptags{flex:none;margin-left:auto}
 .sayrow{flex-basis:100%;display:flex;justify-content:center;pointer-events:none}
 .pchips{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:1}
-.pchips span{background:var(--paper);border-radius:999px;padding:2px 10px;font:700 15px 'Pixelify Sans',sans-serif;box-shadow:var(--sh)}
+.pchips span{white-space:nowrap;background:var(--paper);border-radius:999px;padding:2px 10px;font:700 15px 'Pixelify Sans',sans-serif;box-shadow:var(--sh)}
 .pchips .late{color:#fff;background:var(--coral)}
 .pips{display:flex;gap:5px;list-style:none;margin:0;padding:0}
 .pips li{flex:1;height:clamp(18px,2.6vh,22px);border-radius:7px;background:var(--paper2);display:grid;place-items:center;font:700 12px 'Pixelify Sans',sans-serif;color:#b5c6db}
@@ -319,7 +319,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .vol input{width:min(240px,55%);accent-color:var(--blue3);min-height:32px}
 
 /* ===== PHONES ===== */
-@media(max-width:900px){
+@media (max-width:699px),(max-height:500px) and (max-width:1100px){
   body{font-size:14px}
   /* phone layout: stats on top, the academy (drawn bigger, swipe around it), tabs + icon buttons in one row, then the active panel */
   .game{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);
@@ -486,7 +486,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 
 /* ===== SHORT AND NARROW SCREENS ===== */
 .pick{min-height:0}
-@media(min-width:901px) and (max-height:780px){.hud h1{display:none}.up{min-height:54px;padding:4px 2px}.iconbtn{min-height:34px}}
+@media (min-width:700px) and (min-height:501px) and (max-height:780px){.hud h1{display:none}.up{min-height:54px;padding:4px 2px}.iconbtn{min-height:34px}}
 /* the chat phone on a narrow panel: one-line name, smaller chrome, so the thread keeps room */
 .phonescreen{container-type:inline-size}
 @container (max-width:300px){
@@ -497,4 +497,71 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   .moodm{width:44px}.moodm .mf{font-size:16px}
   .statusbar{font-size:11px}.island{width:56px;height:15px}
   .qr{min-height:34px}
+}
+
+/* ===== THE SAFE REPLY ===== */
+.qr.mid{background:#fff;box-shadow:0 0 0 2px #cfe5f8,0 2px 0 #cfe5f8;color:var(--blue3)}
+.tiphaggle.mid{background:#fff;box-shadow:0 0 0 2px #cfe5f8,0 2px 0 #cfe5f8;color:var(--blue3)}
+
+/* ===== PHONES: THE CHAT OPENS FULL SCREEN ===== */
+#chatsheet{position:fixed;inset:0;z-index:450;display:flex;justify-content:center;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  background:rgba(214,233,249,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#chatsheet[hidden]{display:none}
+#chatsheet .phoneframe{flex:1;max-width:560px;border-radius:34px;padding:8px;transition:transform .15s}
+#chatsheet .phonescreen{border-radius:28px;padding:8px 12px}
+#chatsheet.open .phoneframe{animation:sheetin .32s cubic-bezier(.2,.9,.3,1)}
+#chatsheet.closing .phoneframe{transform:translateY(105%)!important;opacity:.4;transition:transform .2s ease-in,opacity .2s}
+@keyframes sheetin{from{transform:translateY(70%);opacity:0}}
+#chatsheet .statusbar,#chatsheet .chathead{touch-action:none}
+#chatsheet .chathead{grid-template-columns:46px minmax(0,1fr) auto auto}
+#chatsheet .msgs{font-size:15px}
+#chatsheet .qr{min-height:46px;font-size:12.5px}#chatsheet .qr i{font-size:18px}
+.chatclose{min-height:36px;min-width:36px;padding:0;border-radius:50%;background:var(--paper2);box-shadow:none;font-size:16px;color:var(--soft)}
+.homebtn{min-height:26px;width:100%;padding:8px 0 2px;background:none;box-shadow:none;border-radius:0;display:grid;place-items:center}
+.homebtn .homebar{display:block;width:34%;margin:0}
+@media(prefers-reduced-motion:reduce){#chatsheet.open .phoneframe{animation:none}}
+
+/* ===== FOLDABLES ===== */
+/* folded cover screens (very narrow): the icon buttons get their own row so the tabs keep room */
+@media (max-width:359px){
+  .game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:'stats' 'icons' 'yard' 'tabs' 'pane'}
+  .hudrow.icons .iconbtn{flex:1}
+  .stat{padding:4px 3px}.stat b{font-size:15px}.stat.stars{font-size:14px}
+  .yardwrap{height:clamp(160px,calc(100dvh - 540px),46dvh)}
+  .pchips{left:6px;right:6px;gap:4px}.pchips span{font-size:13px;padding:2px 7px}.reunitebtn{padding:2px 8px;font-size:12px}
+}
+/* unfolded (and tablets) in portrait: the whole academy on top, then the panel in two columns, no tabs */
+@media (min-width:700px) and (max-width:1100px) and (orientation:portrait) and (min-height:501px){
+  .app{padding:12px}
+  .game{grid-template-columns:minmax(0,1fr);grid-template-rows:min(calc(100dvh - 476px),calc((100vw - 24px) * 11 / 16)) minmax(0,1fr);gap:12px}
+  .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:'hud cats' 'door cats' 'ups cats';gap:12px;overflow:hidden;padding:2px}
+  .stat{padding:5px 6px}
+  .hud{grid-area:hud}.pane[data-p=door]{grid-area:door}.catpane{grid-area:cats}.pane[data-p=ups]{grid-area:ups;align-self:start}
+}
+/* half-folded like a book (hinge running down the middle): the academy and the open chat on the left screen;
+   stats, door, the cat and the shop on the right. Nothing sits on the hinge */
+#dualchat[hidden]{display:none}
+@media (horizontal-viewport-segments:2){
+  .app{max-width:none;padding:0}
+  .game{padding:12px;column-gap:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px);row-gap:12px;
+    grid-template-columns:calc(env(viewport-segment-width 0 0) - 24px) calc(env(viewport-segment-width 1 0) - 24px);grid-template-rows:minmax(0,1fr)}
+  .stage{gap:12px;min-height:0}
+  .yardwrap{flex:none;height:min(calc((env(viewport-segment-width 0 0) - 24px) * 11 / 16),calc(env(viewport-segment-height 0 0) * .5))}
+  #dualchat{flex:1;min-height:0;display:flex}#dualchat .empty{margin:auto}
+  .side{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:'hud' 'door' 'cats' 'ups';gap:12px;overflow:hidden}
+  .hud{grid-area:hud}.pane[data-p=door]{grid-area:door}.catpane{grid-area:cats}.pane[data-p=ups]{grid-area:ups}
+}
+/* half-folded like a laptop (hinge running across): academy and stats on the top half; door, shop and the cat on the bottom half */
+@media (vertical-viewport-segments:2){
+  .app{max-width:none;padding:0}
+  .stat{padding:5px 6px}
+  .game{padding:12px;gap:12px;grid-template-columns:clamp(296px,32%,380px) minmax(0,1fr);
+    grid-template-rows:calc(env(viewport-segment-height 0 0) - 18px) auto minmax(0,1fr);grid-template-areas:'hud stage' 'door cats' 'ups cats'}
+  .side{display:contents}
+  .stage{grid-area:stage;min-height:0}
+  .hud{grid-area:hud;align-self:start}.pane[data-p=door]{grid-area:door}.catpane{grid-area:cats;min-height:0}.pane[data-p=ups]{grid-area:ups;align-self:start}
+  /* the bottom half starts below the hinge */
+  .pane[data-p=door],.catpane{margin-top:calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0))}
 }

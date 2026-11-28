@@ -199,6 +199,24 @@ const GOLD={
   stayFr:[["Formidable! Mais je dois partir à Paris. {name} peut rester {days} jours de plus?","Wonderful! But I have to go to Paris. Can {name} stay {days} more days?"]]
 };
 
+/* ===== THE SAFE REPLY — always on offer, it answers whatever the owner just said and never costs you anything =====
+   No mood change, no money or days, never misread by French owners, and it calms an upset owner. */
+const MID={
+  chip:{advice:['👌','Noted'],praise:['😊','Thank you'],complaint:['🙏','Sorry!'],twin:['👀',"I'll look"],back:['🤗','Welcome'],golden:['🙏','Thanks'],start:['🙂','Hello'],any:['👌','Okay']},
+  frChip:['👌',"D'accord"],   // French owners: the chip doesn't give away what they said
+  me:{advice:["Noted, thank you!","Got it 👍","Good to know."],
+      praise:["Aw, thank you!","That's kind of you 😊","Glad you like it here."],
+      complaint:["Sorry about that. We're on it.","You're right. I'll sort it out now.","Thanks for telling me. Fixing it."],
+      twin:["I'll keep an eye out 👀","Oh wow. I'll watch for a look-alike.","That's so sweet. I'll look around."],
+      back:["Welcome back! 😊","So good to see you both again!"],golden:["Thank you for sharing!"],
+      start:["Hello! Nice to meet you 🙂","Hi there! Welcome."],any:["Sounds good!","Okay, got it.","Thanks for letting me know."]},
+  meFr:{advice:["D'accord, merci ! 👍"],praise:["Merci beaucoup ! 😊"],complaint:["Pardon ! On s'en occupe."],twin:["Je vais chercher ! 👀"],
+      back:["Bon retour ! 😊"],golden:["Merci !"],start:["Bonjour ! 🙂"],any:["D'accord ! 👌"]},
+  owner:{complaint:["Okay. Thanks for listening.","Fine. Just fix it.","Alright, alright."],twin:["Thank you. It would mean the world 🥺","Please do!"],
+      any:["Okay!","Sounds good.","👍","Mm-hm."]},
+  ownerFr:{complaint:[["Bon. Merci.","Okay. Thanks."]],any:[["D'accord.","Okay."],["Très bien.","Very good."],["Merci !","Thanks!"]]}
+};
+
 /* ===== CHAT MOOD — every exchange nudges the owner's mood, from −5 (grumpy 😾) to +5 (smitten 😻) =====
    Grumpy owner: tough love, their cat learns faster. Smitten owner: their cat is spoiled and learns slower,
    but they pay a bonus at graduation and come back later with the same cat, who then learns much faster. */
@@ -213,7 +231,7 @@ const MOOD={
   carry:.5,                    // share of their old mood a returning owner brings back
   loyalFee:.1,                 // returning owners pay this much more
   /* how the owner's answer moves their mood (keys match the owner's reply) */
-  react:{welcome:1,hi:.5,warm:1,warmMeh:0,joke:1,thanks:1,takeAgain:.5,soothed:1,brag:.5,bragNo:-1,
+  react:{mid:0,welcome:1,hi:.5,warm:1,warmMeh:0,joke:1,thanks:1,takeAgain:.5,soothed:1,brag:.5,bragNo:-1,
          haggleYes:-1,haggleNo:-1,squeeze:-2,dazzleYes:.5,dazzleNo:-.5,dazzleDone:-1,about:0,mixGood:1,mixBad:-2,gift:1},
   complaint:-1,praise:.5,      // the owner's own messages
   msgTilt:.05,                 // per mood point: their unprompted messages lean toward praise (+) or complaints (−)

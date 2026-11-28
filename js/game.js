@@ -151,6 +151,10 @@ function maybeGift(o){if(!o.french||o.gifted||o.giftOffer||Math.random()>=FRENCH
 function acceptGift(id){const o=who(id);if(!o||!o.giftOffer)return null;const g=o.giftOffer;
   o.fee+=g.fee;if(enrolled(o))o.due+=g.days;else o.days+=g.days;S.treats=(S.treats||0)+g.treats;o.gifted=true;o.happy=true;delete o.giftOffer;moodShift(o,MOOD.react.gift);
   log(`🎁 ${o.name}'s owner gave a grand gift: +${g.fee} coins, +${g.treats} treats, +${g.days} days!`);save();return g;}
+/* what the safe reply is answering: the owner's latest message (an upset owner always gets an apology) */
+function midContext(o){if(o.upset)return 'complaint';const m=[...(o.chat||[])].reverse().find(x=>x.from!=='sys');
+  if(!m)return 'start';if(m.from!=='owner')return 'any';return m.twin?'twin':m.golden?'golden':m.back?'back':MID.me[m.kind]?m.kind:'any';}
+const midSay=o=>{const c=midContext(o);return o.french?pick(MID.meFr[c]||MID.meFr.any):fill(pick(MID.me[c]||MID.me.any),o);};
 /* enrolled cats track a due day; reply logic works in "days left", so convert around it */
 function reply(id,kind){const o=who(id);if(!o)return null;const en=enrolled(o);if(en)o.days=o.due-S.day;
   const r=replyCore(o,kind);if(en){o.due=S.day+o.days;delete o.days;}
@@ -159,6 +163,10 @@ function reply(id,kind){const o=who(id);if(!o)return null;const en=enrolled(o);i
 function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
   const fr=k=>{const[a,b]=pick(FR_LINES[k]);return{line:fill(a,o),tr:fill(b,o)};};
   {const g=maybeGift(o);if(g)return g;}
+  /* the safe reply: fits whatever they said, changes nothing, settles an upset owner */
+  if(kind==='mid'){const c=midContext(o);delete o.frKind;o.upset=false;save();
+    if(o.french){const[a,b]=pick(MID.ownerFr[c]||MID.ownerFr.any);return{line:fill(a,o),tr:fill(b,o),ch:c==='complaint'?'mood':null,key:'mid'};}
+    return{line:fill(pick(MID.owner[c]||MID.owner.any),o),ch:c==='complaint'?'mood':null,key:'mid'};}
   if(o.french&&o.frKind&&kind!=='about'){const want=FRENCH.rightReply[o.frKind]||[],ok=want.includes(kind);delete o.frKind;
     if(!ok)return frenchMix(o,false);if(o.upset){o.upset=false;o.happy=true;save();return{...fr('soothed'),ch:'mood',key:'soothed'};}}
   if(kind==='take'){let lvl=false;

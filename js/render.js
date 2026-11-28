@@ -1,7 +1,8 @@
 /* Litter Legends — builds the screen from game state, handles clicks, moves cats, runs the clock. */
 const $=id=>document.getElementById(id);
 /* stall positions, % of floor width: wide screens vs phones */
-const narrow=matchMedia('(max-width: 600px)'),stacked=matchMedia('(max-width: 900px)'); // stacked = the phone layout
+const book=matchMedia('(horizontal-viewport-segments: 2)'); // a foldable half-open like a book: two screens side by side
+const narrow=matchMedia('(max-width: 600px)'),stacked=matchMedia('(max-width: 699px), (max-height: 500px) and (max-width: 1100px)'); // stacked = the phone layout (same query as style.css)
 /* small floors get wider stalls; a zoomed-in phone floor is big enough for the normal ones */
 const narrowFloor=()=>{const f=$('floor');return(f&&f.clientWidth||innerWidth)<480;};
 const geo=()=>narrowFloor()?{left:[3,27,51,75],w:22}:{left:[19,35,51,67],w:15};
@@ -15,8 +16,12 @@ let reuniting=false,lastCoins=null,coinHold=0,bankWhy='',greetT=null;
 const walkers=new Map(),arriving=new Set(),celebrating=new Set(),lent=new Set(); // lent: clients whose held cat is off at a reunion
 const selCatObj=()=>S.slots.map(s=>s.cat).find(c=>c&&c.id===selCat)||null;
 /* the chat on screen right now (null if none): a line client's, or the selected cat's owner's */
-function openChatId(){if(lineChat&&S.queue.some(o=>o.id===lineChat))return lineChat;const c=selCatObj();return view==='chat'&&c&&!c.tutorial?c.id:null;}
+function openChatId(){if(lineChat&&S.queue.some(o=>o.id===lineChat))return lineChat;const c=selCatObj();return(view==='chat'||book.matches)&&c&&!c.tutorial?c.id:null;}
 function markUnread(o){if(openChatId()!==o.id)unread.set(o.id,(unread.get(o.id)||0)+1);}
+/* phones: the open chat fills the screen (null when there's none, or on bigger screens where it sits in the panel) */
+function sheetChat(){if(!stacked.matches)return null;const lc=lineChat&&S.queue.find(o=>o.id===lineChat);if(lc)return lc;const c=selCatObj();return view==='chat'&&c&&!c.tutorial?c:null;}
+function closeChat(){const cs=$('chatsheet');if(cs.hidden){lineChat=null;view='cat';return;}cs.classList.add('closing');
+  setTimeout(()=>{cs.classList.remove('closing');lineChat=null;view='cat';lastKey='';render();},reduce?0:200);}
 let shownGrads=null; // the wall count lags until the graduation sprite lands
 
 const clockLabel=h=>`${(h+11)%12+1} ${h<12?'AM':'PM'}`;
@@ -27,9 +32,10 @@ function render(){
   if(lineChat&&!S.queue.some(o=>o.id===lineChat))lineChat=null;
   if(!S.slots.some(s=>s.cat&&s.cat.id===selCat)){const f=S.slots.find(s=>s.cat);selCat=f?f.cat.id:null;}
   {const sc=selCatObj();if(view==='chat'&&!(sc&&!sc.tutorial))view='cat';}
+  {const sh=sheetChat();if(sh)unread.delete(sh.id);}
   const fl=flash&&flash.until>Date.now()?flash:null;
   const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
-    clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),fl&&fl.i+fl.type]);
+    clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
     $('clients').innerHTML=S.queue.map(o=>`<button class="client ${o.id===selClient?'sel':''} ${o.upset&&!o.french?'upset':''} ${lent.has(o.id)?'lent':''} ${unread.has(o.id)?'unread':''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}${o.upset?' (upset)':''}${unread.has(o.id)?' (new message)':''}">${personArt(o)}${o.upset?'<span class="mood" aria-hidden="true">😤</span>':''}${canReunite(o)?'<span class="twinmark" aria-hidden="true">💗</span>':''}</button>`).join('');
@@ -41,7 +47,13 @@ function render(){
     const cats=S.slots.map((s,i)=>[s.cat,i]).filter(x=>x[0]);
     const chips=cats.map(([c])=>`<button class="pick ${selCat===c.id?'sel':''}" data-act="select" data-id="${c.id}" aria-label="${esc(c.name)}${unread.has(c.id)?' (new message from the owner)':''}" title="${esc(c.name)}">${walkerArt(c,false)}${unread.has(c.id)?'<span class="udot" aria-hidden="true"></span>':''}</button>`).join('');
     const pick=cats.find(([c])=>c.id===selCat),lc=lineChat&&S.queue.find(o=>o.id===lineChat);$('catpick').hidden=true;
-    if(lc){
+    const phone=stacked.matches,dual=book.matches&&!phone;
+    /* book posture: the chat has its own screen (left), the profile stays on the right */
+    {const dc=$('dualchat');dc.hidden=!dual;if(dual){const sc=pick&&pick[0],o=lc||(sc&&!sc.tutorial?sc:null);
+      dc.innerHTML=o?chatView(o):'<p class="empty">Tap someone in line, or a cat, to chat 💬</p>';if(o)unread.delete(o.id);}else dc.innerHTML='';}
+    if(dual){const sc=pick&&pick[0];
+      $('catdetail').innerHTML=`<div class="swipe" id="swipe"><section class="panel" aria-label="Cat profile"><div class="chips">${chips}</div>${sc?catDetail(sc,pick[1],fl):'<p class="empty">Take a cat from the line outside ↑</p>'}</section></div>`;}
+    else if(lc&&!phone){
       /* a client still in line: their cat has no profile yet, so it's just the chat */
       $('catdetail').innerHTML=`<section class="solochat" aria-label="Chat with ${esc(lc.name)}'s owner">${chatView(lc)}</section>`;
     }else{
@@ -49,8 +61,12 @@ function render(){
       const sc=pick&&pick[0],owner=sc&&!sc.tutorial,un=owner&&unread.get(sc.id);
       $('catdetail').innerHTML=(owner?`<div class="swipenav" role="tablist"><button class="seg cat" data-act="view" data-v="cat" role="tab">🐱 Cat</button><button class="seg chat" data-act="view" data-v="chat" role="tab">💬 Chat${un?`<span class="badge">${un}</span>`:''}</button></div>`:'')+
         `<div class="swipe" id="swipe"><section class="panel" aria-label="Cat profile"><div class="chips">${chips}</div>${sc?catDetail(sc,pick[1],fl):'<p class="empty">Take a cat from the line outside ↑</p>'}</section>
-        ${owner?`<section class="panel" aria-label="Owner chat">${chatView(sc)}</section>`:''}</div>`;
+        ${owner&&!phone?`<section class="panel" aria-label="Owner chat">${chatView(sc)}</section>`:''}</div>`;
     }
+    /* phones: the chat itself opens full screen */
+    {const cs=$('chatsheet'),sh=sheetChat();
+      if(sh){if(cs.hidden){cs.hidden=false;cs.classList.add('open');setTimeout(()=>cs.classList.remove('open'),350);}cs.innerHTML=chatView(sh,true);}
+      else if(!cs.hidden){cs.hidden=true;cs.innerHTML='';}}
     hookSwipe();
     $('ups').innerHTML=UPS.map(u=>{const l=u.repeat?0:S.up[u.id],max=l>=u.cost.length,ic=UP_ICON[u.id];
       return `<button class="up ${max?'owned':''}" data-act="buy" data-id="${u.id}" id="b-${u.id}" ${max?'disabled':''} title="${u.name}: ${u.desc}" aria-label="${u.name}${max?' (owned)':', '+u.cost[l]+' coins'}">
@@ -74,6 +90,9 @@ function doorCard(){const o=S.queue.find(q=>q.id===selClient);if(!o)return'';con
   </div>`;}
 /* iPhone-style text thread with a client's owner (shown in the cat profile area) */
 const REPLY_CHIPS=[['haggle','💰','Haggle','Haggle'],['dazzle','🐟','Treats?','Ask for treats'],['warm','😻','Excited!','So excited'],['about','🐾','About','About {name}'],['brag','⭐','Brag','Brag'],['joke','😹','Joke','Joke'],['thank','🙏','Thanks','Thanks']];
+/* the safe reply chip: always there, named after what it answers */
+function midChip(o){const[ic,t]=o.french?MID.frChip:(MID.chip[midContext(o)]||MID.chip.any);return['mid',ic,t,`${t}: a safe reply (changes nothing)`];}
+const midBtn=o=>{const[,ic,t]=midChip(o);return `<button class="tiphaggle mid" data-act="tipmid" data-id="${o.id}" title="A safe reply (changes nothing)">${ic} ${t}</button>`;};
 function giftCard(o){if(o.giftOffer)return `<div class="giftcard"><b>🎁 Cadeau</b><span>🪙 +${o.giftOffer.fee}</span><span>🐟 +${o.giftOffer.treats}</span><span>⏳ +${o.giftOffer.days}d</span>
     <button class="acceptgift" data-act="acceptgift" data-id="${o.id}">Accept</button></div>`;return o.gifted?'<div class="giftcard done">🎁 Gift accepted ✓</div>':'';}
 /* accepting the French grand gift: the gifts are revealed one by one over a little song */
@@ -106,27 +125,27 @@ function moodChip(c){if(c.tutorial)return '';const m=c.mood||0,rep=(c.visits||1)
   const t=`Learns ${fmtX(learnMult(c))}${m?`. ${moodTitle(c)}`:''}${rep?` Repeat academy cat: learns ${fmtX(MOOD.repeatGrow)} faster.`:''}`;
   const lab=m>=1?'Spoiled':m<=-1?'Tough love':'Easy';return `<span class="mchip ${m>=1?'soft':m<=-1?'tough':'easy'}" title="${esc(t)}">${m>=1||m<=-1?moodFace(m):'🔁'} ${lab}</span>`;}
 /* the chat is shown on a little phone; tapping the cat in the header jumps to its profile */
-function chatView(o){const msgs=(o.chat||[]),now=new Date(),hh=`${(now.getHours()+11)%12+1}:${String(now.getMinutes()).padStart(2,'0')}`;
+function chatView(o,sheet){const msgs=(o.chat||[]),now=new Date(),hh=`${(now.getHours()+11)%12+1}:${String(now.getMinutes()).padStart(2,'0')}`;
   const lastTwin=msgs.map(x=>!!x.twin).lastIndexOf(true),lastGold=msgs.map(x=>!!x.golden).lastIndexOf(true);
   /* only an academy cat has a profile to jump to */
   const av=enrolled(o)?`<button class="chatav" data-act="tocat" data-id="${o.id}" aria-label="See ${esc(o.name)}'s profile">${walkerArt(o,false)}</button>`:`<span class="chatav">${walkerArt(o,false)}</span>`;
-  return `<div class="phoneframe"><div class="phonescreen">
+  return `<div class="phoneframe${sheet?' insheet':''}"><div class="phonescreen">
     <div class="statusbar"><span>${hh}</span><span class="island" aria-hidden="true"></span><span>▂▄▆ 🔋</span></div>
     <div class="chathead">${av}
-      <div class="chatwho"><b>${esc(o.name)}'s owner${o.french?' 🇫🇷':''}${(o.visits||1)>1?' <span title="Back again">🔁</span>':''}</b><small class="nums mini">${numSpan(o,'fee','Pays',`🪙 ${o.fee}`)} · ${numSpan(o,'days','Deadline',`⏳ ${daysOf(o)}d`)}${streakChip(o)}</small></div>${moodMeter(o)}</div>
+      <div class="chatwho"><b>${esc(o.name)}'s owner${o.french?' 🇫🇷':''}${(o.visits||1)>1?' <span title="Back again">🔁</span>':''}</b><small class="nums mini">${numSpan(o,'fee','Pays',`🪙 ${o.fee}`)} · ${numSpan(o,'days','Deadline',`⏳ ${daysOf(o)}d`)}${streakChip(o)}</small></div>${moodMeter(o)}${sheet?'<button class="chatclose" data-act="closechat" aria-label="Close chat" title="Close">✕</button>':''}</div>
     <div class="msgs" role="log" aria-live="polite">${msgs.length?'':`<p class="chatempty">Say hi to ${esc(o.name)}'s owner 👋</p>`}
       ${msgs.map((m,mi)=>`<div class="msg ${m.from}${m.mix?' mix '+m.mix:''}${m.golden?' goldmsg':''}${m.twin?' twinmsg':''}">${esc(m.text)}</div>`+(m.gift?giftCard(o):'')+(mi===lastGold?goldenCard(o):'')+(mi===lastTwin?reuniteCard(o):'')).join('')}${typing?'<div class="msg owner typing"><i></i><i></i><i></i></div>':''}</div>
-    <div class="quick">${REPLY_CHIPS.map(c=>!msgs.length&&c[0]==='warm'?['hi','👋','Say hi','Say hi']:c).map(([k,ic,t,full])=>{const f=esc(full.replace('{name}',o.name));
-      return `<button class="qr" data-act="send" data-k="${k}" data-id="${o.id}" title="${f}" aria-label="${f}" ${typing?'disabled':''}><i aria-hidden="true">${ic}</i><span>${t}</span></button>`;}).join('')}</div>
-    <div class="homebar" aria-hidden="true"></div>
+    <div class="quick">${[midChip(o)].concat(REPLY_CHIPS.map(c=>!msgs.length&&c[0]==='warm'?['hi','👋','Say hi','Say hi']:c)).map(([k,ic,t,full])=>{const f=esc(full.replace('{name}',o.name));
+      return `<button class="qr${k==='mid'?' mid':''}" data-act="send" data-k="${k}" data-id="${o.id}" title="${f}" aria-label="${f}" ${typing?'disabled':''}><i aria-hidden="true">${ic}</i><span>${t}</span></button>`;}).join('')}</div>
+    ${sheet?'<button class="homebtn" data-act="closechat" aria-label="Close chat"><span class="homebar"></span></button>':'<div class="homebar" aria-hidden="true"></div>'}
   </div></div>`;}
 /* keep the swipe panels on the current view; track the view when the player swipes */
 function syncViewUI(){document.querySelectorAll('.swipenav button').forEach(b=>{const on=b.dataset.v===view;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);});}
 /* opening the selected cat's owner chat reads its texts: clear the badge and the chip dot without a rebuild */
 function readOpenChat(){const id=openChatId();if(!id||!unread.delete(id))return;document.querySelectorAll('.seg.chat .badge').forEach(b=>b.remove());
   document.querySelectorAll(`.pick[data-id="${id}"] .udot`).forEach(d=>d.remove());lastKey='';}
-function showView(v,smooth){view=v;const sw=$('swipe');if(sw)sw.scrollTo({left:v==='chat'?sw.scrollWidth-sw.clientWidth:0,behavior:smooth&&!reduce?'smooth':'auto'});syncViewUI();readOpenChat();}
-function hookSwipe(){const ms=$('catdetail').querySelector('.panel:last-child .msgs, .solochat .msgs');if(ms)ms.scrollTop=ms.scrollHeight;
+function showView(v,smooth){view=v;if(stacked.matches){lastKey='';render();return;}const sw=$('swipe');if(sw)sw.scrollTo({left:v==='chat'?sw.scrollWidth-sw.clientWidth:0,behavior:smooth&&!reduce?'smooth':'auto'});syncViewUI();readOpenChat();}
+function hookSwipe(){for(const ms of document.querySelectorAll('#catdetail .panel:last-child .msgs, #catdetail .solochat .msgs, #chatsheet .msgs, #dualchat .msgs'))ms.scrollTop=ms.scrollHeight;
   const sw=$('swipe');if(!sw)return;sw.scrollLeft=view==='chat'?sw.scrollWidth-sw.clientWidth:0;syncViewUI();let t;
   sw.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const v=sw.scrollLeft>(sw.scrollWidth-sw.clientWidth)/2?'chat':'cat';if(v!==view){view=v;syncViewUI();readOpenChat();}},90);},{passive:true});}
 function catDetail(c,i,fl){const p=PERS[c.pers];
@@ -155,6 +174,7 @@ function modalHTML(m){
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
   <li><b>Advance or wait.</b> Too early and there's an accident (cleanup costs coins, and the cat may slip back). Too late and the deadline passes.</li>
   <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟.</li>
+  <li><b>The safe reply</b> (first chat button) always answers whatever the owner just said and changes nothing. On phones, close the chat with ✕ or by swiping it down.</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
   <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Listen, then reunite them 💞.</li>
   <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
@@ -248,7 +268,8 @@ function panTo(x,y,smooth){if(!pannable())return;const yw=yardWrap(),fr=$('floor
   yw.scrollTo({left:yw.scrollLeft+fr.left+fr.width*x/100-(wr.left+wr.width/2),top:yw.scrollTop+fr.top+fr.height*y/100-(wr.top+wr.height/2),behavior:smooth&&!reduce?'smooth':'auto'});}
 /* on phones the alerts and owner texts sit over the visible part of the academy, not somewhere on the big floor */
 function placeOverlays(){const host=stacked.matches?document.querySelector('.stage'):$('floor');for(const id of['alerts','phone']){const el=$(id);if(el.parentElement!==host)host.appendChild(el);}}
-stacked.addEventListener('change',()=>{placeOverlays();setTimeout(()=>panTo(40,-20,false),50);});placeOverlays();
+book.addEventListener('change',()=>{lastKey='';render();});
+stacked.addEventListener('change',()=>{placeOverlays();lastKey='';render();setTimeout(()=>panTo(40,-20,false),50);});placeOverlays();
 
 /* ===== WANDERING CATS ===== */
 /* ready cats choose their own stall more often and linger there; everyone walks around the furniture */
@@ -329,7 +350,8 @@ function say(k,line,buzz,kind='praise'){const btn=$('clients').children[k],tip=$
   clearTimeout(sayTimer);if(sayBtn)sayBtn.classList.remove('talking');sayBtn=btn;
   const o=S.queue[k],frB=o.french&&['advice','praise','complaint'].includes(kind),btnHTML=kind==='twin'&&canReunite(o)?`<button class="tiphaggle reunite" data-act="reunite" data-id="${o.id}">💞 Reunite</button>`:frB?`<button class="tiphaggle" data-act="tiptake" data-id="${o.id}">👍 Take advice</button><button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}">💰 Haggle</button>`:kind==='gift'&&o.giftOffer?`<button class="tiphaggle gift" data-act="acceptgift" data-id="${o.id}">🎁 Accept gift</button>`:kind==='advice'?`<button class="tiphaggle" data-act="tiptake" data-id="${o.id}">👍 Take advice</button>`
     :kind==='praise'?`<button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}" aria-label="Haggle with ${esc(o.name)}'s owner">💰 Haggle</button>`:'';
-  tip.innerHTML=`<span class="tiptext"></span>${btnHTML}`;tip.classList.toggle('complaint',kind==='complaint'&&!o.french);tip.classList.toggle('twin',kind==='twin');
+  const safe=['advice','praise','complaint','twin','back'].includes(kind)?midBtn(o):'';
+  tip.innerHTML=`<span class="tiptext"></span>${btnHTML}${safe}`;tip.classList.toggle('complaint',kind==='complaint'&&!o.french);tip.classList.toggle('twin',kind==='twin');
   tip.querySelector('.tiptext').textContent=line;
   /* the bubble fills the open street to the right of the line; its tail points back at the speaker */
   const cl=$('clients'),start=cl.offsetLeft+cl.offsetWidth+14;tip.style.left=start+'px';tip.style.setProperty('--tail',Math.max(8,start-(cl.offsetLeft+btn.offsetLeft+btn.offsetWidth*.6))+'px');
@@ -347,7 +369,7 @@ function phoneNote(o,line,buzz,kind){const el=$('phone');if(!el)return false;cle
     :kind==='advice'?`<button class="tiphaggle" data-act="tiptake" data-id="${o.id}">👍 Take advice</button>`
     :kind==='praise'?`<button class="tiphaggle" data-act="tiphaggle" data-id="${o.id}">💰 Haggle</button>`:'';
   el.innerHTML=`<button class="noteopen" data-act="openchat" data-id="${o.id}" aria-label="Open chat with ${esc(o.name)}'s owner"><span class="noteav">${walkerArt(o,false)}</span>
-    <span class="notebody"><b>📱 ${esc(o.name)}'s owner</b><span class="notetext"></span></span></button>${btn}`;el.querySelector('.notetext').textContent=line;
+    <span class="notebody"><b>📱 ${esc(o.name)}'s owner</b><span class="notetext"></span></span></button>${btn}${['advice','praise','complaint','twin','back'].includes(kind)&&who(o.id)?midBtn(o):''}`;el.querySelector('.notetext').textContent=line;
   el.classList.toggle('complaint',kind==='complaint');el.classList.toggle('goldnote',kind==='golden');el.classList.toggle('twinnote',kind==='twin');
   if(stacked.matches&&sayBtn){clearTimeout(sayTimer);$('tip').classList.remove('show');sayBtn.classList.remove('talking');sayBtn=null;}
   el.classList.remove('show');void el.offsetWidth;el.classList.add('show');if(buzz)playSound('talk');
@@ -374,7 +396,7 @@ function showTip(){scheduleTip();
 function greetReturners(){if(greetT||reuniting)return;const o=S.queue.find(q=>q.greet);if(!o)return;
   greetT=setTimeout(()=>{greetT=null;if(!o.greet||!S.queue.includes(o))return;delete o.greet;
     const[en,tr]=o.french?pick(MOOD.backFr):[pick(MOOD.back),null],f=t=>t&&fill(t,o);
-    (o.chat=o.chat||[]).push({from:'owner',text:f(en),tr:f(tr)});save();if(sayOwner(o,f(en),true,'back')){lastKey='';render();}},900);}
+    (o.chat=o.chat||[]).push({from:'owner',text:f(en),tr:f(tr),back:true});save();if(sayOwner(o,f(en),true,'back')){lastKey='';render();}},900);}
 /* the player texts an owner: their message, typing dots, then the owner's answer (also shown in the street bubble) */
 /* why a number changed, in a few words */
 function whyFor(kind,r,field,delta){if(r.mix)return r.mix==='good'?'Lost in translation 🍀':'Lost in translation 😬';
@@ -382,7 +404,7 @@ function whyFor(kind,r,field,delta){if(r.mix)return r.mix==='good'?'Lost in tran
   if(kind==='haggle')return delta>0?'💰 Haggle worked':'😤 Pushed too hard';if(kind==='warm')return '😻 They loved that';if(kind==='brag')return '⭐ Reputation bonus';return delta>0?'Nice!':'Ouch';}
 function sendReply(id,kind){const o=who(id);if(!o||typing)return;(o.chat=o.chat||[]);
   if(GOLD.positive.includes(kind))o.pos=(o.pos||0)+1;else if(GOLD.negative.includes(kind))o.neg=(o.neg||0)+1;
-  o.chat.push({from:'me',text:fill(pick(PLAYER_LINES[kind]),o)});save();typing=true;render();
+  o.chat.push({from:'me',text:kind==='mid'?midSay(o):fill(pick(PLAYER_LINES[kind]),o)});save();typing=true;render();
   setTimeout(()=>{typing=false;const before={fee:o.fee,days:daysOf(o),treats:S.treats||0};const r=reply(id,kind);if(!r||!who(id)){render();return;}
     const now={fee:o.fee,days:daysOf(o),treats:S.treats||0},field=['fee','days','treats'].find(f=>now[f]!==before[f]);
     if(field==='fee'&&o.fee>before.fee)playSound('coins');else if(field==='treats')playSound('gifttreat');
@@ -476,6 +498,7 @@ const HEART_COLORS=['#ff6fae','#ff9fc8','#ffb3d1','#ffd64f','#f0849a','#ffc2dc']
 function catSpot(o){const w=walkers.get(o.id);if(w&&w.el.isConnected){const r=w.el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height*.97,w:r.width};}
   const k=S.queue.indexOf(o),el=k>=0&&$('clients').children[k];if(el){const r=el.getBoundingClientRect();return{x:r.left+r.width*.5,y:r.top+r.height*.93,w:r.width*.6};}return null;}
 function startReunion(id){if(reuniting)return;const a=who(id),b=a&&twinOf(a);if(!a||!b||!canReunite(a))return;
+  if(stacked.matches){lineChat=null;view='cat';} // phones: put the chat away so the reunion is visible
   [a,b].forEach(o=>stopEscape(walkers.get(o.id)));const from=[catSpot(a),catSpot(b)];
   (a.chat=a.chat||[]).push({from:'me',text:fill(pick(TWIN.ask),a)});
   coinHold++;const res=reunite(id);if(!res){coinHold--;return;}
@@ -531,7 +554,13 @@ function floatHeart(x,y){const d=heartEl(),s=rand(.5,1.1),dx=rand(-24,24);
 
 /* ===== CLICKS ===== */
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openModal)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(openModal)closeModal();else if(!$('chatsheet').hidden)closeChat();});
+/* phones: drag the chat down by its top to put the phone away */
+(()=>{const cs=$('chatsheet');let y0=null;const frame=()=>cs.querySelector('.phoneframe');
+  cs.addEventListener('pointerdown',e=>{if(e.target.closest('.statusbar,.chathead')&&!e.target.closest('button'))y0=e.clientY;});
+  cs.addEventListener('pointermove',e=>{if(y0==null)return;const dy=Math.max(0,e.clientY-y0),f=frame();if(f)f.style.transform=dy?`translateY(${dy}px)`:'';});
+  const end=e=>{if(y0==null)return;const dy=e.clientY-y0,f=frame();y0=null;if(dy>80)closeChat();else if(f)f.style.transform='';};
+  cs.addEventListener('pointerup',end);cs.addEventListener('pointercancel',()=>{y0=null;const f=frame();if(f)f.style.transform='';});})();
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
   if(a==='adv'){const c=S.slots[i]&&S.slots[i].cat,out=advance(i);
@@ -552,15 +581,17 @@ document.addEventListener('click',e=>{
   else if(a==='view'){const c=selCatObj();if(b.dataset.v==='chat'&&!(c&&!c.tutorial))return;showView(b.dataset.v,true);return;}
   else if(a==='tocat'){const c=selCatObj()&&S.slots.map(s=>s.cat).find(x=>x&&x.id===b.dataset.id);if(c){lineChat=null;selCat=c.id;view='cat';render();showView('cat',true);}return;}
   else if(a==='reunite'){startReunion(b.dataset.id);return;}
+  else if(a==='closechat'){closeChat();return;}
   else if(a==='catch'){catchCat(walkers.get(b.dataset.id));return;}
   else if(a==='expel'){const id=b.dataset.id;if(expelArm!==id){expelArm=id;render();setTimeout(()=>{if(expelArm===id){expelArm=null;render();}},2500);return;}
     expelArm=null;const w=walkers.get(id),pe=$('portrait'),c=who(id);if(pe)poof(pe);if(w){poof(w.el);w.el.style.visibility='hidden';}
     if(c)expel(id);if(lineChat===id)lineChat=null;unread.delete(id);playSound('poof');}
   else if(a==='send'){sendReply(b.dataset.id,b.dataset.k);return;}
   else if(a==='tiphaggle'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'haggle');return;}
-  else if(a==='acceptgift'){const id=b.dataset.id,o=who(id),g=acceptGift(id);
+  else if(a==='acceptgift'){const id=b.dataset.id,o=who(id),g=acceptGift(id);if(g&&stacked.matches){lineChat=null;view='cat';}
     if(g){if(S.queue.includes(o))selClient=id;popMood(o,MOOD.react.gift);const[fr,en]=pick(FR_LINES.giftThanks);o.chat.push({from:'me',text:'Merci beaucoup!! 😭'},{from:'owner',text:fr,tr:en});
       sayOwner(o,fr,false,'reply');bump={id,field:'fee',delta:g.fee,why:'🎁 Grand gift!'};setTimeout(()=>{if(bump&&bump.id===id){bump=null;render();}},2400);save();lastKey='';render();giftReveal(o,g);}return;}
+  else if(a==='tipmid'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'mid');return;}
   else if(a==='tiptake'){if(S.queue.some(q=>q.id===b.dataset.id))selClient=b.dataset.id;sendReply(b.dataset.id,'take');return;}
   else if(a==='accept'){const id=b.dataset.id,slot=accept(id);
     if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;

@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202611281125">
+<link rel="stylesheet" href="css/style.css?v=202611281141">
 </head>
 <body>
 <!-- shared SVG filters: chunky pixel look for characters -->
@@ -49,6 +49,8 @@
           </div>
         </div>
       </div>
+      <!-- foldables open like a book: the chat sits under the academy on the left screen -->
+      <div id="dualchat" hidden></div>
     </section>
     <aside class="side" id="side" data-tab="cats">
       <section class="hud">
@@ -79,16 +81,18 @@
     </aside>
   </main>
 </div>
+<!-- phones: the chat opens full screen on a big phone you can close -->
+<div id="chatsheet" role="dialog" aria-modal="true" aria-label="Chat" hidden></div>
 <div class="modal" id="modal" hidden>
   <div class="sheet" role="dialog" aria-modal="true">
     <button class="close" data-act="close" aria-label="Close">×</button>
     <div id="modalbody"></div>
   </div>
 </div>
-<script src="js/config.js?v=202611281125"></script>
-<script src="js/art.js?v=202611281125"></script>
-<script src="js/audio.js?v=202611281125"></script>
-<script src="js/game.js?v=202611281125"></script>
-<script src="js/render.js?v=202611281125"></script>
+<script src="js/config.js?v=202611281141"></script>
+<script src="js/art.js?v=202611281141"></script>
+<script src="js/audio.js?v=202611281141"></script>
+<script src="js/game.js?v=202611281141"></script>
+<script src="js/render.js?v=202611281141"></script>
 </body>
 </html>

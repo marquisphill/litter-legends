@@ -19,3 +19,10 @@ Open `index.html` in a browser, or play the hosted version on GitHub Pages once 
 | `art/` | Sprite images and scenery (for the art pass) |
 
 Progress saves in the player's browser and the game pauses when the tab is closed.
+
+## Working on the game
+
+- `CLAUDE.md`: the working guide (rules, code map, how the game works today, workflow, open items). Read it first.
+- `tests/run.sh`: Playwright checks for every layout and feature (`tests/run.sh notif litter` runs only those suites).
+- `tools/tuning.js`: export / apply the tuning sheet (`tuning/parameters.csv`); `tuning/sounds.csv` is the sound log.
+- Run `./bump-version.sh` before each commit.

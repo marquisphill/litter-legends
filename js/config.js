@@ -363,6 +363,7 @@ const PICKUP={owner:["Time's up. I'm taking {name} home, finished or not 😤","
 
 const TIP_EVERY=[36,72]; // seconds between client messages (random in this range)
 const TIP_SHOW=4;        // seconds a tip stays up
+const GIFTTREAT_VOL=.9;  // 'client gives treats to academy' volume (the other sound effects play at .6)
 const SWEEP_VOL=.3;      // broom sweep volume (the other sound effects play at .6)
 const SFX_DUCK=.3;       // while the star sound plays, other sound effects play at this share of their volume
 

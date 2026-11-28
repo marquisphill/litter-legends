@@ -30,6 +30,9 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => { const c = S.slots[1].cat; c.blocked = true; selCat = c.id; view = 'cat'; $('side').dataset.tab = 'cats'; doorPage = false; lastKey = ''; render(); }); await page.waitForTimeout(300);
     const lid = await page.evaluate(() => { _sounds.length = 0; const b = document.querySelector('button[data-act=lid]'); if (!b) return 'no lid button'; b.click(); return _sounds.join(',') + (S.slots[1].cat.blocked ? ' (still blocked)' : ''); });
     ok(lid === 'lid', `Lift the lid plays the lid sound: "${lid}"`);
+    // a new stall opens: only the toilet flush
+    const st = await page.evaluate(() => { _sounds.length = 0; S.slots.push({ cat: null }); newStall(); return _sounds.join(','); });
+    ok(st === 'flush', `a new stall opens with just the toilet flush: "${st}"`);
     const cat = await page.evaluate(() => { _sounds.length = 0; const w = [...walkers.values()][0]; w.el.click(); return _sounds.join(','); });
     ok(!/click/.test(cat), `tapping a cat on the floor: no click ("${cat}")`);
     ok(!errors.length, 'no page errors ' + errors.join(' | '));

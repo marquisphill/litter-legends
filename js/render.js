@@ -645,7 +645,8 @@ function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{co
         render();},T.settle);});},T.glow);},T.celebrate);}
 function levelUp(){levelUntil=Date.now()+3500;newStall();setTimeout(render,3600);}
 /* a new stall opens: flush + celebration sound, the stall pops with confetti */
-function newStall(){playSound('levelup');playSound('flush');const i=S.slots.length-1;
+function newStall(){playSound('flush'); // just the toilet flush (Phill: don't layer the level-up sound)
+  const i=S.slots.length-1;
   FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce){confetti(st,36);ripple(st);}}},50);}
 /* a short label that floats up from an element (e.g. "+5 🐟 Donation!") */
 function floatAt(el,text,good){const c=centerOf(el,0),d=document.createElement('span');d.className='floatlabel '+(good?'gain':'loss');d.textContent=text;document.body.appendChild(d);

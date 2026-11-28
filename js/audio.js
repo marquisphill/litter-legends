@@ -4,6 +4,7 @@ const SOUNDS={
   stay:{file:'sounds/advance_stay.wav',vol:.6},   // clicked Advance, cat wasn't ready (stays on its stage)
   up:{file:'sounds/advance_up.wav',vol:.6},        // cat moves to the next stage
   // back:{file:'sounds/advance_back.wav',vol:.6}, // cat slips back a stage        (waiting for the file)
+  graduate:{file:'sounds/graduate.mp3',vol:.6},    // graduation ceremony (starts with the celebration, ~3.2s)
 };
 /* background music. samples = exact loop length (8 bars at 90 BPM = 940,800 samples), so the loop is seamless even if a
    browser leaves MP3 encoder padding in the decoded audio */

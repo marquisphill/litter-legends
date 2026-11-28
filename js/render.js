@@ -202,7 +202,7 @@ scheduleTip();
 const CEREMONY={celebrate:1300,glow:700,fly:1150,settle:1000};
 const visible=el=>el&&el.offsetParent!==null;
 function ceremonyTarget(c){const p=$('portrait');if(selCat===c.id&&visible(p))return p;const w=walkers.get(c.id);return w&&w.el;}
-function celebrate(c){celebrating.add(c.id);render();
+function celebrate(c){celebrating.add(c.id);playSound('graduate');render();
   const w=walkers.get(c.id);if(w){w.el.classList.add('celebrate');mood(w);}
   const t0=ceremonyTarget(c);if(t0){t0.classList.add('celebrate');if(!reduce)confetti(t0);}
   const T=reduce?{celebrate:0,glow:200,fly:0,settle:600}:CEREMONY;

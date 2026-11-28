@@ -228,4 +228,7 @@ button.ghost{background:transparent;box-shadow:none;color:inherit;text-decoratio
 @keyframes spin{to{rotate:360deg}}
 .spark{position:fixed;left:0;top:0;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#fff6c2;box-shadow:0 0 6px 2px #ffd36e;pointer-events:none;z-index:999}
 .confetti{position:fixed;left:0;top:0;width:7px;height:11px;margin:-5px -3px;border-radius:2px;pointer-events:none;z-index:999}
+.vol{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;margin:6px 0}
+.vol input{width:min(240px,55%);accent-color:var(--plum);min-height:32px}
+.vol small{color:var(--soft)}
 @media(prefers-reduced-motion:reduce){.tail,.stall,.card,.pile,.float,.walker svg{animation:none!important}}

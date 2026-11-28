@@ -1,0 +1,35 @@
+/* Litter Legends — sound. Loads short effects into the Web Audio API and plays them with a tiny random
+   pitch wobble so repeats don't sound robotic. Add a sound: drop the file in /sounds and list it in SOUNDS. */
+const SOUNDS={
+  click:{file:'sounds/ui_click.wav',vol:.6,wobble:.04}
+};
+const AUDIO_KEY='litter-legends-audio';
+const Audio_={ctx:null,buffers:{},settings:{muted:false,sfx:.8,music:.5}};
+try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}
+const saveAudio=()=>{try{localStorage.setItem(AUDIO_KEY,JSON.stringify(Audio_.settings))}catch(e){}};
+
+/* browsers only allow sound after the player interacts, so the audio engine starts on the first press */
+function startAudio(){
+  if(Audio_.ctx)return;
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  Audio_.ctx=new AC();
+  for(const[name,s]of Object.entries(SOUNDS))
+    fetch(s.file).then(r=>r.arrayBuffer()).then(b=>Audio_.ctx.decodeAudioData(b)).then(buf=>{Audio_.buffers[name]=buf;})
+      .catch(()=>{Audio_.buffers[name]=null;}); // e.g. opened from disk: fall back to <audio> below
+}
+function playSound(name){
+  const s=SOUNDS[name];if(!s||Audio_.settings.muted)return;
+  const vol=s.vol*Audio_.settings.sfx;if(vol<=0)return;
+  const ctx=Audio_.ctx,buf=Audio_.buffers[name];
+  if(ctx&&buf){if(ctx.state==='suspended')ctx.resume();
+    const src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=buf;src.playbackRate.value=1+(Math.random()*2-1)*(s.wobble||0);g.gain.value=vol;
+    src.connect(g).connect(ctx.destination);src.start();return;}
+  {try{ // engine not ready yet (first press) or file couldn't be decoded
+    const a=new Audio(s.file);a.volume=Math.min(1,vol);a.play().catch(()=>{});}catch(e){}}
+}
+function setMuted(m){Audio_.settings.muted=m;saveAudio();}
+function setVolume(kind,v){Audio_.settings[kind]=v;saveAudio();}
+
+addEventListener('pointerdown',startAudio,{once:true,capture:true});
+addEventListener('keydown',startAudio,{once:true,capture:true});

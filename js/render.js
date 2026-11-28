@@ -72,9 +72,14 @@ function modalHTML(m){
   <li><b>Treats</b> cost ${CFG.treatCost} coins and boost confidence right away.</li>
   <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
   <li>Click litter piles to sweep them. Lift the lid if someone leaves it down.</li></ul>
+  <h3>Sound</h3>
+  <label class="vol">Sound effects <input type="range" min="0" max="1" step="0.05" data-vol="sfx" value="${Audio_.settings.sfx}"></label>
+  <label class="vol">Music <small>(coming soon)</small> <input type="range" min="0" max="1" step="0.05" data-vol="music" value="${Audio_.settings.music}"></label>
   <p class="fine">Progress saves in this browser. The game pauses when the tab is closed.</p>
   <button class="ghost" data-act="reset" id="resetBtn">${resetArm>Date.now()?'Click again to reset everything':'Reset game'}</button>`;}
 let openModal=null;
+function syncMute(){const m=Audio_.settings.muted,b=$('mutebtn');b.textContent=m?'🔇':'🔊';b.setAttribute('aria-label',m?'Unmute sound':'Mute sound');}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k){setVolume(k,+e.target.value);if(k==='sfx')playSound('click');}});
 function showModal(m){openModal=m;$('modalbody').innerHTML=modalHTML(m);$('modal').hidden=false;$('modal').querySelector('.close').focus();}
 function closeModal(){openModal=null;$('modal').hidden=true;}
 
@@ -171,7 +176,8 @@ function flySprite(from,to,dur,done){if(!from||!to||!dur){done();return;}
 /* ===== CLICKS ===== */
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openModal)closeModal();});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
+document.addEventListener('click',e=>{if(e.target.closest('button'))playSound('click');
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
   if(a==='adv'){const c=S.slots[i]&&S.slots[i].cat;advance(i);if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat')treat(i);else if(a==='lid')liftLid(i);
   else if(a==='client'){selClient=b.dataset.id;$('side').dataset.tab='door';}
   else if(a==='accept'){const before=S.queue.find(o=>o.id===b.dataset.id);const slot=accept(b.dataset.id);
@@ -183,6 +189,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     render();return;}
   else if(a==='tab'){$('side').dataset.tab=b.dataset.t;return;}
   else if(a==='modal'){showModal(b.dataset.m);return;}
+  else if(a==='mute'){setMuted(!Audio_.settings.muted);syncMute();return;}
   else if(a==='close'){closeModal();return;}
   else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;selCat=null;for(const w of walkers.values())w.el.remove();walkers.clear();save();closeModal();}
     else{resetArm=Date.now()+3000;showModal('help');setTimeout(()=>{if(openModal==='help')showModal('help')},3100);return;}}
@@ -191,4 +198,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 /* ===== GAME CLOCK ===== */
 setInterval(()=>{if(document.hidden)return;tick++;if(tick<CFG.secPerHour)return;tick=0;
   S.hour++;if(S.hour>=24){S.hour=0;nextDay();render();}else{save();live();}},1000);
-render();save();
+render();save();syncMute();

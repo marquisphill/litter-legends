@@ -9,6 +9,7 @@ const SOUNDS={
   flush:{file:'sounds/toilet_flush.wav',vol:.6},   // a new stall opens (plays together with levelup)
   talk:{file:'sounds/client_talk.mp3',vol:.6},      // a client in line starts talking (one phone buzz)
   treat:{file:'sounds/give_treat.wav',vol:.6},     // giving a treat (file used exactly as delivered)
+  // poof:{file:'sounds/poof.wav',vol:.6},         // a cat is expelled (waiting for the file)
   notreats:{file:'sounds/no_treats.wav',vol:.6},   // clicked Give treat with no treats and not enough coins
   coins:{file:'sounds/client_coins.wav',vol:.6},   // an owner agrees to pay more
   gifttreat:{file:'sounds/client_treat.wav',vol:.6}, // an owner donates treats ("here you go")

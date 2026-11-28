@@ -32,10 +32,13 @@ function fresh(){
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
   S.slots.forEach(sl=>updateCue(sl.cat));return S;}
 
+/* practice cats learn a little every hour, so the tutorial moves fast */
+function hourTick(){const mess=S.event&&S.event.type==='litter';S.slots.forEach(sl=>{const c=sl.cat;if(!c||!c.tutorial||c.graduating||c.blocked||mess)return;
+  c.comfort=Math.min(100,c.comfort+grow(c)/24);updateCue(c);});}
 function nextDay(){S.day++;
   const mess=S.event&&S.event.type==='litter';
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
-    if(!c.blocked&&!mess)c.comfort=Math.min(100,c.comfort+grow(c));
+    if(!c.blocked&&!mess&&!c.tutorial)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
     if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-1);log(`⏰ ${c.name}'s owner picked them up unfinished. You lost a star point.`);sl.cat=null;FX.push({slot:i,text:'−1 point',bad:true});}});
   if(S.day>=S.nextEvt){disaster();S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?4:0);}
@@ -66,6 +69,9 @@ function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!
   if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward&&S.slots.length<CFG.maxStalls){S.tutorialReward=true;S.up.bath++;S.slots.push({cat:null});
     log('⬆ Level up! Corner and Panela both graduated. You earned a free extra stall.');save();return 'levelup';}
   save();return null;}
+/* expel a cat / cancel its owner's contract: both simply leave (no pay, no penalty) */
+function expel(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl||sl.cat.graduating)return false;const c=sl.cat;sl.cat=null;
+  log(`🚪 You cancelled ${c.name}'s contract. ${c.name} and their owner left.`);save();return c;}
 /* golden graduation: the cat graduates now, then its owner asks you to keep it longer (as a fast-learning veteran) */
 function goldenGraduate(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id);if(i<0)return false;const c=S.slots[i].cat;
   c.staying=true;c.goldenOffer=false;graduate(i);return true;}
@@ -85,7 +91,7 @@ function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0|
 /* replying to a client in line: returns the owner's answer and what changed */
 const fill=(line,o)=>line.replaceAll('{name}',o.name).replaceAll('{fee}',o.fee).replaceAll('{days}',o.days);
 /* a French client misreads the player's text: sometimes a windfall, sometimes a setback */
-function frenchMix(o){const good=Math.random()<FRENCH.goodChance,[fr,en,eff]=pick(good?FR_LINES.mixGood:FR_LINES.mixBad);let n=0;
+function frenchMix(o,forced){const good=forced!=null?forced:Math.random()<FRENCH.goodChance,[fr,en,eff]=pick(good?FR_LINES.mixGood:FR_LINES.mixBad);let n=0;
   if(eff==='fee')o.fee=Math.max(10,Math.round(o.fee*(good?1+rand(...FRENCH.goodFeePct):1-rand(...FRENCH.badFeePct))));
   else if(eff==='days')o.days=good?o.days+Math.round(rand(...FRENCH.goodDays)):Math.max(REPLY.minDays,o.days-Math.round(rand(...FRENCH.badDays)));
   else{n=FRENCH.goodTreats;S.treats=(S.treats||0)+n;}
@@ -118,6 +124,8 @@ function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
     if(lvl){const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;return{...r,ch:'days',lvl};}return{...r,ch:null,lvl};}
     if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days'};}
     save();return o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o),ch:null};}
+  if(o.french&&o.frKind&&kind!=='about'){const want=FRENCH.rightReply[o.frKind]||[],ok=want.includes(kind);delete o.frKind;
+    if(!ok)return frenchMix(o,false);if(o.upset){o.upset=false;o.happy=true;save();return{...fr('soothed'),ch:'mood'};}}
   if(o.upset&&kind!=='haggle'&&kind!=='dazzle'){o.upset=false;o.happy=true;save();const r=o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o)};return{...r,ch:'mood'};}
   if(o.french&&kind!=='about'&&Math.random()<FRENCH.mixChance)return frenchMix(o);
   if(kind==='haggle'){const odds=REPLY.haggleBase-REPLY.haggleDrop*o.h+(o.happy?REPLY.happyBonus:0)-(o.upset?UPSET_PENALTY:0);o.h++;

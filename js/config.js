@@ -9,7 +9,7 @@ const CFG={
   startComfort:15,maxOdds:.95,
   cleanup:8,regressChance:.35,
   feeBase:80,feePerStar:30,tipPerDay:5,tutorialPay:60,
-  tutorialPerDay:36,     // Corner and Panela gain this much confidence per day at every stage (~2 days/stage, both graduate in ~15 days);
+  tutorialPerDay:200,    // Corner and Panela gain this much confidence per day, a little every hour (~8 hours/stage, both graduate in ~3 days);
                          // their accidents are free with no slip-back
   deadlineMin:28,deadlineMax:36,
   evtMinDays:8,evtMaxDays:16,
@@ -131,7 +131,9 @@ const OWNER_LINES={
 /* ===== FRENCH CLIENTS — they only speak French, so replies can get lost in translation ===== */
 const FRENCH={
   chance:.18,                  // share of clients who only speak French
-  mixChance:.45,               // chance a reply gets misunderstood
+  mixChance:.45,               // chance a reply gets misunderstood (when the owner's last message wasn't advice/praise/complaint)
+  /* no translations are shown: the player must read the French. Answer an owner's message with a fitting reply or it backfires */
+  rightReply:{advice:['take','thank'],praise:['haggle','thank','warm','brag'],complaint:['warm','joke','hi','thank']},
   goodChance:.5,               // when misunderstood: chance it works out in your favor
   goodFeePct:[.25,.4],badFeePct:[.15,.25],goodDays:[3,5],badDays:[4,6],goodTreats:3,
   feeBonus:15,

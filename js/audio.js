@@ -12,6 +12,8 @@ const SOUNDS={
   // poof:{file:'sounds/poof.wav',vol:.6},         // a cat is expelled (waiting for the file)
   notreats:{file:'sounds/no_treats.wav',vol:.6},   // clicked Give treat with no treats and not enough coins
   coins:{file:'sounds/client_coins.wav',vol:.6},   // an owner agrees to pay more
+  bank:{file:'sounds/client_coins.wav',vol:.6},    // coins land in your bank (graduation pay, reunion gifts)
+  reunite:{file:'sounds/graduate.mp3',vol:.6},     // twins reunited (same as graduation until it gets its own file)
   gifttreat:{file:'sounds/client_treat.wav',vol:.6}, // an owner donates treats ("here you go")
   // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (until then a built-in jingle plays)
 };

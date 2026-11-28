@@ -104,7 +104,7 @@ function personArt(o){
   <rect x="16" y="32" width="32" height="42" rx="10" fill="${o.shirt}"/>
   <circle cx="32" cy="20" r="12" fill="${o.skin}"/>
   <path d="M20 16 q12 -14 24 0 q-2 -8 -12 -9 q-10 1 -12 9z" fill="#2a1d18"/>${o.french?'<ellipse cx="29" cy="8" rx="14" ry="5" fill="#2b3a55" transform="rotate(-10 29 8)"/><circle cx="27" cy="3" r="2" fill="#2b3a55"/>':''}
-  <g transform="translate(32 80) scale(.82)">${catArt(0,0,o,false)}</g>
+  <g class="held" transform="translate(32 80) scale(.82)">${catArt(0,0,o,false)}</g>
   <rect x="14" y="76" width="36" height="7" rx="3.5" fill="${o.skin}"/></g></svg>`;
 }
 

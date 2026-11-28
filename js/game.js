@@ -5,27 +5,58 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 let S=null,flash=null;
 const FX=[]; // short-lived effects for the renderer, e.g. {slot, text}
+const GONE=[]; // cats whose owners just took them home (deadline passed): the renderer walks them out the door
 
 const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
-const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.veteran?GOLD.veteranGrow:1);
+/* chat mood bends learning speed (grumpy owner = faster, smitten owner = slower); repeat academy cats learn much faster */
+const learnMult=c=>(1-MOOD.learn*(c.mood||0))*((c.visits||1)>1?MOOD.repeatGrow:1);
+const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.veteran?GOLD.veteranGrow:1)*learnMult(c);
+/* confidence a cat starts each stage with (repeat cats start higher) */
+const baseComfort=c=>CFG.startComfort+((c.visits||1)>1?MOOD.repeatComfort:0);
+function moodShift(o,d){if(!o||!d)return 0;const b=o.mood||0;o.mood=Math.max(MOOD.min,Math.min(MOOD.max,b+d));return o.mood-b;}
 const daysLeft=c=>c.due==null?null:c.due-S.day;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const log=m=>{S.log.unshift(m);S.log=S.log.slice(0,8)};
 
-function newCat(o,tutorial){return{id:uid(),name:o.name,color:o.color,stripe:o.stripe,pers:o.pers,stage:0,comfort:CFG.startComfort,
+function newCat(o,tutorial){const visits=o.visits||1;return{id:uid(),name:o.name,color:o.color,stripe:o.stripe,pers:o.pers,stage:0,
+  comfort:CFG.startComfort+(visits>1?MOOD.repeatComfort:0),visits,
   blocked:false,tutorial:!!tutorial,fee:o.fee||0,due:tutorial?null:S.day+o.days,start:S.day,cue:0};}
-function newOffer(){const st=stars(),[color,stripe]=pick(COATS),[skin,shirt]=pick(PEOPLE);
+const feeFor=(pers,french)=>CFG.feeBase+stars()*CFG.feePerStar+rand(0,40)+(pers==='gremlin'?40:0)+(french?FRENCH.feeBonus:0);
+const daysFor=pers=>Math.round(rand(CFG.deadlineMin,CFG.deadlineMax))-(pers==='gremlin'?2:0);
+/* ===== IDENTICAL TWINS: same personality + same coat ===== */
+const lookOf=o=>o.pers+o.color+o.stripe;
+/* every client cat on screen: waiting in line, or enrolled (not the starter cats, not mid-ceremony) */
+const clientCats=()=>S.queue.concat(S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating));
+function twinOf(o){if(!o||o.tutorial||o.reunited)return null;const k=lookOf(o);return clientCats().find(x=>x!==o&&!x.reunited&&lookOf(x)===k)||null;}
+/* the reunite option opens once the owners have talked about the lost twin enough */
+const canReunite=o=>{const t=twinOf(o);return !!t&&(o.twinTalk||0)+(t.twinTalk||0)>=TWIN.talks;};
+function twinLine(o){if(o.french){const[a,b]=pick(TWIN.fr);return[fill(a,o),fill(b,o)];}return[fill(pick(TWIN.lines),o),null];}
+function newOffer(){
+  /* a happy owner from before comes back with the same cat */
+  const k=(S.alumni||[]).findIndex(a=>a.at<=S.day);if(k>=0)return returningOffer(S.alumni.splice(k,1)[0]);
+  const st=stars(),[skin,shirt]=pick(PEOPLE),here=clientCats();let[color,stripe]=pick(COATS);
   const pool=st>=2?['steady','steady','diva','scaredy','gremlin']:['steady','steady','diva','scaredy'];
-  const pers=pick(pool),days=Math.round(rand(CFG.deadlineMin,CFG.deadlineMax))-(pers==='gremlin'?2:0);
-  const french=Math.random()<FRENCH.chance;
-  return{id:uid(),name:french?pick(FRENCH.names):pick(NAMES),color,stripe,pers,days,skin,shirt,french,
-    fee:Math.round(CFG.feeBase+st*CFG.feePerStar+rand(0,40)+(pers==='gremlin'?40:0)+(french?FRENCH.feeBonus:0))};}
+  let pers=pick(pool),twin=null;
+  const lonely=S.day>=TWIN.fromDay?here.filter(x=>!x.reunited&&!twinOf(x)):[];
+  if(lonely.length&&Math.random()<TWIN.chance){twin=pick(lonely);({color,stripe,pers}=twin);}
+  else{const taken=new Set(here.map(lookOf));for(let n=0;n<20&&taken.has(pers+color+stripe);n++)[color,stripe]=pick(COATS);} // no look-alikes by accident
+  const french=Math.random()<FRENCH.chance,names=(french?FRENCH.names:NAMES).filter(n=>!twin||n!==twin.name);
+  return{id:uid(),name:pick(names),color,stripe,pers,days:daysFor(pers),skin,shirt,french,
+    fee:Math.round(feeFor(pers,french)*(twin?1+TWIN.feeBonus:1))};}
+function returningOffer(a){log(`🔁 ${a.name} is back! Repeat academy cats learn much faster.`);
+  return{id:uid(),name:a.name,color:a.color,stripe:a.stripe,pers:a.pers,days:daysFor(a.pers),skin:a.skin,shirt:a.shirt,french:a.french,
+    fee:Math.round(feeFor(a.pers,a.french)*(1+MOOD.loyalFee)),mood:a.mood,visits:a.visits,chat:a.chat,greet:true};}
+/* owners who loved the academy come back later with the same cat */
+function queueReturn(c){if(c.tutorial||c.staying||(c.mood||0)<MOOD.returnAt)return false;
+  const chat=(c.chat||[]).slice(-12).map(m=>({from:m.from,text:m.text,tr:m.tr}));chat.push({from:'sys',text:'🔁 Back again'});
+  (S.alumni=S.alumni||[]).push({name:c.name,color:c.color,stripe:c.stripe,pers:c.pers,skin:c.skin,shirt:c.shirt,french:c.french,
+    mood:Math.round((c.mood||0)*MOOD.carry*2)/2,visits:(c.visits||1)+1,chat,at:S.day+Math.round(rand(...MOOD.returnDays))});return true;}
 /* what the player sees: real odds, bent by personality, plus a little daily wobble */
 function updateCue(c){c.jit=PERS[c.pers].noise?rand(-.25,.25):rand(-.05,.05);}
 const readiness=c=>{const shown=odds(c)+PERS[c.pers].bias*.2+(c.jit||0);return Math.max(0,Math.min(1,(shown-.15)/.75));};
 function fresh(){
-  S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,litter:0,whisper:0,flush:0},grads:[],event:null,won:false,slots:[],queue:[],
+  S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,litter:0,whisper:0,flush:0},grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients are lining up outside.']};
   S.slots=STARTERS.map(t=>({cat:newCat(t,true)}));
   for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer());
@@ -40,7 +71,7 @@ function nextDay(){S.day++;
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
     if(!c.blocked&&!mess&&!c.tutorial)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
-    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-1);log(`⏰ ${c.name}'s owner picked them up unfinished. You lost a star point.`);sl.cat=null;FX.push({slot:i,text:'−1 point',bad:true});}});
+    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-1);log(`⏰ ${c.name}'s owner picked them up unfinished. You lost a star point.`);sl.cat=null;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
   if(S.day>=S.nextEvt){disaster();S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?4:0);}
   save();}
 
@@ -48,17 +79,19 @@ function nextDay(){S.day++;
 function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating)return null;
   if(Math.random()<odds(c)){
     if(c.stage===6){graduate(i);return 'grad';}
-    c.stage++;c.comfort=CFG.startComfort;updateCue(c);log(`${c.name} nailed it. Now on: ${STAGES[c.stage].toLowerCase()}.`);
+    c.stage++;c.comfort=baseComfort(c);updateCue(c);log(`${c.name} nailed it. Now on: ${STAGES[c.stage].toLowerCase()}.`);
     flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'Stage '+(c.stage+1)+'!'});save();return 'up';
   }else{let out='stay';const cost=c.tutorial?0:Math.min(S.coins,CFG.cleanup);S.coins-=cost;c.comfort=Math.max(5,c.comfort-20);
     let msg=c.tutorial?`💦 ${c.name} wasn't ready yet. (Practice cat: no cost.)`:`💦 Accident! ${c.name} wasn't ready. −${cost} coins for cleanup.`;
-    if(!c.tutorial&&c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=CFG.startComfort+20;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
+    if(!c.tutorial&&c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=baseComfort(c)+20;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
     updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:cost?'Oops! −'+cost:'Not yet',bad:true});save();return out;}}
-function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0;
-  if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;pay=c.fee+tip;}
+function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,bonus=0;
+  if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;bonus=Math.round(c.fee*MOOD.payPerPoint*Math.max(0,c.mood||0));pay=c.fee+tip+bonus;}
   if(c.tutorial)S.tutGrads=(S.tutGrads||0)+1;
   S.coins+=pay;S.rep++;S.grads.unshift({name:c.name,color:c.color,days:S.day-c.start,pay});
-  log(`🎓 ${c.name} graduated in ${S.day-c.start} days! +${pay} coins${tip?` (including a ${tip}-coin tip)`:''} and a star point.`);
+  const extra=[tip&&`a ${tip}-coin tip`,bonus&&`a ${bonus}-coin happy-owner bonus`].filter(Boolean).join(' and ');
+  log(`🎓 ${c.name} graduated in ${S.day-c.start} days! +${pay} coins${extra?` (including ${extra})`:''} and a star point.`);
+  if(queueReturn(c)){c.willReturn=true;log(`💌 ${c.name}'s owner loved it here. They'll be back with ${c.name} in a few days.`);}
   if(stars()>before)log(`⭐ Your academy is now ${stars()} star${stars()>1?'s':''}. Clients will pay more.`);
   if(stars()>=5&&!S.won){S.won=true;log('🏆 Five stars. You are a Litter Legend.');}
   c.graduating=true; // the renderer plays the ceremony, then calls releaseGraduate()
@@ -72,10 +105,15 @@ function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!
 /* expel a cat / cancel its owner's contract: both simply leave (no pay, no penalty) */
 function expel(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl||sl.cat.graduating)return false;const c=sl.cat;sl.cat=null;
   log(`🚪 You cancelled ${c.name}'s contract. ${c.name} and their owner left.`);save();return c;}
+/* a client cat slipped out the door while nobody was watching: the contract is over */
+function escapeCat(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||c.tutorial||c.graduating)return null;
+  S.slots[i].cat=null;S.rep=Math.max(0,S.rep-ESCAPE.repLoss);
+  log(`🐾 ${c.name} escaped while nobody was watching!${ESCAPE.repLoss?` You lost ${ESCAPE.repLoss} star point${ESCAPE.repLoss>1?'s':''}.`:''}`);
+  FX.push({slot:i,text:'🐾 Escaped!',bad:true});save();return c;}
 /* golden graduation: the cat graduates now, then its owner asks you to keep it longer (as a fast-learning veteran) */
 function goldenGraduate(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id);if(i<0)return false;const c=S.slots[i].cat;
   c.staying=true;c.goldenOffer=false;graduate(i);return true;}
-function reenroll(c){const days=Math.round(rand(...GOLD.stayDays));Object.assign(c,{graduating:false,staying:false,glowing:false,stage:0,comfort:CFG.startComfort,
+function reenroll(c){const days=Math.round(rand(...GOLD.stayDays));Object.assign(c,{graduating:false,staying:false,glowing:false,stage:0,comfort:baseComfort(c),
   start:S.day,due:S.day+days,fee:Math.round(c.fee*GOLD.feeKeep),veteran:true,stays:(c.stays||0)+1,pos:0,neg:0,golden:false});updateCue(c);
   const[en,tr]=c.french?pick(GOLD.stayFr):[pick(GOLD.stay),null];const f=t=>t&&t.replaceAll('{name}',c.name).replaceAll('{days}',days);
   c.chat.push({from:'owner',text:f(en),tr:f(tr)});log(`🏠 ${c.name} is staying ${days} more days as a veteran (learns ${GOLD.veteranGrow}× faster).`);save();return{stay:true,line:f(en),tr:f(tr),days};}
@@ -86,7 +124,8 @@ const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
   const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;S.queue.push(newOffer());
   /* the owner's chat (and mood) follows the cat into the academy */
-  Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted});
+  Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted,
+    mood:o.mood||0,twinTalk:o.twinTalk||0,reunited:o.reunited});
   log(`${c.name} (${PERS[c.pers].name}) checked in. Due in ${o.days} days for ${o.fee} coins.`);save();return i;}
 /* replying to a client in line: returns the owner's answer and what changed */
 const fill=(line,o)=>line.replaceAll('{name}',o.name).replaceAll('{fee}',o.fee).replaceAll('{days}',o.days);
@@ -96,7 +135,7 @@ function frenchMix(o,forced){const good=forced!=null?forced:Math.random()<FRENCH
   else if(eff==='days')o.days=good?o.days+Math.round(rand(...FRENCH.goodDays)):Math.max(REPLY.minDays,o.days-Math.round(rand(...FRENCH.badDays)));
   else{n=FRENCH.goodTreats;S.treats=(S.treats||0)+n;}
   save();const f=t=>fill(t,o).replaceAll('{n}',n+(n===1?' friandise':' friandises'));
-  return{line:f(fr),tr:fill(en,o).replaceAll('{n}',n+' treats'),ch:eff,mix:good?'good':'bad',n};}
+  return{line:f(fr),tr:fill(en,o).replaceAll('{n}',n+' treats'),ch:eff,mix:good?'good':'bad',n,key:good?'mixGood':'mixBad'};}
 /* rare French grand gift: offered once per owner; nothing changes until the player accepts it */
 /* anyone you can text: a client in line, or the owner of an enrolled cat (not your own starter cats) */
 const who=id=>S.queue.find(q=>q.id===id)||S.slots.map(s=>s.cat).find(c=>c&&c.id===id&&!c.tutorial);
@@ -110,27 +149,30 @@ function maybeGift(o){if(!o.french||o.gifted||o.giftOffer||Math.random()>=FRENCH
   o.giftOffer={fee:Math.round(o.fee*rand(...FRENCH.giftFeePct)),treats:Math.round(rand(...FRENCH.giftTreats)),days:Math.round(rand(...FRENCH.giftDays))};save();
   const[a,b]=pick(FR_LINES.gift);return{line:fill(a,o),tr:fill(b,o),gift:true,ch:null};}
 function acceptGift(id){const o=who(id);if(!o||!o.giftOffer)return null;const g=o.giftOffer;
-  o.fee+=g.fee;if(enrolled(o))o.due+=g.days;else o.days+=g.days;S.treats=(S.treats||0)+g.treats;o.gifted=true;o.happy=true;delete o.giftOffer;
+  o.fee+=g.fee;if(enrolled(o))o.due+=g.days;else o.days+=g.days;S.treats=(S.treats||0)+g.treats;o.gifted=true;o.happy=true;delete o.giftOffer;moodShift(o,MOOD.react.gift);
   log(`🎁 ${o.name}'s owner gave a grand gift: +${g.fee} coins, +${g.treats} treats, +${g.days} days!`);save();return g;}
 /* enrolled cats track a due day; reply logic works in "days left", so convert around it */
 function reply(id,kind){const o=who(id);if(!o)return null;const en=enrolled(o);if(en)o.days=o.due-S.day;
-  const r=replyCore(o,kind);if(en){o.due=S.day+o.days;delete o.days;}save();return r;}
+  const r=replyCore(o,kind);if(en){o.due=S.day+o.days;delete o.days;}
+  /* the owner's answer moves their mood (twin owners are too generous to mind haggling) */
+  if(r&&r.key&&!(r.key==='haggleYes'&&twinOf(o)))r.md=moodShift(o,MOOD.react[r.key]||0);save();return r;}
 function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
   const fr=k=>{const[a,b]=pick(FR_LINES[k]);return{line:fill(a,o),tr:fill(b,o)};};
   {const g=maybeGift(o);if(g)return g;}
   if(o.french&&o.frKind&&kind!=='about'){const want=FRENCH.rightReply[o.frKind]||[],ok=want.includes(kind);delete o.frKind;
-    if(!ok)return frenchMix(o,false);if(o.upset){o.upset=false;o.happy=true;save();return{...fr('soothed'),ch:'mood'};}}
+    if(!ok)return frenchMix(o,false);if(o.upset){o.upset=false;o.happy=true;save();return{...fr('soothed'),ch:'mood',key:'soothed'};}}
   if(kind==='take'){let lvl=false;
-    if(enrolled(o)&&!o.graduating&&o.stage<6&&Math.random()<GOLD.adviceLevelUp){o.stage++;o.comfort=CFG.startComfort;updateCue(o);lvl=true;
+    if(enrolled(o)&&!o.graduating&&o.stage<6&&Math.random()<GOLD.adviceLevelUp){o.stage++;o.comfort=baseComfort(o);updateCue(o);lvl=true;
       log(`💡 ${o.name}'s owner's advice worked: ${o.name} jumped to ${STAGES[o.stage].toLowerCase()}!`);}
-    if(lvl){const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;return{...r,ch:'days',lvl};}return{...r,ch:null,lvl};}
-    if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days'};}
-    save();return o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o),ch:null};}
-  if(o.upset&&kind!=='haggle'&&kind!=='dazzle'){o.upset=false;o.happy=true;save();const r=o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o)};return{...r,ch:'mood'};}
+    if(lvl){const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;return{...r,ch:'days',lvl,key:'thanks'};}return{...r,ch:null,lvl,key:'takeAgain'};}
+    if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days',key:'thanks'};}
+    save();return o.french?{...fr('soothed'),key:'takeAgain'}:{line:fill(pick(OWNER_LINES.soothed),o),ch:null,key:'takeAgain'};}
+  if(o.upset&&kind!=='haggle'&&kind!=='dazzle'){o.upset=false;o.happy=true;save();const r=o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o)};return{...r,ch:'mood',key:'soothed'};}
   if(o.french&&kind!=='about'&&Math.random()<FRENCH.mixChance)return frenchMix(o);
-  if(kind==='haggle'){const odds=REPLY.haggleBase-REPLY.haggleDrop*o.h+(o.happy?REPLY.happyBonus:0)-(o.upset?UPSET_PENALTY:0);o.h++;
+  const twin=twinOf(o);
+  if(kind==='haggle'){const odds=REPLY.haggleBase-REPLY.haggleDrop*o.h+(o.happy?REPLY.happyBonus:0)-(o.upset?UPSET_PENALTY:0)+(twin?TWIN.haggleBonus:0);o.h++;
     if(Math.random()<odds){o.fee=Math.round(o.fee*(1+rand(...REPLY.hagglePct)));key='haggleYes';ch='fee';}
-    else if(o.h>REPLY.squeezeAfter&&Math.random()<REPLY.squeezeChance&&o.days>REPLY.minDays){
+    else if(!twin&&o.h>REPLY.squeezeAfter&&Math.random()<REPLY.squeezeChance&&o.days>REPLY.minDays){
       o.days=Math.max(REPLY.minDays,o.days-Math.round(rand(...REPLY.squeezeDays)));key='squeeze';ch='days';}
     else key='haggleNo';}
   else if(kind==='warm'){if(!o.warmed&&Math.random()<REPLY.warmChance){o.days+=Math.round(rand(...REPLY.warmDays));o.happy=true;key='warm';ch='days';}else key='warmMeh';o.warmed=true;}
@@ -138,14 +180,25 @@ function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
   else if(kind==='joke'){o.happy=true;key='joke';}
   else if(kind==='hi'){o.happy=o.happy||Math.random()<.5;key='hi';}
   else if(kind==='thank'){o.happy=true;key='welcome';}
-  else if(kind==='dazzle'){if(o.donated)key='dazzleDone';else if(Math.random()<REPLY.dazzleChance){let r=Math.random(),n=1;
+  else if(kind==='dazzle'){if(o.donated)key='dazzleDone';else if(Math.random()<(twin?TWIN.dazzleChance:REPLY.dazzleChance)){let r=Math.random(),n=1;
       for(const[t,w]of REPLY.dazzleGifts){if(r<w){n=t;break;}r-=w;}S.treats=(S.treats||0)+n;o.donated=true;save();
-      if(o.french){const[fr,en]=pick(FR_LINES.dazzleYes);return{line:fill(fr,o).replaceAll('{n}',n+(n===1?' friandise':' friandises')),tr:fill(en,o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n};}
-      return{line:fill(pick(OWNER_LINES.dazzleYes),o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n};}else key='dazzleNo';}
-  else if(kind==='about'){save();if(o.french){const[fr,en]=pick(FR_TIPS[o.pers]||FR_TIPS.any);return{line:fill(fr,o),tr:fill(en,o),ch:null};}
-    return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null};}
-  save();if(o.french&&FR_LINES[key]){const[fr,en]=pick(FR_LINES[key]);return{line:fill(fr,o),tr:fill(en,o),ch};}
-  return{line:fill(pick(OWNER_LINES[key]),o),ch};}
+      if(o.french){const[fr,en]=pick(FR_LINES.dazzleYes);return{line:fill(fr,o).replaceAll('{n}',n+(n===1?' friandise':' friandises')),tr:fill(en,o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n,key:'dazzleYes'};}
+      return{line:fill(pick(OWNER_LINES.dazzleYes),o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n,key:'dazzleYes'};}else key='dazzleNo';}
+  else if(kind==='about'){save();
+    /* a twin's owner can't stop talking about the lost twin */
+    if(twin){o.twinTalk=(o.twinTalk||0)+1;const[a,b]=twinLine(o);return{line:a,tr:b,ch:null,key:'about',twin:true};}
+    if(o.french){const[fr,en]=pick(FR_TIPS[o.pers]||FR_TIPS.any);return{line:fill(fr,o),tr:fill(en,o),ch:null,key:'about'};}
+    return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null,key:'about'};}
+  save();if(o.french&&FR_LINES[key]){const[fr,en]=pick(FR_LINES[key]);return{line:fill(fr,o),tr:fill(en,o),ch,key};}
+  return{line:fill(pick(OWNER_LINES[key]),o),ch,key};}
+/* reunite two identical cats: both owners are overjoyed and generous. Returns the gifts, or null */
+function reunite(id){const a=who(id),b=twinOf(a);if(!a||!b||!canReunite(a))return null;let coins=0,treats=0;
+  for(const o of[a,b]){coins+=Math.round(o.fee*TWIN.giftPct);treats+=TWIN.giftTreats;
+    if(enrolled(o)){o.due+=TWIN.giftDays;o.comfort=Math.min(100,o.comfort+TWIN.comfort);updateCue(o);}else o.days+=TWIN.giftDays;
+    o.reunited=true;o.happy=true;o.upset=false;moodShift(o,TWIN.mood);}
+  S.coins+=coins;S.treats=(S.treats||0)+treats;
+  log(`💞 ${a.name} and ${b.name} are reunited! Their owners gave ${coins} coins, ${treats} treats and ${TWIN.giftDays} extra days each.`);save();
+  return{a,b,coins,treats,days:TWIN.giftDays};}
 function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;const o=S.queue.splice(k,1)[0];S.queue.push(newOffer());
   log(`You passed on ${o.name}. Someone new got in line.`);save();}
 function liftLid(i){const c=S.slots[i]&&S.slots[i].cat;if(!c)return;c.blocked=false;log(`You lifted the lid. ${c.name} is back to business.`);save();}
@@ -156,10 +209,12 @@ function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&
     c.blocked=true;log(`🚽 Someone left the lid down. ${c.name} is stuck and losing days.`);}
   else if(!S.event){S.event={type:'litter',spots:[0,1,2].map(()=>({x:rand(12,88),y:rand(22,58)}))};
     log('🧹 Litter got tracked across the floor. No cat improves until you sweep up every pile.');}}
-function buy(id){const u=UPS.find(x=>x.id===id),l=S.up[id];if(l>=u.cost.length||S.coins<u.cost[l])return;
-  S.coins-=u.cost[l];S.up[id]++;if(id==='bath')S.slots.push({cat:null});log(`Bought ${u.name}.`);save();}
+/* returns true if bought. Repeat items (treats) never sell out */
+function buy(id){const u=UPS.find(x=>x.id===id),l=u.repeat?0:S.up[id];if(l>=u.cost.length||S.coins<u.cost[l])return false;
+  S.coins-=u.cost[l];if(id==='treats'){S.treats=(S.treats||0)+1;save();return true;}
+  S.up[id]++;if(id==='bath')S.slots.push({cat:null});log(`Bought ${u.name}.`);save();return true;}
 
 /* load saved game or start fresh */
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.slots||!S.queue)fresh();
-S.slots.forEach(s=>{if(s.cat&&s.cat.graduating)s.cat=null;}); // finish any ceremony cut off by a reload
+S.slots.forEach(s=>{if(s.cat&&s.cat.graduating){if(s.cat.staying)reenroll(s.cat);else s.cat=null;}}); // finish any ceremony cut off by a reload (a golden cat that was staying stays)

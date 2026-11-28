@@ -16,7 +16,8 @@ const CFG={
   starAt:[1,3,6,10,15],  // total graduations needed for each star
   queueSize:3,           // clients waiting outside
   maxStalls:4,
-  walkSpeed:7            // cat walking speed, % of floor width per second
+  walkSpeed:7,           // cat walking speed, % of floor width per second
+  mobileYard:680         // phones: the academy is drawn at least this many px wide (bigger cats) and you swipe around it
 };
 
 const STAGES=['Box on the floor','Box raised halfway','Box at toilet height','Box on top of the toilet',
@@ -38,6 +39,7 @@ const PERS={
   gremlin:{name:'Gremlin',hint:'Hard to read, and trouble follows them.',bias:0,noise:1,grow:1,chaos:true}};
 
 const UPS=[
+  {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
   {id:'bath',name:'Extra bathroom',short:'One more stall',desc:'Unlocks another stall, so you can train one more cat at a time.',cost:[150,350]},
   {id:'litter',name:'Better litter',short:'Learn 30% faster',desc:'Cats gain confidence 30% faster.',cost:[80,200]},
   {id:'whisper',name:'Cat whisperer',short:'See the real odds',desc:'Shows the real success odds for every cat.',cost:[250]},
@@ -196,6 +198,68 @@ const GOLD={
   stay:["Amazing!! Bad news though: I have to fly to Paris for work. Can {name} stay {days} more days?","You're a miracle worker! Could {name} stay {days} more days? My apartment is being renovated.","Wow! Hey, my sister is visiting with her dog. Can {name} stay {days} more days?","Incredible! I'm moving next week. Could you keep {name} {days} more days?"],
   stayFr:[["Formidable! Mais je dois partir à Paris. {name} peut rester {days} jours de plus?","Wonderful! But I have to go to Paris. Can {name} stay {days} more days?"]]
 };
+
+/* ===== CHAT MOOD — every exchange nudges the owner's mood, from −5 (grumpy 😾) to +5 (smitten 😻) =====
+   Grumpy owner: tough love, their cat learns faster. Smitten owner: their cat is spoiled and learns slower,
+   but they pay a bonus at graduation and come back later with the same cat, who then learns much faster. */
+const MOOD={
+  min:-5,max:5,
+  learn:.08,                   // learning speed × (1 − learn × mood): +5 → ×0.6, −5 → ×1.4
+  payPerPoint:.08,             // graduation bonus = fee × payPerPoint × mood (positive mood only)
+  returnAt:3,                  // owners at this mood or higher come back with the same cat
+  returnDays:[3,6],            // days after graduation before they're back in line
+  repeatGrow:2.5,              // a repeat academy cat learns this many times faster
+  repeatComfort:25,            // ...and starts every stage with this much extra confidence
+  carry:.5,                    // share of their old mood a returning owner brings back
+  loyalFee:.1,                 // returning owners pay this much more
+  /* how the owner's answer moves their mood (keys match the owner's reply) */
+  react:{welcome:1,hi:.5,warm:1,warmMeh:0,joke:1,thanks:1,takeAgain:.5,soothed:1,brag:.5,bragNo:-1,
+         haggleYes:-1,haggleNo:-1,squeeze:-2,dazzleYes:.5,dazzleNo:-.5,dazzleDone:-1,about:0,mixGood:1,mixBad:-2,gift:1},
+  complaint:-1,praise:.5,      // the owner's own messages
+  msgTilt:.05,                 // per mood point: their unprompted messages lean toward praise (+) or complaints (−)
+  back:["We're baaack! We moved, and {name} forgot everything. You're the only academy we trust 😻",
+        "Guess who's back? {name} had a little relapse. Same deal as last time?",
+        "Hi again! {name} missed you. Also, the new apartment has a very scary toilet."],
+  backFr:[["Coucou, c'est nous! {name} a tout oublié après le déménagement. On revient chez vous!","Hi, it's us! {name} forgot everything after the move. We're back!"]]
+};
+
+/* ===== IDENTICAL TWINS — two client cats that look exactly alike (same personality and coat) =====
+   Their owners don't know the twin is right here: they pay well, give freely, and keep talking about the lost twin.
+   Once it has come up a couple of times you can reunite the pair. */
+const TWIN={
+  chance:.12,fromDay:2,        // chance a new client's cat is the long-lost twin of a cat already here (from this day on)
+  feeBonus:.25,                // a twin's owner offers this much more up front
+  haggleBonus:.3,              // generous: haggling works far more often, never shortens the deadline or sours the mood
+  dazzleChance:.7,             // generous: chance they donate treats when you ask
+  talkChance:.6,               // while twins are around: chance the next client message is about the lost twin
+  talks:2,                     // twin mentions (by either owner) before you can reunite them
+  giftPct:.5,giftTreats:3,giftDays:4, // each owner's thank-you: coins (share of their fee), treats, extra days
+  comfort:20,mood:2,           // reunited cats in the academy gain this much confidence; each owner's mood rises this much
+  lines:["{name} was separated from their twin at birth. Same face, same everything. I'd give anything to see them together again 🥺",
+         "Have you ever seen a cat that looks EXACTLY like {name}? Somewhere out there is a twin...",
+         "The shelter told me {name} had a twin who went to another family. I've been searching ever since.",
+         "Every night {name} stares out the window. I think they're looking for their twin.",
+         "If {name} ever found their twin, I'd cry. Happy tears. And I'd tip. A LOT."],
+  fr:[["{name} a un jumeau quelque part. Séparés à la naissance... Ce serait merveilleux de les réunir!","{name} has a twin somewhere. Separated at birth... It would be wonderful to reunite them!"],
+      ["Vous avez vu un chat exactement comme {name}? Le même visage!","Have you seen a cat exactly like {name}? The same face!"]],
+  ask:["I think I found someone {name} should meet... 💞","Don't freak out, but... look who's here 💞"],
+  thanks:["{twin}!! After all these years! Thank you, thank you, thank you 🥹💞","I can't stop crying. {name} and {twin}, together again. You're a miracle.","Look at {name} and {twin} cuddle! Please take this. You earned it 💞"],
+  frThanks:[["Incroyable! {name} et {twin}, enfin réunis! Merci mille fois! 💞","Incredible! {name} and {twin}, together at last! A thousand thanks!"]]
+};
+
+/* ===== ESCAPES — leave the game alone too long and client cats sneak out the IN door ===== */
+const ESCAPE={
+  idleSec:10,                  // seconds without a tap, click or key before cats start sneaking out
+  gap:[3,6],                   // seconds between escape attempts while nobody is around
+  speed:1.25,                  // escaping cats walk this many times faster than usual
+  repLoss:1,                   // star points lost when a cat gets away (same as a missed deadline)
+  reduceSec:6,                 // reduced motion: seconds a cat waits at the door before it's gone
+  owner:["WHAT?! {name} ran away?! Don't ever call me again.","You LOST {name}?! Unbelievable.","{name} just showed up at home. Alone. We're done here."],
+  ownerFr:[["Quoi?! {name} s'est enfui?! C'est fini!","What?! {name} ran away?! We're done!"]]
+};
+/* an owner whose deadline passed comes to take their cat home, finished or not */
+const PICKUP={owner:["Time's up. I'm taking {name} home, finished or not 😤","Deadline's passed. Come on, {name}, we're leaving.","I said {days} days. I'm here for {name}."],
+  ownerFr:[["C'est l'heure. Je ramène {name} à la maison.","Time's up. I'm taking {name} home."]]};
 
 const TIP_EVERY=[35,60]; // seconds between client messages (random in this range)
 const TIP_SHOW=7;        // seconds a tip stays up

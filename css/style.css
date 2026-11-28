@@ -61,7 +61,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .client .mood{position:absolute;top:-4%;left:-12%;font-size:clamp(12px,1.2vw,18px);line-height:1}
 #tip.complaint{box-shadow:0 0 0 2px #f0a3b2,var(--sh)}
 #tip.complaint::before{border-right-color:var(--paper)}
-.client.talking::before{content:'💬';position:absolute;top:-6%;right:-14%;font-size:clamp(12px,1.2vw,18px)}
+.client.talking::before{content:'💬';position:absolute;top:-6%;right:0;font-size:clamp(12px,1.2vw,18px)}
 @keyframes talk{to{transform:translateY(-3%)}}
 /* the floor is a stacked sheet of paper */
 /* academy floor: warm butter tiles so the play area pops against the blue sky */
@@ -75,8 +75,9 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .furn{position:absolute}.furn svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 0 rgba(168,122,0,.18)) drop-shadow(0 5px 6px rgba(43,58,85,.14))}
 .furn.rug svg{filter:none}.furn.board svg{filter:drop-shadow(0 2px 0 rgba(43,58,85,.15))}
 #stalls>*,#cats>*,#mess>*{pointer-events:auto}
-#alerts{position:absolute;top:4%;left:50%;transform:translateX(-50%);z-index:120;display:flex;gap:6px;pointer-events:none}
-.alert{background:var(--coral);color:#fff;border-radius:999px;padding:6px 16px;font:700 18px 'Pixelify Sans',sans-serif;box-shadow:0 3px 0 #d0657c,var(--sh);animation:bob 1s ease-in-out infinite alternate}
+#alerts{position:absolute;top:4%;left:50%;transform:translateX(-50%);z-index:120;display:flex;gap:6px;pointer-events:none;width:max-content;max-width:94%;flex-wrap:wrap;justify-content:center}
+#alerts:not(:empty)~#phone{top:calc(4% + 46px)}
+.alert{white-space:nowrap;background:var(--coral);color:#fff;border-radius:999px;padding:6px 16px;font:700 18px 'Pixelify Sans',sans-serif;box-shadow:0 3px 0 #d0657c,var(--sh);animation:bob 1s ease-in-out infinite alternate}
 .alert.win{background:var(--gold2);color:var(--ink);box-shadow:0 3px 0 var(--gold),var(--sh)}
 @keyframes bob{to{transform:translateY(-4px)}}
 
@@ -132,6 +133,9 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 /* replies */
 .door{grid-template-areas:'cat info btns' 'r r r'}
 .doorcat{grid-area:cat}.doorinfo{grid-area:info}.doorbtns{grid-area:btns}
+.pane[data-p=door]{container-type:inline-size}
+.doorinfo .tag{white-space:normal}
+@container (max-width:340px){.door{grid-template-columns:48px minmax(0,1fr);grid-template-areas:'cat info' 'btns btns';row-gap:6px}.doorcat{height:50px}.doorbtns button{min-height:38px}.doorbtns .take{flex:1}}
 .talkbtn{background:linear-gradient(180deg,#6cc4ff,#3b8fe0);color:#fff;box-shadow:0 3px 0 #2a6fb3;min-width:48px;padding:0;font-size:18px}
 .talkbtn.on{outline:3px solid var(--gold2);outline-offset:2px}
 .replies{grid-area:r;display:flex;flex-wrap:wrap;gap:6px}
@@ -150,10 +154,10 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .floatlabel{position:fixed;left:0;top:0;z-index:1001;pointer-events:none;white-space:nowrap;font:700 15px 'Pixelify Sans',sans-serif;padding:3px 10px;border-radius:999px;box-shadow:var(--sh)}
 .floatlabel.gain{background:#d9f5e3;color:#2f8f5b}.floatlabel.loss{background:#ffe0e6;color:#c2456a}
 /* the cat talks back in its portrait */
-.catsay{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:2;background:var(--paper);border-radius:16px;padding:6px 14px;
-  font:700 clamp(14px,1.4vw,19px) 'Pixelify Sans',sans-serif;white-space:nowrap;box-shadow:var(--sh);animation:catsay 1.9s ease-out both}
+.catsay{position:relative;max-width:100%;text-align:center;background:var(--paper);border-radius:16px;padding:5px 14px;
+  font:700 clamp(13px,1.3vw,18px)/1.2 'Pixelify Sans',sans-serif;box-shadow:var(--sh);animation:catsay 1.9s ease-out both}
 .catsay::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--paper);border-bottom:0}
-@keyframes catsay{0%{opacity:0;transform:translate(-50%,8px) scale(.8)}12%{opacity:1;transform:translate(-50%,0) scale(1.05)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0}}
+@keyframes catsay{0%{opacity:0;transform:translateY(8px) scale(.8)}12%{opacity:1;transform:scale(1.05)}20%{transform:none}85%{opacity:1}100%{opacity:0}}
 /* phone notification from an enrolled cat's owner */
 #phone{position:absolute;top:3%;right:3%;width:min(380px,60%);z-index:160;display:flex;flex-direction:column;gap:6px;background:var(--paper);border-radius:18px;padding:8px 10px;
   box-shadow:0 0 0 2px #e4eefa,var(--sh);opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .3s,transform .3s}
@@ -190,7 +194,7 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 /* swipe between the cat profile and the client chat */
 /* big Cat | Chat switch: Chat is a strong blue button, distinct from the yellow Advance */
 .swipenav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.seg{position:relative;min-height:46px;border-radius:16px;font:700 17px 'Pixelify Sans',sans-serif;transition:transform .08s}
+.seg{position:relative;min-height:clamp(38px,5.4vh,46px);border-radius:16px;font:700 17px 'Pixelify Sans',sans-serif;transition:transform .08s}
 .seg.cat{background:var(--paper2);color:var(--ink);box-shadow:0 4px 0 var(--line)}
 .seg.chat{background:linear-gradient(180deg,#6cc4ff,#3b8fe0);color:#fff;box-shadow:0 5px 0 #2a6fb3,0 10px 18px -10px rgba(42,111,179,.7);border:2px solid #d6ecff}
 .seg.on{outline:3px solid var(--gold2);outline-offset:2px}
@@ -208,9 +212,10 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .statusbar span:last-child{text-align:right;letter-spacing:-1px}
 .island{width:74px;height:20px;border-radius:999px;background:#111}
 .homebar{align-self:center;width:34%;height:4px;border-radius:999px;background:#111;opacity:.75;margin-top:2px}
-.chathead{display:grid;grid-template-columns:46px 1fr;gap:8px;align-items:center;padding:2px 0 6px;border-bottom:1px solid #eceff3}
+.chathead{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:2px 0 6px;border-bottom:1px solid #eceff3}
+.chatwho{min-width:0}.chatwho b{overflow-wrap:anywhere}.chathead .nums.mini{flex-wrap:wrap}
 .chatav{height:46px;width:46px;min-height:0;padding:0;border-radius:50%;background:var(--paper2);box-shadow:0 0 0 2px #fff,0 0 0 4px #cfe5f8;overflow:hidden;display:grid;place-items:center;cursor:pointer}.chatav svg{height:100%}
-.chatav:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gold2)}
+.chatav{cursor:default}button.chatav{cursor:pointer}button.chatav:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gold2)}
 .chathead b{display:block;font:700 17px 'Pixelify Sans',sans-serif}.chathead small{color:var(--soft);font-weight:800}
 .chatclose{background:var(--paper2);box-shadow:none;padding:0;min-width:44px}
 .msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:4px 2px;font:600 14px/1.35 -apple-system,'Helvetica Neue',Nunito,sans-serif}
@@ -224,61 +229,66 @@ h1,h2,h3{font-family:'Pixelify Sans',Nunito,sans-serif;font-weight:700;line-heig
 .chatempty{margin:auto;color:var(--soft);font-weight:800}
 .msg .tr{display:block;margin-top:3px;font-size:11.5px;opacity:.65;font-style:italic}
 .msg.mix.good{box-shadow:0 0 0 2px #8fd6a9}.msg.mix.bad{box-shadow:0 0 0 2px #f0a3b2}
-.quick{display:flex;flex-wrap:wrap;gap:6px}
-.qr{flex:1 1 auto;min-height:40px;padding:4px 10px;font-size:13px;background:var(--paper2);box-shadow:0 2px 0 var(--line);border-radius:999px;white-space:nowrap}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.qr{min-height:38px;padding:3px 2px;font:800 11.5px/1.05 Nunito,sans-serif;background:var(--paper2);box-shadow:0 2px 0 var(--line);border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
+.qr i{font-style:normal;font-size:15px;line-height:1}.qr span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .qr:disabled{opacity:.5}
 /* 3. cat profile + Advance (the main event) */
 .catpane{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;padding:10px}
 #catpick{display:flex;gap:6px}#catpick[hidden]{display:none}
-.pick{flex:1;height:46px;max-width:72px;padding:3px;background:var(--paper2);box-shadow:none;border:2px solid transparent;border-radius:12px;
+.pick{flex:1;height:clamp(36px,5.2vh,46px);max-width:72px;padding:3px;background:var(--paper2);box-shadow:none;border:2px solid transparent;border-radius:12px;
   filter:drop-shadow(1px 0 0 rgba(255,90,180,.4)) drop-shadow(-1px 0 0 rgba(60,200,255,.45))}
 .pick svg{width:100%;height:100%}
 .pick.sel{border-color:var(--gold);background:#fff9e6}
-#catdetail{flex:1;min-height:0;display:flex;flex-direction:column}
+#catdetail{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 .detail{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .detail.yay{animation:pop .6s}.detail.oops{animation:shake .5s}
 .portrait{flex:1;min-height:90px;position:relative;border-radius:18px;display:grid;place-items:center;overflow:hidden;
   background:radial-gradient(ellipse at 50% 85%,#ffffff 0 22%,transparent 23%),linear-gradient(180deg,#eaf4fd,#d6e9f9)}
 .portrait::before{content:'';position:absolute;left:-10%;right:-10%;bottom:-18%;height:42%;border-radius:50%;background:#f7fbff;box-shadow:0 -4px 0 #e2eefa}
 /* the cat sits low with headroom above, so jumps, hops and tails never leave the frame */
-.portrait .walker{position:relative;transform:none;height:52%;max-height:235px;width:auto;min-width:0;aspect-ratio:56/64;cursor:default;align-self:end;margin-bottom:13%;translate:-9% 0;
+.portrait .walker{position:absolute;left:50%;bottom:max(14%,40px);transform:none;height:min(58%,calc(100% - 50px),235px);width:auto;min-width:0;aspect-ratio:56/64;cursor:default;margin:0;translate:-59% 0;
   filter:drop-shadow(2.5px 0 0 rgba(255,90,180,.5)) drop-shadow(-2.5px 0 0 rgba(60,200,255,.55))}
 .portrait .walker:active{transform:none}
-.ptop{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:1}
-.pname{font:700 clamp(20px,1.8vw,26px) 'Pixelify Sans',sans-serif}
-.pchips{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;gap:6px;z-index:1}
+.ptop{position:absolute;left:10px;right:10px;top:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 6px;z-index:2}
+.pname{font:700 clamp(18px,1.7vw,26px)/1.1 'Pixelify Sans',sans-serif;overflow-wrap:anywhere}.pname .vet{white-space:nowrap}
+.ptags{flex:none;margin-left:auto}
+.sayrow{flex-basis:100%;display:flex;justify-content:center;pointer-events:none}
+.pchips{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:1}
 .pchips span{background:var(--paper);border-radius:999px;padding:2px 10px;font:700 15px 'Pixelify Sans',sans-serif;box-shadow:var(--sh)}
 .pchips .late{color:#fff;background:var(--coral)}
 .pips{display:flex;gap:5px;list-style:none;margin:0;padding:0}
-.pips li{flex:1;height:22px;border-radius:7px;background:var(--paper2);display:grid;place-items:center;font:700 12px 'Pixelify Sans',sans-serif;color:#b5c6db}
+.pips li{flex:1;height:clamp(18px,2.6vh,22px);border-radius:7px;background:var(--paper2);display:grid;place-items:center;font:700 12px 'Pixelify Sans',sans-serif;color:#b5c6db}
 .pips li.done{background:var(--blue);color:#fff}
 .pips li.now{background:var(--gold2);color:var(--ink);box-shadow:0 2px 0 var(--gold)}
 .cue{margin:0;text-align:center;font:700 15px 'Pixelify Sans',sans-serif;color:var(--blue3)}
 .cue:empty{display:none}
-.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,32%);gap:8px}
-.advance{min-height:clamp(64px,8vh,80px);width:100%;border-radius:18px;font:700 clamp(24px,2.2vw,32px) 'Pixelify Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;
+.actions{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:8px}
+.advance{min-height:clamp(56px,7.4vh,80px);width:100%;border-radius:18px;font:700 clamp(24px,2.2vw,32px) 'Pixelify Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;
   color:var(--ink);background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 6px 0 var(--golddk),0 14px 22px -10px rgba(168,122,0,.7);
   border:3px solid #fff3c4;transition:filter .15s,transform .08s}
 .advance:hover{filter:brightness(1.05) saturate(1.1)}
 .advance:active{transform:translateY(5px);box-shadow:0 1px 0 var(--golddk)}
 .advance.lid{background:linear-gradient(180deg,#f7a3b3,var(--coral));color:#fff;box-shadow:0 6px 0 #c25a70;border-color:#ffd9e1}
-.treat{min-height:clamp(64px,8vh,80px);border-radius:18px;background:#e8f3fd;box-shadow:0 5px 0 #bcd6ee;border:2px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 6px;color:var(--blue3)}
-.treat b{font:700 clamp(15px,1.3vw,18px) 'Pixelify Sans',sans-serif;white-space:nowrap}
+.treat{min-height:clamp(56px,7.4vh,80px);border-radius:18px;background:#e8f3fd;box-shadow:0 5px 0 #bcd6ee;border:2px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 5px;color:var(--blue3);overflow:hidden}
+.treat b{font:700 clamp(14px,1.15vw,18px)/1.05 'Pixelify Sans',sans-serif;text-align:center}
 .treat:active{transform:translateY(4px);box-shadow:0 1px 0 #bcd6ee}
 .treat.empty{background:var(--paper2);color:#9fb2c8;box-shadow:0 3px 0 var(--line)}
 .treat.nope{animation:shake .45s}
 .treat small{color:var(--soft)}
 /* the price tag: a clear pill in a plain, readable font */
-.tcost{font:800 clamp(13px,1.05vw,15px)/1 Nunito,system-ui,sans-serif;letter-spacing:.2px;padding:4px 10px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tcost{font:800 clamp(11px,.9vw,14px)/1.1 Nunito,system-ui,sans-serif;letter-spacing:.2px;padding:3px 8px;border-radius:999px;text-align:center;max-width:100%;font-variant-numeric:tabular-nums}
 .tcost.free{background:#dff5e3;color:#23804a;box-shadow:inset 0 0 0 1.5px #9fdcb0}
 .tcost.paid{background:#fff3c4;color:#8a5a00;box-shadow:inset 0 0 0 1.5px var(--gold)}
 .treat.empty small.tcost.out{background:#fde4ea;color:#c2456a;box-shadow:inset 0 0 0 1.5px #f3c4cf}
-.gradbanner{min-height:clamp(64px,8vh,80px);display:grid;place-items:center;border-radius:18px;font-size:32px;
+.gradbanner{min-height:clamp(56px,7.4vh,80px);display:grid;place-items:center;border-radius:18px;font-size:32px;
   background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea,#d6e8ff,#ead9ff);background-size:200% 100%;animation:shimmer 1.6s linear infinite}
 /* 4. shop */
-#ups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px}
+#ups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:8px}
 .up{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;min-height:64px;background:var(--paper2);box-shadow:none;border-radius:14px}
-.up .ico{font-size:20px;line-height:1}.up .uname{font-size:11px;color:var(--soft)}
+.up .ico{font-size:20px;line-height:1}.up .uname{font-size:11px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.up.nope{animation:shake .45s}
 .up .cost{font:700 13px 'Pixelify Sans',sans-serif}
 .up.owned{opacity:1;background:#eef7ee}.up.owned .cost{color:#3f9b6b}
 .up:disabled:not(.owned){opacity:.45}
@@ -311,16 +321,37 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 /* ===== PHONES ===== */
 @media(max-width:900px){
   body{font-size:14px}
-  .game{display:flex;flex-direction:column;gap:8px}
-  .side{display:contents}
-  .hud{order:-1;grid-template-columns:auto 1fr;align-items:center;padding:8px 10px}
-  .hud{grid-template-columns:1fr}.hud h1{display:none}
-  .stage{order:0;flex:none}
-  .yardwrap{container-type:normal;display:block;flex:none}
-  .yard{aspect-ratio:6/5;width:min(100%,calc((100dvh - 520px) * 6 / 5));margin:0 auto}
-  .side>.tabs{order:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  /* phone layout: stats on top, the academy (drawn bigger, swipe around it), tabs + icon buttons in one row, then the active panel */
+  .game{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);
+    grid-template-areas:'stats stats' 'yard yard' 'tabs icons' 'pane pane';gap:8px}
+  .side,.hud{display:contents}
+  .hud h1{display:none}
+  .hudrow:not(.icons){grid-area:stats;background:var(--paper);border-radius:16px;padding:5px;box-shadow:var(--sh)}
+  .stat{padding:4px 6px}
+  .hudrow.icons{grid-area:icons;gap:5px}
+  .hudrow.icons .iconbtn{flex:none;min-width:38px;min-height:36px;padding:2px 6px;background:var(--paper);box-shadow:var(--sh)}
+  .stage{grid-area:yard;position:relative}
+  /* the panel keeps a steady ~390px; the academy view gets the rest of the height and pans */
+  .yardwrap{flex:none;height:clamp(170px,calc(100dvh - 490px),46dvh);display:block;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:22px}
+  .yardwrap::-webkit-scrollbar{display:none}
+  .yard{width:max(100cqw,var(--yardw,680px));aspect-ratio:6/5;margin:0}
+  .walker{width:9%}
+  .portrait{min-height:72px}
+  .portrait .walker{height:min(66%,calc(100% - 44px),235px);bottom:max(12%,36px)}
+  /* notifications stay pinned to the visible part of the academy */
+  /* bottom of the view, so the clients in line stay visible above them */
+  .stage>#alerts{top:auto;bottom:8px}
+  .stage>#phone{top:auto;bottom:8px;right:8px;width:min(380px,calc(100% - 16px))}
+  .stage>#alerts:not(:empty)~#phone{top:auto;bottom:52px}
+  .stage>#alerts{flex-wrap:nowrap}.stage>#alerts .alert{font-size:14px;padding:5px 12px}
+  /* a compact banner: two lines at most (tap it for the whole chat) so it never swallows a short academy view */
+  .stage>#phone{flex-direction:row;flex-wrap:wrap;align-items:center;padding:6px 8px;gap:4px 8px}
+  .stage>#phone .noteopen{flex:1 1 200px;font-size:13px}.stage>#phone .noteav{width:30px;height:34px}
+  .stage>#phone .notetext{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .stage>#phone .tiphaggle{min-height:30px;padding:2px 10px;font-size:12px}
+  .side>.tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .tabs button{min-height:36px;padding:4px;box-shadow:none;background:var(--paper)}
-  .side>.pane{order:2;flex:1;min-height:0;display:none}
+  .side>.pane{grid-area:pane;min-height:0;display:none}
   .side[data-tab=cats] [data-p=cats]{display:flex}.side[data-tab=door] [data-p=door],.side[data-tab=ups] [data-p=ups]{display:block}
   .side[data-tab=ups] #ups{display:grid}
   .side[data-tab=cats] [data-t=cats],.side[data-tab=door] [data-t=door],.side[data-tab=ups] [data-t=ups]{background:var(--gold2)}
@@ -382,3 +413,88 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 @keyframes raysturn{to{rotate:360deg}}
 .portrait .walker{z-index:1}
 @media(prefers-reduced-motion:reduce){.tail,.stall,.detail,.pile,.float,.walker svg,.alert,.paperbg svg{animation:none!important}}
+
+/* ===== CHAT MOOD ===== */
+.moodm{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:58px;cursor:help}
+.moodm .mf{font-style:normal;font-size:20px;line-height:1}
+.mbar{position:relative;width:100%;height:7px;border-radius:999px;background:linear-gradient(90deg,#f7a3b3,#f4f7fb 50%,#ffe9a8 75%,#ff9fc8);box-shadow:inset 0 0 0 1px rgba(43,58,85,.08)}
+.mtick{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;border-radius:2px;background:var(--gold)}
+.mdot{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--ink);transition:left .5s cubic-bezier(.3,1.5,.5,1)}
+.moodm.up .mf,.moodm.down .mf{animation:moodpop .9s ease-out}
+.moodm.down .mf{animation-name:moodshake}
+.mdelta{position:absolute;right:-6px;top:-8px;font-style:normal;font-size:15px;animation:deltaup 2.2s ease-out both}
+@keyframes moodpop{30%{transform:scale(1.6)}}
+@keyframes moodshake{20%,60%{transform:translateX(-3px) scale(1.3)}40%,80%{transform:translateX(3px) scale(1.3)}}
+.dmood{font-size:18px;line-height:1;cursor:help}
+.mchip{white-space:nowrap}.mchip.soft{color:#c2456a}.mchip.tough{color:var(--blue3)}.mchip.easy{color:#2f8f5b}
+.msg.sys{align-self:center;background:none;color:var(--soft);font:700 12px 'Pixelify Sans',sans-serif;padding:2px 8px}
+/* a client still in line: their chat fills the panel (no cat profile yet) */
+.solochat{flex:1;min-height:0;display:flex}
+
+/* ===== UNREAD DOTS (who texted you) ===== */
+.pick{position:relative}
+.udot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px #fff}
+.client.unread::before{content:'💬';position:absolute;top:-6%;right:0;font-size:clamp(12px,1.2vw,18px)}
+
+/* ===== TWINS ===== */
+.reunitebtn,.tiphaggle.reunite,.acceptgift.reunite{background:linear-gradient(180deg,#ffd6e7,#ff9fc8);color:var(--ink);box-shadow:0 3px 0 #e0709c;font-family:'Pixelify Sans',sans-serif}
+.reunitebtn{min-height:30px;padding:2px 12px;border-radius:999px;font-size:clamp(13px,1.1vw,15px);white-space:nowrap;animation:twinbob 1.2s ease-in-out infinite alternate}
+@keyframes twinbob{to{transform:translateY(-3px)}}
+.giftcard.twin{box-shadow:0 0 0 2px #ffb3d1;background:linear-gradient(135deg,#fff0f6,#fff8e1)}
+.msg.twinmsg{box-shadow:0 0 0 2px #ffc2dc}
+#tip.twin,#phone.twinnote{box-shadow:0 0 0 3px #ffb3d1,0 0 18px rgba(255,111,174,.35),var(--sh)}
+.twinmark{position:absolute;left:0;top:56%;font-size:clamp(12px,1.3vw,18px);line-height:1;pointer-events:none;animation:bob .8s ease-in-out infinite alternate}
+.walker.twin::before{content:'💗';position:absolute;left:50%;top:-14%;translate:-50% 0;font-size:clamp(12px,1.3vw,18px);line-height:1;pointer-events:none;animation:bob .8s ease-in-out infinite alternate}
+.client .held{transition:opacity .25s}.client.lent .held{opacity:0}
+/* the reunion: a soft pink glow over the floor, a big paper heart, the twins nuzzling in front of it */
+.reunion{position:absolute;inset:0;z-index:200;border-radius:22px;cursor:pointer;animation:fadein .35s ease-out;
+  background:radial-gradient(ellipse at 50% 58%,rgba(255,214,231,.82),rgba(255,246,252,.6) 55%,rgba(255,255,255,.4))}
+.reunion.out{opacity:0;transition:opacity .5s}
+.rheart{position:absolute;aspect-ratio:32/29;translate:-50% -50%;opacity:0;scale:.3;filter:drop-shadow(0 4px 0 #f7a8c8) drop-shadow(0 10px 18px rgba(224,96,126,.35))}
+.rheart svg{width:100%;height:100%;display:block;fill:#ffb3d1;stroke:#fff;stroke-width:1.6}
+.rheart.on{opacity:1;scale:1;transition:scale .5s cubic-bezier(.3,1.7,.5,1),opacity .2s;animation:heartbeat 1.1s ease-in-out .5s infinite}
+@keyframes heartbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.08)}30%{transform:scale(1)}45%{transform:scale(1.05)}}
+.rcard{position:absolute;translate:-50% 0;text-align:center;background:var(--paper);border-radius:22px;padding:8px 22px 10px;
+  box-shadow:0 0 0 4px #ffd6e6,0 0 0 8px #fff1b8,var(--sh);opacity:0;scale:.5}
+.rcard.on{opacity:1;scale:1;transition:scale .45s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.rtitle{font:700 clamp(22px,3.4vw,46px)/1 'Pixelify Sans',sans-serif;color:#e0607e;text-shadow:0 2px 0 #ffe3ee}
+.rnames{margin-top:4px;font:700 clamp(13px,1.5vw,20px) 'Pixelify Sans',sans-serif;color:var(--ink);overflow-wrap:anywhere}.rnames i{font-style:normal}
+.ritems{position:absolute;display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;padding:0 8px}
+.ritems span{font:700 clamp(15px,2vw,26px) 'Pixelify Sans',sans-serif;padding:4px 12px;border-radius:14px;background:#fff;color:#2f8f5b;box-shadow:0 0 0 2px #bfe8cf,var(--sh);opacity:0;transform:scale(.4)}
+.ritems span.on{opacity:1;transform:none;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.rcat{position:fixed;left:0;top:0;transform-origin:50% 100%;pointer-events:none;z-index:995;filter:drop-shadow(2px 0 0 rgba(255,90,180,.5)) drop-shadow(-2px 0 0 rgba(60,200,255,.55))}
+.rcat svg{width:100%;height:100%;display:block;overflow:visible}
+.heartbit{position:fixed;left:0;top:0;width:22px;height:20px;margin:-10px 0 0 -11px;pointer-events:none;z-index:999}
+.heartbit svg{width:100%;height:100%;display:block;fill:currentColor;filter:drop-shadow(0 0 3px #fff)}
+
+/* ===== COINS LANDING IN THE BANK ===== */
+.stat.coins.bank{animation:bank .8s ease-out}
+@keyframes bank{0%{transform:scale(1)}30%{transform:scale(1.25);background:#fff3c4;box-shadow:0 0 0 3px var(--gold2)}100%{transform:none}}
+
+/* ===== ESCAPES ===== */
+/* the Catch! sign rides above an escaping cat; it's the loudest thing on the floor until you tap it */
+.catchme{position:absolute;transform:translate(-50%,calc(-100% - var(--lift,48px)));min-height:34px;padding:3px 12px;border-radius:999px;white-space:nowrap;
+  font:700 clamp(13px,1.2vw,17px) 'Pixelify Sans',sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--gold2),var(--gold));
+  box-shadow:0 3px 0 var(--golddk),0 0 0 3px #fff,0 6px 14px rgba(168,122,0,.45);animation:catchme .5s ease-in-out infinite alternate}
+.catchme::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--gold);border-bottom:0}
+@keyframes catchme{to{translate:0 -5px;scale:1.06}}
+.walker.escaping svg{animation:sneak .32s ease-in-out infinite alternate}
+@keyframes sneak{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-6%) rotate(3deg)}}
+.walker.caught svg{animation:pop .5s}
+.walker.going{opacity:.92}
+@media(prefers-reduced-motion:reduce){.catchme,.reunitebtn,.twinmark,.walker.twin::before,.rheart.on{animation:none!important}}
+
+/* ===== SHORT AND NARROW SCREENS ===== */
+.pick{min-height:0}
+@media(min-width:901px) and (max-height:780px){.hud h1{display:none}.up{min-height:54px;padding:4px 2px}.iconbtn{min-height:34px}}
+/* the chat phone on a narrow panel: one-line name, smaller chrome, so the thread keeps room */
+.phonescreen{container-type:inline-size}
+@container (max-width:300px){
+  .chathead{grid-template-columns:38px minmax(0,1fr) auto;gap:6px;padding-bottom:4px}
+  .chatav{width:38px;height:38px}
+  .chathead b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chathead .nums.mini{font-size:11.5px;gap:2px}
+  .moodm{width:44px}.moodm .mf{font-size:16px}
+  .statusbar{font-size:11px}.island{width:56px;height:15px}
+  .qr{min-height:34px}
+}

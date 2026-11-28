@@ -5,7 +5,7 @@ const narrow=matchMedia('(max-width: 600px)');
 const geo=()=>narrow.matches?{left:[3,27,51,75],w:22}:{left:[19,35,51,67],w:15};
 const ENTRY={x:9,y:6};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let selCat=null,selClient=null,resetArm=0,lastKey='',tick=0;
+let levelUntil=0,replyOpen=false,bumped=null,selCat=null,selClient=null,resetArm=0,lastKey='',tick=0;
 const walkers=new Map(),arriving=new Set(),celebrating=new Set();
 let shownGrads=null; // the wall count lags until the graduation sprite lands
 
@@ -16,10 +16,10 @@ function render(){
   if(!S.queue.find(o=>o.id===selClient))selClient=S.queue[0]&&S.queue[0].id;
   if(!S.slots.some(s=>s.cat&&s.cat.id===selCat)){const f=S.slots.find(s=>s.cat);selCat=f?f.cat.id:null;}
   const fl=flash&&flash.until>Date.now()?flash:null;
-  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.queue.map(o=>o.id),selClient,selCat,S.up,
-    S.event&&S.event.spots.length,S.grads.length,S.won,fl&&fl.i+fl.type]);
+  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.queue.map(o=>o.id+':'+o.fee+':'+o.days),selClient,replyOpen,bumped,selCat,S.up,
+    S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
-    $('alerts').innerHTML=(S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
+    $('alerts').innerHTML=(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
     $('clients').innerHTML=S.queue.map(o=>`<button class="client ${o.id===selClient?'sel':''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}">${personArt(o)}</button>`).join('');
     $('stalls').innerHTML=Array.from({length:CFG.maxStalls},(_,i)=>{const sl=S.slots[i],locked=!sl,c=sl&&sl.cat;
       return `<div class="stall ${locked?'locked':''} ${fl&&fl.i===i?fl.type:''}" style="left:${geo().left[i]}%;width:${geo().w}%">${stallArt(c||null,locked)}
@@ -42,9 +42,12 @@ function doorCard(){const o=S.queue.find(q=>q.id===selClient);if(!o)return'';con
   return `<div class="door" title="${esc(o.name)}">
     <div class="doorcat">${walkerArt(o)}</div>
     <div class="doorinfo"><span class="tag" title="${p.hint}">${p.name}</span>
-      <div class="nums"><span title="Pays">🪙 ${o.fee}</span><span title="Deadline">⏳ ${o.days}d</span></div></div>
+      <div class="nums"><span title="Pays" class="${bumped==='fee'?'bump':''}">🪙 ${o.fee}</span><span title="Deadline" class="${bumped==='days'?'bump':''}">⏳ ${o.days}d</span></div></div>
     <div class="doorbtns"><button class="take" data-act="accept" data-id="${o.id}" ${free?'':'disabled'} aria-label="Take ${esc(o.name)}">${free?'Take':'Full'}</button>
-      <button class="pass" data-act="pass" data-id="${o.id}" aria-label="Send away">✕</button></div></div>`;}
+      <button class="talkbtn ${replyOpen?'on':''}" data-act="replymenu" aria-label="Reply" aria-expanded="${replyOpen}">💬</button>
+      <button class="pass" data-act="pass" data-id="${o.id}" aria-label="Send away">✕</button></div>
+    ${replyOpen?`<div class="replies">${[['haggle','💰','Haggle'],['warm','😻','Can\'t wait to meet '+esc(o.name)+'!'],['about','🐾','Tell me about '+esc(o.name)],['brag','⭐','We\'re the best'],['joke','😹','Joke']]
+      .map(([k,ic,t])=>`<button class="reply" data-act="reply" data-k="${k}" data-id="${o.id}" title="${t}">${ic}<span>${k==='warm'?'So excited!':k==='about'?'About '+esc(o.name):t}</span></button>`).join('')}</div>`:''}</div>`;}
 function catDetail(c,i,fl){const p=PERS[c.pers];
   return `<div class="detail ${fl&&fl.i===i?fl.type:''}">
     <div class="portrait">
@@ -186,14 +189,17 @@ renderDecor();
 /* ===== CLIENT TIPS (speech bubbles on the street) ===== */
 let tipTimer=null;
 function scheduleTip(){clearTimeout(tipTimer);tipTimer=setTimeout(showTip,rand(TIP_EVERY[0],TIP_EVERY[1])*1000);}
-function showTip(){
-  if(document.hidden||!S.queue.length){scheduleTip();return;}
-  const k=Math.floor(Math.random()*S.queue.length),o=S.queue[k];
-  const pool=(TIPS[o.pers]||[]).concat(Math.random()<.25?TIPS.any:[]);const line=pick(pool).replaceAll('{name}',o.name);
-  const btn=$('clients').children[k],tip=$('tip');if(!btn){scheduleTip();return;}
+/* a client says something in a speech bubble; buzz=true for unprompted tips (phone buzz) */
+let sayTimer=null,sayBtn=null;
+function say(k,line,buzz){const btn=$('clients').children[k],tip=$('tip');if(!btn)return false;
+  clearTimeout(sayTimer);if(sayBtn)sayBtn.classList.remove('talking');sayBtn=btn;
   tip.textContent=line;tip.style.left=(btn.offsetLeft+$('clients').offsetLeft+btn.offsetWidth*.85)+'px';
-  tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');btn.classList.add('talking');playSound('talk');
-  setTimeout(()=>{tip.classList.remove('show');btn.classList.remove('talking');scheduleTip();},TIP_SHOW*1000);}
+  tip.classList.remove('show');void tip.offsetWidth;tip.classList.add('show');btn.classList.add('talking');if(buzz)playSound('talk');
+  sayTimer=setTimeout(()=>{tip.classList.remove('show');btn.classList.remove('talking');sayBtn=null;},TIP_SHOW*1000);return true;}
+function showTip(){scheduleTip();
+  if(document.hidden||!S.queue.length||sayBtn)return;
+  const k=Math.floor(Math.random()*S.queue.length),o=S.queue[k];
+  const pool=(TIPS[o.pers]||[]).concat(Math.random()<.25?TIPS.any:[]);say(k,pick(pool).replaceAll('{name}',o.name),true);}
 scheduleTip();
 
 /* ===== GRADUATION CEREMONY =====
@@ -209,7 +215,10 @@ function celebrate(c){celebrating.add(c.id);playSound('graduate');render();
   setTimeout(()=>{const t=ceremonyTarget(c);t&&t.classList.add('glow');w&&w.el.classList.add('glow');
     setTimeout(()=>{flySprite(ceremonyTarget(c),$('gradbtn'),T.fly,()=>{
       shownGrads=S.grads.length;live();const g=$('gradbtn');g.classList.add('glow','pop');
-      setTimeout(()=>{g.classList.remove('glow','pop');celebrating.delete(c.id);releaseGraduate(c.id);render();},T.settle);});},T.glow);},T.celebrate);}
+      setTimeout(()=>{g.classList.remove('glow','pop');celebrating.delete(c.id);if(releaseGraduate(c.id)==='levelup')levelUp();render();},T.settle);});},T.glow);},T.celebrate);}
+function levelUp(){playSound('levelup');levelUntil=Date.now()+3500;const i=S.slots.length-1;
+  FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce)confetti(st);}},50);
+  setTimeout(render,3600);}
 function centerOf(el,fy=.5){const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height*fy};}
 function confetti(el){const o=centerOf(el,.45),cols=['#ff7ab6','#ffd36e','#7ef0c8','#7ab8ff','#c99bff'];
   for(let k=0;k<18;k++){const d=document.createElement('span');d.className='confetti';d.style.background=cols[k%cols.length];document.body.appendChild(d);
@@ -236,12 +245,15 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
   if(a==='adv'){const c=S.slots[i]&&S.slots[i].cat,out=advance(i);
     if(out==='stay')playSound('stay');
-    else if(out==='back')playSound(SOUNDS.back?'back':'stay'); // placeholder until the slip-back sound arrives
+    else if(out==='back')playSound('back');
     else if(out==='up'&&SOUNDS.up)playSound('up');if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat')treat(i);else if(a==='lid')liftLid(i);
-  else if(a==='client'){selClient=b.dataset.id;$('side').dataset.tab='door';}
+  else if(a==='client'){if(selClient!==b.dataset.id)replyOpen=false;selClient=b.dataset.id;$('side').dataset.tab='door';}
+  else if(a==='replymenu'){replyOpen=!replyOpen;}
+  else if(a==='reply'){const r=reply(b.dataset.id,b.dataset.k);if(r){const k=S.queue.findIndex(o=>o.id===b.dataset.id);say(k,r.line,false);
+      if(r.ch){bumped=r.ch;setTimeout(()=>{bumped=null;render();},900);}log(`${S.queue[k].name}'s owner: "${r.line}"`);}}
   else if(a==='accept'){const before=S.queue.find(o=>o.id===b.dataset.id);const slot=accept(b.dataset.id);
     if(slot>=0){const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;$('side').dataset.tab='cats';}}
-  else if(a==='pass')sendAway(b.dataset.id);
+  else if(a==='pass'){sendAway(b.dataset.id);replyOpen=false;}
   else if(a==='sweep')sweep(+b.dataset.k);
   else if(a==='buy')buy(b.dataset.id);
   else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;selCat=b.dataset.id;$('side').dataset.tab='cats';

@@ -9,6 +9,7 @@ const CFG={
   startComfort:15,maxOdds:.95,
   cleanup:8,regressChance:.35,
   feeBase:80,feePerStar:30,tipPerDay:5,tutorialPay:60,
+  tutorialGrow:2,        // Corner and Panela learn this many times faster, and their accidents are free with no slip-back
   deadlineMin:28,deadlineMax:36,
   evtMinDays:8,evtMaxDays:16,
   starAt:[1,3,6,10,15],  // total graduations needed for each star
@@ -76,6 +77,26 @@ const TIPS={
        "A fast tail is a happy tail.",
        "Flat ears mean not yet. Trust me, I've cleaned up enough."]
 };
+/* ===== REPLYING TO CLIENTS (haggling and small talk) ===== */
+const REPLY={
+  haggleBase:.6,haggleDrop:.22,happyBonus:.1, // haggle odds = base − drop × haggles so far (+ bonus if the owner is in a good mood)
+  hagglePct:[.10,.22],                          // fee raise when a haggle works
+  squeezeAfter:1,squeezeChance:.65,             // after this many haggles, a failed haggle may cut the deadline
+  squeezeDays:[3,6],minDays:12,
+  warmDays:[1,3],warmChance:.7,                 // "can't wait to meet" can add a little time (once per client)
+  bragStars:2,bragPct:.05                       // "best academy" works with this many stars; adds bragPct × stars to the fee (once)
+};
+const OWNER_LINES={
+  haggleYes:["Ugh, fine. {fee} coins. {name} is worth it.","You drive a hard bargain. {fee} it is.","Okay, okay, {fee}. Just take good care of {name}!"],
+  haggleNo:["No way. That's my final offer.","Nice try. The price stays.","I'm not made of coins, you know."],
+  squeeze:["For THAT price? Then I need {name} back in {days} days.","Fine. But now you've got {days} days. Tick tock.","You want more? Then hurry. {days} days, tops."],
+  warm:["Aww! {name} can't wait either. Take a little extra time: {days} days.","That's so sweet. Take your time, {days} days is fine.","{name} likes you already! Make it {days} days."],
+  warmMeh:["Ha, everybody says that.","Sure, sure.","{name} isn't impressed. Yet."],
+  brag:["Top academy, huh? Okay, I'll add a little. {fee} coins.","Your reputation precedes you. {fee} coins.","I've heard good things. {fee} it is."],
+  bragNo:["With THAT rating? Ha!","Stars first, then we talk.","Prove it, then brag."],
+  joke:["Ha! {name} would love that one.","Please don't tell {name} I laughed.","Okay, you're funny. I like you."]
+};
+
 const TIP_EVERY=[18,35]; // seconds between tips (random in this range)
 const TIP_SHOW=7;        // seconds a tip stays up
 

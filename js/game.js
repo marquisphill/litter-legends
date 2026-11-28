@@ -8,7 +8,7 @@ const FX=[]; // short-lived effects for the renderer, e.g. {slot, text}
 
 const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
-const grow=c=>CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter);
+const grow=c=>CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.tutorial?CFG.tutorialGrow:1);
 const daysLeft=c=>c.due==null?null:c.due-S.day;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const log=m=>{S.log.unshift(m);S.log=S.log.slice(0,8)};
@@ -46,25 +46,43 @@ function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.gradu
     if(c.stage===6){graduate(i);return 'grad';}
     c.stage++;c.comfort=CFG.startComfort;updateCue(c);log(`${c.name} nailed it. Now on: ${STAGES[c.stage].toLowerCase()}.`);
     flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'Stage '+(c.stage+1)+'!'});save();return 'up';
-  }else{let out='stay';const cost=Math.min(S.coins,CFG.cleanup);S.coins-=cost;c.comfort=Math.max(5,c.comfort-20);
-    let msg=`💦 Accident! ${c.name} wasn't ready. −${cost} coins for cleanup.`;
-    if(c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=CFG.startComfort+20;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
-    updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:'Oops! −'+cost,bad:true});save();return out;}}
+  }else{let out='stay';const cost=c.tutorial?0:Math.min(S.coins,CFG.cleanup);S.coins-=cost;c.comfort=Math.max(5,c.comfort-20);
+    let msg=c.tutorial?`💦 ${c.name} wasn't ready yet. (Practice cat: no cost.)`:`💦 Accident! ${c.name} wasn't ready. −${cost} coins for cleanup.`;
+    if(!c.tutorial&&c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=CFG.startComfort+20;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
+    updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:cost?'Oops! −'+cost:'Not yet',bad:true});save();return out;}}
 function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0;
   if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;pay=c.fee+tip;}
+  if(c.tutorial)S.tutGrads=(S.tutGrads||0)+1;
   S.coins+=pay;S.rep++;S.grads.unshift({name:c.name,color:c.color,days:S.day-c.start,pay});
   log(`🎓 ${c.name} graduated in ${S.day-c.start} days! +${pay} coins${tip?` (including a ${tip}-coin tip)`:''} and a star point.`);
   if(stars()>before)log(`⭐ Your academy is now ${stars()} star${stars()>1?'s':''}. Clients will pay more.`);
   if(stars()>=5&&!S.won){S.won=true;log('🏆 Five stars. You are a Litter Legend.');}
   c.graduating=true; // the renderer plays the ceremony, then calls releaseGraduate()
   flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'+'+pay+' coins'});save();}
-function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(sl){sl.cat=null;save();}}
+/* returns 'levelup' when this release finishes the tutorial (both starter cats graduated): a free extra stall */
+function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl)return null;sl.cat=null;
+  if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward&&S.slots.length<CFG.maxStalls){S.tutorialReward=true;S.up.bath++;S.slots.push({cat:null});
+    log('⬆ Level up! Corner and Panela both graduated. You earned a free extra stall.');save();return 'levelup';}
+  save();return null;}
 function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating||S.coins<CFG.treatCost)return;
   S.coins-=CFG.treatCost;c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}
 const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
   const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;S.queue.push(newOffer());
   log(`${c.name} (${PERS[c.pers].name}) checked in. Due in ${o.days} days for ${o.fee} coins.`);save();return i;}
+/* replying to a client in line: returns the owner's answer and what changed */
+const fill=(line,o)=>line.replaceAll('{name}',o.name).replaceAll('{fee}',o.fee).replaceAll('{days}',o.days);
+function reply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o)return null;o.h=o.h||0;let key,ch=null;
+  if(kind==='haggle'){const odds=REPLY.haggleBase-REPLY.haggleDrop*o.h+(o.happy?REPLY.happyBonus:0);o.h++;
+    if(Math.random()<odds){o.fee=Math.round(o.fee*(1+rand(...REPLY.hagglePct)));key='haggleYes';ch='fee';}
+    else if(o.h>REPLY.squeezeAfter&&Math.random()<REPLY.squeezeChance&&o.days>REPLY.minDays){
+      o.days=Math.max(REPLY.minDays,o.days-Math.round(rand(...REPLY.squeezeDays)));key='squeeze';ch='days';}
+    else key='haggleNo';}
+  else if(kind==='warm'){if(!o.warmed&&Math.random()<REPLY.warmChance){o.days+=Math.round(rand(...REPLY.warmDays));o.happy=true;key='warm';ch='days';}else key='warmMeh';o.warmed=true;}
+  else if(kind==='brag'){if(!o.bragged&&stars()>=REPLY.bragStars){o.fee=Math.round(o.fee*(1+REPLY.bragPct*stars()));key='brag';ch='fee';}else key='bragNo';o.bragged=true;}
+  else if(kind==='joke'){o.happy=true;key='joke';}
+  else if(kind==='about'){save();return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null};}
+  save();return{line:fill(pick(OWNER_LINES[key]),o),ch};}
 function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;const o=S.queue.splice(k,1)[0];S.queue.push(newOffer());
   log(`You passed on ${o.name}. Someone new got in line.`);save();}
 function liftLid(i){const c=S.slots[i]&&S.slots[i].cat;if(!c)return;c.blocked=false;log(`You lifted the lid. ${c.name} is back to business.`);save();}

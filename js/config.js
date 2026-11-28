@@ -50,12 +50,11 @@ const PERS={
   scaredy:{name:'Scaredy',hint:'Looks nervous even when they have it down. Learns fast.',bias:-1,noise:0,grow:1.3,weight:1,fromStars:0},
   gremlin:{name:'Gremlin',hint:'Hard to read, and trouble follows them.',bias:0,noise:1,grow:1,chaos:true,weight:1,fromStars:2,fee:40,days:2}};
 
-/* the four upgrades. cost = price of each level in order (the stall's first level is also the free tutorial stall) */
+/* the three upgrades. cost = price of each level in order (the stall's first level is also the free tutorial stall) */
 const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
   {id:'bath',name:'New stall',short:'One more cat',desc:'A new stall (toilet), so you can train one more cat at a time. Four stalls and a 5-star academy complete Level 1.',cost:[150,350]},
-  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance. Cheat mode!',cost:[500]},
-  {id:'litter',name:'Change litter',short:'Fresh litter',desc:'Fresh litter in every stall. Litter gets dirty after two cats use it.',cost:[10],repeat:true}]; // cost = coins to change every stall at once
+  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance. Cheat mode!',cost:[500]}];
 
 /* ===== DOGS IN CAT COSTUMES — now and then a client in line has a dog dressed up as a cat. It's subtle, but you can tell:
    floppy ears peek out under the costume ears, a wide black dog nose, a tongue out. Take it and it chases your cats:
@@ -84,9 +83,11 @@ const LITTER={
   gain:[2,5],      // confidence a cat really gains each time it finishes in the litter
   showBias:.6,     // how far personality bends the shown number: Diva (bias +1) shows ×1.6, Scaredy (bias −1) shows ×0.4
   showNoise:.7,    // Gremlins are hard to read: the shown number is off by up to ±70%
-  dirtyAfter:2,    // visits before a stall's litter is dirty and needs changing (Change litter in the shop)
+  dirtyAfter:2,    // visits before a stall's litter is dirty and needs cleaning
+  cleanTaps:5,     // taps on a dirty litter to clean it (free; Phill's rule)
   dirtyGain:.5,    // dirty litter: a visit gives this share of the usual confidence (always at least 1)
   smellChance:.15, // each dirty stall adds this chance that a new client in line complains about the smell (and arrives upset)
+  smellFeeCut:.15, // a client who smells it lowers their price by this share (Claude's pick: 15%)
   smell:["Ugh, what is that smell?! Do you ever change the litter?","Phew. Someone needs to change a litter box in there.","It smells like a zoo out here. Is {name} going to be okay in that?","I can smell your litter from the sidewalk. Not a great sign."],
   smellFr:[["Pouah ! Ça sent la litière sale ici !","Yuck! It smells like dirty litter in here!"],["Vous changez la litière parfois ?","Do you ever change the litter?"]]
 };

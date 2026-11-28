@@ -51,10 +51,10 @@ function newOffer(){
   const french=Math.random()<FRENCH.chance,names=(french?FRENCH.names:NAMES).filter(n=>!twin||n!==twin.name);
   const o={id:uid(),name:pick(names),color,stripe,pers,days:daysFor(pers),skin,shirt,french,
     fee:Math.round(feeFor(pers,french)*(twin?1+TWIN.feeBonus:1)),...(dog?{dog:true}:{})};
-  /* dirty litter: the more stalls need changing, the likelier a new client smells it and arrives upset */
-  const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smell=true;o.upset=true;moodShift(o,MOOD.complaint);}
+  /* dirty litter: the more stalls need cleaning, the likelier a new client smells it, arrives upset and lowers their price */
+  const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smell=true;o.upset=true;o.fee=Math.max(10,Math.round(o.fee*(1-LITTER.smellFeeCut)));moodShift(o,MOOD.complaint);}
   return o;}
-/* stalls whose litter needs changing */
+/* stalls whose litter needs cleaning */
 const dirtyStalls=()=>S.slots.filter(s=>(s.uses||0)>=LITTER.dirtyAfter).length;
 function returningOffer(a){log(`🔁 ${a.name} is back! Repeat academy cats learn much faster.`);
   return{id:uid(),name:a.name,color:a.color,stripe:a.stripe,pers:a.pers,days:daysFor(a.pers),skin:a.skin,shirt:a.shirt,french:a.french,
@@ -269,6 +269,9 @@ function reunite(id){const a=who(id),b=twinOf(a);if(!a||!b||!canReunite(a))retur
 function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;const o=S.queue.splice(k,1)[0];S.queue.push(newOffer());
   log(`You passed on ${o.name}. Someone new got in line.`);save();}
 function liftLid(i){const c=S.slots[i]&&S.slots[i].cat;if(!c)return;c.blocked=false;log(`You lifted the lid. ${c.name} is back to business.`);save();}
+/* tapping a dirty litter: LITTER.cleanTaps taps clean it (free). Returns taps left (0 = clean now), or -1 if it wasn't dirty */
+function scrubLitter(i){const sl=S.slots[i];if(!sl||(sl.uses||0)<LITTER.dirtyAfter)return -1;sl.scrub=(sl.scrub||0)+1;
+  if(sl.scrub>=LITTER.cleanTaps){sl.uses=0;sl.scrub=0;log('✨ Fresh litter in that stall.');save();return 0;}save();return LITTER.cleanTaps-sl.scrub;}
 function sweep(k){if(!S.event||!S.event.spots)return;S.event.spots.splice(k,1);if(!S.event.spots.length){S.event=null;log('All swept up.');}save();}
 function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&&!c.blocked&&!c.graduating);
   if(lidable.length&&Math.random()<CFG.lidChance){const c=pick(lidable);
@@ -278,9 +281,7 @@ function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&
 /* returns true if bought. Repeat items (treats) never sell out */
 function buy(id){const u=UPS.find(x=>x.id===id);if(!u)return false;const l=u.repeat?0:S.up[id]||0;if(u.soon||l>=u.cost.length||S.coins<u.cost[l])return false;
   if(id==='bath'&&S.slots.length>=CFG.maxStalls)return false;
-  if(id==='litter'&&!S.slots.some(s=>s.uses))return false; // already fresh everywhere
   S.coins-=u.cost[l];if(id==='treats'){S.treats=(S.treats||0)+1;save();return true;}
-  if(id==='litter'){S.slots.forEach(s=>{s.uses=0;});log('✨ Fresh litter in every stall.');save();return true;}
   S.up[id]=l+1;if(id==='bath')S.slots.push({cat:null});log(`Bought ${u.name}.`);checkLevel();save();return true;}
 /* Level 1 is done with four stalls and a 5-star academy. Level 2 isn't built yet: the game says so and play carries on */
 const levelDone=()=>S.slots.length>=CFG.maxStalls&&stars()>=5;
@@ -298,6 +299,6 @@ if(!S.ups4){const was={flush:[120],litter:[80,200],bath:[150,350,600,900,1300,18
   const extra=S.slots.splice(CFG.maxStalls).map(s=>s.cat).filter(Boolean);
   if((S.up.bath||0)>2){back+=paid('bath',2);S.up.bath=2;}
   S.up={bath:S.up.bath||0,whisper:S.up.whisper||0};if(back)S.coins+=back;S.ups4=true;
-  log(`🛠 The shop now has four upgrades: Treats, New stall (up to four), Cat whisperer and Change litter.${back?` You got ${back} coins back for upgrades that are gone.`:''}`
+  log(`🛠 The shop now has three upgrades: Treats, New stall (up to four) and Cat whisperer.${back?` You got ${back} coins back for upgrades that are gone.`:''}`
     +(extra.length?` ${extra.map(c=>c.name).join(' and ')} went home (only four stalls now).`:''));save();}
 checkLevel();

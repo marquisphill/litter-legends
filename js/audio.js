@@ -16,23 +16,24 @@ const SOUNDS={
   reunite:{file:'sounds/graduate.mp3',vol:.6},     // twins reunited (same as graduation until it gets its own file)
   gifttreat:{file:'sounds/client_treat.wav',vol:.6}, // an owner donates treats ("here you go")
   // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (waiting for the file; silent until then)
-  star:{file:'sounds/star.wav',vol:.6},           // the academy earns a star (center-screen star)
+  star:{file:'sounds/star.wav',vol:.6,hushMusic:true}, // the academy earns a star (center-screen star); the main theme goes silent until it ends
   sneak:{file:'sounds/escape_sneak.wav',vol:.6},   // a cat starts sneaking out (Catch! sign appears)
   caught:{file:'sounds/escape_caught.wav',vol:.6}, // you catch an escaping cat
-  escaped:{file:'sounds/escape_out.wav',vol:.6},   // a cat escapes out the door
+  escaped:{file:'sounds/escape_out.wav',vol:.6,hushMusic:true}, // a cat escapes out the door; the main theme goes silent until it ends
   rush:{file:'sounds/treat_rush.wav',vol:.6},      // treat rush starts (the other cats come running)
   // level:{file:'sounds/level_complete.mp3',vol:.6}, // Level 1 complete: four stalls and five stars (waiting for the file; silent until then)
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
   // woof:{file:'sounds/dog_woof.mp3',vol:.6},      // you took a dog in a cat costume and it runs in (waiting for the file; silent until then)
   // dogcatch:{file:'sounds/dog_catch.mp3',vol:.6}, // the dog catches a cat (waiting for the file; silent until then)
-  // litterchange:{file:'sounds/litter_change.mp3',vol:.6}, // Change litter in the shop: fresh litter in every stall (waiting for the file; silent until then)
+  // litterscrub:{file:'sounds/litter_scrub.mp3',vol:.6}, // each tap on a dirty litter while cleaning it (waiting for the file; silent until then)
+  // litterchange:{file:'sounds/litter_change.mp3',vol:.6}, // the last tap cleans a dirty litter: fresh litter in that stall (waiting for the file; silent until then)
 };
 /* background music: the composer's WAV exactly as delivered (8 bars at 90 BPM + its natural tail).
    It loops by starting a fresh copy every `loopSamples` (exactly 8 bars), while the previous copy's tail
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
 const MUSIC={file:'music/main_theme.wav',loopSamples:940800,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz)
 const AUDIO_KEY='litter-legends-audio';
-const Audio_={ctx:null,buffers:{},music:null,musicGain:null,settings:{muted:false,sfx:.8,music:.5}};
+const Audio_={ctx:null,buffers:{},music:null,musicGain:null,hush:0,playing:{},settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}
 const saveAudio=()=>{try{localStorage.setItem(AUDIO_KEY,JSON.stringify(Audio_.settings))}catch(e){}};
 
@@ -59,7 +60,7 @@ function startMusic(buf,fileRate){if(Audio_.music)return;
   pump();Audio_.music={buffer:buf,period,timer:setInterval(pump,250)};
 }
 function syncMusicVolume(){if(!Audio_.musicGain)return;const s=Audio_.settings;
-  Audio_.musicGain.gain.setTargetAtTime(s.muted?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}
+  Audio_.musicGain.gain.setTargetAtTime(s.muted||Audio_.hush>0?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}
 /* the game pauses when the tab is hidden, so the music does too */
 document.addEventListener('visibilitychange',()=>{const c=Audio_.ctx;if(!c)return;document.hidden?c.suspend():c.resume();});
 function playSound(name){
@@ -69,10 +70,22 @@ function playSound(name){
   if(ctx&&buf){if(ctx.state==='suspended')ctx.resume();
     const src=ctx.createBufferSource(),g=ctx.createGain();
     src.buffer=buf;src.playbackRate.value=1+(Math.random()*2-1)*(s.wobble||0);g.gain.value=vol;
-    src.connect(g).connect(ctx.destination);src.start();return;}
+    src.connect(g).connect(ctx.destination);if(s.hushMusic)hushMusic(src);src.start();track(name,{src,g});return;}
   {try{ // engine not ready yet (first press) or file couldn't be decoded
-    const a=new Audio(s.file);a.volume=Math.min(1,vol);a.play().catch(()=>{});}catch(e){}}
+    const a=new Audio(s.file);a.volume=Math.min(1,vol);const end=s.hushMusic?hushMusic(a):()=>{};a.play().catch(end);track(name,{a});}catch(e){}}
 }
+/* a sound marked hushMusic silences the main theme while it plays; the theme keeps its place and fades back in when the sound ends */
+function hushMusic(player){Audio_.hush++;syncMusicVolume();let done=false;
+  const end=()=>{if(done)return;done=true;Audio_.hush=Math.max(0,Audio_.hush-1);syncMusicVolume();};
+  player.addEventListener('ended',end);player.addEventListener('error',end);return end;}
+/* sounds still playing, by name, so a moment can cut one short (stopSound) */
+function track(name,p){(Audio_.playing[name]=Audio_.playing[name]||[]).push(p);const el=p.src||p.a;
+  el.addEventListener('ended',()=>{const l=Audio_.playing[name];if(l){const i=l.indexOf(p);if(i>=0)l.splice(i,1);}});}
+/* stop a sound that's still playing (a quick STOP_FADE fade so it doesn't click); the file itself is untouched */
+const STOP_FADE=.08; // seconds
+function stopSound(name){const l=Audio_.playing[name];if(!l)return;Audio_.playing[name]=[];
+  for(const p of l){try{if(p.src){const t=Audio_.ctx.currentTime;p.g.gain.cancelScheduledValues(t);p.g.gain.setValueAtTime(p.g.gain.value,t);p.g.gain.linearRampToValueAtTime(0,t+STOP_FADE);p.src.stop(t+STOP_FADE+.01);}
+    else{p.a.pause();p.a.dispatchEvent(new Event('ended'));}}catch(e){}}}
 function setMuted(m){Audio_.settings.muted=m;saveAudio();syncMusicVolume();}
 function setVolume(kind,v){Audio_.settings[kind]=v;saveAudio();syncMusicVolume();}
 

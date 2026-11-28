@@ -90,6 +90,7 @@ const REPLY={
 };
 /* what the player texts for each reply option ({name} = the client's cat) */
 const PLAYER_LINES={
+  hi:["Hi! Welcome to Chat le Tub 👋","Hey there! Who's this little one?","Hello! Thanks for choosing Chat le Tub."],
   haggle:["Any chance you could pay a bit more?","Could we talk price? {name} sounds like a lot of work.","How about a little extra for the trouble?","Let's be real, {name} deserves premium training. Premium price?"],
   warm:["I can't wait to meet {name}!","Omg, {name} is adorable. Can't wait!","{name} is going to love it here!"],
   about:["Tell me about {name}?","What's {name} like?","Anything I should know about {name}?"],
@@ -98,6 +99,7 @@ const PLAYER_LINES={
   joke:["Why did the cat sit on the computer? To keep an eye on the mouse.","What do you call a pile of kittens? A meowntain.","My cats only read the purr-iodicals."]
 };
 const OWNER_LINES={
+  hi:["Hi! This is {name}. Be gentle, okay?","Hello! {name} is a little nervous today.","Hey! {name} has heard great things about you."],
   haggleYes:["Ugh, fine. {fee} coins. {name} is worth it.","You drive a hard bargain. {fee} it is.","Okay, okay, {fee}. Just take good care of {name}!"],
   haggleNo:["No way. That's my final offer.","Nice try. The price stays.","I'm not made of coins, you know."],
   squeeze:["For THAT price? Then I need {name} back in {days} days.","Fine. But now you've got {days} days. Tick tock.","You want more? Then hurry. {days} days, tops."],
@@ -109,6 +111,44 @@ const OWNER_LINES={
   dazzleNo:["Ha, nice try, charmer.","Flattery won't fill your treat jar.","Cute. Still no."],
   dazzleDone:["I already gave! Don't get greedy.","You got your treats, sweetie.","One donation per customer!"],
   joke:["Ha! {name} would love that one.","Please don't tell {name} I laughed.","Okay, you're funny. I like you."]
+};
+
+/* ===== FRENCH CLIENTS — they only speak French, so replies can get lost in translation ===== */
+const FRENCH={
+  chance:.18,                  // share of clients who only speak French
+  mixChance:.45,               // chance a reply gets misunderstood
+  goodChance:.5,               // when misunderstood: chance it works out in your favor
+  goodFeePct:[.25,.4],badFeePct:[.15,.25],goodDays:[3,5],badDays:[4,6],goodTreats:3,
+  feeBonus:15,
+  names:['Croissant','Brioche','Mimi','Pompon','Camembert','Éclair','Madeleine']
+};
+/* each French line is [French, English translation]; misunderstandings also name their effect */
+const FR_LINES={
+  hi:[["Bonjour! Voici {name}. Soyez gentil, d'accord?","Hello! This is {name}. Be nice, okay?"],["Ah, bonjour! {name} est très spécial.","Ah, hello! {name} is very special."]],
+  haggleYes:[["Bon, d'accord. {fee} pièces.","Fine, okay. {fee} coins."],["Vous êtes dur en affaires! {fee}.","You drive a hard bargain! {fee}."]],
+  haggleNo:[["Non, non et non.","No, no, and no."],["C'est mon dernier prix.","That's my final price."]],
+  squeeze:[["Alors je veux {name} dans {days} jours!","Then I want {name} back in {days} days!"]],
+  warm:[["Oh là là, c'est mignon! Prenez {days} jours.","Oh my, that's cute! Take {days} days."]],
+  warmMeh:[["Oui, oui, tout le monde dit ça.","Yes, yes, everyone says that."]],
+  brag:[["La meilleure? Bon. {fee} pièces.","The best? Fine. {fee} coins."]],
+  bragNo:[["Avec ces étoiles? Ha!","With those stars? Ha!"]],
+  joke:[["Hein? Je ne comprends pas... mais je ris!","Huh? I don't get it... but I'm laughing!"]],
+  dazzleYes:[["Vous êtes un charmeur! Voilà {n}.","You're a charmer! Here's {n}."]],
+  dazzleNo:[["Non merci, monsieur le charmeur.","No thanks, Mr. Charmer."]],
+  dazzleDone:[["J'ai déjà donné!","I already gave!"]],
+  mixGood:[["Vous dites que {name} est un génie? Exactement! {fee} pièces!","You're saying {name} is a genius? Exactly! {fee} coins!","fee"],
+           ["Vous aimez le fromage aussi?! Prenez {days} jours, mon ami!","You love cheese too?! Take {days} days, my friend!","days"],
+           ["Ah, vous voulez des friandises? Tenez, {n}!","Ah, you want treats? Here, {n}!","treats"]],
+  mixBad:[["Vous avez dit que {name} est gros?! {fee} pièces, c'est tout!","You called {name} fat?! {fee} coins, that's it!","fee"],
+          ["Quoi?! Ma baguette?! Vous avez {days} jours!","What?! My baguette?! You have {days} days!","days"],
+          ["Pardon?! C'est très impoli. {fee} pièces.","Excuse me?! That's very rude. {fee} coins.","fee"]]
+};
+const FR_TIPS={
+  scaredy:[["{name} a peur de tout, mais il sait faire. Ne le croyez pas!","{name} is scared of everything, but knows how. Don't believe the act!"]],
+  diva:[["{name} fait la star. Attendez un peu plus.","{name} acts like a star. Wait a little longer."]],
+  steady:[["{name} est simple. Regardez la queue.","{name} is simple. Watch the tail."]],
+  gremlin:[["{name}? Bonne chance, mon ami.","{name}? Good luck, my friend."]],
+  any:[["Les friandises, ça marche toujours.","Treats always work."]]
 };
 
 const TIP_EVERY=[18,35]; // seconds between tips (random in this range)

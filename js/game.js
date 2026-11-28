@@ -18,8 +18,9 @@ function newCat(o,tutorial){return{id:uid(),name:o.name,color:o.color,stripe:o.s
 function newOffer(){const st=stars(),[color,stripe]=pick(COATS),[skin,shirt]=pick(PEOPLE);
   const pool=st>=2?['steady','steady','diva','scaredy','gremlin']:['steady','steady','diva','scaredy'];
   const pers=pick(pool),days=Math.round(rand(CFG.deadlineMin,CFG.deadlineMax))-(pers==='gremlin'?2:0);
-  return{id:uid(),name:pick(NAMES),color,stripe,pers,days,skin,shirt,
-    fee:Math.round(CFG.feeBase+st*CFG.feePerStar+rand(0,40)+(pers==='gremlin'?40:0))};}
+  const french=Math.random()<FRENCH.chance;
+  return{id:uid(),name:french?pick(FRENCH.names):pick(NAMES),color,stripe,pers,days,skin,shirt,french,
+    fee:Math.round(CFG.feeBase+st*CFG.feePerStar+rand(0,40)+(pers==='gremlin'?40:0)+(french?FRENCH.feeBonus:0))};}
 /* what the player sees: real odds, bent by personality, plus a little daily wobble */
 function updateCue(c){c.jit=PERS[c.pers].noise?rand(-.25,.25):rand(-.05,.05);}
 const readiness=c=>{const shown=odds(c)+PERS[c.pers].bias*.2+(c.jit||0);return Math.max(0,Math.min(1,(shown-.15)/.75));};
@@ -73,7 +74,15 @@ function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0|
   log(`${c.name} (${PERS[c.pers].name}) checked in. Due in ${o.days} days for ${o.fee} coins.`);save();return i;}
 /* replying to a client in line: returns the owner's answer and what changed */
 const fill=(line,o)=>line.replaceAll('{name}',o.name).replaceAll('{fee}',o.fee).replaceAll('{days}',o.days);
+/* a French client misreads the player's text: sometimes a windfall, sometimes a setback */
+function frenchMix(o){const good=Math.random()<FRENCH.goodChance,[fr,en,eff]=pick(good?FR_LINES.mixGood:FR_LINES.mixBad);let n=0;
+  if(eff==='fee')o.fee=Math.max(10,Math.round(o.fee*(good?1+rand(...FRENCH.goodFeePct):1-rand(...FRENCH.badFeePct))));
+  else if(eff==='days')o.days=good?o.days+Math.round(rand(...FRENCH.goodDays)):Math.max(REPLY.minDays,o.days-Math.round(rand(...FRENCH.badDays)));
+  else{n=FRENCH.goodTreats;S.treats=(S.treats||0)+n;}
+  save();const f=t=>fill(t,o).replaceAll('{n}',n+(n===1?' friandise':' friandises'));
+  return{line:f(fr),tr:fill(en,o).replaceAll('{n}',n+' treats'),ch:eff,mix:good?'good':'bad',n};}
 function reply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o)return null;o.h=o.h||0;let key,ch=null;
+  if(o.french&&kind!=='about'&&Math.random()<FRENCH.mixChance)return frenchMix(o);
   if(kind==='haggle'){const odds=REPLY.haggleBase-REPLY.haggleDrop*o.h+(o.happy?REPLY.happyBonus:0);o.h++;
     if(Math.random()<odds){o.fee=Math.round(o.fee*(1+rand(...REPLY.hagglePct)));key='haggleYes';ch='fee';}
     else if(o.h>REPLY.squeezeAfter&&Math.random()<REPLY.squeezeChance&&o.days>REPLY.minDays){
@@ -82,11 +91,15 @@ function reply(id,kind){const o=S.queue.find(q=>q.id===id);if(!o)return null;o.h
   else if(kind==='warm'){if(!o.warmed&&Math.random()<REPLY.warmChance){o.days+=Math.round(rand(...REPLY.warmDays));o.happy=true;key='warm';ch='days';}else key='warmMeh';o.warmed=true;}
   else if(kind==='brag'){if(!o.bragged&&stars()>=REPLY.bragStars){o.fee=Math.round(o.fee*(1+REPLY.bragPct*stars()));key='brag';ch='fee';}else key='bragNo';o.bragged=true;}
   else if(kind==='joke'){o.happy=true;key='joke';}
+  else if(kind==='hi'){o.happy=o.happy||Math.random()<.5;key='hi';}
   else if(kind==='dazzle'){if(o.donated)key='dazzleDone';else if(Math.random()<REPLY.dazzleChance){let r=Math.random(),n=1;
       for(const[t,w]of REPLY.dazzleGifts){if(r<w){n=t;break;}r-=w;}S.treats=(S.treats||0)+n;o.donated=true;save();
+      if(o.french){const[fr,en]=pick(FR_LINES.dazzleYes);return{line:fill(fr,o).replaceAll('{n}',n+(n===1?' friandise':' friandises')),tr:fill(en,o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n};}
       return{line:fill(pick(OWNER_LINES.dazzleYes),o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n};}else key='dazzleNo';}
-  else if(kind==='about'){save();return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null};}
-  save();return{line:fill(pick(OWNER_LINES[key]),o),ch};}
+  else if(kind==='about'){save();if(o.french){const[fr,en]=pick(FR_TIPS[o.pers]||FR_TIPS.any);return{line:fill(fr,o),tr:fill(en,o),ch:null};}
+    return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null};}
+  save();if(o.french&&FR_LINES[key]){const[fr,en]=pick(FR_LINES[key]);return{line:fill(fr,o),tr:fill(en,o),ch};}
+  return{line:fill(pick(OWNER_LINES[key]),o),ch};}
 function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;const o=S.queue.splice(k,1)[0];S.queue.push(newOffer());
   log(`You passed on ${o.name}. Someone new got in line.`);save();}
 function liftLid(i){const c=S.slots[i]&&S.slots[i].cat;if(!c)return;c.blocked=false;log(`You lifted the lid. ${c.name} is back to business.`);save();}

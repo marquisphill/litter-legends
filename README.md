@@ -1,6 +1,6 @@
-# Litter Legends
+# Chat le Tub
 
-A cozy browser game about running a cat toilet-training academy. Take in client cats, read their behavior, move them from the litter box to the toilet one stage at a time, and graduate them before their owners' deadlines. Reach a 5-star rating to become a Litter Legend.
+A cozy browser game about running a cat toilet-training academy (formerly Litter Legends; version 1 lives in /v1/). Take in client cats, read their behavior, move them from the litter box to the toilet one stage at a time, and graduate them before their owners' deadlines. Reach a 5-star rating to become a Litter Legend.
 
 ## Play
 

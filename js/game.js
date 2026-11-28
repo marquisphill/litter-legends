@@ -33,14 +33,14 @@ function fresh(){
 
 function nextDay(){S.day++;
   const mess=S.event&&S.event.type==='litter';
-  S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c)return;
+  S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
     if(!c.blocked&&!mess)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
     if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-1);log(`⏰ ${c.name}'s owner picked them up unfinished. You lost a star point.`);sl.cat=null;FX.push({slot:i,text:'−1 point',bad:true});}});
   if(S.day>=S.nextEvt){disaster();S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?4:0);}
   save();}
 
-function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked)return;
+function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating)return;
   if(Math.random()<odds(c)){
     if(c.stage===6)return graduate(i);
     c.stage++;c.comfort=CFG.startComfort;updateCue(c);log(`${c.name} nailed it. Now on: ${STAGES[c.stage].toLowerCase()}.`);
@@ -56,8 +56,10 @@ function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0;
   log(`🎓 ${c.name} graduated in ${S.day-c.start} days! +${pay} coins${tip?` (including a ${tip}-coin tip)`:''} and a star point.`);
   if(stars()>before)log(`⭐ Your academy is now ${stars()} star${stars()>1?'s':''}. Clients will pay more.`);
   if(stars()>=5&&!S.won){S.won=true;log('🏆 Five stars. You are a Litter Legend.');}
-  sl.cat=null;flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'+'+pay+' coins'});save();}
-function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||S.coins<CFG.treatCost)return;
+  c.graduating=true; // the renderer plays the ceremony, then calls releaseGraduate()
+  flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'+'+pay+' coins'});save();}
+function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(sl){sl.cat=null;save();}}
+function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating||S.coins<CFG.treatCost)return;
   S.coins-=CFG.treatCost;c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}
 const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
@@ -67,7 +69,7 @@ function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;cons
   log(`You passed on ${o.name}. Someone new got in line.`);save();}
 function liftLid(i){const c=S.slots[i]&&S.slots[i].cat;if(!c)return;c.blocked=false;log(`You lifted the lid. ${c.name} is back to business.`);save();}
 function sweep(k){if(!S.event||!S.event.spots)return;S.event.spots.splice(k,1);if(!S.event.spots.length){S.event=null;log('All swept up.');}save();}
-function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&&!c.blocked);
+function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&&!c.blocked&&!c.graduating);
   if(lidable.length&&Math.random()<.55){const c=pick(lidable);
     if(S.up.flush){log('Someone tried to leave the lid down. Auto-flush said no.');return;}
     c.blocked=true;log(`🚽 Someone left the lid down. ${c.name} is stuck and losing days.`);}
@@ -79,3 +81,4 @@ function buy(id){const u=UPS.find(x=>x.id===id),l=S.up[id];if(l>=u.cost.length||
 /* load saved game or start fresh */
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.slots||!S.queue)fresh();
+S.slots.forEach(s=>{if(s.cat&&s.cat.graduating)s.cat=null;}); // finish any ceremony cut off by a reload

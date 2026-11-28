@@ -15,10 +15,10 @@ const CFG={
   evtMinDays:8,evtMaxDays:16,
   starAt:[1,3,6,10,15],  // total graduations needed for each star
   queueSize:3,           // clients waiting outside
-  maxStalls:4,
+  maxStalls:8,           // stalls you can ever have
+  baseStalls:4,          // stalls that fit the original floor; each one past this adds a wing (the academy gets wider)
   walkSpeed:7,           // cat walking speed, % of floor width per second
   mobileYard:680,        // phones: the academy is drawn at least this many px wide (bigger cats) and you swipe around it
-  camZoom:1.8,           // camera lock on bigger screens: how far it zooms in on the followed cat
   camEase:5              // camera lock: how quickly the camera catches up with the cat (higher = snappier)
 };
 
@@ -42,7 +42,7 @@ const PERS={
 
 const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
-  {id:'bath',name:'Extra bathroom',short:'One more stall',desc:'Unlocks another stall, so you can train one more cat at a time.',cost:[150,350]},
+  {id:'bath',name:'Extra bathroom',short:'One more stall',desc:'Unlocks another stall, so you can train one more cat at a time. Past four stalls the academy grows a new wing.',cost:[150,350,600,900,1300,1800]},
   {id:'litter',name:'Better litter',short:'Learn 30% faster',desc:'Cats gain confidence 30% faster.',cost:[80,200]},
   {id:'whisper',name:'Cat whisperer',short:'See the real odds',desc:'Shows the real success odds for every cat.',cost:[250]},
   {id:'flush',name:'Auto-flush',short:'No more lid-down',desc:'Nobody can leave the lid down anymore.',cost:[120]}];
@@ -62,6 +62,17 @@ const ACADEMY=[
   {t:'bowls',x:19,y:6,w:7,h:5},
   {t:'post',x:23,y:29,w:3.5,h:7,block:true},
   {t:'yarn',x:71,y:38,w:3,h:5}
+];
+
+/* ===== THE NEW WING — furniture that appears as the academy grows past four stalls.
+   x is measured in "original floor" units (the first floor runs 0–100, the wing continues past 100); need = how wide
+   the academy must be (1.5 = one and a half floors) before the piece fits ===== */
+const WING=[
+  {t:'rug',x:102,y:19,w:30,h:36,need:1.5},
+  {t:'cushion',x:106,y:26,w:5,h:8,block:true,c:'#b9dcf7',need:1.5},{t:'cushion',x:114.5,y:26,w:5,h:8,block:true,c:'#ffe08a',need:1.5},{t:'cushion',x:123,y:26,w:5,h:8,block:true,c:'#ffc9d6',need:1.5},
+  {t:'cushion',x:106,y:40,w:5,h:8,block:true,c:'#ffc9d6',need:1.5},{t:'cushion',x:114.5,y:40,w:5,h:8,block:true,c:'#b9dcf7',need:1.5},{t:'cushion',x:123,y:40,w:5,h:8,block:true,c:'#ffe08a',need:1.5},
+  {t:'yarn',x:140,y:38,w:3,h:5,need:1.75},{t:'bowls',x:146,y:6,w:7,h:5,need:1.75},
+  {t:'tree',x:158,y:20,w:10,h:22,block:true,need:2},{t:'bed',x:166,y:46,w:9,h:12,block:true,need:2}
 ];
 
 /* what a cat says (speech bubble in its portrait) when you push it before it's ready */
@@ -265,6 +276,30 @@ const TWIN={
   ask:["I think I found someone {name} should meet... 💞","Don't freak out, but... look who's here 💞"],
   thanks:["{twin}!! After all these years! Thank you, thank you, thank you 🥹💞","I can't stop crying. {name} and {twin}, together again. You're a miracle.","Look at {name} and {twin} cuddle! Please take this. You earned it 💞"],
   frThanks:[["Incroyable! {name} et {twin}, enfin réunis! Merci mille fois! 💞","Incredible! {name} and {twin}, together at last! A thousand thanks!"]]
+};
+
+/* ===== HOME PRACTICE — friendly chats with a client still in line don't earn money or time:
+   the owner practices with their cat at home instead, so it checks in ahead. The happier they are (mood), the bigger the head start ===== */
+const PREP={
+  maxStages:2,                 // a fully smitten owner's cat (mood +5) arrives this many stages ahead (+1 from mood +2.5)
+  comfort:40,                  // ...and with up to this much extra confidence
+  lines:{warm:["Aww! I'll start practicing with {name} at home tonight!","That's so sweet. {name} and I will practice before drop-off!","Okay, now I'm excited too. Toilet drills with {name} tonight!"],
+         thanks:["Great tip! I'll practice that with {name} before we come in.","Ooh, we'll try that at home first!","Noted! {name} gets homework tonight."],
+         brag:["The best? Then {name} better show up ready. We'll practice!","Top academy, top student. We'll train at home first.","Okay, okay. {name} will do some homework before we come in."]},
+  fr:{warm:[["Oh là là! On va s'entraîner à la maison avec {name}!","Oh my! We'll practice at home with {name}!"]],
+      thanks:[["Bonne idée! On essaie ça à la maison d'abord.","Good idea! We'll try that at home first."]],
+      brag:[["La meilleure? Alors {name} va s'entraîner avant de venir!","The best? Then {name} will practice before coming!"]]}
+};
+
+/* ===== TREAT RUSH — give one cat a treat and the others come running =====
+   A circle appears around the treated cat. Shoo the runners off before they get inside; a cat that makes it in demands
+   a treat of its own, and if it doesn't get one in time it sulks: it slips a stage and learns slower for a few days */
+const TREAT_RUSH={
+  radius:13,                   // circle radius, % of the original floor's width
+  speed:1.6,                   // the others run this many times faster than they walk
+  demandSec:10,                // seconds a cat in the circle waits for its treat
+  sulkDays:3,sulkGrow:.6,      // a cat that didn't get one learns this many times as fast for this many days
+  holdSec:12                   // the treated cat stays put at most this long
 };
 
 /* ===== THE LATE GAME — from day 100 your cats are old pros ===== */

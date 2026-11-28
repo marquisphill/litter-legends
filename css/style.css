@@ -38,12 +38,22 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;
 .game{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27vw,380px);gap:var(--gap);min-height:0}
 .stage{display:flex;flex-direction:column;min-height:0}
 .yardwrap{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
-.yard{position:relative;aspect-ratio:16/11;width:min(100cqw,calc(100cqh * 16 / 11))}
+/* --F: how many original floors wide the academy is (it grows a wing for every stall past four) */
+:root{--F:1}
+.yard{position:relative;aspect-ratio:calc(16 * var(--F)) / 11;width:calc(min(100cqw,calc(100cqh * 16 / 11)) * var(--F))}
+/* wider than the screen: it scrolls sideways (from its left edge) and the camera can follow a cat */
+.yardwrap.expanded{display:flex;align-items:center;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:thin;border-radius:22px}
+.yardwrap.expanded>.yard{flex:none}
+.stage{position:relative}
+/* overlays pinned to the visible part of a swipeable academy */
+.stage>#alerts{top:auto;bottom:8px;flex-wrap:nowrap}
+.stage>#phone{top:auto;bottom:8px;right:8px;width:min(380px,calc(100% - 16px))}
+.stage>#alerts:not(:empty)~#phone{top:auto;bottom:52px}
 
 /* street + clients */
 .street{position:absolute;left:2%;right:2%;top:0;height:15%;background:var(--sky2);border-radius:26px 26px 0 0;
   background-image:radial-gradient(circle at 20px 120%,#c3dcf3 18px,transparent 19px);background-size:40px 100%;background-repeat:repeat-x}
-#clients{position:absolute;left:max(21%,88px);bottom:0;top:4%;display:flex;gap:3%;align-items:flex-end}
+#clients{position:absolute;left:max(calc(21% / var(--F)),88px);bottom:0;top:4%;display:flex;gap:3%;align-items:flex-end}
 .client{position:relative;height:100%;aspect-ratio:64/104;padding:0;background:none;border:0;box-shadow:none;cursor:pointer;min-height:0;transition:transform .2s;
   filter:drop-shadow(1.2px 0 0 rgba(255,90,180,.45)) drop-shadow(-1.2px 0 0 rgba(60,200,255,.5))}
 .client svg{width:100%;height:100%;display:block}
@@ -51,7 +61,7 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;
 .client.sel::after{content:'';position:absolute;left:12%;right:12%;bottom:-3%;height:9%;border-radius:50%;border:3px solid var(--gold)}
 
 /* client speech bubble */
-#tip{position:absolute;top:9%;min-height:82%;right:2%;display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:18px;padding:8px 16px;
+#tip{position:absolute;top:9%;min-height:82%;right:2%;max-width:640px;display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:18px;padding:8px 16px;
   font:700 clamp(12px,1.2vw,18px)/1.28 Nunito,sans-serif;box-shadow:var(--sh);opacity:0;transform:translateX(-8px);transition:opacity .3s,transform .3s;pointer-events:none;z-index:150}
 #tip::before{content:'';position:absolute;left:-10px;bottom:22%;border:10px solid transparent;border-right-color:var(--paper);border-left:0}
 #tip.show{opacity:1;transform:none;pointer-events:auto}
@@ -68,7 +78,7 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;
 #floor{position:absolute;left:0;right:0;bottom:0;top:15%;border-radius:22px;background-color:#fff6dc;
   background-image:conic-gradient(#fdeebf 25%,transparent 0 50%,#fdeebf 0 75%,transparent 0);background-size:52px 52px;
   box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 9px #f3dca0,0 4px 0 #f0d896,0 8px 0 #e6c977,var(--sh)}
-.entrance{position:absolute;left:2.5%;top:-5%;width:12%;min-width:56px;height:10%;background:var(--gold2);border-radius:10px;
+.entrance{position:absolute;left:calc(2.5% / var(--F));top:-5%;width:calc(12% / var(--F));min-width:56px;height:10%;background:var(--gold2);border-radius:10px;
   display:grid;place-items:center;font:700 clamp(12px,1.3vw,18px) Fredoka,Nunito,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--gold),var(--sh);z-index:2}
 #decor,#stalls,#cats,#mess,#fx{position:absolute;inset:0;pointer-events:none}
 #fx{overflow:hidden;border-radius:22px}
@@ -92,13 +102,13 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;
 .tagdot{stroke:#fff;stroke-width:2.5}
 
 /* walking cats: pixel sprites with an RGB-split glow */
-.walker{position:absolute;width:7.5%;min-width:42px;aspect-ratio:56/64;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;min-height:0;
+.walker{position:absolute;width:calc(7.5% / var(--F));min-width:42px;aspect-ratio:56/64;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;min-height:0;
   transform:translate(-50%,-100%) scaleX(var(--face,1));filter:drop-shadow(1.6px 0 0 rgba(255,90,180,.5)) drop-shadow(-1.6px 0 0 rgba(60,200,255,.55))}
 .walker svg{width:100%;height:100%;display:block;overflow:visible}
 .walker.sel::after{content:'';position:absolute;left:14%;right:14%;bottom:-6%;height:12%;border-radius:50%;border:3px solid var(--gold)}
 .walker:active{transform:translate(-50%,-100%) scaleX(var(--face,1))}
 .shadow{fill:rgba(43,58,85,.14)}
-.pile{position:absolute;width:6%;min-width:32px;aspect-ratio:2;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;min-height:0;transform:translate(-50%,-50%);z-index:90;animation:wobble 1.2s ease-in-out infinite alternate}
+.pile{position:absolute;width:calc(6% / var(--F));min-width:32px;aspect-ratio:2;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;min-height:0;transform:translate(-50%,-50%);z-index:90;animation:wobble 1.2s ease-in-out infinite alternate}
 .pile svg{width:100%;height:100%;display:block}
 .float{position:absolute;bottom:42%;transform:translateX(-50%);font:700 18px Fredoka,Nunito,sans-serif;color:var(--blue3);background:var(--paper);border-radius:999px;padding:2px 12px;white-space:nowrap;box-shadow:var(--sh);animation:rise 1.4s ease-out forwards;z-index:100}
 .float.bad{color:var(--coral)}
@@ -334,8 +344,8 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   /* the panel keeps a steady ~390px; the academy view gets the rest of the height and pans */
   .yardwrap{flex:none;height:clamp(170px,calc(100dvh - 490px),46dvh);display:block;place-items:normal;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:22px}
   .yardwrap::-webkit-scrollbar{display:none}
-  .yard{width:max(100cqw,var(--yardw,680px),calc(100cqh * 6 / 5));aspect-ratio:6/5;margin:0}
-  .walker{width:9%}
+  .yard{width:calc(max(100cqw,var(--yardw,680px),calc(100cqh * 6 / 5)) * var(--F));aspect-ratio:calc(6 * var(--F)) / 5;margin:0}
+  .walker{width:calc(9% / var(--F))}
   .portrait{min-height:72px}
   .portrait .walker{height:min(66%,calc(100% - 44px),235px);bottom:max(12%,36px)}
   /* notifications stay pinned to the visible part of the academy */
@@ -543,8 +553,8 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   .pane[data-p=door]{grid-area:door}.catpane{grid-area:cats;min-height:0}.pane[data-p=ups]{grid-area:ups}
   .yardwrap{display:block;place-items:normal;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:22px}
   .yardwrap::-webkit-scrollbar{display:none}
-  .yard{width:max(100cqw,var(--yardw,680px),calc(100cqh * 6 / 5));aspect-ratio:6/5;margin:0}
-  .walker{width:9%}
+  .yard{width:calc(max(100cqw,var(--yardw,680px),calc(100cqh * 6 / 5)) * var(--F));aspect-ratio:calc(6 * var(--F)) / 5;margin:0}
+  .walker{width:calc(9% / var(--F))}
   .stage>#alerts{top:auto;bottom:8px;flex-wrap:nowrap}.stage>#alerts .alert{font-size:14px;padding:5px 12px}
   .stage>#phone{top:auto;bottom:8px;right:8px;width:min(380px,calc(100% - 16px))}
   .stage>#alerts:not(:empty)~#phone{top:auto;bottom:52px}
@@ -607,7 +617,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .stackcard{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:6px 3px 5px;border-radius:14px;
   background:var(--paper2);box-shadow:0 2px 0 var(--line);border:2px solid transparent}
 .stackcard.sel{border-color:var(--gold);background:#fff9e6;box-shadow:0 2px 0 var(--gold)}
-.stackcard.lid{border-color:#f3c4cf}.stackcard.run{border-color:var(--gold2);animation:shake .6s ease-in-out infinite}.stackcard.grad{border-color:#ffc9dd}
+.stackcard.lid{border-color:#f3c4cf}.stackcard.want{border-color:var(--coral);animation:dbob .5s ease-in-out infinite alternate}.stackcard.run{border-color:var(--gold2);animation:shake .6s ease-in-out infinite}.stackcard.grad{border-color:#ffc9dd}
 .stackcard .rart{width:42px;height:48px}
 .stackcard b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/1.1 Fredoka,Nunito,sans-serif}
 .stackcard .rpips{gap:2px}.stackcard .rpips i{width:7px;height:7px;border-radius:2px}
@@ -638,3 +648,22 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
   font:700 17px Fredoka,Nunito,sans-serif;color:var(--ink);background:linear-gradient(90deg,#fff3c4,#ffe08a,#fff3c4);box-shadow:0 3px 0 var(--gold),0 0 0 2px #fff inset}
 .rush small{font:800 12.5px Nunito,sans-serif;color:#8a5a00}
 .rush:disabled{opacity:.5;cursor:not-allowed}
+
+/* ===== TREAT RUSH ===== */
+.treatzone{position:absolute;aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:5;pointer-events:none;border:3px dashed rgba(242,180,0,.8);
+  background:radial-gradient(circle,rgba(255,214,79,.14) 0 62%,rgba(255,214,79,.3) 72%,rgba(255,214,79,0) 73%);animation:fadein .3s,zonepulse 1s ease-in-out infinite alternate}
+@keyframes zonepulse{to{scale:1.04}}
+.demand{position:absolute;transform:translate(-50%,calc(-100% - var(--lift,48px)));min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:4px 10px 5px;
+  border-radius:14px;background:#fff;box-shadow:0 0 0 2px #f0a3b2,var(--sh);white-space:nowrap;animation:dbob .5s ease-in-out infinite alternate}
+.demand b{font:600 14px Fredoka,Nunito,sans-serif}
+.demand i{display:block;height:4px;border-radius:2px;background:var(--coral);transform-origin:left;animation:drain linear forwards}
+.demand.nope{animation:shake .45s}
+@keyframes dbob{to{translate:0 -4px}}
+@keyframes drain{to{transform:scaleX(0)}}
+.walker.rushing svg{animation:sneak .22s ease-in-out infinite alternate}
+.walker.demanding svg{animation:hop .4s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.treatzone,.demand{animation:none}.demand i{animation:drain linear forwards}}
+
+.yardwrap.expanded{cursor:grab}.yardwrap.expanded.dragging{cursor:grabbing;user-select:none}
+/* phones with lots of cats: slimmer stack cards (the stack scrolls) */
+.rail.many .stackcard{padding:4px 2px}.rail.many .stackcard .rart{width:34px;height:38px}.rail.many .smeta{display:none}

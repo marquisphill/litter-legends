@@ -12,7 +12,7 @@ const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
 /* chat mood bends learning speed (grumpy owner = faster, smitten owner = slower); repeat academy cats learn much faster */
 const learnMult=c=>(1-MOOD.learn*(c.mood||0))*((c.visits||1)>1?MOOD.repeatGrow:1);
 const lateGame=()=>S.day>=LATE.day; // from day 100 every cat is an old pro
-const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1);
+const grow=c=>c.tutorial?CFG.tutorialPerDay*(1+.3*S.up.litter):CFG.growBase/(1+c.stage*.15)*PERS[c.pers].grow*(1+.3*S.up.litter)*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1)*(c.sulkUntil>S.day?TREAT_RUSH.sulkGrow:1);
 /* confidence a cat starts each stage with (repeat cats start higher) */
 const baseComfort=c=>CFG.startComfort+((c.visits||1)>1?MOOD.repeatComfort:0);
 function moodShift(o,d){if(!o||!d)return 0;const b=o.mood||0;o.mood=Math.max(MOOD.min,Math.min(MOOD.max,b+d));return o.mood-b;}
@@ -23,6 +23,8 @@ const log=m=>{S.log.unshift(m);S.log=S.log.slice(0,8)};
 function newCat(o,tutorial){const visits=o.visits||1;return{id:uid(),name:o.name,color:o.color,stripe:o.stripe,pers:o.pers,stage:0,
   comfort:CFG.startComfort+(visits>1?MOOD.repeatComfort:0),visits,
   blocked:false,tutorial:!!tutorial,fee:o.fee||0,due:tutorial?null:S.day+o.days,start:S.day,cue:0};}
+/* home practice: how far ahead a client's cat arrives, from how happy the chat in line left them */
+function headStart(o){const p=Math.max(0,Math.min(1,(o.mood||0)/MOOD.max));return{p,stages:Math.floor(p*PREP.maxStages+1e-9),comfort:Math.round(p*PREP.comfort)};}
 const feeFor=(pers,french)=>CFG.feeBase+stars()*CFG.feePerStar+rand(0,40)+(pers==='gremlin'?40:0)+(french?FRENCH.feeBonus:0);
 const daysFor=pers=>Math.round(rand(CFG.deadlineMin,CFG.deadlineMax))-(pers==='gremlin'?2:0);
 /* ===== IDENTICAL TWINS: same personality + same coat ===== */
@@ -111,6 +113,10 @@ function escapeCat(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0
   S.slots[i].cat=null;S.rep=Math.max(0,S.rep-ESCAPE.repLoss);
   log(`🐾 ${c.name} escaped while nobody was watching!${ESCAPE.repLoss?` You lost ${ESCAPE.repLoss} star point${ESCAPE.repLoss>1?'s':''}.`:''}`);
   FX.push({slot:i,text:'🐾 Escaped!',bad:true});save();return c;}
+/* treat rush: a cat that made it into the circle and got no treat sulks (slips a stage, learns slower for a while) */
+function treatTantrum(id){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===id);if(!c||c.graduating)return null;
+  const back=c.stage>0;if(back)c.stage--;c.comfort=baseComfort(c);c.sulkUntil=S.day+TREAT_RUSH.sulkDays;updateCue(c);
+  log(`😾 ${c.name} wanted a treat too and didn't get one${back?`: back to ${STAGES[c.stage].toLowerCase()}`:''}. Harder to train for ${TREAT_RUSH.sulkDays} days.`);save();return{back,c};}
 /* golden graduation: the cat graduates now, then its owner asks you to keep it longer (as a fast-learning veteran) */
 function goldenGraduate(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id);if(i<0)return false;const c=S.slots[i].cat;
   c.staying=true;c.goldenOffer=false;graduate(i);return true;}
@@ -134,7 +140,11 @@ function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0|
   /* the owner's chat (and mood) follows the cat into the academy */
   Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted,
     mood:o.mood||0,twinTalk:o.twinTalk||0,reunited:o.reunited});
-  log(`${c.name} (${PERS[c.pers].name}) checked in. Due in ${o.days} days for ${o.fee} coins.`);save();return i;}
+  log(`${c.name} (${PERS[c.pers].name}) checked in. Due in ${o.days} days for ${o.fee} coins.`);
+  /* the owner practiced at home: the cat starts ahead */
+  const h=headStart(o);if(h.stages||h.comfort){c.stage=Math.min(5,h.stages);c.comfort=Math.min(100,c.comfort+h.comfort);updateCue(c);c.practiced=h;
+    log(`🏋️ ${c.name} practiced at home${h.stages?` and starts on stage ${c.stage+1}`:''} (+${h.comfort} confidence).`);}
+  save();return i;}
 /* replying to a client in line: returns the owner's answer and what changed */
 const fill=(line,o)=>line.replaceAll('{name}',o.name).replaceAll('{fee}',o.fee).replaceAll('{days}',o.days);
 /* a French client misreads the player's text: sometimes a windfall, sometimes a setback */
@@ -168,7 +178,7 @@ function reply(id,kind){const o=who(id);if(!o)return null;const en=enrolled(o);i
   const r=replyCore(o,kind);if(en){o.due=S.day+o.days;delete o.days;}
   /* the owner's answer moves their mood (twin owners are too generous to mind haggling) */
   if(r&&r.key&&!(r.key==='haggleYes'&&twinOf(o)))r.md=moodShift(o,MOOD.react[r.key]||0);save();return r;}
-function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
+function replyCore(o,kind){o.h=o.h||0;let key,ch=null;const inLine=!enrolled(o); // in line: friendliness becomes home practice, not money or time
   const fr=k=>{const[a,b]=pick(FR_LINES[k]);return{line:fill(a,o),tr:fill(b,o)};};
   {const g=maybeGift(o);if(g)return g;}
   /* the safe reply: fits whatever they said, changes nothing, settles an upset owner */
@@ -181,6 +191,7 @@ function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
     if(enrolled(o)&&!o.graduating&&o.stage<6&&Math.random()<GOLD.adviceLevelUp){o.stage++;o.comfort=baseComfort(o);updateCue(o);lvl=true;
       log(`💡 ${o.name}'s owner's advice worked: ${o.name} jumped to ${STAGES[o.stage].toLowerCase()}!`);}
     if(lvl){const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;return{...r,ch:'days',lvl,key:'thanks'};}return{...r,ch:null,lvl,key:'takeAgain'};}
+    if(!o.advised&&inLine){o.advised=true;o.happy=true;save();return{...prepLine('thanks',o),ch:'prep',key:'thanks'};}
     if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days',key:'thanks'};}
     save();return o.french?{...fr('soothed'),key:'takeAgain'}:{line:fill(pick(OWNER_LINES.soothed),o),ch:null,key:'takeAgain'};}
   if(o.upset&&kind!=='haggle'&&kind!=='dazzle'){o.upset=false;o.happy=true;save();const r=o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o)};return{...r,ch:'mood',key:'soothed'};}
@@ -191,8 +202,10 @@ function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
     else if(!twin&&o.h>REPLY.squeezeAfter&&Math.random()<REPLY.squeezeChance&&o.days>REPLY.minDays){
       o.days=Math.max(REPLY.minDays,o.days-Math.round(rand(...REPLY.squeezeDays)));key='squeeze';ch='days';}
     else key='haggleNo';}
-  else if(kind==='warm'){if(!o.warmed&&Math.random()<REPLY.warmChance){o.days+=Math.round(rand(...REPLY.warmDays));o.happy=true;key='warm';ch='days';}else key='warmMeh';o.warmed=true;}
-  else if(kind==='brag'){if(!o.bragged&&stars()>=REPLY.bragStars){o.fee=Math.round(o.fee*(1+REPLY.bragPct*stars()));key='brag';ch='fee';}else key='bragNo';o.bragged=true;}
+  else if(kind==='warm'){if(!o.warmed&&Math.random()<REPLY.warmChance){o.happy=true;o.warmed=true;if(inLine){save();return{...prepLine('warm',o),ch:'prep',key:'warm'};}
+      o.days+=Math.round(rand(...REPLY.warmDays));key='warm';ch='days';}else key='warmMeh';o.warmed=true;}
+  else if(kind==='brag'){if(!o.bragged&&stars()>=REPLY.bragStars){o.bragged=true;if(inLine){save();return{...prepLine('brag',o),ch:'prep',key:'brag'};}
+      o.fee=Math.round(o.fee*(1+REPLY.bragPct*stars()));key='brag';ch='fee';}else key='bragNo';o.bragged=true;}
   else if(kind==='joke'){o.happy=true;key='joke';}
   else if(kind==='hi'){o.happy=o.happy||Math.random()<.5;key='hi';}
   else if(kind==='thank'){o.happy=true;key='welcome';}
@@ -207,6 +220,8 @@ function replyCore(o,kind){o.h=o.h||0;let key,ch=null;
     return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null,key:'about'};}
   save();if(o.french&&FR_LINES[key]){const[fr,en]=pick(FR_LINES[key]);return{line:fill(fr,o),tr:fill(en,o),ch,key};}
   return{line:fill(pick(OWNER_LINES[key]),o),ch,key};}
+/* what an owner in line says when a friendly reply makes them want to practice at home */
+function prepLine(k,o){if(o.french){const[a,b]=pick(PREP.fr[k]);return{line:fill(a,o),tr:fill(b,o)};}return{line:fill(pick(PREP.lines[k]),o)};}
 /* reunite two identical cats: both owners are overjoyed and generous. Returns the gifts, or null */
 function reunite(id){const a=who(id),b=twinOf(a);if(!a||!b||!canReunite(a))return null;let coins=0,treats=0;
   for(const o of[a,b]){coins+=Math.round(o.fee*TWIN.giftPct);treats+=TWIN.giftTreats;

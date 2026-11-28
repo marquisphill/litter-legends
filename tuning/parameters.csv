@@ -70,11 +70,12 @@ SIGNS.eagerAbove,Readiness signs,Hops eagerly above,0.7,,0–1,Readiness level
 UPS.bath.cost.0,Shop,New stall (3rd stall),150,,coins,The tutorial reward gives this one free if you have not bought it yet
 UPS.bath.cost.1,Shop,New stall (4th stall),350,,coins,
 UPS.whisper.cost.0,Shop,Cat whisperer,500,,coins,Shows each cat's chance of moving up a stage
-UPS.litter.cost.0,Shop,Change litter (every stall),10,,coins,
 LITTER.hintSec,Shop,Advance glows after a litter visit,4,,real sec,Treats cost is CFG.treatCost
 LITTER.dirtyAfter,Shop,Visits before a litter is dirty,2,,visits,
 LITTER.dirtyGain,Shop,Dirty litter gives,0.5,,share of gain,0.5 = half the confidence (at least 1)
 LITTER.smellChance,Shop,Smell complaint chance per dirty stall,0.15,,0–1,Each new client: this × dirty stalls (they arrive upset)
+LITTER.smellFeeCut,Shop,Smelly client lowers their price by,0.15,,share of fee,0.15 = 15% (Claude's pick)
+LITTER.cleanTaps,Shop,Taps to clean a dirty litter,5,,taps,Free
 LITTER.gain.0,Shop,Confidence from one litter visit (min),2,,confidence,Always some
 LITTER.gain.1,Shop,Confidence from one litter visit (max),5,,confidence,
 LITTER.showBias,Shop,How much personality bends the shown gain,0.6,,×,"Diva shows ×(1 + this), Scaredy ×(1 − this)"

@@ -284,7 +284,7 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;
 .gradbanner{min-height:clamp(56px,7.4vh,80px);display:grid;place-items:center;border-radius:18px;font-size:32px;
   background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea,#d6e8ff,#ead9ff);background-size:200% 100%;animation:shimmer 1.6s linear infinite}
 /* 4. shop */
-#ups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px}
+#ups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}
 .up{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;min-height:64px;background:var(--paper2);box-shadow:none;border-radius:14px}
 .up .ico{font-size:20px;line-height:1}.up .uname{font-size:12px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .up.nope{animation:shake .45s}
@@ -756,5 +756,10 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .stall.fresh svg{animation:freshpop .7s ease-out}
 @keyframes freshpop{40%{filter:drop-shadow(0 0 10px #fff6a8) brightness(1.08)}}
 .up{position:relative}
-.upbadge{position:absolute;top:3px;right:5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#9c7442;color:#fff;font:700 11px/18px Fredoka,Nunito,sans-serif;font-style:normal}
-@media(prefers-reduced-motion:reduce){.stink path{animation:none;opacity:.8}.stall.fresh svg{animation:none}}
+/* dirty litter: a sponge button on the litter, with the taps left to clean it */
+.scrub{position:absolute;transform:translate(-50%,-50%);z-index:92;min-height:0;min-width:0;width:max(30%,40px);height:max(26%,34px);padding:0 4px;border:2px solid #9c7442;border-radius:999px;
+  background:rgba(255,250,240,.94);color:#7a5530;display:flex;align-items:center;justify-content:center;gap:2px;font:700 clamp(13px,1.2vw,17px)/1 Fredoka,Nunito,sans-serif;box-shadow:0 2px 0 #c9a77a,var(--sh);cursor:pointer;animation:wobble 1.2s ease-in-out infinite alternate}
+.scrub .sico{font-size:1.05em}
+.scrub.rub{animation:scrubrub .25s ease-out}
+@keyframes scrubrub{0%{transform:translate(-50%,-50%) rotate(0)}30%{transform:translate(-62%,-50%) rotate(-10deg)}70%{transform:translate(-38%,-50%) rotate(10deg)}100%{transform:translate(-50%,-50%)}}
+@media(prefers-reduced-motion:reduce){.stink path{animation:none;opacity:.8}.stall.fresh svg{animation:none}.scrub,.scrub.rub{animation:none}}

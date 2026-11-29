@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat le Tub · Ink demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Ink demo: one playable scene in the style of Phill's ink-wash art canvas.
+   Separate from the live game (index.html at the repo root is untouched). */
+:root{
+  --paper:#f6f4f0; --paper2:#efece6; --ink:#2a2928; --ink2:#5f5c58; --ink3:#9a968f;
+  --line:#dcd7cf; --plum:#7b3f56; --plum2:#efe3e7; --white:#fffdfa;
+  --serif:'Cormorant Garamond',Georgia,serif; --sans:'Fredoka',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans);
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,41fr) minmax(0,59fr);grid-template-areas:"top" "scene" "panel";
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+
+/* ---------- top bar ---------- */
+.top{grid-area:top;display:flex;align-items:center;gap:8px;padding:6px 12px 4px;border-bottom:1px solid var(--line);min-width:0}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1;overflow:hidden}
+.brand h1{font:600 24px/1 var(--serif);margin:0;white-space:nowrap;letter-spacing:.2px}
+.brand .sub{font:500 10px/1 var(--serif);letter-spacing:3px;text-transform:uppercase;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud{display:flex;align-items:center;gap:6px;flex:none}
+.pill{font:500 13px/1 var(--sans);color:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:6px 9px;background:var(--white);white-space:nowrap}
+.pill b{color:var(--ink);font-weight:600}
+.pill .ic{display:none;margin-right:3px}
+@media (max-width:480px){.brand .sub{display:none}}
+@media (max-width:360px){.pill .w{display:none}.pill .ic{display:inline}.brand h1{font-size:21px}.caption{display:none}}
+@media (max-width:300px){.brand h1{font-size:18px}.round{width:28px;height:28px}.pill{padding:4px 6px}.hud{gap:4px}.top{padding:6px 8px 4px}}
+.round{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--white);font:600 15px/1 var(--serif);display:grid;place-items:center;padding:0}
+.round svg{width:16px;height:16px}
+.round.off{color:var(--ink3)}
+
+/* ---------- scene ---------- */
+#scene{grid-area:scene;position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:0;container-type:size}
+.hero{display:block;width:100%;height:min(max(54cqw,42cqh),58cqh,calc(100cqh - 140px));object-fit:cover;object-position:50% 80%;flex:none;
+  -webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+#yard{position:relative;flex:1;min-height:0;margin-top:-34px}
+.caption{position:absolute;left:12px;top:22px;white-space:nowrap;font:500 10px/1 var(--serif);letter-spacing:3px;text-transform:uppercase;color:var(--ink2);z-index:2;pointer-events:none}
+.caption i{font-style:normal;letter-spacing:2px;color:var(--ink3)}
+.station{position:absolute;bottom:4px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.station img{display:block;mix-blend-mode:multiply}
+.station .num{margin-top:2px;width:18px;height:18px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 11px/18px var(--sans);text-align:center}
+.station.sel .num{background:var(--plum)}
+.station .nm{font:600 9px/1.1 var(--serif);letter-spacing:1.6px;text-transform:uppercase;color:var(--ink2);margin-top:3px;white-space:nowrap}
+.station.sel .nm{color:var(--plum)}
+.station .chev{position:absolute;right:-7px;bottom:22px;font:500 14px/1 var(--serif);color:var(--ink3)}
+
+.cat{position:absolute;left:0;top:0;transform-origin:50% 100%;cursor:pointer;touch-action:manipulation}
+.cat .body{position:relative;transform-origin:50% 100%}
+.cat .spr{display:block;width:100%;height:auto;pointer-events:none;transform-origin:50% 100%}
+.cat.left .spr{transform:scaleX(-1)}
+.cat .shadow{position:absolute;left:12%;right:12%;bottom:-3px;height:7px;border-radius:50%;background:radial-gradient(rgba(40,38,36,.22),transparent 70%)}
+.cat.sel .shadow{background:none;border-bottom:2px solid var(--plum);border-radius:50%;height:9px;bottom:-5px;left:6%;right:6%;opacity:.9}
+.cat .tag{position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);font:600 13px/1 var(--serif);background:rgba(246,244,240,.85);border-radius:6px;padding:1px 5px;letter-spacing:1px;color:var(--plum);white-space:nowrap;display:none}
+.cat.sel .tag{display:block}
+.cat.walk .body{animation:bob .42s ease-in-out infinite}
+.cat.walk.slow .body{animation-duration:.6s}
+.cat.hop .body{animation:hop .5s ease-out}
+.cat.tense .spr{transform:scaleY(.9)}
+.cat.tense.left .spr{transform:scale(-1,.9)}
+.cat.nap .spr{transform:scale(1.06,.72)}
+.cat.nap.left .spr{transform:scale(-1.06,.72)}
+.cat.breath .body{animation:breath 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-1.5deg)}}
+@keyframes hop{35%{transform:translateY(-14px) scaleY(1.04)}70%{transform:translateY(0) scaleY(.94)}}
+@keyframes breath{50%{transform:scaleY(1.025)}}
+.bar{position:absolute;left:50%;top:-12px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--line);overflow:hidden;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--ink2)}
+.cat.stall .bar{display:block}
+
+/* visual states drawn over a cat (from the canvas: success, thinking, needs attention, resting) */
+.fx{position:absolute;left:50%;top:-6px;width:0;height:0;pointer-events:none}
+.fx svg,.fx span{position:absolute}
+.fx .ok{left:-20px;top:-30px;width:40px;height:26px;animation:pop .5s ease-out}
+.fx .ok path{stroke:var(--plum);stroke-width:2.2;stroke-linecap:round;fill:none}
+.fx .q{left:4px;top:-30px;font:600 26px/1 var(--serif);color:var(--ink);animation:qq 1.4s ease-in-out infinite}
+.fx .z{font:600 16px/1 var(--serif);color:var(--ink);opacity:0;animation:zz 2.4s linear infinite}
+.fx .z.b{animation-delay:.8s;font-size:20px}.fx .z.c{animation-delay:1.6s;font-size:13px}
+.fx .heart{left:-8px;top:-24px;font:600 18px/1 var(--sans);color:var(--plum);animation:rise 1.2s ease-out forwards}
+.puddle{position:absolute;left:-26%;bottom:-6px;width:46%;height:9px;border-radius:50%;background:radial-gradient(rgba(123,63,86,.55),rgba(123,63,86,.12) 70%,transparent);animation:spill .5s ease-out}
+.attn{position:absolute;left:-30%;bottom:6px;width:34px;height:20px;animation:pop .4s ease-out}
+.attn path{stroke:var(--plum);stroke-width:2.2;stroke-linecap:round;fill:none}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@keyframes qq{50%{transform:translateY(-4px) rotate(8deg)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(16px,-30px)}}
+@keyframes rise{to{transform:translateY(-26px);opacity:0}}
+@keyframes spill{from{transform:scaleX(.2);opacity:0}}
+.float{position:absolute;transform:translateX(-50%);font:500 13px/1.1 var(--sans);color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:10px;padding:5px 8px;white-space:nowrap;pointer-events:none;z-index:50;animation:floatUp 1.9s ease-out forwards}
+@keyframes floatUp{0%{opacity:0;margin-top:4px}12%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-18px}}
+.rays{position:absolute;left:50%;top:40%;width:150px;height:150px;margin:-75px 0 0 -75px;pointer-events:none;animation:spin 6s linear infinite,fadeIn .6s}
+.rays path{stroke:var(--plum);stroke-width:2;stroke-linecap:round;opacity:.55}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes fadeIn{from{opacity:0}}
+
+/* ---------- panel: cat card + chat ---------- */
+#panel{grid-area:panel;display:flex;flex-direction:column;min-height:0;border-top:1px solid var(--line);background:var(--paper)}
+#card{flex:none;padding:8px 12px 10px;border-bottom:1px solid var(--line);container-type:inline-size}
+@container (max-width:380px){.picker .lbl{display:none}}
+.picker{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.pick{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--white);padding:0;overflow:hidden;flex:none}
+.pick img{position:absolute;left:50%;transform:translateX(-50%);mix-blend-mode:multiply;pointer-events:none}
+.pick.sel{border:2px solid var(--plum)}
+.pick .dot{position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:var(--plum);border:2px solid var(--white);display:none}
+.pick.unread .dot{display:block}
+.picker .lbl{margin-left:auto;font:500 10px/1.2 var(--serif);letter-spacing:2.4px;text-transform:uppercase;color:var(--ink2);text-align:right}
+.who{display:flex;align-items:baseline;gap:0 8px;min-width:0;flex-wrap:wrap}
+.who h2{font:600 22px/1.1 var(--serif);margin:0;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap}
+.who .per{font:italic 500 16px/1.1 var(--serif);color:var(--ink2);white-space:nowrap}
+.who .look{margin-left:auto;font:400 13px/1.3 var(--sans);color:var(--ink2);text-align:right;white-space:nowrap}
+.track{position:relative;height:34px;margin:4px 0 2px}
+.track svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.track .ln{stroke:var(--ink2);stroke-width:1.3;fill:none}
+.track .dt{fill:var(--paper);stroke:var(--ink2);stroke-width:1.3}
+.track .dt.done{fill:var(--ink2)}
+.track .dt.now{fill:var(--plum);stroke:var(--plum)}
+.stagecap{display:flex;align-items:baseline;gap:6px;min-width:0;margin-bottom:8px}
+.stagecap b{font:600 11px/1 var(--serif);letter-spacing:2.2px;text-transform:uppercase;white-space:nowrap}
+.stagecap i{font:italic 500 14px/1.1 var(--serif);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.acts{display:flex;gap:8px}
+.btn{flex:1;height:44px;border-radius:12px;border:1.5px solid var(--ink);background:var(--white);font:500 16px/1 var(--sans);display:flex;align-items:center;justify-content:center;gap:7px}
+.btn.main{background:var(--ink);color:var(--paper)}
+.btn.main.grad{background:var(--plum);border-color:var(--plum)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn small{font:500 12px/1 var(--sans);opacity:.75}
+.btn:active:not(:disabled){transform:translateY(1px)}
+
+#chat{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 12px 10px;gap:6px}
+.chathead{flex:none;display:flex;align-items:center;gap:10px;position:relative}
+.chathead .av{width:38px;height:38px;border-radius:50%;background:var(--white);border:1px solid var(--line);overflow:hidden;position:relative;flex:none}
+.chathead .av img{position:absolute;left:50%;transform:translateX(-50%);mix-blend-mode:multiply}
+.chathead .t{min-width:0;flex:1}
+.chathead .nm{font:600 17px/1.1 var(--serif);white-space:nowrap}
+.chathead .nm span{color:var(--plum)}
+.chathead .sub{font:400 12px/1.2 var(--sans);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chathead .prog{height:3px;background:var(--line);border-radius:2px;margin-top:4px;max-width:140px}
+.chathead .prog i{display:block;height:100%;background:var(--plum);border-radius:2px;transition:width .5s}
+.mood{display:flex;gap:3px;flex:none;align-items:center}
+.mood i{width:8px;height:8px;border-radius:50%;border:1.2px solid var(--ink2)}
+.mood i.on{background:var(--plum);border-color:var(--plum)}
+.mood i.neg{background:var(--ink2)}
+.sec{font:500 10px/1 var(--serif);letter-spacing:3px;text-transform:uppercase;color:var(--ink2)}
+.thread{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px;scrollbar-width:thin}
+.msg{display:flex;align-items:flex-end;gap:6px;max-width:88%}
+.msg .mav{width:26px;height:26px;border-radius:50%;background:var(--white);border:1px solid var(--line);overflow:hidden;position:relative;flex:none}
+.msg .mav img{position:absolute;left:50%;transform:translateX(-50%);mix-blend-mode:multiply}
+.msg p{margin:0;padding:8px 12px;border-radius:16px;background:var(--paper2);font:400 14px/1.35 var(--sans);animation:pop .25s ease-out}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.msg.me p{background:var(--plum2)}
+.msg.sys p{background:none;border:1px dashed var(--line);font-size:12.5px;color:var(--ink2)}
+.msg.typing p{letter-spacing:3px;color:var(--ink2)}
+.msg .h{color:var(--plum);margin-left:4px}
+.chips{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--white);font:500 14px/1 var(--sans);white-space:nowrap}
+.chip.safe{border-style:dashed}
+.chip:disabled{opacity:.4}
+.compose{flex:none;display:flex;align-items:center;gap:8px}
+.compose .plus{width:34px;height:34px;border-radius:50%;border:none;background:none;font:300 26px/1 var(--sans);color:var(--ink2);padding:0}
+.compose form{flex:1;display:flex;align-items:center;border:1px solid var(--ink3);border-radius:99px;background:var(--white);padding:0 4px 0 14px;height:40px;min-width:0}
+.compose input{flex:1;border:none;outline:none;background:none;font:400 15px var(--sans);color:var(--ink);min-width:0}
+.compose .send{width:34px;height:34px;border:none;background:none;padding:0;display:grid;place-items:center}
+.compose .send svg{width:20px;height:20px;stroke:var(--plum);fill:none;stroke-width:1.6;stroke-linejoin:round}
+
+/* ---------- help / states legend ---------- */
+#help{position:fixed;inset:0;background:rgba(42,41,40,.35);display:grid;place-items:center;z-index:100;padding:16px}
+#help[hidden]{display:none}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:18px;max-width:440px;width:100%;max-height:100%;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.sheet h3{font:600 22px/1.1 var(--serif);margin:0 0 4px}
+.sheet p{font:400 14px/1.4 var(--sans);margin:6px 0;color:var(--ink)}
+.states{display:grid;grid-template-columns:64px 1fr;gap:6px 12px;align-items:center;margin:10px 0}
+.states img{width:58px;height:auto;mix-blend-mode:multiply;justify-self:center}
+.states b{font:600 12px/1.1 var(--serif);letter-spacing:2px;text-transform:uppercase;display:block}
+.states span{font:400 13px/1.3 var(--sans);color:var(--ink2)}
+.sheet .btn{margin-top:8px;width:100%}
+
+/* ---------- wide screens (desktop, Fold open, landscape) ---------- */
+@media (min-aspect-ratio:19/20){
+  #app{grid-template-columns:minmax(0,1fr) clamp(300px,31vw,420px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "scene panel"}
+  #panel{border-top:none;border-left:1px solid var(--line)}
+  .hero{object-position:50% 70%}
+}
+@media (min-width:900px) and (min-height:600px){
+  .brand h1{font-size:30px}
+  .who h2{font-size:24px}
+  .station .num{width:22px;height:22px;font-size:13px;line-height:22px}
+  .station .nm{font-size:10.5px}
+}
+@media (max-width:330px){
+  .brand .sub{display:none}
+  .pill{padding:5px 7px;font-size:12px}
+  .pick{width:34px;height:34px}
+  .who h2{font-size:19px}.who .per{font-size:14px}
+}
+@media (max-aspect-ratio:19/20) and (max-height:720px){
+  #app{grid-template-rows:auto minmax(0,37fr) minmax(0,63fr)}
+  #card{padding:6px 10px 8px}
+  .picker{margin-bottom:2px}.pick{width:34px;height:34px}
+  .track{height:26px;margin:2px 0 0}
+  .stagecap{margin-bottom:6px}
+  .btn{height:38px}
+  #chat{padding:6px 10px 8px;gap:5px}
+  .chathead .av{width:32px;height:32px}
+  .chathead .sub{display:none}
+}
+/* hinge postures */
+@media (horizontal-viewport-segments:2){
+  #app{grid-template-columns:env(viewport-segment-width 0 0) calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0)) minmax(0,1fr);
+       grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top . panel" "scene . panel"}
+  #panel{border-left:none}
+  .brand .sub{display:none}
+}
+@media (vertical-viewport-segments:2){
+  #app{grid-template-columns:minmax(0,1fr);
+       grid-template-rows:auto minmax(0,calc(env(viewport-segment-bottom 0 0) - var(--topH,45px))) calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0)) minmax(0,1fr);
+       grid-template-areas:"top" "scene" "." "panel"}
+  #panel{flex-direction:row;border-left:none;border-top:none}
+  #card{width:46%;border-bottom:none;border-right:1px solid var(--line);overflow:hidden}
+  #chat{width:54%}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><h1>Chat le Tub</h1><span class="sub">A toilet-training academy</span></div>
+    <div class="hud">
+      <span class="pill" title="Treats"><span class="w">Treats </span><span class="ic">🐟</span><b id="treats">10</b></span>
+      <span class="pill" title="Graduates"><span class="w">Grads </span><span class="ic">🎓</span><b id="grads">0</b></span>
+      <button class="round" id="sndBtn" data-act="sound" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+      <button class="round" data-act="help" aria-label="How to play">?</button>
+    </div>
+  </header>
+  <section id="scene">
+    <img class="hero" src="art/hero.jpg" alt="The snowy academy" draggable="false">
+    <div id="yard"><div class="caption">The seven stages <i>— from litter to toilet</i></div></div>
+  </section>
+  <section id="panel">
+    <div id="card"></div>
+    <div id="chat">
+      <div class="chathead" id="chead"></div>
+      <div class="thread" id="thread"></div>
+      <div class="chips" id="chips"></div>
+      <div class="compose">
+        <button class="plus" data-act="chips" aria-label="Show replies">+</button>
+        <form id="form"><input id="inp" autocomplete="off" maxlength="120" placeholder="Message the owner…"><button class="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M3 11.5 21 4l-6.5 17-3-7.5z"/><path d="M11.5 13.5 21 4"/></svg></button></form>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="help" hidden>
+  <div class="sheet">
+    <h3>Chat le Tub — ink demo</h3>
+    <p>One scene from the academy. Tap a cat to pick it. <b>Advance</b> moves it one stage closer to the toilet, but only if it's ready. Its real odds are hidden: read how it moves. Eager cats hop and keep visiting their stall; nervous cats crouch low and walk slowly. Some cats fib: Panela looks readier than she is, Cautious looks worse, Curious is hard to read.</p>
+    <p><b>Treat</b> builds confidence (less if you give another right away). Chat with each owner: a reply that fits what they said warms them up.</p>
+    <div class="states">
+      <img src="art/ok.png" alt=""><div><b>Success</b><span>The cat moved up a stage.</span></div>
+      <img src="art/progress.png" alt=""><div><b>Progress</b><span>The line in the cat card: seven stages, litter to toilet.</span></div>
+      <img src="art/think.png" alt=""><div><b>Thinking / learning</b><span>Just used its stall and is taking it in.</span></div>
+      <img src="art/attn.png" alt=""><div><b>Needs attention</b><span>Pressed Advance too soon: an accident.</span></div>
+      <img src="art/rest.png" alt=""><div><b>Resting / bonding</b><span>Napping. Press Advance over and over and a cat lies down.</span></div>
+    </div>
+    <button class="btn main" data-act="help">Got it</button>
+  </div>
+</div>
+
+<script>
+/* ===== tuning (demo only; modeled on the game's config.js) ===== */
+const T={
+  maxOdds:95, treatBoost:30, treatAgainSec:30, litterGain:4, failCost:10, slipChance:.35, // same idea as CFG in the game
+  startTreats:10, spamPresses:5, spamSec:10, napSec:12,
+  moodLearn:.08,             // friendly owner → cat learns a little slower (game: MOOD.learn)
+  ownerEvery:[28,48]         // seconds between owners texting on their own
+};
+const STAGES=[ // from the art canvas
+  ['The Litter','Build a routine and confidence.'],['The Transition','Get used to a higher space.'],
+  ['The Platform','Learn the toilet environment.'],['The Insert','Adapt to the toilet seat.'],
+  ['The Opening','Use a smaller opening with confidence.'],['The Full Seat','Go without the insert.'],
+  ['The Toilet','A toilet-trained cat! Mission complete.']];
+/* cats: art from the canvas. bias: + looks readier, − looks worse; noise: hard to read (like Diva / Scaredy / Gremlin / Steady) */
+const CATS=[
+  {id:'panela',name:'Panela',per:'The Playful',she:'she',owner:'Mira',h:1.0,stage:1,conf:40,bias:22,noise:0,grow:1,practice:true},
+  {id:'corner',name:'Corner',per:'The Thoughtful',she:'he',owner:'Jules',h:1.28,stage:3,conf:55,bias:0,noise:0,grow:1,practice:true},
+  {id:'curious',name:'Curious',per:'The Curious',she:'she',owner:'Rosa',h:1.08,stage:0,conf:45,bias:0,noise:30,grow:1},
+  {id:'cautious',name:'Cautious',per:'The Cautious',she:'he',owner:'Theo',h:1.04,stage:2,conf:60,bias:-25,noise:0,grow:1.3},
+  {id:'cozy',name:'Cozy',per:'The Cozy',she:'she',owner:'Ana',h:.52,stage:4,conf:50,bias:0,noise:0,grow:1,lying:true}];
+const SRC={panela:[254,214],corner:[150,214],curious:[108,150],cautious:[88,140],cozy:[126,70]};
+const FIX=[[113,73],[112,73],[93,73],[93,73],[93,73],[88,97],[74,95]]; // stage art sizes
+
+/* ===== sounds: Phill's files from the game, byte-identical; silent slots are commented ===== */
+const SOUNDS={
+  up:'../sounds/next_stage_v2.wav', purr:'../sounds/not_ready.wav', back:'../sounds/advance_back.mp3',
+  graduate:'../sounds/graduate.mp3', treat:'../sounds/give_treat.wav', notreats:'../sounds/no_treats.wav',
+  happytext:'../sounds/happy_text.wav', talk:'../sounds/client_talk.mp3', click:'../sounds/button_click.wav',
+  scoop:'../sounds/litter_scoop.wav'
+  // nap: silent slot (the game's 'nap' sound is still waiting for Phill's file)
+  // litterdone: silent slot (same as the game)
+};
+let soundOn=true; const pool={};
+function playSound(n){ if(!soundOn||!SOUNDS[n]) return; try{ const a=(pool[n]||(pool[n]=new Audio(SOUNDS[n]))).cloneNode(); a.volume=.6; a.play().catch(()=>{}); window._sounds&&window._sounds.push(n);}catch(e){} }
+
+/* ===== chat (a small version of the game's chat paths: each owner line has replies that fit) ===== */
+const CHIPS={K:'🙏 Thank you',E:'🤩 So excited!',A:'💬 About your cat',B:'📣 Brag a little'};
+const ME={K:'Thank you so much! 🙏',E:"I'm so excited for {name}!",A:'Tell me about {name}?',B:"Between us, {name} is our star pupil 😎",safe:'Okay, sounds good 🙂'};
+const LINES={
+  start:[{t:"Hi! I'm {owner}, {name}'s human. {She} gets shy around anything porcelain.",fit:'AE'}],
+  up:[{t:"{name} moved up a stage?! 🎉",fit:'EBK'},{t:"A whole new stage! Is {she} proud of {her}self?",fit:'EB'}],
+  fail:[{t:"Wait… was that an accident? Poor {name} 😬",fit:'A'},{t:"Hmm, maybe {she} wasn't ready yet?",fit:'AK'}],
+  slip:[{t:"Back a step? That's okay… right?",fit:'AE'}],
+  grad:[{t:"A real toilet!! I could cry. Thank you!",fit:'KBE'}],
+  nap:[{t:"Is {name} asleep in class? 😴",fit:'A'}],
+  idle:[{t:"Is {name} eating well? {She}'s picky at home.",fit:'A'},{t:"We're so proud already. Tell everyone!",fit:'BK'},
+        {t:"Honestly, I wasn't sure this would work.",fit:'EB'},{t:"Thank you for taking such good care of {name}.",fit:'K'},
+        {t:"Any tips for practicing at home?",fit:'A'},{t:"{name} sent me a 'selfie' from the litter. I think that's a good sign?",fit:'EA'}]};
+const ANS={
+  K:["Aww, you're welcome! 💛","No, thank YOU."],E:["Me too!! 🥹","Eee, I can't wait!"],B:["Ha! Show off. I love it.","Tell all your friends!"],
+  A:["{She} does a little hop when {she}'s feeling brave. Watch for that!","When {she}'s ready {she} keeps going back to {her} stall on {her} own.","{She} crouches low when {she}'s nervous. Treats help."],
+  Kno:["…okay? Thanks, I guess."],Eno:["Excited? Now? Hm."],Bno:["Bit much, don't you think?"],Ano:["I'd rather not get into that right now."],
+  safe:["Okay 🙂","Sounds good!"],free:["Ha, okay! 😊","Got it, thanks!","Aw, that's sweet."]};
+
+/* ===== state ===== */
+const S={treats:T.startTreats,grads:0,sel:'panela'};
+const $=s=>document.querySelector(s);
+const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const yard=$('#yard'); let G={w:0,h:0,sw:0,band:[0,0]};
+CATS.forEach(c=>Object.assign(c,{x:0,y:0,tx:0,ty:0,mode:'idle',wait:rnd(.5,2.5),fx:null,fxUntil:0,napUntil:0,presses:[],lastTreat:-99,treatGain:T.treatBoost,
+  mood:0,thread:[],fits:'',unread:false,typing:false,graduated:false,face:1,el:null}));
+const cat=id=>CATS.find(c=>c.id===id), selCat=()=>cat(S.sel);
+const now=()=>performance.now()/1000;
+function fill(s,c){ const he=c.she==='she'; return s.replace(/\{name\}/g,c.name).replace(/\{owner\}/g,c.owner)
+  .replace(/\{She\}/g,he?'She':'He').replace(/\{she\}/g,he?'she':'he').replace(/\{her\}/g,he?'her':'him').replace(/\{Her\}/g,he?'Her':'His'); }
+
+/* what the player sees: real confidence bent by personality */
+function shown(c){ let v=c.conf+c.bias+(c.noise?(Math.sin(now()*.7+c.x)*c.noise):0); return clamp(v,0,100)/100; }
+
+/* ===== scene geometry ===== */
+function layout(){
+  const r=yard.getBoundingClientRect(); G.w=r.width; G.h=r.height;
+  G.sw=Math.min(G.w/7-4,96,G.h*.24); const k=G.sw/113;
+  const wide=G.w>=640;
+  yard.querySelectorAll('.station').forEach(e=>e.remove());
+  G.st=[];
+  for(let i=0;i<7;i++){
+    const cx=G.w*(i+.5)/7, iw=FIX[i][0]*k, ih=FIX[i][1]*k;
+    const d=document.createElement('div'); d.className='station'; d.dataset.i=i;
+    d.innerHTML=`<img src="art/s${i+1}.png" alt="" style="width:${iw}px;height:${ih}px"><div class="num">${i+1}</div>${wide?`<div class="nm">${STAGES[i][0].replace('The ','')}</div>`:''}${i<6&&wide?'<span class="chev">›</span>':''}`;
+    d.style.left=(cx-Math.max(iw,40)/2)+'px'; d.style.width=Math.max(iw,40)+'px';
+    yard.appendChild(d);
+    const lab=wide?46:26;
+    G.st.push({cx,top:G.h-lab-ih,ih,iw});
+  }
+  const stTop=Math.min(...G.st.map(s=>s.top));
+  G.band=[Math.min(34,stTop*.3), Math.max(stTop-8,40)];
+  CATS.forEach(c=>{ c.w=catW(c); if(!c.placed){ c.placed=1; c.x=rnd(c.w/2,G.w-c.w/2); c.y=rnd(G.band[0]+catH(c),G.band[1]); c.tx=c.x; c.ty=c.y; } else { c.x=clamp(c.x,c.w/2,G.w-c.w/2); c.y=clamp(c.y,G.band[0]+catH(c),G.h); }
+    if(c.el){ c.el.style.width=c.w+'px'; } if(c.mode==='stall'||c.graduated){ const p=stallSpot(c); c.x=c.tx=p.x; c.y=c.ty=p.y; } });
+  markStations();
+}
+function catH(c){ return clamp(Math.max(G.sw,Math.min(G.h*.13,90))*c.h*.95, 22, 120); } // tall yards (book posture) get bigger cats
+function catW(c){ const [w,h]=SRC[c.id]; return catH(c)*w/h; }
+function stallSpot(c){ const s=G.st[c.stage]; const same=CATS.filter(o=>o.stage===c.stage&&(o.mode==='stall'||o.graduated||o.mode==='walk'&&o.goStall)); const i=Math.max(0,same.indexOf(c));
+  return {x:s.cx+(i%2?1:-1)*Math.ceil(i/2)*G.sw*.28, y:s.top+s.ih*.62}; }
+
+/* ===== build cats ===== */
+function buildCats(){
+  CATS.forEach(c=>{
+    const e=document.createElement('div'); e.className='cat'; e.dataset.act='select'; e.dataset.id=c.id;
+    e.innerHTML=`<div class="body"><div class="shadow"></div><img class="spr" src="art/${c.id}.png" alt="${c.name}" draggable="false"></div><div class="tag">${c.name}</div><div class="bar"><i></i></div><div class="fx"></div>`;
+    yard.appendChild(e); c.el=e; e.style.width=catW(c)+'px';
+  });
+}
+const OK_SVG='<svg class="ok" viewBox="0 0 40 26"><path d="M20 3v8M9 7l4 6M31 7l-4 6M3 15l7 2M37 15l-7 2"/></svg>';
+const ATTN_SVG='<svg class="attn" viewBox="0 0 34 20"><path d="M6 3l3 7M17 1v8M28 3l-3 7"/></svg>';
+function setFx(c,kind,sec){ c.fx=kind; c.fxUntil=sec?now()+sec:0; drawFx(c); }
+function drawFx(c){
+  const f=c.el.querySelector('.fx'); const k=c.mode==='nap'?'zzz':c.fx; const key=(k||'')+(c.graduated?'G':'');
+  if(f.dataset.k===key) return; f.dataset.k=key;
+  f.innerHTML=k==='ok'?OK_SVG: k==='think'?'<span class="q">?</span>': k==='zzz'?'<span class="z a">z</span><span class="z b">Z</span><span class="z c">z</span>':
+    k==='attn'?'':k==='heart'?'<span class="heart">♥</span>':'';
+  c.el.querySelectorAll('.puddle,.attn').forEach(e=>e.remove());
+  if(k==='attn'){ const b=c.el.querySelector('.body'); b.insertAdjacentHTML('beforeend','<div class="puddle"></div>'+ATTN_SVG); }
+  c.el.querySelectorAll('.rays').forEach(e=>e.remove());
+  if(c.graduated) c.el.insertAdjacentHTML('afterbegin','<svg class="rays" style="width:'+Math.max(80,c.w*1.7)+'px;height:'+Math.max(80,c.w*1.7)+'px;margin:'+(-Math.max(80,c.w*1.7)/2)+'px 0 0 '+(-Math.max(80,c.w*1.7)/2)+'px" viewBox="-75 -75 150 150">'+Array.from({length:12},(_,i)=>{const a=i*Math.PI/6,r1=42,r2=i%2?58:68;return `<path d="M${(Math.cos(a)*r1).toFixed(1)} ${(Math.sin(a)*r1).toFixed(1)}L${(Math.cos(a)*r2).toFixed(1)} ${(Math.sin(a)*r2).toFixed(1)}"/>`}).join('')+'</svg>');
+}
+function floatText(c,txt){ const d=document.createElement('div'); d.className='float'; d.textContent=txt;
+  d.style.left=clamp(c.x,60,G.w-60)+'px'; d.style.top=Math.max(4,c.y-catH(c)-44)+'px'; yard.appendChild(d); setTimeout(()=>d.remove(),2000); }
+
+/* ===== cat brain (same idea as the game's frame(): ready cats visit their stall more and linger longer) ===== */
+function think(c,dt){
+  const t=now();
+  if(c.fx&&c.fxUntil&&t>c.fxUntil){ c.fx=null; }
+  if(c.mode==='nap'){ if(t>c.napUntil){ c.mode='idle'; c.wait=rnd(.5,1.5); render(); } return; }
+  if(c.graduated&&c.mode!=='walk'){ return; }
+  if(c.mode==='idle'){
+    c.wait-=dt; if(c.wait>0) return;
+    if(c.lying&&Math.random()<.35){ c.mode='nap'; c.napUntil=t+rnd(6,11); render(); return; }   // the Cozy one dozes off between lessons
+    const r=shown(c);
+    if(Math.random()<.08+.72*r*.8){ c.goStall=true; const p=stallSpot(c); go(c,p.x,p.y); }
+    else { c.goStall=false; go(c,rnd(c.w/2,G.w-c.w/2),rnd(G.band[0]+catH(c),G.band[1])); }
+    return;
+  }
+  if(c.mode==='walk'){
+    const r=shown(c), sp=(c.graduated?60:c.lying?26:r<.35?30:r>.7?62:46)*(G.sw/60);
+    const dx=c.tx-c.x, dy=c.ty-c.y, d=Math.hypot(dx,dy);
+    if(d<2){ c.x=c.tx; c.y=c.ty;
+      if(c.graduated){ c.mode='idle'; c.face=1; }
+      else if(c.goStall){ c.mode='stall'; c.stallT=0; c.stallLen=3+6*(c.conf/100); }
+      else { c.mode='idle'; c.wait=rnd(1.5,4.5); if(r>.7&&!c.lying) hop(c); }
+      return; }
+    const s=Math.min(d,sp*dt); c.x+=dx/d*s; c.y+=dy/d*s; if(Math.abs(dx)>1) c.face=dx<0?-1:1;
+    return;
+  }
+  if(c.mode==='stall'){
+    c.stallT+=dt; c.el.querySelector('.bar i').style.width=Math.min(100,c.stallT/c.stallLen*100)+'%';
+    if(c.stallT>=c.stallLen){ // litter done: a small confidence gain (friendly owner → a little slower)
+      c.conf=clamp(c.conf+T.litterGain*c.grow*(1-T.moodLearn*c.mood),0,T.maxOdds);
+      c.mode='idle'; c.goStall=false; c.wait=rnd(1.2,2.5); setFx(c,'think',2.4);
+      // litterdone: silent slot
+    }
+  }
+}
+function go(c,x,y){ c.tx=x; c.ty=y; c.mode='walk'; }
+function hop(c){ c.el.classList.remove('hop'); void c.el.offsetWidth; c.el.classList.add('hop'); setTimeout(()=>c.el.classList.remove('hop'),520); }
+
+let last=now(), nextHopCheck=0;
+function frame(){
+  const t=now(), dt=Math.min(.1,t-last); last=t;
+  CATS.forEach(c=>{
+    think(c,dt);
+    const r=shown(c), e=c.el;
+    e.style.transform=`translate(${(c.x-c.w/2).toFixed(1)}px,${(c.y-catH(c)).toFixed(1)}px)`;
+    e.style.zIndex=Math.round(c.y)+(c.mode==='stall'||c.graduated?20:10);
+    e.classList.toggle('walk',c.mode==='walk'&&!c.lying);
+    e.classList.toggle('slow',r<.35);
+    e.classList.toggle('left',c.face<0);
+    e.classList.toggle('tense',r<.35&&c.mode!=='nap'&&!c.lying);
+    e.classList.toggle('nap',c.mode==='nap'&&!c.lying);
+    e.classList.toggle('breath',c.mode==='nap'||c.mode==='idle'||c.mode==='stall');
+    e.classList.toggle('stall',c.mode==='stall');
+    e.classList.toggle('sel',c.id===S.sel);
+    drawFx(c);
+  });
+  if(t>nextHopCheck){ nextHopCheck=t+1.8; CATS.forEach(c=>{ if(c.mode==='idle'&&!c.lying&&shown(c)>.7&&Math.random()<.5) hop(c); }); } // eager cats hop
+  if(t>ownerAt) ownerTalks();
+  liveCard();
+  requestAnimationFrame(frame);
+}
+
+/* ===== actions ===== */
+function advance(c){
+  if(c.graduated){ return; }
+  if(c.mode==='nap'){ floatText(c,'Shh… napping'); return; }
+  const t=now(); c.presses=c.presses.filter(p=>t-p<T.spamSec); c.presses.push(t);
+  if(c.presses.length>=T.spamPresses){ c.presses=[]; c.mode='nap'; c.napUntil=t+T.napSec; c.fx=null; floatText(c,'Too much! Nap time 💤'); /* nap: silent slot */ ownerSay(c,'nap'); render(); return; }
+  const odds=Math.min(T.maxOdds,c.conf)/100;
+  if(Math.random()<odds){
+    c.stage++; c.conf=35; c.treatGain=T.treatBoost;
+    if(c.stage>=6){ c.graduated=true; c.mode='idle'; c.stage=6; S.grads++; playSound('graduate'); setFx(c,'ok',0); floatText(c,'Mission complete! 🎓'); ownerSay(c,'grad'); }
+    else { playSound('up'); setFx(c,'ok',2.4); floatText(c,'Stage '+(c.stage+1)+'!'); ownerSay(c,'up'); }
+    c.goStall=true; const p=stallSpot(c); go(c,p.x,p.y);
+  } else {
+    c.conf=clamp(c.conf-T.failCost,5,100);
+    const slip=!c.practice&&c.stage>0&&Math.random()<T.slipChance;   // practice cats never slip back (as in the game)
+    setFx(c,'attn',3); if(c.mode==='walk'||c.mode==='stall'){ c.mode='idle'; c.wait=2.5; c.goStall=false; }
+    if(slip){ c.stage--; playSound('back'); floatText(c,'Slipped back a stage'); ownerSay(c,'slip'); }
+    else { playSound('purr'); floatText(c,'Not ready yet'); if(Math.random()<.5) ownerSay(c,'fail'); }
+  }
+  render();
+}
+function treat(c){
+  if(c.mode==='nap'){ playSound('notreats'); floatText(c,'Napping cats skip treats'); return; }
+  if(S.treats<=0){ playSound('notreats'); floatText(c,'No treats left'); return; }
+  const t=now(); if(t-c.lastTreat<T.treatAgainSec){ c.treatGain=Math.max(T.treatBoost*.1,c.treatGain/2); } else c.treatGain=T.treatBoost;
+  c.lastTreat=t; S.treats--; c.conf=clamp(c.conf+c.treatGain*.5,0,T.maxOdds);   // demo: half the game's boost so it isn't instant
+  playSound('treat'); setFx(c,'heart',1.2); floatText(c,c.treatGain<T.treatBoost?'Not as tasty…':'Yum!');
+  render();
+}
+function restart(c){ c.graduated=false; c.stage=0; c.conf=40; c.mode='idle'; c.wait=1; c.fx=null; c.goStall=false; render(); }
+
+/* ===== chat ===== */
+let ownerAt=now()+rnd(...T.ownerEvery);
+function ownerSay(c,kind,delay){
+  const l=pick(LINES[kind]); c.typing=true; render();
+  setTimeout(()=>{ c.typing=false; c.thread.push({who:'o',t:fill(l.t,c)}); c.fits=l.fit; c.answered=false;
+    if(c.id!==S.sel) c.unread=true; playSound('happytext'); render(); }, delay??rnd(900,1600));
+}
+function ownerTalks(){ ownerAt=now()+rnd(...T.ownerEvery); const c=pick(CATS.filter(c=>!c.typing)); if(c) ownerSay(c,'idle',600); }
+function reply(c,k){
+  if(c.answered||!c.fits) return; c.answered=true;
+  c.thread.push({who:'me',t:fill(k==='safe'?ME.safe:ME[k],c)});
+  const fits=k!=='safe'&&c.fits.includes(k);
+  let ans, dm=0;
+  if(k==='safe'){ ans=pick(ANS.safe); }
+  else if(fits){ ans=pick(ANS[k]); dm=1; }
+  else { ans=pick(ANS[k+'no']); dm=-1; }
+  c.mood=clamp(c.mood+dm,-5,5); c.fits='';
+  playSound('click'); render();
+  c.typing=true; render();
+  setTimeout(()=>{ c.typing=false; c.thread.push({who:'o',t:fill(ans,c),h:dm>0}); playSound(dm<0?'talk':'happytext'); if(c.id!==S.sel) c.unread=true; render(); },rnd(800,1300));
+}
+function freeText(c,txt){
+  c.thread.push({who:'me',t:txt}); render(); c.typing=true; render();
+  setTimeout(()=>{ c.typing=false; c.thread.push({who:'o',t:pick(ANS.free)}); playSound('happytext'); render(); },rnd(900,1500));
+}
+
+/* ===== drawing the panel ===== */
+const HEAD={panela:[.64,.42,2.3],corner:[.42,.2,2.4],curious:[.5,.22,2.1],cautious:[.62,.17,2.3],cozy:[.3,.42,1.9]}; // avatar: head x,y (share of the art) and zoom
+function av(c,size){ const [w,h]=SRC[c.id], [fx,fy,k]=HEAD[c.id]; const H=size*k, W=H*w/h; return `<img src="art/${c.id}.png" alt="" style="width:${W.toFixed(1)}px;height:${H.toFixed(1)}px;left:${(size/2-fx*W).toFixed(1)}px;top:${(size/2-fy*H).toFixed(1)}px;transform:none">`; }
+function trackSVG(c){
+  const pts=[]; for(let i=0;i<7;i++){ pts.push([4+i*(92/6), 22-i*2.2+(i%2?-3:3)]); }
+  const d='M0 26 C'+pts.map(p=>p.join(' ')).join(' ');
+  let path=`M0 27 Q 8 22 ${pts[0][0]} ${pts[0][1]}`; for(let i=1;i<7;i++){ const a=pts[i-1],b=pts[i]; path+=` Q ${(a[0]+b[0])/2} ${b[1]+(i%2?5:-5)} ${b[0]} ${b[1]}`; }
+  path+=` L 100 6 M 97 5 L 100 6 L 98.5 9`;
+  return `<svg viewBox="0 0 100 34" preserveAspectRatio="none"><path class="ln" vector-effect="non-scaling-stroke" d="${path}"/></svg>`+
+    pts.map((p,i)=>`<span style="position:absolute;left:calc(${p[0]}% - 6px);top:calc(${p[1]/34*100}% - 6px);width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:1.3px solid ${i===c.stage?'var(--plum)':'var(--ink2)'};background:${i===c.stage?'var(--plum)':i<c.stage?'var(--ink2)':'var(--paper)'}"></span>`).join('');
+}
+function looks(c){
+  if(c.graduated) return 'Toilet-trained! 🎓';
+  if(c.mode==='nap') return 'Napping';
+  if(c.fx==='attn') return 'Had a little accident';
+  if(c.fx==='ok') return 'Proud of '+(c.she==='she'?'herself':'himself');
+  if(c.mode==='stall') return 'Using '+(c.she==='she'?'her':'his')+' stall';
+  if(c.fx==='think') return 'Thinking it over';
+  const r=shown(c); return r>.7?'Hopping around, tail high':r<.35?'Crouched low, careful':'Calm, looking around';
+}
+let cardKey='', chatKey='';
+function render(){
+  const c=selCat();
+  const key=JSON.stringify([S.sel,c.stage,c.graduated,c.mode==='nap',S.treats,CATS.map(o=>o.unread)]);
+  if(key!==cardKey){ cardKey=key;
+    $('#treats').textContent=S.treats; $('#grads').textContent=S.grads;
+    $('#card').innerHTML=`<div class="picker">${CATS.map(o=>`<button class="pick${o.id===S.sel?' sel':''}${o.unread?' unread':''}" data-act="select" data-id="${o.id}" aria-label="${o.name}">${av(o,40)}<span class="dot"></span></button>`).join('')}<span class="lbl">The cats<br><i style="font-style:italic;letter-spacing:1px;text-transform:none;font-size:12px">students at the academy</i></span></div>
+      <div class="who"><h2>${c.name}</h2><span class="per">${c.per}</span><span class="look" id="look"></span></div>
+      <div class="track">${trackSVG(c)}</div>
+      <div class="stagecap"><b>${c.stage+1} · ${STAGES[c.stage][0]}</b><i>${STAGES[c.stage][1]}</i></div>
+      <div class="acts">${c.graduated?`<button class="btn main grad" data-act="restart">🎓 Start over</button>`:
+        `<button class="btn main" data-act="advance" ${c.mode==='nap'?'disabled':''}>${c.mode==='nap'?'Napping 💤':'Advance'}</button>`}
+        <button class="btn" data-act="treat" ${c.graduated?'disabled':''}>Treat <small>×${S.treats}</small></button></div>`;
+    yard.querySelectorAll('.station').forEach(e=>e.classList.toggle('sel',+e.dataset.i===c.stage));
+  }
+  const ck=JSON.stringify([S.sel,c.thread.length,c.typing,c.fits,c.answered,c.mood,c.stage]);
+  if(ck!==chatKey){ chatKey=ck;
+    $('#chead').innerHTML=`<div class="av">${av(c,38)}</div><div class="t"><div class="nm">${c.name} <span>♡</span></div><div class="sub">Chat with ${c.owner}, ${c.name}'s owner · Stage ${c.stage+1} student</div><div class="prog"><i style="width:${(c.stage+1)/7*100}%"></i></div></div><div class="mood" title="Owner mood">${[1,2,3,4,5].map(i=>`<i class="${c.mood>=i?'on':c.mood<=-i?'neg':''}"></i>`).join('')}</div>`;
+    const th=$('#thread');
+    th.innerHTML=`<div class="sec" style="text-align:center;margin:2px 0 4px">Owner chat — bond, guide, encourage</div>`+c.thread.map(m=>m.who==='o'?`<div class="msg"><div class="mav">${av(c,26)}</div><p>${esc(m.t)}${m.h?'<span class="h">♥</span>':''}</p></div>`:`<div class="msg me"><p>${esc(m.t)}</p></div>`).join('')+
+      (c.typing?`<div class="msg typing"><div class="mav">${av(c,26)}</div><p>•••</p></div>`:'');
+    th.scrollTop=th.scrollHeight;
+    const can=c.fits&&!c.answered&&!c.typing;
+    $('#chips').innerHTML=Object.keys(CHIPS).map(k=>`<button class="chip" data-act="reply" data-k="${k}" ${can?'':'disabled'}>${CHIPS[k]}</button>`).join('')+`<button class="chip safe" data-act="reply" data-k="safe" ${can?'':'disabled'}>👌 Okay</button>`;
+    $('#inp').placeholder=`Message ${c.owner}…`;
+  }
+}
+function liveCard(){ const l=$('#look'); if(l){ const v=looks(selCat()); if(l.textContent!==v) l.textContent=v; } }
+function esc(s){ return s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+function markStations(){ const c=selCat(); yard.querySelectorAll('.station').forEach(e=>e.classList.toggle('sel',+e.dataset.i===c.stage)); }
+
+/* ===== input ===== */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act, c=selCat();
+  if(a==='select'){ S.sel=b.dataset.id; cat(S.sel).unread=false; render(); markStations(); if(b.classList.contains('pick')) playSound('click'); }
+  else if(a==='advance') advance(c);
+  else if(a==='treat') treat(c);
+  else if(a==='restart'){ playSound('click'); restart(c); }
+  else if(a==='reply') reply(c,b.dataset.k);
+  else if(a==='chips'){ playSound('click'); $('#chips').scrollTo({left:0,behavior:'smooth'}); }
+  else if(a==='help'){ playSound('click'); $('#help').hidden=!$('#help').hidden; }
+  else if(a==='sound'){ soundOn=!soundOn; b.classList.toggle('off',!soundOn); b.querySelector('.w').style.display=soundOn?'':'none'; if(soundOn) playSound('click'); }
+});
+$('#help').addEventListener('click',e=>{ if(e.target.id==='help') $('#help').hidden=true; });
+$('#form').addEventListener('submit',e=>{ e.preventDefault(); const v=$('#inp').value.trim(); if(!v) return; $('#inp').value=''; freeText(selCat(),v); $('#inp').blur(); });
+
+/* ===== start ===== */
+buildCats();
+function relayout(){ document.documentElement.style.setProperty('--topH',$('.top').offsetHeight+'px'); layout(); }
+new ResizeObserver(relayout).observe(yard);
+$('.hero').addEventListener('load',relayout);
+relayout(); render();
+CATS.forEach((c,i)=>{ c.thread.push({who:'o',t:fill(LINES.start[0].t,c)}); c.fits=LINES.start[0].fit; });
+cat('panela').thread.push({who:'o',t:'Prrr… that\'s Panela\'s "am I doing this right?" face 😄'}); cat('panela').fits='EA';
+render();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

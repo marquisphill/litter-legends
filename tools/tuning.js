@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'TUTORIAL', 'SPAM', 'WALKOUT'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'TUTORIAL', 'SPAM', 'WALKOUT'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -201,8 +201,9 @@ add('Sound', [
   ['SFX_DUCK', 'Other sound effects during the star sound', '× volume', 'Turned down while the star sound plays'],
 ]);
 add('New stall celebration', [
-  ['STALLUP.delay', 'Shows up after the flush', 'ms', 'The stall pops on the floor first'], ['STALLUP.show', 'Stays up', 'ms', 'Taps do nothing; it closes on its own'],
+  ['STALLUP.delay', 'Shows up after the flush', 'ms', 'The stall pops on the floor first'], ['STALLUP.show', 'Stays up', 'ms', 'Taps close it after the runway; ✕ any time'],
   ['STALLUP.showReduce', 'Stays up with reduced motion', 'ms', ''],
+  ['CELEB_RUNWAY.taps', 'Star / stall card: taps that do nothing first', 'taps', 'So mashing buttons does not close it; ✕ always closes'], ['CELEB_RUNWAY.sec', 'Star / stall card: taps do nothing for the first', 'sec', ''],
 ]);
 add('Late game', [
   ['LATE.day', 'Cats become pros on day', 'day', ''], ['LATE.grow', 'Pro learning speed', '×', ''],

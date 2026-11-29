@@ -871,3 +871,6 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 /* hinge postures: the card sits on one screen, never on the hinge (book: the left screen; tabletop: the top screen) */
 @media (horizontal-viewport-segments:2){.stallup{padding-right:calc(100vw - env(viewport-segment-right 0 0) + 16px)}}
 @media (vertical-viewport-segments:2){.stallup{padding-bottom:calc(100vh - env(viewport-segment-bottom 0 0) + 16px)}}
+/* the ✕ on the star / Level 1 / new-stall cards: closes it any time */
+.celebx{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;width:44px;height:44px;border-radius:50%;border:2px solid #fff;
+  background:rgba(255,255,255,.85);color:var(--ink);font:700 20px Fredoka,Nunito,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 3px 0 rgba(43,58,85,.15)}

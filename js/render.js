@@ -691,7 +691,15 @@ function stallUp(lvl){if(tutPause()||document.querySelector('.starup')){setTimeo
   if(!reduce){setTimeout(()=>{confetti(big,50);ripple(big);},450);setTimeout(()=>twinkles(big,1800),600);
     setTimeout(()=>{popper(0,innerHeight,1);popper(innerWidth,innerHeight,-1);},700);setTimeout(()=>{popper(0,innerHeight*.55,1);popper(innerWidth,innerHeight*.55,-1);},1500);}
   let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>{box.remove();stallShow=Math.max(0,stallShow-1);},450);};
-  setTimeout(close,reduce?STALLUP.showReduce:STALLUP.show);box.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();});} // taps do nothing: it closes on its own (Phill, 2026-11-29)
+  setTimeout(close,reduce?STALLUP.showReduce:STALLUP.show);celebTaps(box,close);}
+/* star / Level 1 / new-stall cards: the first CELEB_RUNWAY.taps taps, and any tap in the first CELEB_RUNWAY.sec, do nothing
+   (someone mashing sweep, scrub or treats keeps the card); after that a tap closes it, and the ✕ closes it any time.
+   Nothing under the card is ever pressed, and closing never stops the celebration's sound (Phill, 2026-11-29) */
+function celebTaps(box,close){const t0=Date.now();let n=0;
+  box.insertAdjacentHTML('beforeend','<button class="celebx" aria-label="Close">✕</button>');
+  box.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();
+    if(e.target.closest('.celebx')){close();return;}
+    if(++n>CELEB_RUNWAY.taps&&Date.now()-t0>=CELEB_RUNWAY.sec*1000)close();});}
 const BOW_SVG='<svg viewBox="0 0 80 50"><path d="M40 25 C26 6 6 4 8 22 C10 38 28 36 40 25Z M40 25 C54 6 74 4 72 22 C70 38 52 36 40 25Z" class="bowloop"/><path d="M36 27 L26 48 L33 45 L37 50 L40 30Z M44 27 L54 48 L47 45 L43 50 L40 30Z" class="bowtail"/><circle cx="40" cy="25" r="7" class="bowknot"/></svg>';
 /* a party popper from a screen edge: a fan of confetti shooting up and inward (dir 1 = to the right) */
 function popper(x,y,dir){for(let k=0;k<26;k++){const d=document.createElement('span');d.className='confetti '+['dot','ribbon','star'][k%3];d.style.background=CER_COLORS[k%CER_COLORS.length];document.body.appendChild(d);
@@ -759,7 +767,7 @@ function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySele
   if(!reduce){setTimeout(()=>{confetti(big,46);ripple(big);},450);setTimeout(()=>twinkles(big,1400),600);}
   const st=$('stars');st.classList.remove('gift');void st.offsetWidth;st.classList.add('gift');
   let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>{box.remove();if(STARUP.length)setTimeout(starUp,300);},450);}; // then the next one in line (e.g. Level 1 after the fifth star)
-  setTimeout(close,lvl?(reduce?4000:6500):reduce?2200:4200);box.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();});} // taps do nothing: a stray tap can't end it early (Phill, 2026-11-29)
+  setTimeout(close,lvl?(reduce?4000:6500):reduce?2200:4200);celebTaps(box,close);}
 
 /* ===== TWIN REUNION =====
    1) both cats leave their spots (floor or their owner's arms) and arc to the middle  2) they bump, a big heart pops,

@@ -200,7 +200,7 @@ add('Sound', [
   ['SFX_DUCK', 'Other sound effects during the star sound', '× volume', 'Turned down while the star sound plays'],
 ]);
 add('New stall celebration', [
-  ['STALLUP.delay', 'Shows up after the flush', 'ms', 'The stall pops on the floor first'], ['STALLUP.show', 'Stays up', 'ms', 'Tap to close sooner'],
+  ['STALLUP.delay', 'Shows up after the flush', 'ms', 'The stall pops on the floor first'], ['STALLUP.show', 'Stays up', 'ms', 'Taps do nothing; it closes on its own'],
   ['STALLUP.showReduce', 'Stays up with reduced motion', 'ms', ''],
 ]);
 add('Late game', [

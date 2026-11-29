@@ -726,7 +726,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 }
 
 /* ===== A NEW STAR ===== */
-.starup{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;cursor:pointer;animation:fadein .3s ease-out;
+.starup{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;cursor:default;touch-action:none;animation:fadein .3s ease-out;
   background:radial-gradient(circle at 50% 45%,rgba(255,243,196,.92),rgba(228,241,252,.8) 55%,rgba(214,233,249,.7))}
 .starup.out{opacity:0;transition:opacity .45s}
 .starcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:min(420px,100%)}
@@ -848,7 +848,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 #gameover p{margin:0 0 14px}
 
 /* ===== A NEW STALL: the new toilet in the middle of the screen ===== */
-.stallup{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;cursor:pointer;animation:fadein .3s ease-out;overflow:hidden;
+.stallup{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;cursor:default;touch-action:none;animation:fadein .3s ease-out;overflow:hidden;
   background:radial-gradient(circle at 50% 42%,rgba(255,250,214,.95),rgba(214,246,234,.88) 42%,rgba(255,214,232,.82) 78%,rgba(214,233,249,.8))}
 .stallup.out{opacity:0;transition:opacity .45s}
 .stallcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:min(440px,100%)}

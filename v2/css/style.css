@@ -1069,3 +1069,32 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .stackmain .v2card .cue{flex-wrap:nowrap;gap:5px;font-size:12.5px;white-space:nowrap}
 .stackmain .rpill{font-size:12.5px;padding:2px 8px}
 @media (max-width:359px){.stackmain .v2card .cue{flex-wrap:wrap;gap:2px 5px}}
+/* fix: V1's sayrow had flex-basis:100% (made for a row); in the card's column it stretched the bubble tall */
+.v2card .sayrow,.stackmain .v2card .sayrow{flex:none;align-items:center;min-height:22px}
+.v2card .catsay{align-self:center;line-height:1.2}
+/* the picture grows into any spare height in the card (the Fold's tall panel, roomy phones); the facts stay centred beside it */
+.v2card .cchead,.stackmain .v2card .cchead{flex:1 1 auto;min-height:0;align-content:stretch;
+  grid-template-rows:1fr auto auto auto auto 1fr;grid-template-areas:'pic .' 'pic name' 'pic pers' 'pic line' 'pic tags' 'pic .'}
+.stackmain .v2card .cchead{grid-template-rows:1fr auto auto auto 1fr auto;grid-template-areas:'pic .' 'pic name' 'pic pers' 'pic line' 'pic .' 'tags tags'}
+.v2card .portrait,.stackmain .v2card .portrait{height:100%;min-height:var(--pw);max-height:min(100%,calc(var(--pw) * 2.2));aspect-ratio:auto;align-self:center;container-type:size}
+.v2card .portrait .walker,.stackmain .v2card .portrait .walker{height:min(84cqh,calc(96cqw * 64 / 56));bottom:7%}
+.v2card #dd,.stackmain .v2card #dd{position:relative;inset:auto!important;left:auto!important;top:auto!important;grid-area:pic;align-self:end;justify-self:end;margin:0 -10px -8px 0}
+.v2card .actions{margin-top:0}
+/* Fold inner (tall, narrow card column): picture on top filling the spare height, details under it */
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+  .v2card .cchead{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto auto;
+    grid-template-areas:'pic pic' 'name name' 'pers pers' 'line tags';row-gap:3px;column-gap:8px}
+  .v2card .portrait{width:100%;min-height:90px;max-height:100%;height:100%}
+  .v2card .ptags{justify-content:flex-end}
+}
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+  .v2card #dd{margin:0 6px 6px 0}
+}
+/* narrow slabs (cover screens): the badge stays inside the picture so it never covers the name/fee */
+@media (max-width:340px){.stackmain .v2card #dd{margin:0 -2px -6px 0;padding:2px 5px 3px;min-width:2.6em}.stackmain .v2card .ddn{font-size:24px}.stackmain .v2card .ddl{font-size:9px}}
+@media (max-width:340px){.stackmain .v2card .cchead{flex-shrink:0;min-height:min-content}.stackmain .v2card .portrait{min-height:0;height:var(--pw);max-height:none}.stackmain .v2card .catsay{font-size:12px}}
+@media (max-width:340px){.stackmain .v2card .treat .tcost{font-size:10.5px;padding:2px 5px;white-space:nowrap}}
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+  .v2card .cchead{grid-template-columns:auto minmax(0,1fr)}
+  .v2card .ptags{flex-wrap:wrap;row-gap:3px}
+}

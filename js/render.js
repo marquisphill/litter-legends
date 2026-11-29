@@ -233,6 +233,7 @@ function modalHTML(m){
   <li><b>Day ${LATE.day}</b>: your cats are old pros and learn ${LATE.grow}× faster. Every ${LATE.rushEvery} days is <b>⚡ Rush day</b>: ${LATE.rushCats} cats get one Rush each, for that day only. A Rush tries to push the cat ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance).</li>
   <li><b>🎯 Follow</b> on a cat's profile (or tapping the cat in a chat) locks the camera onto it. Tap the 🎯 tag on the academy to let go.</li>
   <li><b>Read the owner.</b> Every message from an owner decides which replies fit. A reply that fits works (a haggle gets you coins, asking for treats gets a donation) and they warm up; one that doesn't backfires and they cool off. The happier the owner, the fewer replies fit; the grumpier, the more. Right before a reward (secret advice, a repeat customer, home practice) they get trickier to read. ${GOLD.minMsgs} fitting replies in a row with an academy cat's owner can unlock secret advice ✨.</li>
+  <li><b>Who texts you:</b> owners of cats in the academy text whenever they like. Clients in line only start texting from day ${LINE_TALK.fromDay}, one new one every ${LINE_TALK.gapDays} days, and no more than ${LINE_TALK.max} at a time. You can text anyone in line yourself whenever you want.</li>
   <li><b>The safe reply</b> (first chat button) always answers whatever the owner just said and changes nothing. On phones, close the chat with ✕ or by swiping it down.</li>
   <li><b>Home practice 🏋️:</b> friendly chats with someone still in line don't earn money or time. Their owner practices at home instead, so the cat checks in a stage or two ahead.</li>
   <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done it gains a little confidence and a 💪 number pops up. Read it like the other signs: Divas look like they gained more than they did, Scaredy cats less, Gremlins are hard to read. A good moment to try Advance, but don't rush it.</li>
@@ -614,10 +615,11 @@ function showTip(){scheduleTip();
   const easy=calm();if(easy&&Math.random()>1/CALM.slow)return; // still learning: fewer messages, and only nice ones
   if(document.hidden||$('phone').classList.contains('show')||reuniting||tutPause())return;
   /* twins around: their owners keep bringing up the long-lost twin */
-  {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),{line,tr,fit}=twinMsg(o);
-    if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true,fit});save();lastKey='';render();}return;}}
-  const owners=S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating&&!c.stayAsk),inLine=tutAt(3)?S.queue:[];
+  {const tw=clientCats().filter(x=>twinOf(x)&&lineMayTalk(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),{line,tr,fit}=twinMsg(o);
+    if(sayOwner(o,line,true,'twin')){lineStart(o);(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true,fit});save();lastKey='';render();}return;}}
+  const owners=S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating&&!c.stayAsk),inLine=tutAt(3)?S.queue.filter(lineMayTalk):[]; // line clients: not before LINE_TALK.fromDay, and only a couple at a time
   const o=owners.length&&(Math.random()<.4||!inLine.length)?pick(owners):inLine.length?pick(inLine):null;if(!o)return;
+  lineStart(o);
   {const g=maybeGolden(o);if(g){if(sayOwner(o,g.line,true,'golden')){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();lastKey='';render();}return;}}
   {const g=maybeGift(o);if(g){if(sayOwner(o,g.line,true,'gift')){(o.chat=o.chat||[]).push({from:'owner',text:g.line,tr:g.tr,gift:true});save();lastKey='';render();}return;}}
   /* happy owners praise more, grumpy ones complain more */
@@ -628,8 +630,8 @@ function showTip(){scheduleTip();
   if(kind==='praise')md=moodShift(o,MOOD.praise);else if(kind==='complaint'){o.upset=true;md=moodShift(o,MOOD.complaint);}
   if(sayOwner(o,line,true,kind)){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,kind,fit});popMood(o,md);save();lastKey='';render();}}
 /* an owner who loved the academy is back in line: they say hello */
-function greetReturners(){if(greetT||busyMoment()||sinceCard()<CALM.quietSec*1000)return;const o=S.queue.find(q=>q.greet);if(!o)return;
-  greetT=setTimeout(()=>{greetT=null;if(!o.greet||!S.queue.includes(o))return;delete o.greet;
+function greetReturners(){if(greetT||busyMoment()||sinceCard()<CALM.quietSec*1000)return;const o=S.queue.find(q=>q.greet&&lineMayTalk(q));if(!o)return; // a returning owner's hello waits its turn like any line client
+  greetT=setTimeout(()=>{greetT=null;if(!o.greet||!S.queue.includes(o))return;delete o.greet;lineStart(o);
     const[en,tr]=o.french?pick(MOOD.backFr):[pick(MOOD.back),null],f=t=>t&&fill(t,o);
     (o.chat=o.chat||[]).push({from:'owner',text:f(en),tr:f(tr),back:true});save();if(sayOwner(o,f(en),true,'back')){lastKey='';render();}},900);}
 /* the player texts an owner: their message, typing dots, then the owner's answer (also shown in the street bubble) */

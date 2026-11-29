@@ -101,6 +101,9 @@ CHAT.goodPerMood,Chat replies,Fewer fitting replies per mood point,0.6,,per poin
 CHAT.goodMin,Chat replies,Fitting replies at least,1,,replies,
 CHAT.goodMax,Chat replies,Fitting replies at most,6,,replies,
 CHAT.trickyGood,Chat replies,Fitting replies right before a reward,2,,replies,And the owner uses a tricky line
+LINE_TALK.fromDay,Chat replies,Line clients text on their own from day,20,,day,"Before it, only owners of cats in the academy text you"
+LINE_TALK.max,Chat replies,Line clients chatting at once (most),2,,clients,You can still text any line client yourself
+LINE_TALK.gapDays,Chat replies,Days before another line client starts texting,3,,days,
 CHAT.noRepeat,Chat replies,Owner doesn't repeat their last,8,,lines,
 REPLY.hagglePct.0,Chat replies,Haggle: fee raise (min),0.1,,share,0.1 = +10%
 REPLY.hagglePct.1,Chat replies,Haggle: fee raise (max),0.22,,share,

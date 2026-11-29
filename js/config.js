@@ -563,6 +563,10 @@ const CALM={quietSec:30, // no client message for this many seconds after a tuto
   days:5,                // positive-only messages for at most this many days after the tutorial ends
   cards:['dirty','mess'],// ...or until the player has seen these first-time cards (dirty litter, sweeping up)
   slow:2};               // and messages come this many times less often meanwhile
+/* who may text the player on their own (Phill, 2026-11-29). Owners of cats in the academy text as much as they like */
+const LINE_TALK={fromDay:20, // before this day, only owners of cats in the academy text on their own; line clients wait
+  max:2,                     // at most this many line clients have started a chat with you at once
+  gapDays:3};                // a second line client only starts texting this many days after the last one started (Claude's pick)
 const WALKOUT={everyHours:12,firstPairStars:.5,pairStars:1,backPerDay:1,
   log:'🚶 {name}\'s owner got tired of waiting with nobody being trained and walked away.',loss:'⭐ {n} clients walked away: you lost {s} star.',
   over:'Game over',overText:'Nobody is left in line and the academy is empty. Start over and give those cats the training they deserve!',again:'Start over'};

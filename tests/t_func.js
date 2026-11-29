@@ -92,7 +92,7 @@ const only = process.argv[2];
     ok(post.shown === post.coins && /graduate.*bank/.test(post.sounds), 'coins land with the bank sound: ' + post.sounds);
     ok(post.alumni === 1 && /💌/.test(post.log), 'a smitten owner is coming back');
     // the return visit
-    await page.evaluate(() => { S.day = S.alumni[0].at; sendAway(S.queue[2].id); lastKey = ''; render(); });
+    await page.evaluate(() => { LINE_TALK.fromDay = 0; S.day = S.alumni[0].at; sendAway(S.queue[2].id); lastKey = ''; render(); });
     await page.waitForTimeout(1300);
     const back = await page.evaluate(() => { const o = S.queue.find(q => q.visits === 2); return o && { name: o.name, greetDone: !o.greet, sys: o.chat.some(m => m.from === 'sys'), last: o.chat[o.chat.length - 1].text, bubble: $('phone').classList.contains('show'), tag: $('door').textContent }; });
     ok(back && back.name === pre.name && back.greetDone && back.sys && back.bubble, `${back && back.name} is back in line and says: "${back && back.last}"`);

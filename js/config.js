@@ -382,7 +382,6 @@ const SPAM={presses:5,windowSec:10, // this many Advance presses on one cat with
 const WALKOUT={everyHours:12,firstPairStars:.5,pairStars:1,backPerDay:1,
   log:'🚶 {name}\'s owner got tired of waiting with nobody being trained and walked away.',loss:'⭐ {n} clients walked away: you lost {s} star.',
   over:'Game over',overText:'Nobody is left in line and the academy is empty. Start over and give those cats the training they deserve!',again:'Start over'};
-const TALK_VOL=.15;     // phone buzz when a client talks/texts (Phill 2026-11-28: was .6, too intense)
 const SWEEP_VOL=.3;      // broom sweep volume (the other sound effects play at .6)
 const SFX_DUCK=.3;       // while the star sound plays, other sound effects play at this share of their volume
 

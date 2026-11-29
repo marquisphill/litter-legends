@@ -69,7 +69,6 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     ok(await page.evaluate(() => !S.over && !$('gameover') && S.day === 1), 'Start over begins a new game');
 
     // 6) phone buzz
-    ok(await page.evaluate(() => SOUNDS.talk.vol === TALK_VOL && TALK_VOL <= .2), 'the phone buzz plays at 0.15 (was 0.6)');
     ok(!errors.length, 'no errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
     await browser.close();
   }

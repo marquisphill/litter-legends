@@ -304,6 +304,53 @@ const CHAT={
   noRepeat:8,                  // an owner doesn't repeat any of their last this many lines
   /* messages that aren't one of the lines below */
   fits:{start:'SAKJ',advice:'XK',praise:'HKEB',complaint:'EJK',twin:'AEK',back:'EKJA',golden:'K',gift:'K',any:'EAJK'},
+  /* the owner's own messages follow the same rule (Phill, 2026-11-29): praise and complaints come as whole lines;
+     advice and twin talk keep their text and end with a short closer that decides which replies fit
+     (advice: Take advice always works too; twin talk: About always works too) */
+  own:{
+    praise:[
+      {t:"This place is adorable! Go ahead, show off a little 😄",fit:'B',fr:["Cet endroit est adorable ! Allez, vantez-vous un peu 😄","This place is adorable! Go on, brag a little 😄"]},
+      {t:"Best-smelling cat school in town. I'd pay extra for that, honestly.",fit:'H',fr:["La meilleure odeur de toutes les écoles de chats. Je paierais plus pour ça !","Best-smelling cat school. I'd pay more for that!"]},
+      {t:"I've heard amazing things about Chat le Tub. You deserve a big thank-you from all of us!",fit:'K',fr:["On dit des merveilles de Chat le Tub. Un grand merci de nous tous !","People say wonderful things about Chat le Tub. A big thank-you from all of us!"]},
+      {t:"Your academy is the talk of the cat park! {name} loves it.",fit:'KE',fr:["Votre académie fait parler tout le parc à chats ! {name} adore.","Your academy is the talk of the cat park! {name} loves it."]},
+      {t:"Honestly? Best-smelling cat school in town. I'd bring treats if you asked.",fit:'TK',fr:["Franchement, ça sent bon ici. J'apporterais des friandises si vous demandiez.","Honestly, it smells nice here. I'd bring treats if you asked."]},
+      {t:"This place is adorable. {name} is going to thrive here!",fit:'KEB',fr:["Cet endroit est adorable. {name} va s'épanouir ici !","This place is adorable. {name} will thrive here!"]},
+      {t:"I've heard amazing things about Chat le Tub. Worth every coin!",fit:'KBH',fr:["On dit des merveilles de Chat le Tub. Ça vaut chaque pièce !","People say wonderful things about Chat le Tub. Worth every coin!"]},
+      {t:"Your academy is the talk of the cat park! You deserve a raise 😄",fit:'KBHE',fr:["Votre académie fait parler tout le parc ! Vous méritez une augmentation 😄","Your academy is the talk of the park! You deserve a raise 😄"]},
+      {t:"Best-smelling cat school in town. I'm in a great mood today!",fit:'KEJT',fr:["Ça sent si bon ici. Je suis de très bonne humeur aujourd'hui !","It smells so nice here. I'm in a great mood today!"]},
+      {t:"Okay, I was grumpy before, but this place is great. I might even tip!",fit:'KEBHJ',sorry:true,fr:["Bon, j'étais grognon, mais cet endroit est super. Je vais peut-être laisser un pourboire !","Okay, I was grumpy, but this place is great. I might even tip!"]},
+      {t:"Sorry I was grumpy. This place is lovely! Ask me anything, just no jokes.",fit:'HTKEAB',sorry:true,fr:["Pardon, j'étais grognon. C'est charmant ici ! Demandez-moi tout, mais pas de blagues.","Sorry, I was grumpy. It's lovely here! Ask me anything, but no jokes."]}
+    ],
+    complaint:[
+      {t:"I've been waiting forever. Do you even want {name}? Tell me you're excited, at least.",fit:'E',fr:["J'attends depuis une éternité. Vous voulez {name} ou pas ? Dites-moi que vous avez hâte, au moins.","I've been waiting forever. Do you want {name} or not? Tell me you can't wait, at least."]},
+      {t:"Your toilets look... used. Ugh. I could use a laugh after seeing that.",fit:'J',fr:["Vos toilettes ont l'air... utilisées. Beurk. J'ai besoin de rire après ça.","Your toilets look... used. Yuck. I need a laugh after that."]},
+      {t:"The last academy at least said thank you for waiting.",fit:'K',fr:["La dernière académie, au moins, disait merci de patienter.","The last academy at least said thanks for waiting."]},
+      {t:"Is it supposed to smell like this in here? Cheer me up, quick.",fit:'JE',fr:["Ça doit sentir comme ça ici ? Remontez-moi le moral, vite.","Is it supposed to smell like this? Cheer me up, quick."]},
+      {t:"Nobody has asked me a single thing about {name}. Not one!",fit:'AE',fr:["Personne ne m'a rien demandé sur {name}. Rien !","Nobody asked me anything about {name}. Nothing!"]},
+      {t:"I've been waiting forever. Make it up to me somehow 🙄",fit:'JEK',fr:["J'attends depuis une éternité. Rattrapez-vous 🙄","I've been waiting forever. Make it up to me 🙄"]},
+      {t:"The last academy at least offered coffee. What have YOU got?",fit:'BEJ',fr:["La dernière académie offrait au moins du café. Et vous, vous avez quoi ?","The last academy at least offered coffee. What have you got?"]},
+      {t:"Hmph. Your toilets look... used. I'm grumpy, but I'm not hard to please.",fit:'EJKA',fr:["Hmph. Vos toilettes ont l'air utilisées. Je suis grognon, mais pas difficile.","Hmph. Your toilets look used. I'm grumpy, but not hard to please."]},
+      {t:"Is it supposed to smell like this? Okay, fine, I'm listening. Say something.",fit:'EJKB',fr:["Ça doit sentir comme ça ? Bon, d'accord, j'écoute. Dites quelque chose.","Is it supposed to smell like this? Okay, fine, I'm listening. Say something."]},
+      {t:"I'm annoyed, but I'll get over it. Just don't ask me for anything.",fit:'EJKAB',fr:["Je suis agacé, mais ça va passer. Ne me demandez rien, c'est tout.","I'm annoyed, but it'll pass. Just don't ask me for anything."]}
+    ],
+    adviceEnd:[
+      {t:"Trust me on this one.",fit:'K',fr:["Faites-moi confiance.","Trust me."]},
+      {t:"Any questions?",fit:'KA',fr:["Des questions ?","Any questions?"]},
+      {t:"Silly cat, right? 😹",fit:'KAJ',fr:["Drôle de chat, hein ? 😹","Funny cat, huh? 😹"]},
+      {t:"I'm just so happy {name} is with you!",fit:'KAJE',fr:["Je suis tellement content que {name} soit chez vous !","I'm so happy {name} is with you!"]},
+      {t:"Sorry I was grumpy before. Tell me anything, just nothing about money.",fit:'KAJEB',sorry:true,fr:["Pardon d'avoir été grognon. Dites-moi tout, mais pas d'argent.","Sorry I was grumpy. Tell me anything, but no money."]},
+      {t:"Sorry I was grumpy. Ask me anything! Just no jokes.",fit:'KAEBHT',sorry:true,fr:["Pardon, j'étais grognon. Demandez-moi tout ! Mais pas de blagues.","Sorry, I was grumpy. Ask me anything! But no jokes."]}
+    ],
+    twinEnd:[
+      {t:"Sorry, I'm rambling.",fit:'A',fr:["Pardon, je radote.","Sorry, I'm rambling."]},
+      {t:"Thanks for listening 🥺",fit:'AK',fr:["Merci de m'écouter 🥺","Thanks for listening 🥺"]},
+      {t:"Anyway! Enough about me.",fit:'AE',fr:["Bref ! Assez parlé de moi.","Anyway! Enough about me."]},
+      {t:"Okay, I'll stop being sad now.",fit:'AEJ',fr:["Bon, j'arrête d'être triste.","Okay, I'll stop being sad."]},
+      {t:"You're a good listener, you know that?",fit:'AEKB',fr:["Vous savez écouter, vous savez ?","You're a good listener, you know?"]},
+      {t:"Sorry I was cranky earlier. It's been a rough week.",fit:'AEKJB',sorry:true,fr:["Pardon d'avoir été grognon. Quelle semaine !","Sorry I was cranky. What a week!"]},
+      {t:"Sorry I was cranky earlier. Ask me anything, I'm feeling generous.",fit:'AEKJHT',sorry:true,fr:["Pardon d'avoir été grognon. Demandez-moi tout, je suis généreux.","Sorry I was cranky. Ask me anything, I'm feeling generous."]}
+    ]
+  },
   /* what the owner says next. fit = the replies that fit it; mid = how the safe reply answers it (ask, share, worry, open, doubt);
      fr = the French owner's version [French, English]; tricky = used right before a reward; sorry = only from an owner who's grumpy (mood below 0) */
   prompts:[

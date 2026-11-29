@@ -608,8 +608,8 @@ function showTip(){scheduleTip();
   const easy=calm();if(easy&&Math.random()>1/CALM.slow)return; // still learning: fewer messages, and only nice ones
   if(document.hidden||$('phone').classList.contains('show')||reuniting||tutPause())return;
   /* twins around: their owners keep bringing up the long-lost twin */
-  {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),[line,tr]=twinLine(o);
-    if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true});save();lastKey='';render();}return;}}
+  {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),{line,tr,fit}=twinMsg(o);
+    if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true,fit});save();lastKey='';render();}return;}}
   const owners=S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating&&!c.stayAsk),inLine=tutAt(3)?S.queue:[];
   const o=owners.length&&(Math.random()<.4||!inLine.length)?pick(owners):inLine.length?pick(inLine):null;if(!o)return;
   {const g=maybeGolden(o);if(g){if(sayOwner(o,g.line,true,'golden')){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();lastKey='';render();}return;}}
@@ -617,11 +617,10 @@ function showTip(){scheduleTip();
   /* happy owners praise more, grumpy ones complain more */
   const m=o.mood||0,mix={advice:MSG_MIX.advice,praise:Math.max(.05,MSG_MIX.praise+m*MOOD.msgTilt),complaint:easy?0:Math.max(.05,MSG_MIX.complaint-m*MOOD.msgTilt)};
   let r=Math.random()*(mix.advice+mix.praise+mix.complaint),kind='advice';for(const[t,w]of Object.entries(mix)){if(r<w){kind=t;break;}r-=w;}
-  let line,tr,md=0;const nm=t=>t.replaceAll('{name}',o.name);
-  if(kind==='advice'){if(o.french){const[a,b]=pick((FR_TIPS[o.pers]||[]).concat(FR_TIPS.any));line=nm(a);tr=nm(b);}else line=nm(pick((TIPS[o.pers]||[]).concat(TIPS.any)));}
-  else if(kind==='praise'){if(o.french){const[a,b]=pick(FR_PRAISE);line=nm(a);tr=nm(b);}else line=nm(pick(PRAISE));md=moodShift(o,MOOD.praise);}
-  else{if(o.french){const[a,b]=pick(FR_COMPLAINTS);line=nm(a);tr=nm(b);}else line=nm(pick(COMPLAINTS));o.upset=true;md=moodShift(o,MOOD.complaint);}
-  if(sayOwner(o,line,true,kind)){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,kind});popMood(o,md);save();lastKey='';render();}}
+  /* the line is picked for the owner's mood before their message moves it (how many replies fit follows the mood rule) */
+  const msg=kind==='advice'?tipMsg(o):ownerMsg(o,kind);if(!msg)return;const{line,tr,fit}=msg;let md=0;
+  if(kind==='praise')md=moodShift(o,MOOD.praise);else if(kind==='complaint'){o.upset=true;md=moodShift(o,MOOD.complaint);}
+  if(sayOwner(o,line,true,kind)){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,kind,fit});popMood(o,md);save();lastKey='';render();}}
 /* an owner who loved the academy is back in line: they say hello */
 function greetReturners(){if(greetT||busyMoment()||sinceCard()<CALM.quietSec*1000)return;const o=S.queue.find(q=>q.greet);if(!o)return;
   greetT=setTimeout(()=>{greetT=null;if(!o.greet||!S.queue.includes(o))return;delete o.greet;
@@ -646,7 +645,7 @@ function sendReply(id,kind){const o=who(id);if(!o||typing)return;(o.chat=o.chat|
     if(dt>0)got.push(['🐟',`+${plural(dt,'treat')}`]);
     if(now.prep>before.prep)got.push(['🏋️',`Practicing at home: ${prepText(o).replace('🏋️ ','')} head start`]);
     if(r.lvl)got.push(['💡',`${o.name} moved up to stage ${o.stage+1}`]);
-    o.chat.push({from:'owner',text:r.line,tr:r.tr,mix:r.mix,gift:r.gift,twin:r.twin,kind:r.kind,got:got.length?got:undefined});save();sayOwner(o,r.line,false,r.gift?'gift':r.twin?'twin':'reply');
+    o.chat.push({from:'owner',text:r.line,tr:r.tr,mix:r.mix,gift:r.gift,twin:r.twin,kind:r.kind,fit:r.msgFit,got:got.length?got:undefined});save();sayOwner(o,r.line,false,r.gift?'gift':r.twin?'twin':'reply');
     if(r.lvl){const i=S.slots.findIndex(s=>s.cat===o);playSound('up');flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'💡 Stage '+(o.stage+1)+'!'});lastKey='';}
     /* a long run of fitting replies can unlock golden advice; otherwise the owner says something new to reply to */
     const g=r.golden,nx=r.next;if(g||nx){typing=true;setTimeout(()=>{typing=false;if(!who(id)){render();return;}

@@ -284,6 +284,21 @@ function nextPrompt(o){const tricky=rewardNext(o),want=tricky?Math.min(goodCount
   let best=choose(o.seenP||[]);if(!best.length){o.seenP=[];best=choose([]);}if(!best.length)return null;
   const i=pick(best),p=CHAT.prompts[i];o.seenP=[...(o.seenP||[]),i].slice(-CHAT.noRepeat);
   return o.french?{line:fill(p.fr[0],o),tr:fill(p.fr[1],o),fit:p.fit,mid:p.mid}:{line:fill(p.t,o),fit:p.fit,mid:p.mid};}
+/* the owner's own messages (advice, praise, complaints, twin talk) follow the same rule: pick the line or closer
+   whose fitting replies number about goodCount (fewer right before a reward) */
+function pickByFit(o,list){const want=rewardNext(o)?Math.min(goodCount(o),CHAT.trickyGood):goodCount(o);let best=[],bs=1e9;
+  for(const p of list){if((o.french&&!p.fr)||(p.sorry&&(o.mood||0)>=0))continue;const n=fitCodes(o,p.fit).length;if(!n)continue;
+    const sc=Math.abs(n-want);if(sc<bs){bs=sc;best=[p];}else if(sc===bs)best.push(p);}return best.length?pick(best):null;}
+const txt=(o,p)=>o.french?[fill(p.fr[0],o),fill(p.fr[1],o)]:[fill(p.t,o),null];
+/* returns {line,tr,fit}; base = [text, translation] for advice / twin talk */
+function ownerMsg(o,kind,base){
+  if(kind==='praise'||kind==='complaint'){const p=pickByFit(o,CHAT.own[kind]);if(!p)return null;const[a,b]=txt(o,p);return{line:a,tr:b,fit:p.fit};}
+  const p=pickByFit(o,CHAT.own[kind+'End']);if(!p)return{line:base[0],tr:base[1]};const[a,b]=txt(o,p);
+  return{line:base[0]+' '+a,tr:base[1]&&b?base[1]+' '+b:null,fit:p.fit+(kind==='advice'?'X':'')};}
+/* a tip about the cat (what About and the owner's advice messages say) */
+function tipMsg(o){const base=o.french?(([a,b])=>[fill(a,o),fill(b,o)])(pick((FR_TIPS[o.pers]||[]).concat(FR_TIPS.any))):[fill(pick((TIPS[o.pers]||[]).concat(TIPS.any)),o),null];
+  return ownerMsg(o,'advice',base);}
+function twinMsg(o){return ownerMsg(o,'twin',twinLine(o));}
 /* what the safe reply is answering: the owner's latest message (an upset owner always gets an apology) */
 function midContext(o){if(o.upset)return 'complaint';const m=ctxMsg(o);
   if(!m)return 'start';return m.twin?'twin':m.golden?'golden':m.back?'back':m.mid&&MID.me[m.mid]?m.mid:MID.me[m.kind]?m.kind:'any';}
@@ -342,10 +357,9 @@ function replyCore(o,kind){o.h=o.h||0;let key,ch=null;const inLine=!enrolled(o),
       return{line:fill(pick(OWNER_LINES.dazzleYes),o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n,key:'dazzleYes',fit};}}
   else if(kind==='about'){if(!fit)key='aboutBad';else{save();
     /* a twin's owner can't stop talking about the lost twin */
-    if(twin){o.twinHeard=true;const[a,b]=twinLine(o);return{line:a,tr:b,ch:null,key:'about',twin:true,fit,prompt:true};}
+    if(twin){o.twinHeard=true;const t=twinMsg(o);return{line:t.line,tr:t.tr,msgFit:t.fit,ch:null,key:'about',twin:true,fit,prompt:true};}
     /* a tip about the cat: the owner's answer is advice, which is the next thing to reply to */
-    if(o.french){const[fr,en]=pick(FR_TIPS[o.pers]||FR_TIPS.any);return{line:fill(fr,o),tr:fill(en,o),ch:null,key:'about',kind:'advice',fit,prompt:true};}
-    return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null,key:'about',kind:'advice',fit,prompt:true};}}
+    const t=tipMsg(o);return{line:t.line,tr:t.tr,msgFit:t.fit,ch:null,key:'about',kind:'advice',fit,prompt:true};}}
   save();if(o.french&&FR_LINES[key]){const[fr,en]=pick(FR_LINES[key]);return{line:fill(fr,o),tr:fill(en,o),ch,key,fit};}
   return{line:fill(pick(OWNER_LINES[key+'_'+mid]||OWNER_LINES[key]),o),ch,key,fit};}
 /* what an owner in line says when a friendly reply makes them want to practice at home */

@@ -86,7 +86,7 @@ function drawStall(i,swap){const s=D.stalls[i],c=s.cat!=null&&catById(s.cat),st=
   const dirty=s.open&&s.uses>=LITTER.dirtyAfter;
   place(s.stink,STALL_X[i],STALL_FLOOR-f.w*a+10,80,80,802);s.stink.style.display=dirty?'':'none';
   place(s.scrubEl,STALL_X[i]+f.w/2+10,STALL_FLOOR-20,64,64,1300);s.scrubEl.style.display=dirty?'':'none';
-  s.scrubEl.innerHTML=`🧽<small>${LITTER.cleanTaps-s.scrub}</small>`;}
+  s.scrubEl.innerHTML=`<b class="sp">🧽<small>${LITTER.cleanTaps-s.scrub}</small></b>`;}
 
 /* street clients */
 function drawLine(){D.line.forEach((o,k)=>{if(!o.el){o.el=el('owner arrive idle',`<img src="demo/img/owner${o.sprite}.webp" alt=""><span class="tag"><img src="demo/img/i_coin.webp" alt="">${o.fee}</span>`);

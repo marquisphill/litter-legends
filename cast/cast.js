@@ -92,8 +92,8 @@ function drawStall(i,swap){const s=D.stalls[i],c=s.cat!=null&&catById(s.cat);
   place(s.fx,STALL_X[i],STALL_FLOOR,STALL_SIZE,STALL_SIZE,600);
   if(swap){s.fx.classList.remove('swap');void s.fx.offsetWidth;s.fx.classList.add('swap');}
   const dirty=s.open&&s.uses>=LITTER.dirtyAfter;
-  place(s.scrubEl,STALL_X[i]-STALL_SIZE*.36,STALL_FLOOR-STALL_SIZE*.38,64,64,1300);s.scrubEl.style.display=dirty?'':'none';
-  s.scrubEl.innerHTML=`🧽<small>${LITTER.cleanTaps-s.scrub}</small>`;}
+  place(s.scrubEl,STALL_X[i]-STALL_SIZE*.2,STALL_FLOOR-STALL_SIZE*.36,64,64,1300);s.scrubEl.style.display=dirty?'':'none';
+  s.scrubEl.innerHTML=`<b class="sp">🧽<small>${LITTER.cleanTaps-s.scrub}</small></b>`;}
 
 /* street clients */
 function drawLine(){D.line.forEach((o,k)=>{if(!o.el){o.el=el('owner arrive idle',`<img src="cast/img/dave.webp" alt=""><span class="tag">🪙 <b>${o.fee}</b></span><span class="holds">${o.name}</span>`);

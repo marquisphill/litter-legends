@@ -26,6 +26,15 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
   ok(Math.abs(byMood[0].avg - 4) <= .5, 'about half fit at a neutral mood (4 of 7 buttons, plus the safe reply)');
   const sorry = await page.evaluate(() => { const o = S.queue[1]; o.mood = 1; let n = 0; for (let i = 0; i < 40; i++) { const p = nextPrompt(o); if (CHAT.prompts.find(x => x.sorry && x.t.replaceAll('{name}', o.name) === p.line)) n++; } o.mood = 0; return n; });
   ok(sorry === 0, 'a happy owner never says sorry for being grumpy');
+  // 3b) the owner's own messages follow the same rule (Phill, 2026-11-29)
+  const own = await page.evaluate(() => { const o = S.queue[1]; o.french = false; const out = {};
+    for (const m of [-4, 0, 5]) { o.mood = m; const r = {}; for (const k of ['praise', 'complaint', 'advice']) { let sum = 0; for (let i = 0; i < 30; i++) { const x = k === 'advice' ? tipMsg(o) : ownerMsg(o, k); sum += fitCodes(o, x.fit.replace('X', '')).length; } r[k] = +(sum / 30).toFixed(1); } out[m] = r; }
+    o.mood = 0; const t = S.queue[0]; t.mood = 0; const tw = twinMsg(t); return { out, tw }; });
+  ok(['praise', 'complaint', 'advice'].every(k => own.out[5][k] < own.out[0][k] && own.out[0][k] < own.out[-4][k]), 'owner messages: fewer fitting replies the happier they are ' + JSON.stringify(own.out));
+  ok(!!own.tw.fit && /Tofu/.test(own.tw.line), `twin talk ends with a line that sets the replies: "${own.tw.line}"`);
+  const shown2 = await page.evaluate(() => { S.slots.forEach(x => x.cat && (x.cat.mood = 0)); const keep = S.queue; S.queue = []; hushOff(); const r = Math.random; Math.random = () => .99; showTip(); Math.random = r; S.queue = keep;
+    const all = S.slots.map(x => x.cat).filter(Boolean).map(c => c.chat[c.chat.length - 1]).filter(m => m && m.kind); const m = all[0]; return m && [m.kind, m.fit, m.text]; });
+  ok(!!(shown2 && shown2[1]), 'a message that arrives on its own carries which replies fit: ' + JSON.stringify(shown2));
   // 4) a reply that fits works and warms them up; one that doesn't backfires and cools them off
   const fitRes = await page.evaluate(() => { const o = S.slots[1].cat; o.french = false; o.upset = false; o.mood = 0; o.pos = 0; o.goldenOffer = false; o.golden = false; S.tutGrads = 2;
     const say = (fit, mid) => o.chat.push({ from: 'owner', text: 'x', fit, mid });

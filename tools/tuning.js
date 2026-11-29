@@ -6,7 +6,11 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
+<<<<<<< HEAD
 const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'TREAT_SPAM'];
+=======
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'LEVELS'];
+>>>>>>> 950e4aa4262b1198ae4b55a557e39c93825e7114
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -58,7 +62,7 @@ add('Trouble', [
 ]);
 add('Academy', [
   ['CFG.queueSize', 'Clients waiting outside', 'clients', ''],
-  ['CFG.maxStalls', 'Most stalls in Level 1', 'stalls', 'Four stalls + 5 stars = Level 1 complete. The floor has room for 4: keep it at 4 or lower'],
+  ['CFG.maxStalls', 'Most stalls in Level 1', 'stalls', 'Four stalls + 5 stars = Level 1 complete. Keep it equal to LEVELS.1.spots'],
   ['CFG.walkSpeed', 'Cat walking speed', '% floor/sec', ''],
   ['CFG.mobileYard', 'Academy width on phones', 'px', 'Bigger = bigger cats on phones (you swipe around it)'],
   ['CFG.camEase', 'Camera follow snappiness', '', 'Higher = the camera catches up faster'],
@@ -89,6 +93,9 @@ add('Shop', [
   ['UPS.bath.cost.0', 'New stall (3rd stall)', 'coins', 'The tutorial reward gives this one free if you have not bought it yet'],
   ['UPS.bath.cost.1', 'New stall (4th stall)', 'coins', ''],
   ['UPS.whisper.cost.0', 'Cat whisperer', 'coins', "Shows each cat's chance of moving up a stage"],
+  ['UPS.whisper.days', 'Cat whisperer lasts', 'game days', 'Then it wears off and can be bought again (Phill, 2026-11-29)'],
+  ['LEVELS.5.whisperDays', 'Level 5: the 100-coin whisperer lasts', 'game days', 'Phill'],
+  ['UPS.sweep.cost.0', 'Sweep all, 1st (Level 5 shop)', 'coins', 'Cleans the floor litter and every dirty toilet at once (Phill, 2026-11-29)'], ['UPS.sweep.cost.1', 'Sweep all, 2nd (last)', 'coins', 'Two uses in all (Phill)'],
   ['LITTER.hintSec', 'Advance glows after a litter visit', 'real sec', 'Treats cost is CFG.treatCost'],
   ['LITTER.dirtyAfter', 'Visits before a litter is dirty', 'visits', ''],
   ['LITTER.dirtyGain', 'Dirty litter gives', 'share of gain', '0.5 = half the confidence (at least 1)'],
@@ -224,6 +231,15 @@ add('Advance spam', [
   ['SPAM.presses', 'Presses that count as spam', 'presses', 'On one cat, within the window (Claude\'s pick)'], ['SPAM.windowSec', 'Spam window', 'real sec', 'Claude\'s pick'],
   ['SPAM.napBeforeDays', 'Nap lasts until', 'days before deadline', ''], ['SPAM.hardMult', 'Odds after the nap', '×', 'Claude\'s pick'],
   ['SPAM.runStars', 'Stars lost when it runs away', 'stars', ''], ['SPAM.practiceNapDays', 'Corner & Panela nap', 'days', 'Claude\'s pick'],
+]);
+add('Levels', [
+  ['LEVELS.1.spots', 'Level 1: most stalls', 'stalls', 'Same as CFG.maxStalls'],
+  ['LEVELS.2.spots', 'Level 2: toilets in all (open + locked)', 'toilets', '4 new (Phill, 2026-11-29)'], ['LEVELS.2.open', 'Level 2: toilets open at the start', 'toilets', 'Your 4 + 1 bonus (Phill)'],
+  ['LEVELS.2.price', 'Level 2: unlocking a toilet costs', 'coins', "Claude's pick"],
+  ['LEVELS.3.spots', 'Level 3: toilets in all', 'toilets', '2 new, locked (Phill)'], ['LEVELS.3.price', 'Level 3: unlocking a toilet costs', 'coins', "Claude's pick"],
+  ['LEVELS.4.spots', 'Level 4: toilets in all', 'toilets', '1 new, locked (Phill)'], ['LEVELS.4.price', 'Level 4: unlocking a toilet costs', 'coins', "Claude's pick"],
+  ['LEVELS.5.spots', 'Level 5: toilets in all', 'toilets', "1 new, locked: Claude's pick"],
+  ['LEVELS.5.prices.whisper', 'Level 5: Cat whisperer price', 'coins', 'Phill'], ['LEVELS.5.prices.bath', 'Level 5: stall price', 'coins', 'Phill'],
 ]);
 add('Empty academy', [
   ['WALKOUT.everyHours', 'A client walks away every', 'game hours', 'Only while no cat is in the academy'],

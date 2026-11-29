@@ -101,6 +101,9 @@ CHAT.goodPerMood,Chat replies,Fewer fitting replies per mood point,0.6,,per poin
 CHAT.goodMin,Chat replies,Fitting replies at least,1,,replies,
 CHAT.goodMax,Chat replies,Fitting replies at most,6,,replies,
 CHAT.trickyGood,Chat replies,Fitting replies right before a reward,2,,replies,And the owner uses a tricky line
+LINE_TALK.fromDay,Chat replies,Line clients text on their own from day,20,,day,"Before it, only owners of cats in the academy text you"
+LINE_TALK.max,Chat replies,Line clients chatting at once (most),2,,clients,You can still text any line client yourself
+LINE_TALK.gapDays,Chat replies,Days before another line client starts texting,3,,days,
 CHAT.noRepeat,Chat replies,Owner doesn't repeat their last,8,,lines,
 REPLY.hagglePct.0,Chat replies,Haggle: fee raise (min),0.1,,share,0.1 = +10%
 REPLY.hagglePct.1,Chat replies,Haggle: fee raise (max),0.22,,share,
@@ -219,6 +222,8 @@ STAR_EQ.midQ,Sound,Star sound: mid boost width (Q),0.9,,Q,Lower = wider
 STAR_EQ.highHz,Sound,Star sound: high boost from,6000,,Hz,
 STAR_EQ.highDb,Sound,Star sound: high boost,3,,dB,
 SFX_DUCK,Sound,Other sound effects during the star sound,0.3,,× volume,Turned down while the star sound plays
+WHISPER_MUSIC.fadeIn,Sound,Whisper theme fade in,2,,seconds,Main theme crossfades to the whisper version when the Cat whisperer starts
+WHISPER_MUSIC.fadeOut,Sound,Whisper theme fade out,1,,seconds,Back to the main theme when the Cat whisperer runs out
 STALLUP.delay,New stall celebration,Shows up after the flush,700,,ms,The stall pops on the floor first
 STALLUP.show,New stall celebration,Stays up,5000,,ms,Taps close it after the runway; ✕ any time
 STALLUP.showReduce,New stall celebration,Stays up with reduced motion,2600,,ms,

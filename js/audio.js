@@ -43,9 +43,12 @@ const SOUNDS={
 /* background music: the composer's WAV exactly as delivered ("Main theme music_v4.wav": 16 bars at 90 BPM + a short quiet tail).
    It loops by starting a fresh copy every `loopSamples` (16 bars less a quarter beat, per Phill's ear), while the previous copy's tail
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
-const MUSIC={file:'music/main_theme.wav',loopSamples:1874250,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars (1,881,600) minus a quarter beat (7,350); by Phill's ear: 16 bars left a gap, half a beat early came in too soon (2026-11-29)
+/* whisper version ("Main theme music_v4-WHISPER CLONE", Phill): the same track with a harmony melody. It starts with every copy of the
+   main theme on the same sample, muted; while the Cat whisperer is on the two crossfade (WHISPER_MUSIC in config.js), so the shared
+   parts stay at one level and only the new melody comes in. Missing file: the main theme plays alone. */
+const MUSIC={file:'music/main_theme.wav',whisper:'music/main_theme_whisper.wav',loopSamples:1874250,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars (1,881,600) minus a quarter beat (7,350); by Phill's ear: 16 bars left a gap, half a beat early came in too soon (2026-11-29)
 const AUDIO_KEY='litter-legends-audio';
-const Audio_={ctx:null,buffers:{},music:null,musicGain:null,hush:0,duck:0,sfxBus:null,playing:{},settings:{muted:false,sfx:.8,music:.5}};
+const Audio_={ctx:null,buffers:{},music:null,musicGain:null,mainGain:null,whisperGain:null,whisperOn:false,hush:0,duck:0,sfxBus:null,playing:{},settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}
 const saveAudio=()=>{try{localStorage.setItem(AUDIO_KEY,JSON.stringify(Audio_.settings))}catch(e){}};
 
@@ -61,17 +64,27 @@ function startAudio(){
   Audio_.musicGain=Audio_.ctx.createGain();Audio_.musicGain.connect(Audio_.ctx.destination);syncMusicVolume();
   /* the loop length is counted at the WAV's own sample rate: the browser converts the decoded copy to the device rate
      (often 48 kHz), and timing the loop from that copy made it restart 1.7 s early and overlap the ending */
-  fetch(MUSIC.file).then(r=>r.arrayBuffer()).then(b=>{const rate=wavRate(b);return Audio_.ctx.decodeAudioData(b).then(buf=>startMusic(buf,rate));}).catch(()=>{});
+  const load=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>{const rate=wavRate(b);return Audio_.ctx.decodeAudioData(b).then(buf=>({buf,rate}));});
+  /* both versions are decoded before the loop starts, so every copy of each starts on the same sample */
+  Promise.all([load(MUSIC.file),load(MUSIC.whisper).catch(()=>null)]).then(([m,w])=>startMusic(m.buf,m.rate,w&&w.buf)).catch(()=>{});
 }
 /* sample rate written in a WAV file's header (fmt chunk); null if it can't be read */
 function wavRate(ab){try{const v=new DataView(ab),tag=o=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
   if(tag(0)!=='RIFF'||tag(8)!=='WAVE')return null;
   for(let o=12;o+8<=v.byteLength;){const id=tag(o),size=v.getUint32(o+4,true);if(id==='fmt ')return v.getUint32(o+12,true);o+=8+size+(size&1);}}catch(e){}return null;}
-function startMusic(buf,fileRate){if(Audio_.music)return;
+function startMusic(buf,fileRate,wbuf){if(Audio_.music)return;
   const ctx=Audio_.ctx,period=MUSIC.loopSamples/(fileRate||44100);let next=ctx.currentTime+.05;
-  const pump=()=>{while(next<ctx.currentTime+1.5){const src=ctx.createBufferSource();src.buffer=buf;src.connect(Audio_.musicGain);src.start(next);next+=period;}};
-  pump();Audio_.music={buffer:buf,period,timer:setInterval(pump,250)};
+  const bus=g=>{const n=ctx.createGain();n.gain.value=g;n.connect(Audio_.musicGain);return n;};
+  Audio_.mainGain=bus(1);if(wbuf)Audio_.whisperGain=bus(0);
+  const play=(b,out)=>{const src=ctx.createBufferSource();src.buffer=b;src.connect(out);src.start(next);};
+  const pump=()=>{syncWhisper();while(next<ctx.currentTime+1.5){play(buf,Audio_.mainGain);if(wbuf)play(wbuf,Audio_.whisperGain);next+=period;}};
+  pump();Audio_.music={buffer:buf,whisper:wbuf||null,period,timer:setInterval(pump,250)};
 }
+/* crossfade main ↔ whisper version when the Cat whisperer starts or runs out (checked 4 times a second) */
+function syncWhisper(){const w=Audio_.whisperGain;if(!w)return;
+  const on=typeof whisperOn==='function'&&!!S&&whisperOn();if(on===Audio_.whisperOn)return;Audio_.whisperOn=on;
+  const t=Audio_.ctx.currentTime,len=on?WHISPER_MUSIC.fadeIn:WHISPER_MUSIC.fadeOut;
+  for(const[g,to]of[[w,on?1:0],[Audio_.mainGain,on?0:1]]){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(to,t+len);}}
 function syncMusicVolume(){if(!Audio_.musicGain)return;const s=Audio_.settings;
   Audio_.musicGain.gain.setTargetAtTime(s.muted||Audio_.hush>0?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}
 /* the game pauses when the tab is hidden, so the music does too */

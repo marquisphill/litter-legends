@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'LEVELS', 'TREAT_SPAM'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'LINE_TALK', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'WHISPER_MUSIC', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'LEVELS', 'TREAT_SPAM'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -118,6 +118,9 @@ add('Chat replies', [
   ['CHAT.goodPerMood', 'Fewer fitting replies per mood point', 'per point', 'Happier owner: fewer fit. Grumpier: more'],
   ['CHAT.goodMin', 'Fitting replies at least', 'replies', ''], ['CHAT.goodMax', 'Fitting replies at most', 'replies', ''],
   ['CHAT.trickyGood', 'Fitting replies right before a reward', 'replies', 'And the owner uses a tricky line'],
+  ['LINE_TALK.fromDay', 'Line clients text on their own from day', 'day', 'Before it, only owners of cats in the academy text you'],
+  ['LINE_TALK.max', 'Line clients chatting at once (most)', 'clients', 'You can still text any line client yourself'],
+  ['LINE_TALK.gapDays', 'Days before another line client starts texting', 'days', ''],
   ['CHAT.noRepeat', 'Owner doesn\'t repeat their last', 'lines', ''],
   ['REPLY.hagglePct.0', 'Haggle: fee raise (min)', 'share', '0.1 = +10%'],
   ['REPLY.hagglePct.1', 'Haggle: fee raise (max)', 'share', ''],
@@ -199,6 +202,8 @@ add('Sound', [
   ['STAR_EQ.midHz', 'Star sound: mid boost centre', 'Hz', 'Done at playback; the file is untouched'], ['STAR_EQ.midDb', 'Star sound: mid boost', 'dB', ''], ['STAR_EQ.midQ', 'Star sound: mid boost width (Q)', 'Q', 'Lower = wider'],
   ['STAR_EQ.highHz', 'Star sound: high boost from', 'Hz', ''], ['STAR_EQ.highDb', 'Star sound: high boost', 'dB', ''],
   ['SFX_DUCK', 'Other sound effects during the star sound', '× volume', 'Turned down while the star sound plays'],
+  ['WHISPER_MUSIC.fadeIn', 'Whisper theme fade in', 'seconds', 'Main theme crossfades to the whisper version when the Cat whisperer starts'],
+  ['WHISPER_MUSIC.fadeOut', 'Whisper theme fade out', 'seconds', 'Back to the main theme when the Cat whisperer runs out'],
 ]);
 add('New stall celebration', [
   ['STALLUP.delay', 'Shows up after the flush', 'ms', 'The stall pops on the floor first'], ['STALLUP.show', 'Stays up', 'ms', 'Taps close it after the runway; ✕ any time'],

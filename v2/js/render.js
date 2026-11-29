@@ -405,7 +405,7 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
     if(w.use)useDone(w);
     const t=w.path&&w.path[0];
     if(!t){if(w.mode==='escape')escaped(w);else if(w.mode==='leave'){w.el.remove();walkers.delete(w.id);}else if(w.mode==='feast')arriveFeast(w);else if(!w.blocked)newTarget(w,w.slot);continue;}
-    const dx=t.x-w.x,dy=(t.y-w.y)/A*1.75*0.57,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt*(w.mode==='escape'?ESCAPE.speed:w.mode==='feast'||w.fast?TREAT_RUSH.speed:1);
+    const dx=t.x-w.x,dy=(t.y-w.y)/A*1.75*0.57,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt*(w.mode==='escape'?(w.escSpeed||1):w.mode==='feast'||w.fast?TREAT_RUSH.speed:1);
     if(dist<=stepLen){w.x=t.x;w.y=t.y;w.path.shift();
       if(!w.path.length&&!w.mode){w.fast=false;const atStall=w.toStall||w.blocked;w.el.classList.toggle('atstall',atStall);
         w.wait=atStall?rand(1,2)+w.r*SIGNS.stallLinger:rand(1,3.5)*(1-.5*w.r);
@@ -509,10 +509,12 @@ function maybeEscape(){const now=Date.now();
   const pool=[...walkers.values()].filter(w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;
     return c&&c.id===w.id&&!c.tutorial&&!c.graduating&&!c.blocked&&!napping(c)&&!c.stayAsk&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
   if(!pool.length)return;nextEscape=now+rand(...ESCAPE.gap)*1000;startEscape(pick(pool));}
-function startEscape(w){const c=S.slots[w.slot].cat;w.mode='escape';w.wait=0;w.path=exitPath(w);w.el.classList.add('escaping');w.el.classList.remove('atstall');
+/* walk length of a path in the same units frame() steps in, so an escape can be paced to ESCAPE.runSec */
+function pathLen(w,path){const A=floorAspect();let x=w.x,y=w.y,L=0;for(const t of path){L+=Math.hypot(t.x-x,(t.y-y)/A*1.75*0.57);x=t.x;y=t.y;}return L;}
+function startEscape(w){const c=S.slots[w.slot].cat;w.mode='escape';w.wait=0;w.path=exitPath(w);w.escSpeed=pathLen(w,w.path)/(CFG.walkSpeed*ESCAPE.runSec);w.el.classList.add('escaping');w.el.classList.remove('atstall');
   const b=document.createElement('button');b.className='catchme';b.dataset.act='catch';b.dataset.id=w.id;b.textContent='👆 Catch!';
   b.setAttribute('aria-label',`Catch ${c.name} before they escape`);$('cats').appendChild(b);w.cta=b;playSound('sneak');
-  if(reduce){w.x=ENTRY.x;w.y=ENTRY.y;place(w);w.escT=setTimeout(()=>escaped(w),ESCAPE.reduceSec*1000);}placeCta(w);panTo(ENTRY.x+20,ENTRY.y+22,true);
+  if(reduce){w.x=ENTRY.x;w.y=ENTRY.y;place(w);w.escT=setTimeout(()=>escaped(w),ESCAPE.runSec*1000);}placeCta(w);panTo(ENTRY.x+20,ENTRY.y+22,true);
   if(stacked.matches)render();}
 function placeCta(w){const b=w.cta;if(!b)return;b.style.left=w.x+'%';b.style.top=w.y+'%';b.style.setProperty('--lift',w.el.offsetHeight+'px');b.style.zIndex=Math.max(130,Math.round(w.y)+60);}
 function stopEscape(w){if(!w||w.mode!=='escape')return false;clearTimeout(w.escT);w.mode=null;w.el.classList.remove('escaping');if(w.cta){w.cta.remove();w.cta=null;}

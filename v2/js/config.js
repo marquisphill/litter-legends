@@ -510,9 +510,8 @@ const ESCAPE={
   idleSec:10,                  // seconds without a tap, click or key before cats start sneaking out
   fromDay:6,                   // no cat sneaks out before this day: escapes start after the practice round (Phill: "around a late day"; the day is Claude's pick)
   gap:[3,6],                   // seconds between escape attempts while nobody is around
-  speed:1.25,                  // escaping cats walk this many times faster than usual
+  runSec:35,                   // seconds an escaping cat takes from where it is to out the door: its walk is paced to take this long (Phill, 2026-11-29; was a fixed 1.25× walk, a few seconds)
   repLoss:1,                   // star points lost when a cat gets away (same as a missed deadline)
-  reduceSec:6,                 // reduced motion: seconds a cat waits at the door before it's gone
   owner:["WHAT?! {name} ran away?! Don't ever call me again.","You LOST {name}?! Unbelievable.","{name} just showed up at home. Alone. We're done here."],
   ownerFr:[["Quoi?! {name} s'est enfui?! C'est fini!","What?! {name} ran away?! We're done!"]]
 };

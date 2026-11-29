@@ -9,7 +9,7 @@ const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html')); await page.evaluate(() => localStorage.clear()); await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html'));
   await page.evaluate(() => { ESCAPE.idleSec = 1e9; startAudio(); });
-  let ready = false; for (let k = 0; k < 60 && !ready; k++) { await page.waitForTimeout(250); ready = await page.evaluate(() => !!Audio_.music && !!Audio_.buffers.star); }
+  let ready = false; for (let k = 0; k < 60 && !ready; k++) { await page.waitForTimeout(250); ready = await page.evaluate(() => !!Audio_.music && !!Audio_.buffers.star && !!Audio_.buffers.gift); }
   ok(ready, 'music is playing and the star sound is loaded');
   const gain = () => page.evaluate(() => Audio_.musicGain.gain.value);
   const g0 = await gain();
@@ -47,6 +47,10 @@ const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-
   await page.evaluate(() => playSound('graduate')); await page.waitForTimeout(600);
   const gr1 = await gain(); await page.waitForTimeout(3600); const gr2 = await gain();
   ok(gr1 < 0.01 && Math.abs(gr2 - g0) < 0.02, `a cat graduates: music ${gr1.toFixed(3)} while it plays, back to ${gr2.toFixed(2)} after`);
+  // the French grand gift song hushes it too (7.8s; Phill 2026-11-29)
+  await page.evaluate(() => playSound('gift')); await page.waitForTimeout(600);
+  const fg1 = await gain(); await page.waitForTimeout(6500); const fg2 = await gain(); await page.waitForTimeout(1600); const fg3 = await gain();
+  ok(fg1 < 0.01 && fg2 < 0.01 && Math.abs(fg3 - g0) < 0.02, `French gift song: music ${fg1.toFixed(3)} / ${fg2.toFixed(3)} while it plays, back to ${fg3.toFixed(2)} after`);
   // other sounds don't touch the music
   await page.evaluate(() => playSound('treat')); await page.waitForTimeout(300);
   ok(Math.abs((await gain()) - g0) < 0.02, 'a treat sound leaves the music alone');

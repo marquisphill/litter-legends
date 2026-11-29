@@ -19,7 +19,7 @@ const SOUNDS={
   bank:{file:'../sounds/coins_in_bank.wav',vol:.6},  // coins land in your bank: any time your coins go up (client pays at graduation, reunion gifts)
   reunite:{file:'../sounds/reunite_medley_v2.wav',vol:.6,hushMusic:true}, // twins reunited ("reunite medly_v2.wav")
   gifttreat:{file:'../sounds/client_gives_treats.wav',vol:GIFTTREAT_VOL}, // an owner donates treats (also the reunion treat gift): "client gives treats to academy.wav"
-  gift:{file:'../sounds/french_gift.wav',vol:.6},    // song when you accept a French grand gift: "French grand gift song.wav", byte-identical (2026-11-29)
+  gift:{file:'../sounds/french_gift.wav',vol:.6,hushMusic:true},    // song when you accept a French grand gift: "French grand gift song.wav", byte-identical (2026-11-29); the main theme goes silent until it ends (Phill, 2026-11-29)
   star:{file:'../sounds/star.wav',vol:STAR_VOL,eq:STAR_EQ,hushMusic:true,duckSfx:true}, // the academy earns a star (center-screen star); the main theme goes silent until it ends
   sneak:{file:'../sounds/escape_sneak.wav',vol:.6},   // a cat starts sneaking out (Catch! sign appears)
   caught:{file:'../sounds/escape_caught.wav',vol:.6}, // you catch an escaping cat

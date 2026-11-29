@@ -5,7 +5,7 @@
    Rows are keyed by their place in config.js (e.g. CFG.secPerHour, PERS.gremlin.weight, UPS.bath.cost.2).
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
-const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
+const CONFIG = path.join(__dirname, '..', 'v2', 'js', 'config.js'); // the game is V2 now (V1 at the root is frozen)
 const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'LINE_TALK', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'WHISPER_MUSIC', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'GRAD_COMBO', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'LEVELS', 'TREAT_SPAM'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
@@ -227,8 +227,7 @@ add('Escapes', [
   ['ESCAPE.idleSec', 'Idle time before cats sneak out', 'real sec', ''],
   ['ESCAPE.fromDay', 'First day cats can sneak out', 'day', 'After the practice round (Claude\'s pick)'],
   ['ESCAPE.gap.0', 'Between escape attempts (min)', 'real sec', ''], ['ESCAPE.gap.1', 'Between escape attempts (max)', 'real sec', ''],
-  ['ESCAPE.speed', 'Escaping cats walk at', '× walk', ''], ['ESCAPE.repLoss', 'Star points lost per escape', 'points', ''],
-  ['ESCAPE.reduceSec', 'Reduced motion: seconds at the door', 'real sec', ''],
+  ['ESCAPE.runSec', 'Time an escaping cat takes to get out the door', 'real sec', 'Phill, 2026-11-29'], ['ESCAPE.repLoss', 'Star points lost per escape', 'points', ''],
 ]);
 add('Tutorial', [
   ['TUTORIAL.days.0', 'Free play before T3', 'game days', 'Claude\'s pick; T2 starts at the first practice graduate'],

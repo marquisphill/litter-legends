@@ -132,7 +132,7 @@ const only = process.argv[2];
     ok(!e2.mode && !e2.cta && e2.inAcademy, 'tapping Catch! keeps the cat');
     // let one get away (fast walk for the test)
     const before = await page.evaluate(() => ({ rep: S.rep, n: S.slots.filter(s => s.cat).length }));
-    await page.evaluate(() => { ESCAPE.speed = 6; lastActive = Date.now() - 11000; nextEscape = 0; });
+    await page.evaluate(() => { ESCAPE.runSec = 1; lastActive = Date.now() - 11000; nextEscape = 0; });
     await page.waitForTimeout(1300); await page.evaluate(() => { nextEscape = Date.now() + 99999; }); // one escaper only
     let gone = false; for (let k = 0; k < 60 && !gone; k++) { await page.waitForTimeout(250); gone = await page.evaluate(n => S.slots.filter(s => s.cat).length < n, before.n); }
     await page.waitForTimeout(200);

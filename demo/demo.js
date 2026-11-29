@@ -272,7 +272,7 @@ function renderCard(popDot){const c=selCat(),card=$('catcard'),ct=$('contract');
       <div class="cc-line"><img src="demo/img/i_coin.webp" alt="">Fee: <b>${c.practice?CFG.tutorialPay:c.fee}</b></div>
       <div class="cc-line"><img src="demo/img/i_day.webp" alt="">${c.practice?'Deadline: none ∞':`Deadline: Day ${c.due} <span class="${dl<=5?'late':''}">(${dl<=0?'today!':dl+' left'})</span>`}</div></div></div>
     <div class="cc-prog"><b>Training Progress<span>${STAGES[c.stage]}</span></b><div class="dots">${dots}</div></div>
-    <div class="cue ${cue.cls}">${cue.t}${whisper?` · <span class="odds">🔮 ${Math.round(odds(c)*100)}% · ⏳ ${D.whisperUntil-D.day}d</span>`:''}</div>
+    ${whisper||c.graduating?`<div class="cue ${cue.cls}">${cue.t}${whisper?` · <span class="odds">🔮 ${Math.round(odds(c)*100)}% · ⏳ ${D.whisperUntil-D.day}d</span>`:''}</div>`:''}<!-- the readiness pill comes with the Cat whisperer only (Phill, 2026-11-29) -->
     <div class="btns"><button class="btn adv${Date.now()<D.glowUntil?' glow':''}" data-act="advance" ${c.graduating?'disabled':''}>Advance ▶</button>
       <button class="btn trt" data-act="treat" ${c.graduating?'disabled':''}>Treat ♥ <small>${D.treats>0?'×'+D.treats:CFG.treatCost+'¢'}</small></button></div>`;}
 function renderShopRow(){const r=$('shoprow');const st=D.stalls.find(s=>!s.open);

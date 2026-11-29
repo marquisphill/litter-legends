@@ -82,8 +82,12 @@ function place(e,x,y,w,h,z){e.style.width=w+'px';e.style.height=h+'px';e.style.t
 const IMG={};function preload(src){if(IMG[src])return;const i=new Image();i.src=src;IMG[src]=i;}
 const catImg=c=>`cast/img/${c.char}.webp`;
 /* a cat in parts: tail and ears behind the body, each turning around its own pivot (cast/img/parts.json) */
-function rigHTML(char){const m=PARTS[char];if(!m)return `<div class="rig ${char}"><img class="p main" src="cast/img/${char}.webp" alt=""></div>`;
+/* held = the client's own cat, drawn in their arms between the body and the hands (Phill, 2026-11-29) */
+function heldHTML(m,held){const h=m.hold,pc=PARTS[held],ar=pc?pc.w/pc.h:.8,ph=m.w/m.h,w=h.h*ar/ph;
+  return `<div class="held" style="left:${h.x-w/2}%;top:${h.b-h.h}%;width:${w}%;height:${h.h}%">${rigHTML(held)}</div>`;}
+function rigHTML(char,held){const m=PARTS[char];if(!m)return `<div class="rig ${char}"><img class="p main" src="cast/img/${char}.webp" alt=""></div>`;
   return `<div class="rig ${char}">${m.layers.map(L=>L.n==='body'?`<img class="p main" src="cast/img/${char}_body.webp" alt="">`
+    :L.n==='hands'?(held&&m.hold?heldHTML(m,held):'')+`<img class="p hands" src="cast/img/${char}_hands.webp" alt="">`
     :`<img class="p ${L.n}" style="transform-origin:${L.o[0]}% ${L.o[1]}%" src="cast/img/${char}_${L.n}.webp" alt="">`).join('')}</div>`;}
 const face=o=>`cast/img/${who(o)}.webp`;
 /* the academy itself, in the main game's look: sky street, IN tab, butter checker floor, js/art.js furniture */
@@ -110,7 +114,7 @@ function drawStall(i,swap){const s=D.stalls[i],c=s.cat!=null&&catById(s.cat);
   s.scrubEl.innerHTML=`<b class="sp">🧽<small>${LITTER.cleanTaps-s.scrub}</small></b>`;}
 
 /* street clients */
-function drawLine(){D.line.forEach((o,k)=>{if(!o.el){o.el=el('owner arrive idle'+(o.dog?' dogline':''),`<div class="pbob">${rigHTML(o.dog?'dog':who(o))}</div><span class="tag">🪙 <b>${o.fee}</b></span><span class="holds">${o.name}</span>`);
+function drawLine(){D.line.forEach((o,k)=>{if(!o.el){o.el=el('owner arrive idle'+(o.dog?' dogline':''),`<div class="pbob">${o.dog?rigHTML('dog'):rigHTML(who(o),o.char)}</div><span class="tag">🪙 <b>${o.fee}</b></span><span class="holds">${o.name}</span>`);
     o.el.dataset.act='owner';o.el.dataset.id=o.id;setTimeout(()=>o.el&&o.el.classList.remove('arrive'),900);}
   o.el.querySelector('.tag b').textContent=o.fee;
   const hh=o.dog?OWNER_H*.62:OWNER_H,[ww]=sizeOf(o.dog?'cast/img/dog.webp':face(o),hh);place(o.el,OWNER_X(k),OWNER_BOTTOM,ww,hh,100+k);o.el.style.transition='transform .8s ease,opacity .6s';o.el.classList.toggle('sel',D.selOwner===o.id);});
@@ -322,7 +326,7 @@ function renderCard(popDot){const c=selCat(),card=$('catcard'),ct=$('contract');
       <div class="cc-line"><i class="em">🪙</i>Fee: <b>${c.practice?CFG.tutorialPay:c.fee}</b></div>
       <div class="cc-line"><i class="em">📅</i>${c.practice?'Deadline: none ∞':`Deadline: Day ${c.due} <span class="${dl<=5?'late':''}">(${dl<=0?'today!':dl+' left'})</span>`}</div></div></div>
     <div class="cc-prog"><b>Training Progress<span>${STAGES[c.stage]}</span></b><div class="dots">${dots}</div></div>
-    <div class="cue ${cue.cls}">${cue.t}${whisper?` · <span class="odds">🔮 ${Math.round(odds(c)*100)}% · ⏳ ${D.whisperUntil-D.day}d</span>`:''}</div>
+    ${whisper||c.graduating?`<div class="cue ${cue.cls}">${cue.t}${whisper?` · <span class="odds">🔮 ${Math.round(odds(c)*100)}% · ⏳ ${D.whisperUntil-D.day}d</span>`:''}</div>`:''}<!-- the readiness pill comes with the Cat whisperer only (Phill, 2026-11-29) -->
     <div class="btns"><button class="btn adv${Date.now()<D.glowUntil?' glow':''}" data-act="advance" ${c.graduating?'disabled':''}>Advance ▶</button>
       <button class="btn trt" data-act="treat" ${c.graduating?'disabled':''}>Treat ♥ <small>${D.treats>0?'×'+D.treats:CFG.treatCost+'¢'}</small></button></div>`;}
 function renderShopRow(){const r=$('shoprow');const st=D.stalls.find(s=>!s.open);
@@ -431,5 +435,5 @@ function start(){
     requestAnimationFrame(frame);}
   requestAnimationFrame(frame);}
 addEventListener('resize',()=>{layout();});if(window.ResizeObserver)new ResizeObserver(()=>layout()).observe($('yardbox'));
-fetch('cast/img/parts.json').then(r=>r.json()).then(j=>{PARTS=j;for(const[k,m]of Object.entries(j)){preload(`cast/img/${k}.webp`);m.layers.forEach(L=>preload(`cast/img/${k}_${L.n==='body'?'body':L.n}.webp`));}}).catch(()=>{})
+fetch('cast/img/parts.json').then(r=>r.json()).then(j=>{PARTS=j;for(const[k,m]of Object.entries(j)){preload(`cast/img/${k}.webp`);m.layers.forEach(L=>preload(`cast/img/${k}_${L.n}.webp`));}}).catch(()=>{})
   .then(()=>Promise.all(Object.values(IMG).map(i=>i.decode().catch(()=>{})))).then(start);

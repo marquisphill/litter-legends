@@ -54,11 +54,16 @@ const clearCards = page => page.evaluate(() => { STARUP.length = 0; document.que
     await setup(page, { third: true });
     await page.evaluate(() => { S.coins = 99999; S.rep = 40; lastKey = ''; render(); window._sounds = []; });
     await page.evaluate(() => { $('side').dataset.tab = 'ups'; });
-    await page.click('#b-bath'); await page.waitForTimeout(2300);
-    const card = await page.evaluate(() => { const c = document.querySelector('.starup:not(.out)'); return c && c.textContent.replace(/\s+/g, ' ').trim(); });
+    await page.click('#b-bath');
+    let card = null; // the new-stall card comes first, then the Level 1 card
+    for (let k = 0; k < 60 && !card; k++) { await page.waitForTimeout(250); card = await page.evaluate(() => { const c = document.querySelector('.starup:not(.out)'); return c && c.textContent.replace(/\s+/g, ' ').trim(); }); }
     ok(/Level 1 complete/.test(card || '') && /5 open/.test(card), 'card: ' + card);
     await page.screenshot({ path: `${OUT}/levels-card-${nm}.png` });
-    await page.click('.starup'); await page.waitForTimeout(1400);
+    for (let k = 0; k < 60 && await page.evaluate(() => !!document.querySelector('.starup')); k++) await page.waitForTimeout(250); // it closes on its own
+    await page.waitForTimeout(1500);
+    const bonus = await page.evaluate(() => { const c = document.querySelector('.stallup'); return c && c.textContent.replace(/\s+/g, ' ').trim(); });
+    ok(/Bonus toilet/.test(bonus || ''), 'then the bonus toilet celebration: ' + bonus);
+    await page.screenshot({ path: `${OUT}/levels-bonus-${nm}.png` });
     const st = await page.evaluate(() => ({ stalls: document.querySelectorAll('.stall').length, locked: document.querySelectorAll('.stall.locked').length, flush: _sounds.filter(s => s === 'flush').length, alert: $('alerts').textContent }));
     ok(st.stalls === 8 && st.locked === 3, `8 toilets on the floor, 3 locked (${st.stalls}/${st.locked})`);
     ok(st.flush >= 2, 'the bought stall and the bonus toilet each flush: ' + st.flush);

@@ -28,6 +28,7 @@ CFG.maxOdds,Training,Best possible Advance chance,0.95,,0–1,
 CFG.treatBoost,Training,Confidence from a treat,30,,points,
 CFG.accidentLoss,Training,Confidence lost on a failed Advance,20,,points,
 CFG.regressChance,Training,Chance a failed Advance slips a stage,0.35,,0–1,
+CFG.messyRegress,Training,Slip-back chance while a stall is dirty or litter needs sweeping,1.4,,×,1.4 = 40% more likely (0.35 → 0.49)
 CFG.slipBackComfort,Training,Extra confidence after slipping back,50,,points,
 CFG.tutorialPerDay,Training,Corner / Panela confidence per day,300,,points/day,The practice cats learn a little every hour
 CFG.lidChance,Trouble,Chance trouble is a lid left down,0.55,,0–1,Otherwise litter gets tracked on the floor
@@ -69,6 +70,8 @@ SIGNS.eagerAbove,Readiness signs,Hops eagerly above,0.7,,0–1,Readiness level
 UPS.bath.cost.0,Shop,New stall (3rd stall),150,,coins,The tutorial reward gives this one free if you have not bought it yet
 UPS.bath.cost.1,Shop,New stall (4th stall),350,,coins,
 UPS.whisper.cost.0,Shop,Cat whisperer,500,,coins,Shows each cat's chance of moving up a stage
+UPS.whisper.days,Shop,Cat whisperer lasts,20,,game days,"Then it wears off and can be bought again (Phill, 2026-11-29)"
+LEVELS.5.whisperDays,Shop,Level 5: the 100-coin whisperer lasts,5,,game days,Phill
 UPS.sweep.cost.0,Shop,"Sweep all, 1st (Level 5 shop)",500,,coins,"Cleans the floor litter and every dirty toilet at once (Phill, 2026-11-29)"
 UPS.sweep.cost.1,Shop,"Sweep all, 2nd (last)",500,,coins,Two uses in all (Phill)
 LITTER.hintSec,Shop,Advance glows after a litter visit,4,,real sec,Treats cost is CFG.treatCost
@@ -212,6 +215,9 @@ STAR_EQ.midQ,Sound,Star sound: mid boost width (Q),0.9,,Q,Lower = wider
 STAR_EQ.highHz,Sound,Star sound: high boost from,6000,,Hz,
 STAR_EQ.highDb,Sound,Star sound: high boost,3,,dB,
 SFX_DUCK,Sound,Other sound effects during the star sound,0.3,,× volume,Turned down while the star sound plays
+STALLUP.delay,New stall celebration,Shows up after the flush,700,,ms,The stall pops on the floor first
+STALLUP.show,New stall celebration,Stays up,5000,,ms,Taps do nothing; it closes on its own
+STALLUP.showReduce,New stall celebration,Stays up with reduced motion,2600,,ms,
 LATE.day,Late game,Cats become pros on day,100,,day,
 LATE.grow,Late game,Pro learning speed,2.5,,×,
 LATE.rushEvery,Late game,Rush day every,100,,days,

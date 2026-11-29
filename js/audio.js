@@ -6,7 +6,8 @@ const SOUNDS={
   back:{file:'sounds/advance_back.mp3',vol:.6},     // cat slips back a stage
   graduate:{file:'sounds/graduate.mp3',vol:.6,hushMusic:true}, // graduation ceremony (starts with the celebration, ~3.2s); the main theme goes silent until it ends (Phill, 2026-11-29)
   levelup:{file:'sounds/graduate.mp3',vol:.6},     // level up (same as graduation for now)
-  flush:{file:'sounds/toilet_flush.wav',vol:.6},   // a new stall opens (plays together with levelup)
+  flush:{file:'sounds/toilet_flush.wav',vol:.6},   // a new stall opens (plays on its own, right away)
+  // newstall:{file:'sounds/new_stall.wav',vol:.6,hushMusic:true}, // the big center-screen new-stall celebration; the main theme goes silent until it ends (waiting for Phill's music; silent until then)
   talk:{file:'sounds/client_talk.mp3',vol:BUZZ_VOL},      // an owner texts and is UPSET (a complaint): one phone buzz (Phill, 2026-11-29: the buzz is only for upset messages)
   happytext:{file:'sounds/happy_text.wav',vol:.6}, // an owner texts and is NOT upset (praise, advice, gifts, golden advice, twin talk, hellos, thanks): "soft chime phone message (positive).wav"
   treat:{file:'sounds/give_treat.wav',vol:.6},     // giving a treat (file used exactly as delivered)

@@ -98,7 +98,7 @@ function walkTick(){if(!tutDone()||S.over)return null;
   let lost=0,st=0;if(S.walked%2===0){st=S.walked===2?WALKOUT.firstPairStars:WALKOUT.pairStars;lost=loseStars(st);
     log(WALKOUT.loss.replace('{n}',S.walked).replace('{s}',st===.5?'half a':st===1?'a':st));}
   if(!S.queue.length)S.over=true;save();return{o,lost,st,over:!!S.over};}
-function nextDay(){S.day++;
+function nextDay(){S.day++;if(S.whisperUntil===S.day)log('🔮 The Cat whisperer wore off. Buy it again in the shop to keep seeing the odds.');
   const mess=S.event&&S.event.type==='litter';
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
     if(!c.blocked&&!mess&&!c.tutorial&&!napping(c)&&!c.stayAsk)c.comfort=Math.min(100,c.comfort+grow(c));
@@ -125,8 +125,13 @@ function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.gradu
     flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'Stage '+(c.stage+1)+'!'});save();return 'up';
   }else{let out='stay';c.comfort=Math.max(5,c.comfort-CFG.accidentLoss);
     let msg=`💦 ${c.name} wasn't ready yet.`;
-    if(!c.tutorial&&c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=baseComfort(c)+CFG.slipBackComfort;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
+    if(!c.tutorial&&c.stage>0&&Math.random()<slipChance()){out='back';c.stage--;c.comfort=baseComfort(c)+CFG.slipBackComfort;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
     updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:'Not yet',bad:true});save();return out;}}
+/* chance a failed Advance slips a client's cat back a stage: higher while the academy is messy (a dirty stall or litter on the floor to sweep) */
+/* the Cat whisperer lasts UPS.whisper.days game days after you buy it */
+const whisperOn=()=>(S.whisperUntil||0)>S.day,whisperLeft=()=>Math.max(0,(S.whisperUntil||0)-S.day);
+const messy=()=>dirtyStalls()>0||!!(S.event&&S.event.type==='litter');
+const slipChance=()=>Math.min(1,CFG.regressChance*(messy()?CFG.messyRegress:1));
 function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,bonus=0;
   if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;bonus=Math.round(c.fee*MOOD.payPerPoint*Math.max(0,c.mood||0));pay=c.fee+tip+bonus;}
   if(c.tutorial)S.tutGrads=(S.tutGrads||0)+1;
@@ -323,12 +328,12 @@ const stallCap=()=>levelInfo().spots; // toilets on the floor right now, locked 
 function upPrice(u){if(u.fromLevel&&lvl()<u.fromLevel)return undefined;
   if(u.id==='bath'&&S.slots.length>=stallCap())return null;
   const L=levelInfo(),cheap=(L.prices||{})[u.id];
-  if(cheap!=null)return u.id==='whisper'&&S.up.whisper?null:cheap; // Level 5 prices replace the old ones; the whisperer is still bought once
+  if(u.id==='whisper')return whisperOn()?null:cheap!=null?cheap:u.cost[0]; // lasts UPS.whisper.days, then you can buy it again
+  if(cheap!=null)return cheap; // Level 5 prices replace the old ones
   if(u.id==='bath'&&L.price!=null)return L.price; // unlocking a level's locked toilet
   const l=u.repeat?0:S.up[u.id]||0;return l<u.cost.length?u.cost[l]:null;}
-/* anything for Sweep all to clean: litter on the floor or a dirty toilet */
-const messy=()=>!!S.event||S.slots.some(s=>(s.uses||0)>=LITTER.dirtyAfter);
-function sweepAll(){if(!messy())return false;S.event=null;S.slots.forEach(s=>{if((s.uses||0)>=LITTER.dirtyAfter){s.uses=0;s.scrub=0;}});
+/* Sweep all (Level 5 shop): clears the floor litter and every dirty toilet (messy() is above) */
+function sweepAll(){if(!messy())return false;if(S.event&&S.event.type==='litter')S.event=null;S.slots.forEach(s=>{if((s.uses||0)>=LITTER.dirtyAfter){s.uses=0;s.scrub=0;}});
   log('🧹 Swept all: the floor and every toilet are clean.');return true;}
 /* returns true if bought. Repeat items (treats) never sell out */
 function buy(id){const u=UPS.find(x=>x.id===id);if(!u)return false;const price=upPrice(u);if(u.soon||price==null||S.coins<price)return false;
@@ -336,6 +341,7 @@ function buy(id){const u=UPS.find(x=>x.id===id);if(!u)return false;const price=u
   S.coins-=price;if(id==='treats'){S.treats=(S.treats||0)+1;save();return true;}
   S.up[id]=(S.up[id]||0)+1;
   if(id==='sweep'){sweepAll();save();return true;}
+  if(id==='whisper'){const d=levelInfo().whisperDays||u.days;S.whisperUntil=S.day+d;log(`🔮 Bought the Cat whisperer: you see the real odds for ${d} days.`);save();return true;}
   if(id==='bath')S.slots.push({cat:null});log(id==='bath'&&lvl()>1?'🔓 You unlocked a toilet.':`Bought ${u.name}.`);checkLevel();save();return true;}
 /* Level 1 is done with four stalls and a 5-star academy; Levels 2 to 5 when every locked toilet is unlocked */
 const levelDone=()=>lvl()===1?S.slots.length>=CFG.maxStalls&&stars()>=5:lvl()<=LAST_LEVEL&&S.slots.length>=stallCap();
@@ -366,5 +372,6 @@ if(!S.ups4){const was={flush:[120],litter:[80,200],bath:[150,350,600,900,1300,18
 if(!S.tut)S.tut={seen:{},off:true}; // saves from before the tutorial: no tutorial
 else if(S.tut.step!=null)S.tut={seen:{}}; // the first tutorial (one card after another) was in progress: start the new one
 else if(S.tut.done)S.tut={seen:{},practiceDone:true}; // finished or skipped the first tutorial: first-time cards from here on
+if(S.up&&S.up.whisper&&S.whisperUntil==null)S.whisperUntil=S.day+UPS.find(u=>u.id==='whisper').days; // saves from before the whisperer ran out: it lasts its full time from now
 if(S.tut&&S.tut.stage==null)S.tut.stage=S.tut.practiceDone||S.tut.off?6:1; // saves from before T1–T5: finished practice = done
 checkLevel();

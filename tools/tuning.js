@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'TUTORIAL', 'SPAM', 'WALKOUT', 'LEVELS'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'TUTORIAL', 'SPAM', 'WALKOUT', 'LEVELS'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -48,6 +48,7 @@ add('Training', [
   ['CFG.treatBoost', 'Confidence from a treat', 'points', ''],
   ['CFG.accidentLoss', 'Confidence lost on a failed Advance', 'points', ''],
   ['CFG.regressChance', 'Chance a failed Advance slips a stage', '0–1', ''],
+  ['CFG.messyRegress', 'Slip-back chance while a stall is dirty or litter needs sweeping', '×', '1.4 = 40% more likely (0.35 → 0.49)'],
   ['CFG.slipBackComfort', 'Extra confidence after slipping back', 'points', ''],
   ['CFG.tutorialPerDay', 'Corner / Panela confidence per day', 'points/day', 'The practice cats learn a little every hour'],
 ]);
@@ -88,6 +89,8 @@ add('Shop', [
   ['UPS.bath.cost.0', 'New stall (3rd stall)', 'coins', 'The tutorial reward gives this one free if you have not bought it yet'],
   ['UPS.bath.cost.1', 'New stall (4th stall)', 'coins', ''],
   ['UPS.whisper.cost.0', 'Cat whisperer', 'coins', "Shows each cat's chance of moving up a stage"],
+  ['UPS.whisper.days', 'Cat whisperer lasts', 'game days', 'Then it wears off and can be bought again (Phill, 2026-11-29)'],
+  ['LEVELS.5.whisperDays', 'Level 5: the 100-coin whisperer lasts', 'game days', 'Phill'],
   ['UPS.sweep.cost.0', 'Sweep all, 1st (Level 5 shop)', 'coins', 'Cleans the floor litter and every dirty toilet at once (Phill, 2026-11-29)'], ['UPS.sweep.cost.1', 'Sweep all, 2nd (last)', 'coins', 'Two uses in all (Phill)'],
   ['LITTER.hintSec', 'Advance glows after a litter visit', 'real sec', 'Treats cost is CFG.treatCost'],
   ['LITTER.dirtyAfter', 'Visits before a litter is dirty', 'visits', ''],
@@ -199,6 +202,10 @@ add('Sound', [
   ['STAR_EQ.midHz', 'Star sound: mid boost centre', 'Hz', 'Done at playback; the file is untouched'], ['STAR_EQ.midDb', 'Star sound: mid boost', 'dB', ''], ['STAR_EQ.midQ', 'Star sound: mid boost width (Q)', 'Q', 'Lower = wider'],
   ['STAR_EQ.highHz', 'Star sound: high boost from', 'Hz', ''], ['STAR_EQ.highDb', 'Star sound: high boost', 'dB', ''],
   ['SFX_DUCK', 'Other sound effects during the star sound', '× volume', 'Turned down while the star sound plays'],
+]);
+add('New stall celebration', [
+  ['STALLUP.delay', 'Shows up after the flush', 'ms', 'The stall pops on the floor first'], ['STALLUP.show', 'Stays up', 'ms', 'Taps do nothing; it closes on its own'],
+  ['STALLUP.showReduce', 'Stays up with reduced motion', 'ms', ''],
 ]);
 add('Late game', [
   ['LATE.day', 'Cats become pros on day', 'day', ''], ['LATE.grow', 'Pro learning speed', '×', ''],

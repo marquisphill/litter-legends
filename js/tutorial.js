@@ -128,7 +128,7 @@ const EVENTS=[
   ['twins',()=>{const o=S.queue.find(q=>twinOf(q));return o&&{name:twinOf(o).name,id:o.id};},5],
   ['reunite',()=>tutFind(TUT_AT.reunite),5],
   ['missed',()=>(S.missed||0)>0,2],
-  ['whisper',()=>S.up.whisper>0&&tutFind(TUT_AT.odds),1],
+  ['whisper',()=>whisperOn()&&tutFind(TUT_AT.odds),1],
   ['dirty',()=>!!document.querySelector(TUT_AT.scrub),6],
   ['golden',()=>{const o=who(noteId());return o&&o.goldenOffer&&nameOf(o);},6],
   ['gift',()=>{const o=who(noteId());return o&&o.giftOffer&&nameOf(o);},6],
@@ -150,7 +150,7 @@ function tutAfter(){const k=tutCur.key,A=TUTORIAL.after;let line=A[k];
   cd.querySelector('p').insertAdjacentHTML('afterend',`<p class="tutafter">${tutFill(line||'')}</p>`);
   cd.querySelector('.tutfoot').insertAdjacentHTML('beforeend',`<button class="tutnext" data-act="tutnext">${TUTORIAL.ok}</button>`);
   const nb=cd.querySelector('.tutnext');if(nb&&!stacked.matches)nb.focus({preventScroll:true});}
-const tutBusy=()=>celebrating.size||STARUP.length||document.querySelector('.starup')||levelUntil>Date.now()||openModal||reuniting;
+const tutBusy=()=>celebrating.size||STARUP.length||document.querySelector('.starup')||stallShow||levelUntil>Date.now()||openModal||reuniting;
 function tutWatch(){if(!tutOn()){if(tutCur)tutHide();return;}const now=Date.now();
   if(tutCur){if(tutCur.d.at==='phone')clearTimeout(noteTimer); // the message stays up while its card explains it
     const k=tutCur.key;const f=!tutCur.done&&DONE[k];if(f&&f()){if(k==='arrive'){tutClose();return;}tutAfter();}

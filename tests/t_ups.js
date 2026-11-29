@@ -1,6 +1,7 @@
 // the three upgrades, Level 1 complete, old-save refunds, the litter-use bar
 const { open, setup, audit, OUT } = require('./lib');
 const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
+const STALL_WAIT = 8200;
 (async () => {
   for (const size of ['desk', 'big', 'phone']) {
     console.log('== shop and Level 1 at', size);
@@ -49,7 +50,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => { S.rep = 20; S.coins = 1000; buy('bath'); lastKey = ''; render(); });
     ok(await page.evaluate(() => S.slots.length === 3 && !S.level1), '3 stalls and 5 stars: not yet');
     await page.evaluate(() => { $('side').dataset.tab = 'ups'; });
-    await page.click('#b-bath'); await page.waitForTimeout(2600);
+    await page.click('#b-bath'); await page.waitForTimeout(STALL_WAIT); // the Level 1 card waits for the new-stall card
     const r = await page.evaluate(() => ({ l1: !!S.level1, card: !!document.querySelector('.starup.levelup') }));
     ok(r.l1 && r.card, 'the 4th stall finishes Level 1 and shows the card');
     ok(!errors.length, 'no page errors ' + errors.join(' | '));
@@ -99,7 +100,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     ok(ripe, 'the selected cat\'s Advance button glows');
     ok(await page.evaluate(() => _sounds.includes('litterdone')), 'the litterdone sound slot is called (silent until the file exists)');
     // with the whisperer the percent shows
-    await page.evaluate(() => { S.up.whisper = 1; _floats = []; for (const w of walkers.values()) { w.wait = 0; newTarget(w, w.slot); } });
+    await page.evaluate(() => { S.up.whisper = 1; S.whisperUntil = S.day + 20; _floats = []; for (const w of walkers.values()) { w.wait = 0; newTarget(w, w.slot); } });
     let pct = null;
     for (let k = 0; k < 60 && !pct; k++) { await page.waitForTimeout(200); pct = await page.evaluate(() => _floats.find(t => /%/.test(t))); }
     ok(pct && /confidence · 🔮 \d+%/.test(pct), 'with the Cat whisperer it adds the real odds: ' + pct);

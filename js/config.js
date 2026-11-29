@@ -9,6 +9,7 @@ const CFG={
   startComfort:35,maxOdds:.95,
   stageSlow:.15,         // each later stage learns this much slower (stage 7 = 1 + 6 × 0.15 = 1.9× slower)
   regressChance:.35,
+  messyRegress:1.4,      // while any stall is dirty or there's litter to sweep, the slip-back chance is ×this (Phill: 40% more likely)
   accidentLoss:20,       // confidence a cat loses on a failed Advance
   slipBackComfort:50,    // extra confidence a cat gets after slipping back a stage
   missedRepLoss:1,       // star points lost when an owner picks up an unfinished cat
@@ -54,7 +55,7 @@ const PERS={
 const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
   {id:'bath',name:'New stall',short:'One more cat',desc:'A new stall (toilet), so you can train one more cat at a time. Four stalls and a 5-star academy complete Level 1.',cost:[150,350]},
-  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance. Cheat mode!',cost:[500]},
+  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance, for 20 days (5 at the cheaper Level 5 price). Cheat mode!',cost:[500],days:20}, // days: how long it lasts after you buy it, then you can buy it again (Phill, 2026-11-29)
   {id:'sweep',name:'Sweep all',short:'Clean all mess',desc:'Removes all the mess at once: litter on the floor and every dirty toilet. You can buy it twice.',cost:[500,500],fromLevel:5}]; // only in the shop from Level 5; two uses in all (Phill, 2026-11-29)
 
 /* ===== LEVELS (Phill, 2026-11-29) — each level after the first brings new toilets that start LOCKED; buying a New stall
@@ -66,7 +67,7 @@ const LEVELS=[null,
   {spots:8,open:5,price:350},             // Level 2: 4 new toilets: 1 bonus (open, so 5 open) + 3 locked. price 350 is Claude's pick
   {spots:10,price:350},                   // Level 3: 2 new locked toilets. price: Claude's pick
   {spots:11,price:350},                   // Level 4: 1 new locked toilet. price: Claude's pick
-  {spots:12,prices:{whisper:100,bath:50}}]; // Level 5: cheaper Cat whisperer (100) and stall (50; replace the old prices), Sweep all appears. 1 locked toilet (12 in all) is Claude's pick // Level 5: cheaper Cat whisperer (100) and stall (50), and Sweep all appears. cap 10 is Claude's pick
+  {spots:12,prices:{whisper:100,bath:50},whisperDays:5}]; // Level 5: cheaper Cat whisperer (100) and stall (50; replace the old prices), Sweep all appears. The 100-coin whisperer lasts 5 days (Phill). 1 locked toilet (12 in all) is Claude's pick
 
 /* ===== DOGS IN CAT COSTUMES — now and then a client in line has a dog dressed up as a cat. It's subtle, but you can tell:
    floppy ears peek out under the costume ears, a wide black dog nose, a tongue out. Take it and it chases your cats:
@@ -381,6 +382,13 @@ const TIP_SHOW=4;        // seconds a tip stays up
 const GIFTTREAT_VOL=.9;  // 'client gives treats to academy' volume (the other sound effects play at .6)
 const BUZZ_VOL=.2;       // phone buzz for an upset owner's text (Phill, 2026-11-29: much quieter than the other sound effects at .6)
 const STAR_VOL=.8;       // 'the academy earns a star' volume (Phill, 2026-11-29: a little louder than the other sound effects at .6)
+const STALLUP={   // the big center-screen celebration when a new stall opens (Phill, 2026-11-29; timings are Claude's pick)
+  delay:700,       // ms after the flush before it comes up (the stall pops on the floor first)
+  show:5000,       // ms it stays up (taps do nothing; it closes on its own)
+  showReduce:2600, // ms it stays up with reduced motion
+  title:'New stall!',sub:'Room for one more cat 🐾',
+  lvlTitle:'Level up! New stall',lvlSub:'Corner and Panela graduated. This stall is on the house!',
+  bonusTitle:'Bonus toilet!',bonusSub:'A free toilet for reaching Level 2 🐾'}; // a new level's bonus toilet (Phill, 2026-11-29)
 const STAR_EQ={      // star sound tone boost, done at playback (the file is untouched) (Phill, 2026-11-29: boost the mid/high range slightly; numbers are Claude's pick)
   midHz:2500,midDb:2,midQ:.9, // a gentle bump around the middle-high range
   highHz:6000,highDb:3,       // and a little more sparkle above this

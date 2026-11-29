@@ -51,7 +51,7 @@ function render(){
   {const t=$('camtag'),c=camLock&&S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock);t.hidden=!c;if(c){t.textContent=`🎯 Following ${c.name} ✕`;t.title=`The camera is following ${c.name}. Tap to stop`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
   const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
-    clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,lvl(),stallCap(),messy(),levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
+    clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,whisperLeft(),lvl(),stallCap(),messy(),levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(lvl()>LAST_LEVEL?`<div class="alert win">🏆 All levels done</div>`:lvl()>1?`<div class="alert win">🏁 Level ${lvl()}</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
     $('clients').innerHTML=S.queue.map(o=>`<button class="client ${o.id===selClient?'sel':''} ${o.upset&&!o.french?'upset':''} ${lent.has(o.id)?'lent':''} ${unread.has(o.id)?'unread':''} ${sayId?(o.id===sayId?'talking':'hush'):''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}${o.upset?' (upset)':''}${unread.has(o.id)?' (new message)':''}">${personArt(o)}${o.upset?'<span class="mood" aria-hidden="true">😤</span>':''}${canReunite(o)?'<span class="twinmark" aria-hidden="true">💗</span>':''}</button>`).join('');
@@ -94,9 +94,9 @@ ${dirty?`<button class="scrub" data-act="scrub" data-i="${i}" style="left:${(at[
     {const shop=UPS.filter(u=>upPrice(u)!==undefined);$('ups').style.setProperty('--n',shop.length); // Sweep all joins the shop in Level 5
     $('ups').innerHTML=shop.map(u=>{const ic=UP_ICON[u.id];
       if(u.soon)return `<button class="up soon" id="b-${u.id}" disabled title="${u.name}: ${u.desc} Coming soon." aria-label="${u.name}: coming soon"><span class="ico">${ic[0]}</span><span class="uname">${ic[1]}</span><span class="cost">Soon</span></button>`;
-      const p=upPrice(u),max=p==null,idle=u.id==='sweep'&&!messy();
-      return `<button class="up ${max?'owned':''}" data-act="buy" data-id="${u.id}" id="b-${u.id}" ${max||idle?'disabled':''} title="${u.name}: ${u.desc}${idle?' (Nothing to clean right now.)':''}" aria-label="${u.name}${max?' (owned)':', '+p+' coins'}">
-        <span class="ico">${ic[0]}</span><span class="uname">${ic[1]}</span><span class="cost">${max?'✓':'🪙'+p}</span></button>`}).join('');}
+      const p=upPrice(u),max=p==null,idle=u.id==='sweep'&&!messy(),wl=u.id==='whisper'&&whisperOn()&&whisperLeft();
+      return `<button class="up ${max?'owned':''}" data-act="buy" data-id="${u.id}" id="b-${u.id}" ${max||idle?'disabled':''} title="${u.name}: ${u.desc}${idle?' (Nothing to clean right now.)':''}" aria-label="${u.name}${wl?` (${plural(wl,'day')} left)`:max?' (owned)':', '+p+' coins'}">
+        <span class="ico">${ic[0]}</span><span class="uname">${ic[1]}</span><span class="cost">${wl?plural(wl,'day'):max?'✓':'🪙'+p}</span></button>`}).join('');}
     syncWalkers();
   }
   playFX();live();playGone();greetReturners();
@@ -225,7 +225,7 @@ function modalHTML(m){
   <p><b>Level 1 goal:</b> four stalls and a 5-star cat toilet-training academy.${lvl()>1?` <b>You're on Level ${lvl()}.</b>`:''}</p>
   <ul><li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
-  <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage). Too late and the deadline passes.</li>
+  <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage, ${Math.round((CFG.messyRegress-1)*100)}% more likely while a stall is dirty or there's litter to sweep). Too late and the deadline passes.</li>
   <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
   <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
   <li><b>Staying longer:</b> after a golden graduation the owner asks if their cat can stay. Say yes and it stays as a fast-learning veteran; say no and the owner picks it up.</li>
@@ -237,8 +237,8 @@ function modalHTML(m){
   <li><b>Home practice 🏋️:</b> friendly chats with someone still in line don't earn money or time. Their owner practices at home instead, so the cat checks in a stage or two ahead.</li>
   <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done it gains a little confidence and a 💪 number pops up. Read it like the other signs: Divas look like they gained more than they did, Scaredy cats less, Gremlins are hard to read. A good moment to try Advance, but don't rush it.</li>
   <li><b>Dirty litter:</b> after ${LITTER.dirtyAfter} visits a stall's litter is dirty (stink lines and full dots on the stall). Cats gain less there, and new clients may smell it and ask a lower price: the more dirty stalls, the likelier. 🧽 Tap a dirty litter ${LITTER.cleanTaps} times to clean it (free).</li>
-  <li><b>Shop:</b> 🐟 Treats (always in stock), 🚪 New stall (up to four in Level 1), 🔮 Cat whisperer (see each cat's chance to move up).</li>
-  <li><b>Levels.</b> After Level 1, each level brings new toilets that start 🔒 locked: buy 🚪 New stall in the shop to unlock them (${LEVELS[2].price} coins each, ${LEVELS[5].prices.bath} in Level 5). Unlock them all to reach the next level. Level 2: ${LEVELS[2].spots-CFG.maxStalls} new toilets, one of them a free bonus. Level 3: ${LEVELS[3].spots-LEVELS[2].spots} more. Level 4: ${LEVELS[4].spots-LEVELS[3].spots} more. Level 5 brings shop items: a cheaper 🔮 Cat whisperer (${LEVELS[5].prices.whisper} coins), cheaper stalls and 🧹 Sweep all (${UPS.find(u=>u.id==='sweep').cost[0]} coins, twice: cleans the floor litter and every dirty toilet at once).</li>
+  <li><b>Shop:</b> 🐟 Treats (always in stock), 🚪 New stall (up to four in Level 1), 🔮 Cat whisperer (see each cat's chance to move up for ${UPS.find(u=>u.id==='whisper').days} days; ⏳ next to the percent counts down the days left, then you can buy it again).</li>
+  <li><b>Levels.</b> After Level 1, each level brings new toilets that start 🔒 locked: buy 🚪 New stall in the shop to unlock them (${LEVELS[2].price} coins each, ${LEVELS[5].prices.bath} in Level 5). Unlock them all to reach the next level. Level 2: ${LEVELS[2].spots-CFG.maxStalls} new toilets, one of them a free bonus. Level 3: ${LEVELS[3].spots-LEVELS[2].spots} more. Level 4: ${LEVELS[4].spots-LEVELS[3].spots} more. Level 5 brings shop items: a cheaper 🔮 Cat whisperer (${LEVELS[5].prices.whisper} coins, lasts ${LEVELS[5].whisperDays} days), cheaper stalls and 🧹 Sweep all (${UPS.find(u=>u.id==='sweep').cost[0]} coins, twice: cleans the floor litter and every dirty toilet at once).</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
   <li><b>Dogs!</b> Once Corner and Panela are done, now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
   <li><b>Escapes:</b> from day ${ESCAPE.fromDay}, a client's cat may sneak out when nobody's watching. Tap 👆 Catch! before it reaches the door.</li>
@@ -279,7 +279,7 @@ function live(){const st=stars();
   $('day').textContent=S.day;$('treatcount').textContent=S.treats||0;$('clock').textContent=clockLabel(S.hour);$('coins').textContent=coinHold?Math.min(S.coins,lastCoins):S.coins;
   starBar(st);if(shownGrads===null)shownGrads=S.grads.length;$('gradcount').textContent=shownGrads;
   const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
-  if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'🚽 Lid down':S.up.whisper?`🔮 ${Math.round(odds(c)*100)}%`:'';
+  if(c){const ce=$('dc');if(ce)ce.textContent=c.blocked?'🚽 Lid down':whisperOn()?`🔮 ${Math.round(odds(c)*100)}% · ⏳ ${plural(whisperLeft(),'day')}`:'';
     const d=$('dd');if(d&&!c.tutorial){const h=ddHTML(c);if(d.innerHTML!==h)d.innerHTML=h;d.classList.toggle('late',daysLeft(c)<=5);}
     const t=$('dt');if(t){const st=S.treats||0,empty=!st&&S.coins<CFG.treatCost;const lb=$('dtl');lb.className='tcost '+(st?'free':empty?'out':'paid');lb.textContent=st?`FREE · ${st} left`:empty?'Out of treats':`Costs ${CFG.treatCost} 🪙`;
       t.classList.toggle('empty',empty);t.setAttribute('aria-label',empty?'Give treat: no treats left and not enough coins':'Give treat');}
@@ -462,7 +462,7 @@ function startUse(w){const c=catOfW(w);if(!c||c.graduating||w.wait<=0||S.event&&
 function useBar(w){const u=w.use;u.bar.firstChild.style.transform=`scaleX(${Math.min(1,1-w.wait/u.dur).toFixed(3)})`;}
 function endUse(w){if(!w.use)return;w.use.bar.remove();w.use=null;}
 function useDone(w){endUse(w);const c=catOfW(w);if(!c||c.graduating)return;const r=litterDone(c.id);if(!r)return;mood(w);
-  floatAt(w.el,`💪 +${r.shown} confidence${r.dirty?' · 💩 dirty litter':''}${S.up.whisper?` · 🔮 ${Math.round(odds(c)*100)}%`:''}`,true);playSound('litterdone');lastKey='';render();
+  floatAt(w.el,`💪 +${r.shown} confidence${r.dirty?' · 💩 dirty litter':''}${whisperOn()?` · 🔮 ${Math.round(odds(c)*100)}%`:''}`,true);playSound('litterdone');lastKey='';render();
   /* the profile's Advance button glows for a moment: a good time to try (the odds are the same as ever) */
   if(selCat===c.id){const i=S.slots.findIndex(s=>s.cat===c),b=document.querySelector(`.advance[data-act="adv"][data-i="${i}"]`);
     if(b){b.classList.remove('ripe');void b.offsetWidth;b.classList.add('ripe');clearTimeout(b._ripe);b._ripe=setTimeout(()=>b.classList.remove('ripe'),LITTER.hintSec*1000);}}}
@@ -605,7 +605,7 @@ const phoneNote=(o,line,buzz,kind)=>notify(o,line,buzz,kind);
   addEventListener('pointerup',()=>{if(y0==null)return;el.style.transition='';const swiped=dy<-30;y0=null;if(swiped){el.dataset.swiped='1';hushOff();setTimeout(()=>{el.style.transform='';delete el.dataset.swiped;},350);}else el.style.transform='';});
   el.addEventListener('click',e=>{if(el.dataset.swiped){e.stopPropagation();e.preventDefault();}},true);})();
 function showTip(){scheduleTip();
-  if(document.hidden||$('phone').classList.contains('show')||reuniting||tutPause())return;
+  if(document.hidden||$('phone').classList.contains('show')||reuniting||stallShow||tutPause())return; // no client texts during a reunion or the new-stall celebration
   /* twins around: their owners keep bringing up the long-lost twin */
   {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),[line,tr]=twinLine(o);
     if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true});save();lastKey='';render();}return;}}
@@ -676,10 +676,33 @@ function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{co
         const res=releaseGraduate(c.id);if(res==='levelup')levelUp();
         else if(res&&res.stay){const w2=walkers.get(c.id);if(w2){w2.el.classList.remove('celebrate','glow');w2.wait=0;}lastKey='';render();sayOwner(c,res.line,true,'reply');return;}
         render();},T.settle);});},T.glow);},T.celebrate);}
-function levelUp(){levelUntil=Date.now()+3500;newStall();setTimeout(render,3600);}
-/* a new stall opens: flush + celebration sound, the stall pops with confetti */
-function newStall(i=S.slots.length-1){playSound('flush'); // just the toilet flush (Phill: don't layer the level-up sound)
-  FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce){confetti(st,36);ripple(st);}}},50);}
+function levelUp(){levelUntil=Date.now()+3500;newStall(true);setTimeout(render,3600);}
+/* a new stall opens: the toilet flush, the stall pops with confetti on the floor, then the big center-screen celebration (stallUp) */
+let stallShow=0; // a new-stall celebration is waiting or on screen (tutorial cards and the star wait for it)
+function newStall(lvl,i=S.slots.length-1){playSound('flush'); // just the toilet flush (Phill: don't layer the level-up sound). lvl: true = tutorial reward, 'bonus' = a new level's bonus toilet
+  FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce){confetti(st,36);ripple(st);}}},50);
+  stallShow++;setTimeout(()=>stallUp(lvl),reduce?200:STALLUP.delay);}
+
+/* ===== A NEW STALL: the new toilet bursts into the middle of the screen with rays, party poppers and confetti (Phill, 2026-11-29) =====
+   waits while a tutorial card or a star is up; its music (newstall, Phill's file to come) silences the main theme while it plays */
+function stallUp(lvl){if(tutPause()||document.querySelector('.starup')){setTimeout(()=>stallUp(lvl),400);return;}
+  const n=S.slots.length,max=stallCap(),box=document.createElement('div');
+  playSound('newstall');box.className='stallup';box.setAttribute('role','status');
+  box.innerHTML=`<div class="stallcard">${reduce?'':'<span class="rays stallrays"></span>'}<div class="stallbig">${stallArt(null,false)}<span class="stallbow" aria-hidden="true">${BOW_SVG}</span></div>
+    <div class="stalltitle">${lvl==='bonus'?STALLUP.bonusTitle:lvl?STALLUP.lvlTitle:STALLUP.title}</div>
+    <div class="stallrow">${Array.from({length:Math.max(n,max)},(_,k)=>`<i class="${k<n-1?'on':k===n-1?'new':''}">${stallArt(null,k>=n)}</i>`).join('')}</div>
+    <div class="stallsub">${lvl==='bonus'?STALLUP.bonusSub:lvl?STALLUP.lvlSub:STALLUP.sub}</div></div>`;
+  document.body.appendChild(box);const big=box.querySelector('.stallbig');
+  if(!reduce){setTimeout(()=>{confetti(big,50);ripple(big);},450);setTimeout(()=>twinkles(big,1800),600);
+    setTimeout(()=>{popper(0,innerHeight,1);popper(innerWidth,innerHeight,-1);},700);setTimeout(()=>{popper(0,innerHeight*.55,1);popper(innerWidth,innerHeight*.55,-1);},1500);}
+  let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>{box.remove();stallShow=Math.max(0,stallShow-1);},450);};
+  setTimeout(close,reduce?STALLUP.showReduce:STALLUP.show);box.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();});} // taps do nothing: it closes on its own (Phill, 2026-11-29)
+const BOW_SVG='<svg viewBox="0 0 80 50"><path d="M40 25 C26 6 6 4 8 22 C10 38 28 36 40 25Z M40 25 C54 6 74 4 72 22 C70 38 52 36 40 25Z" class="bowloop"/><path d="M36 27 L26 48 L33 45 L37 50 L40 30Z M44 27 L54 48 L47 45 L43 50 L40 30Z" class="bowtail"/><circle cx="40" cy="25" r="7" class="bowknot"/></svg>';
+/* a party popper from a screen edge: a fan of confetti shooting up and inward (dir 1 = to the right) */
+function popper(x,y,dir){for(let k=0;k<26;k++){const d=document.createElement('span');d.className='confetti '+['dot','ribbon','star'][k%3];d.style.background=CER_COLORS[k%CER_COLORS.length];document.body.appendChild(d);
+  const a=rand(-80,-30)*Math.PI/180,sp=rand(.35,.75)*Math.min(innerWidth,innerHeight),x1=x+dir*Math.cos(a)*sp,y1=y+Math.sin(a)*sp;
+  d.animate([{transform:`translate(${x}px,${y}px) rotate(0) scale(.5)`,opacity:1},{transform:`translate(${x1}px,${y1}px) rotate(${rand(-360,360)}deg) scale(1.2)`,opacity:1,offset:.5},
+    {transform:`translate(${x1+dir*rand(10,50)}px,${y1+rand(80,160)}px) rotate(${rand(-720,720)}deg) scale(.9)`,opacity:0}],{duration:rand(1500,2300),easing:'cubic-bezier(.15,.8,.35,1)'}).onfinish=()=>d.remove();}}
 /* a short label that floats up from an element (e.g. "+5 🐟 Donation!") */
 function floatAt(el,text,good){const c=centerOf(el,0),d=document.createElement('span');d.className='floatlabel '+(good?'gain':'loss');d.textContent=text;document.body.appendChild(d);
   const hw=d.offsetWidth/2+8;c.x=Math.min(innerWidth-hw,Math.max(hw,c.x)); // keep it on screen
@@ -731,7 +754,7 @@ function flySprite(from,to,dur,done){if(!from||!to||!dur){done();return;}
 
 /* ===== A NEW STAR FOR THE ACADEMY: a big gold star bursts into the middle of the screen ===== */
 const STAR_SVG='<svg viewBox="0 0 100 96" aria-hidden="true"><path d="M50 4l13.6 28.2 30.9 4.2-22.6 21.6 5.6 30.8L50 74.1 22.5 88.8l5.6-30.8L5.5 36.4l30.9-4.2z"/></svg>';
-function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySelector('.starup')){STARUP.unshift(n);setTimeout(starUp,1500);return;}
+function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySelector('.starup')||stallShow){STARUP.unshift(n);setTimeout(starUp,1500);return;}
   const lvl=typeof n==='object',legend=!lvl&&n>=5,box=document.createElement('div');playSound(lvl?'level':'star');box.className='starup'+(lvl?' levelup':'');box.setAttribute('role','status');
   box.innerHTML=`<div class="starcard">${reduce?'':'<span class="rays starrays"></span>'}<div class="starbig">${STAR_SVG}<b>${lvl?n.level-1:n}</b></div>
     <div class="startitle">${lvl?`🏁 Level ${n.level-1} complete!`:legend?'🏆 Litter Legend!':`${n}-star academy!`}</div>
@@ -741,7 +764,7 @@ function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySele
   if(!reduce){setTimeout(()=>{confetti(big,46);ripple(big);},450);setTimeout(()=>twinkles(big,1400),600);}
   const st=$('stars');st.classList.remove('gift');void st.offsetWidth;st.classList.add('gift');
   let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>{box.remove();if(lvl)levelStalls(n);if(STARUP.length)setTimeout(starUp,300);},450);}; // then the next one in line (e.g. Level 1 after the fifth star)
-  setTimeout(close,lvl?(reduce?4000:6500):reduce?2200:4200);box.addEventListener('click',close);}
+  setTimeout(close,lvl?(reduce?4000:6500):reduce?2200:4200);box.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();});} // taps do nothing: a stray tap can't end it early (Phill, 2026-11-29)
 
 /* what a new level brings, on its card */
 function levelLine(n){if(n.level>LAST_LEVEL)return 'That was the last level for now. More levels are coming soon!';
@@ -749,7 +772,7 @@ function levelLine(n){if(n.level>LAST_LEVEL)return 'That was the last level for 
   if(n.got)return `Level ${n.level}: a bonus toilet, so ${n.open} open!${lk}`;
   return `Welcome to Level ${n.level}!${lk}${L.prices?` New in the shop: a cheaper Cat whisperer (${L.prices.whisper}), cheaper stalls (${L.prices.bath}) and Sweep all.`:''}`;}
 /* after the level card: the level's free toilets pop in one by one */
-function levelStalls(n){lastKey='';render();for(let k=0;k<n.got;k++)setTimeout(()=>newStall(n.from+k),k*(reduce?150:600));}
+function levelStalls(n){lastKey='';render();for(let k=0;k<n.got;k++)setTimeout(()=>newStall('bonus',n.from+k),k*(reduce?150:600));}
 /* Sweep all (Level 5 shop): every pile and dirty toilet goes at once */
 function sweptAll(){playSound('sweepall');lastKey='';render();live();
   if(!reduce)for(const st of $('stalls').children)confetti(st,8);floatAt($('floor'),'✨ All clean!',true);}
@@ -910,7 +933,7 @@ document.addEventListener('click',e=>{
     /* the shop's treats: one per tap, straight into the stash */
     if(id==='treats'){if(ok){playSound('treat');popStat($('treatstat'),'+1 🐟');}else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');}live();return;}
     if(id==='sweep'){if(ok)sweptAll();return;}
-    if(S.slots.length>n){render();newStall(n);if(STARUP.length)setTimeout(starUp,reduce?400:1800);return;}}
+    if(S.slots.length>n){render();newStall(false,n);if(STARUP.length)setTimeout(starUp,reduce?400:1800);return;}}
   else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;{const w=walkers.get(b.dataset.id);if(w&&w.mode==='escape')catchCat(w);if(w&&w.mode==='demand'){feed(w.id);return;}if(w&&b.classList.contains('pick'))panTo(w.x,w.y-5,true);}selCat=b.dataset.id;if(camLock)camLock=selCat;lineChat=null;doorPage=false;$('side').dataset.tab='cats';view='cat';
     render();return;}
   else if(a==='tab'){$('side').dataset.tab=b.dataset.t;return;}

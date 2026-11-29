@@ -19,7 +19,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     const s = await page.evaluate(() => _starts);
     const period = await page.evaluate(() => Audio_.music && Audio_.music.period); const gaps = [period];
     ok(s.length >= 1 && s.every(x => x.sr === s[0].sr), `context ${s[0] && s[0].sr} Hz, theme ${s[0] && s[0].dur.toFixed(3)} s long, ${s.length} copies scheduled`);
-    ok(gaps.length && gaps.every(g => Math.abs(g - 21.3333) < .001), `a new copy starts every ${period && period.toFixed(4)} s (8 bars at 90 BPM = 21.3333 s)`);
+    ok(gaps.length && gaps.every(g => Math.abs(g - 42.5) < .001), `a new copy starts every ${period && period.toFixed(4)} s (16 bars at 90 BPM minus a quarter beat = 42.5 s)`);
     await browser.close();
   }
   // ---------- camera: desktop with the whole academy on screen: no lock needed ----------

@@ -464,9 +464,13 @@ const TIP_SHOW=4;        // seconds a tip stays up
 const GIFTTREAT_VOL=.9;  // 'client gives treats to academy' volume (the other sound effects play at .6)
 const BUZZ_VOL=.2;       // phone buzz for an upset owner's text (Phill, 2026-11-29: much quieter than the other sound effects at .6)
 const STAR_VOL=.8;       // 'the academy earns a star' volume (Phill, 2026-11-29: a little louder than the other sound effects at .6)
+const CELEB_RUNWAY={ // star, Level 1 and new-stall cards: taps that do nothing before a tap can close them; the ✕ always closes (Phill, 2026-11-29; numbers are Claude's pick)
+  taps:3,  // the first 3 taps are swallowed
+  sec:1,   // and so is any tap in the first second
+};
 const STALLUP={   // the big center-screen celebration when a new stall opens (Phill, 2026-11-29; timings are Claude's pick)
   delay:700,       // ms after the flush before it comes up (the stall pops on the floor first)
-  show:5000,       // ms it stays up (taps do nothing; it closes on its own)
+  show:5000,       // ms it stays up (taps close it after CELEB_RUNWAY; the ✕ any time)
   showReduce:2600, // ms it stays up with reduced motion
   title:'New stall!',sub:'Room for one more cat 🐾',
   lvlTitle:'Level up! New stall',lvlSub:'Corner and Panela graduated. This stall is on the house!'};

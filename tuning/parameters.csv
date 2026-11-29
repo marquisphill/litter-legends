@@ -216,8 +216,10 @@ STAR_EQ.highHz,Sound,Star sound: high boost from,6000,,Hz,
 STAR_EQ.highDb,Sound,Star sound: high boost,3,,dB,
 SFX_DUCK,Sound,Other sound effects during the star sound,0.3,,× volume,Turned down while the star sound plays
 STALLUP.delay,New stall celebration,Shows up after the flush,700,,ms,The stall pops on the floor first
-STALLUP.show,New stall celebration,Stays up,5000,,ms,Taps do nothing; it closes on its own
+STALLUP.show,New stall celebration,Stays up,5000,,ms,Taps close it after the runway; ✕ any time
 STALLUP.showReduce,New stall celebration,Stays up with reduced motion,2600,,ms,
+CELEB_RUNWAY.taps,New stall celebration,Star / stall card: taps that do nothing first,3,,taps,So mashing buttons does not close it; ✕ always closes
+CELEB_RUNWAY.sec,New stall celebration,Star / stall card: taps do nothing for the first,1,,sec,
 LATE.day,Late game,Cats become pros on day,100,,day,
 LATE.grow,Late game,Pro learning speed,2.5,,×,
 LATE.rushEvery,Late game,Rush day every,100,,days,

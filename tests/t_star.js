@@ -21,10 +21,20 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.screenshot({ path: `${OUT}/star5-${sz}.png` });
     await page.evaluate(() => { window._hit = 0; document.addEventListener('click', e => { if (e.target.closest('[data-act]')) _hit++; }, true); });
     for (const [x, y] of [[20, 20], [200, 300], [100, 700]]) await page.mouse.click(Math.min(x, sz === 'phone' ? 380 : x), y);
-    await page.click('.starup'); await page.tap?.('.starup').catch(() => {}); await page.waitForTimeout(600);
-    ok(await page.evaluate(() => !!document.querySelector('.starup:not(.out)') && !_hit), 'taps anywhere do nothing: the card stays and nothing under it is pressed');
-    await page.waitForTimeout(4000);
-    ok(await page.evaluate(() => !document.querySelector('.starup')), 'then it closes on its own');
+    await page.waitForTimeout(300);
+    ok(await page.evaluate(() => !!document.querySelector('.starup:not(.out)') && !_hit), 'the first 3 taps do nothing: the card stays and nothing under it is pressed');
+    await page.waitForTimeout(800);
+    await page.evaluate(() => { window._stopped = []; const o = window.stopSound; window.stopSound = n => { _stopped.push(n); o && o(n); }; });
+    await page.mouse.click(200, 400); await page.waitForTimeout(600);
+    ok(await page.evaluate(() => !document.querySelector('.starup') && !_hit && !_stopped.length), 'after the runway (3 taps, 1 s) the next tap closes it; nothing under it pressed, its sound keeps playing');
+    // the ✕ closes it right away
+    await page.evaluate(() => { STARUP.push(3); starUp(); }); await page.waitForTimeout(300);
+    const xr = await page.evaluate(() => { const r = document.querySelector('.starup .celebx').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, in: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
+    await page.mouse.click(xr.x, xr.y); await page.waitForTimeout(600);
+    ok(xr.in && await page.evaluate(() => !document.querySelector('.starup') && !_stopped.length), 'the ✕ closes it any time (sound keeps playing)');
+    // left alone it closes on its own
+    await page.evaluate(() => { STARUP.push(3); starUp(); }); await page.waitForTimeout(4900);
+    ok(await page.evaluate(() => !document.querySelector('.starup')), 'left alone, it closes on its own');
     // reset: asks twice
     if (sz === 'phone') await page.click('.tabs [data-t=ups]');
     const sel = sz === 'phone' ? '.resetlink' : '.hudrow .resetbtn';

@@ -142,10 +142,9 @@ function giftReveal(o,g){playGiftSong();camHold++;camOut();setTimeout(()=>{camHo
 function prepText(o){const h=headStart(o);return '🏋️ '+(h.stages?`+${h.stages} stage${h.stages>1?'s':''}`:Math.round(h.p*100)+'%');}
 function prepTitle(o){const h=headStart(o);return `Home practice: friendly chats make ${o.name}'s owner practice at home. ${h.stages||h.comfort?`${o.name} will arrive${h.stages?` ${h.stages} stage${h.stages>1?'s':''} ahead`:''} with +${h.comfort} confidence.`:'No head start yet.'}`;}
 /* friendly-chat streak toward golden advice (enrolled owners only) */
-function streakChip(o){if(!enrolled(o)||o.golden)return '';const p=o.pos||0,n=o.neg||0;
+function streakChip(o){if(!enrolled(o)||o.golden)return '';const p=o.pos||0;
   if(o.goldenOffer)return ' · <span class="streak gold" title="They have a secret for you">✨ secret!</span>';
-  if(n)return ' · <span class="streak off" title="Haggling broke the friendly streak">💔</span>';
-  return ` · <span class="streak" title="Friendly texts in a row (golden advice unlocks at ${GOLD.minMsgs})">💛 ${Math.min(p,GOLD.minMsgs)}/${GOLD.minMsgs}</span>`;}
+  return ` · <span class="streak" title="Replies in a row that fit what they said (golden advice unlocks at ${GOLD.minMsgs}). A reply that doesn't fit starts over.">💛 ${Math.min(p,GOLD.minMsgs)}/${GOLD.minMsgs}</span>`;}
 function goldenCard(o){return o.goldenOffer?`<div class="giftcard golden"><b>✨ Secret advice</b><button class="acceptgift" data-act="golden" data-id="${o.id}">Take advice</button></div>`:'';}
 /* what an owner gave you, shown in the thread right under the message it came with */
 function gotCard(m){return m.got&&m.got.length?`<div class="giftcard got"><b>🎁 ${esc(m.gotTitle||'You got')}</b>${m.got.map(([i,t])=>`<span>${i} ${esc(t)}</span>`).join('')}</div>`:'';}
@@ -228,6 +227,7 @@ function modalHTML(m){
   <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟.</li>
   <li><b>Day ${LATE.day}</b>: your cats are old pros and learn ${LATE.grow}× faster. Every ${LATE.rushEvery} days is <b>⚡ Rush day</b>: ${LATE.rushCats} cats get one Rush each, for that day only. A Rush tries to push the cat ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance).</li>
   <li><b>🎯 Follow</b> on a cat's profile (or tapping the cat in a chat) locks the camera onto it. Tap the 🎯 tag on the academy to let go.</li>
+  <li><b>Read the owner.</b> Every message from an owner decides which replies fit. A reply that fits works (a haggle gets you coins, asking for treats gets a donation) and they warm up; one that doesn't backfires and they cool off. The happier the owner, the fewer replies fit; the grumpier, the more. Right before a reward (secret advice, a repeat customer, home practice) they get trickier to read. ${GOLD.minMsgs} fitting replies in a row with an academy cat's owner can unlock secret advice ✨.</li>
   <li><b>The safe reply</b> (first chat button) always answers whatever the owner just said and changes nothing. On phones, close the chat with ✕ or by swiping it down.</li>
   <li><b>Home practice 🏋️:</b> friendly chats with someone still in line don't earn money or time. Their owner practices at home instead, so the cat checks in a stage or two ahead.</li>
   <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done it gains a little confidence and a 💪 number pops up. Read it like the other signs: Divas look like they gained more than they did, Scaredy cats less, Gremlins are hard to read. A good moment to try Advance, but don't rush it.</li>
@@ -615,7 +615,6 @@ function showTip(){scheduleTip();
   if(kind==='advice'){if(o.french){const[a,b]=pick((FR_TIPS[o.pers]||[]).concat(FR_TIPS.any));line=nm(a);tr=nm(b);}else line=nm(pick((TIPS[o.pers]||[]).concat(TIPS.any)));}
   else if(kind==='praise'){if(o.french){const[a,b]=pick(FR_PRAISE);line=nm(a);tr=nm(b);}else line=nm(pick(PRAISE));md=moodShift(o,MOOD.praise);}
   else{if(o.french){const[a,b]=pick(FR_COMPLAINTS);line=nm(a);tr=nm(b);}else line=nm(pick(COMPLAINTS));o.upset=true;md=moodShift(o,MOOD.complaint);}
-  if(o.french)o.frKind=kind;
   if(sayOwner(o,line,true,kind)){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,kind});popMood(o,md);save();lastKey='';render();}}
 /* an owner who loved the academy is back in line: they say hello */
 function greetReturners(){if(greetT||reuniting)return;const o=S.queue.find(q=>q.greet);if(!o)return;
@@ -628,8 +627,7 @@ function whyFor(kind,r,field,delta){if(r.mix)return r.mix==='good'?'Lost in tran
   if(field==='treats')return '🐟 Donation!';if(field==='prep')return '🏋️ Practicing at home';if(kind==='take')return '👍 Took their advice';
   if(kind==='haggle')return delta>0?'💰 Haggle worked':'😤 Pushed too hard';if(kind==='warm')return '😻 They loved that';if(kind==='brag')return '⭐ Reputation bonus';return delta>0?'Nice!':'Ouch';}
 function sendReply(id,kind){const o=who(id);if(!o||typing)return;(o.chat=o.chat||[]);
-  if(GOLD.positive.includes(kind))o.pos=(o.pos||0)+1;else if(GOLD.negative.includes(kind))o.neg=(o.neg||0)+1;
-  o.chat.push({from:'me',text:kind==='mid'?midSay(o):fill(pick(PLAYER_LINES[kind]),o)});save();typing=true;render();
+  o.chat.push({from:'me',text:kind==='mid'?midSay(o):playerLine(o,kind)});save();typing=true;render();
   setTimeout(()=>{typing=false;const before={fee:o.fee,days:daysOf(o),treats:S.treats||0,prep:Math.round(headStart(o).p*100)};const r=reply(id,kind);if(!r||!who(id)){render();return;}
     const now={fee:o.fee,days:daysOf(o),treats:S.treats||0,prep:enrolled(o)?before.prep:Math.round(headStart(o).p*100)},field=['fee','days','treats'].find(f=>now[f]!==before[f])||(now.prep>before.prep?'prep':null);
     if(field==='fee'&&o.fee>before.fee)playSound('coins');else if(field==='treats')playSound('gifttreat');
@@ -642,10 +640,13 @@ function sendReply(id,kind){const o=who(id);if(!o||typing)return;(o.chat=o.chat|
     if(dt>0)got.push(['🐟',`+${plural(dt,'treat')}`]);
     if(now.prep>before.prep)got.push(['🏋️',`Practicing at home: ${prepText(o).replace('🏋️ ','')} head start`]);
     if(r.lvl)got.push(['💡',`${o.name} moved up to stage ${o.stage+1}`]);
-    o.chat.push({from:'owner',text:r.line,tr:r.tr,mix:r.mix,gift:r.gift,twin:r.twin,got:got.length?got:undefined});save();sayOwner(o,r.line,false,r.gift?'gift':r.twin?'twin':'reply');
+    o.chat.push({from:'owner',text:r.line,tr:r.tr,mix:r.mix,gift:r.gift,twin:r.twin,kind:r.kind,got:got.length?got:undefined});save();sayOwner(o,r.line,false,r.gift?'gift':r.twin?'twin':'reply');
     if(r.lvl){const i=S.slots.findIndex(s=>s.cat===o);playSound('up');flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'💡 Stage '+(o.stage+1)+'!'});lastKey='';}
-    /* a long, all-friendly chat can unlock golden advice */
-    if(GOLD.positive.includes(kind))setTimeout(()=>{const g=maybeGolden(o);if(g){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();sayOwner(o,g.line,true,'golden');lastKey='';render();}},1300);
+    /* a long run of fitting replies can unlock golden advice; otherwise the owner says something new to reply to */
+    const g=r.golden,nx=r.next;if(g||nx){typing=true;setTimeout(()=>{typing=false;if(!who(id)){render();return;}
+      if(g){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();sayOwner(o,g.line,true,'golden');}
+      else{o.chat.push({from:'owner',text:nx.line,tr:nx.tr,fit:nx.fit,mid:nx.mid});save();sayOwner(o,nx.line,false,'reply');}
+      lastKey='';render();},reduce?150:(g?1300:900));}
     if(r.ch==='mood'){lastKey='';}
     else if(field==='treats'){const ts=$('treatstat'),d=(S.treats||0)-before.treats;ts.classList.remove('gift');void ts.offsetWidth;ts.classList.add('gift');if(!reduce)confetti(ts);floatAt(ts,`+${d} 🐟 ${whyFor(kind,r,'treats',d)}`,true);}log(`${o.name}'s owner: "${r.tr||r.line}"${r.mix?(r.mix==='good'?' (lost in translation, in your favor!)':' (lost in translation…)'):''}`);render();},reduce?150:800);}
 scheduleTip();

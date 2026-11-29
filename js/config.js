@@ -393,10 +393,10 @@ const TUTORIAL={on:true,
     shop:{at:'shop',tab:'ups',title:'Shopping spree 🛍️',text:"Spend your coins here: 🐟 **Treats**, 🚪 a **new stall** (up to 4), and 🔮 **Cat whisperer**, which shows each cat's **real odds**."},
     done:{title:"You're a natural! 🏁",text:"Corner and Panela both graduated, and you scored a free extra stall. From here it's all you. Keep an eye out: when something new shows up, I'll pop in and explain it."},
     /* first time the player meets these, any time */
-    rush:{at:'shoo',wait:true,title:'TREAT RUSH! 🏃',text:'Uh oh, the others smelled it. Tap **Shoo!** before they reach the circle, or treat the ones that get in. Ignore them and they **sulk**.'},
+    rush:{at:'shoo',title:'TREAT RUSH! 🏃',text:"The other cats smelled that treat and they're coming! When you close this, tap **Shoo!** before they reach the circle, or give a treat to the ones that get in. Ignore them and they **sulk**."},
     sulk:{at:'cat',title:'Somebody is sulking 😾',text:"{cat} didn't get a treat and is NOT happy: back a stage, and slower to train for a few days. Ouch."},
     escape:{at:'catch',wait:true,title:'Hey! Get back here! 🐾',text:'{cat} is sneaking out the door! Tap **Catch!** quick, or you lose the client and a **star point**. Cats sneak out when nobody\'s watching.'},
-    dog:{at:'dogshoo',wait:true,title:"That's… not a cat 🐶",text:'A dog in a cat costume! See the **floppy ears** and the **dog nose**? It chases your client cats and scares them back stages. Tap **Shoo!** {shoo} times to kick it out. Next time, look closely before you hit **Take**.'},
+    dog:{at:'dogshoo',title:"That's… not a cat 🐶",text:'A dog in a cat costume! It chases your client cats and scares them back stages. When you close this, tap **Shoo!** {shoo} times to kick it out. Next time, look closely before you hit **Take**.'},
     twins:{at:'twin',title:'Wait… twins?! 👯',text:'This cat looks EXACTLY like {cat}. Long-lost **twins**! Their owners will keep talking about it. Listen to both of them, then reunite the **twins** for some sweet gifts.'},
     reunite:{at:'reunite',title:'Family reunion 💞',text:"You've heard both owners. Hit **Reunite** and watch the magic happen!"},
     smell:{at:'smell',title:'Something stinks 👃',text:"{cat}'s owner smelled your **dirty litter** and dropped their price. Keep those litters clean!"},
@@ -408,11 +408,11 @@ const TUTORIAL={on:true,
     whisper:{at:'odds',tab:'cats',title:'Cat whisperer 🔮',text:'Now you see the real chance that each cat moves up. No more guessing… mostly.'},
     rushday:{at:'rushbtn',tab:'cats',title:'Rush day! ⚡',text:'Every 100 days a couple of cats get one **Rush** each, today only. It tries to jump them several stages at once. Feeling lucky?'},
     pros:{title:'Day 100! 🌟',text:'Your cats are **old pros** now and learn way faster. Look at you go.'}},
+  /* still pictures on the treat rush and dog cards: [left caption, right caption, (dog) label, label] */
+  pics:{rush:['Shoo! them before they get in','Or treat the ones that do'],dog:['It chases your cats','Floppy ears, dog nose = dog!','floppy ears','dog nose']},
   /* a card that waits for the player to act stays up after the moment is over, with one of these lines, until the player taps Got it */
   after:{treat:'Look at that happy face 😻 Confidence up!',mess:'Squeaky clean ✨ Now the cats can get back to learning.',lid:"Lid's up! {cat} is back in business 🚽",
-    rush:"Phew, rush over 😮‍💨 Shoo early, or keep treats handy for whoever makes it in.",rushSulk:"**Rush** over… but somebody didn't get a treat 😾 Next time Shoo faster, or treat the ones that make it in.",
-    escape:'Gotcha! 🐾 {cat} is back inside. Keep an eye on that door.',escapeGone:"Too slow… {cat} got away 😿 The owner is NOT happy. Be quicker next time!",
-    dog:'Bye bye, doggo 👋 Remember: **floppy ears** and a **dog nose** = no **Take**.',dogLeft:"The dog got bored and left 🐶 Next time Shoo it out before it scares anyone. Floppy ears = no **Take**!"},
+    escape:'Gotcha! 🐾 {cat} is back inside. Keep an eye on that door.',escapeGone:"Too slow… {cat} got away 😿 The owner is NOT happy. Be quicker next time!"},
   skip:'Skip tutorial',next:'Next',ok:'Got it!',finish:"Let's go!"};
 
 /* ===== CHARACTERS ===== */

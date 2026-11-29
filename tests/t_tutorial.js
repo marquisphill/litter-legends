@@ -94,9 +94,10 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     // after practice: first-time cards
     if (size === 'phone' || size === 'desk' || size === 'fold') {
       await page.evaluate(() => { const o = newOffer(); Object.assign(o, { dog: true, french: false }); letDogIn(o); });
-      c = await card('dog'); ok(c && !(await page.evaluate(() => !!document.querySelector('#tut .tutnext'))), 'the first dog let in gets its card, waiting for Shoo');
+      c = await card('dog'); ok(c && await page.evaluate(() => document.querySelectorAll('#tut .tutpics figure').length === 2 && !!document.querySelector('#tut .tutnext')), 'the first dog let in gets its card with two still pictures and Got it');
+      await next(); await page.waitForTimeout(300);
       for (let k = 0; k < 3; k++) { await tap('.catchme.dogshoo'); await page.waitForTimeout(150); }
-      await page.waitForTimeout(600); ok(await page.evaluate(() => tutCur && tutCur.key === 'dog' && !!document.querySelector('#tut .tutnext')), 'after shooing the dog the card stays until Got it'); await next(); await page.waitForTimeout(300);
+      await page.waitForTimeout(600); ok(await page.evaluate(() => !dogs.some(d => d.mode === 'chase') && (!tutCur || tutCur.key !== 'dog')), 'after Got it the dog plays out and Shoo ×3 kicks it out');
       await page.evaluate(() => { S.day = ESCAPE.fromDay; const w = [...walkers.values()].find(x => { const c = catOfW(x); return c && !c.tutorial && !x.mode; }); startEscape(w); });
       c = await card('escape'); await tap('.catchme:not(.shoo):not(.dogshoo)'); await page.waitForTimeout(500);
       ok(await page.evaluate(() => tutCur && tutCur.key === 'escape' && /Gotcha/.test(document.querySelector('#tut .tutafter').textContent)), 'the first escape gets its card; after Catch! it says Gotcha and waits for Got it'); await next(); await page.waitForTimeout(300);

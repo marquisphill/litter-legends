@@ -1,109 +1,84 @@
-// tutorial cards that wait for an action (treat rush, escape, dog) stay up after the moment is over, with a closing line, until Got it.
-// scenarios: act fast, act slow / let it end on its own, and two moments at once
+// tutorial cards freeze the game (music keeps playing); treat rush and dog cards explain with still pictures, then the action plays after Got it;
+// cards that wait for an action (escape) stay up after it with a closing line until Got it. Scenarios: act fast, wait, tap the highlighted thing, two at once
 const { open, setup, audit, OUT } = require('./lib');
 const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
-const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, desk: 'desk' };
+const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, desk: 'desk', slim: { width: 280, height: 653 } };
 (async () => {
   const only = process.argv[2];
   for (const size of Object.keys(SIZES).filter(s => !only || s === only)) {
-    console.log('== waiting cards at', size);
+    console.log('== freezing cards at', size);
     const { browser, page, errors } = await open(SIZES[size], { tutorial: true });
     await setup(page, { third: true });
-    // every card already seen except the ones a scenario needs
     const unseen = keys => page.evaluate(k => { tutHide(); tutPending = null; S.tut = { seen: {}, practiceDone: true }; for (const c in TUTORIAL.cards) if (!k.includes(c)) S.tut.seen[c] = true; save(); }, keys);
     const cur = () => page.evaluate(() => { const el = $('tut'); if (!el || el.hidden || !tutCur) return null; const cd = el.querySelector('.tutcard'), r = cd.getBoundingClientRect();
-      return { key: tutCur.key, after: (cd.querySelector('.tutafter') || {}).textContent || '', next: !!cd.querySelector('.tutnext'),
+      return { key: tutCur.key, pics: cd.querySelectorAll('.tutpics figure').length, after: (cd.querySelector('.tutafter') || {}).textContent || '', next: !!cd.querySelector('.tutnext'),
         inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, fits: cd.scrollHeight <= cd.clientHeight + 1 }; });
-    const waitFor = async (f, ms = 15000) => { for (let t = 0; t < ms; t += 200) { const v = await f(); if (process.env.DBG) console.log(t, JSON.stringify(await page.evaluate(() => ({ cur: tutCur && tutCur.key, done: tutCur && tutCur.done, feast: !!feast, dem: [...walkers.values()].filter(w => w.mode === "demand").length, sulk: S.slots.map(s => s.cat && s.cat.sulkUntil), dogs: dogs.map(d => d.mode) })))); if (v) return v; await page.waitForTimeout(200); } return null; };
+    const waitFor = async (f, ms = 15000) => { for (let t = 0; t < ms; t += 100) { const v = await f(); if (v) return v; await page.waitForTimeout(100); } return null; };
+    const card = key => waitFor(async () => { const x = await cur(); return x && x.key === key && x; });
     const click = sel => page.evaluate(s => { const b = [...document.querySelectorAll(s)].find(e => e.getBoundingClientRect().width); if (b) b.click(); return !!b; }, sel);
     const gotIt = () => click('#tut .tutnext');
-    const prep = () => page.evaluate(() => { if (stacked.matches) $('side').dataset.tab = 'cats'; S.treats = 10; S.coins = 200; for (const w of walkers.values()) { w.mode = null; } lastKey = ''; render(); });
-    // the card after the moment: stays up, says how it went, fits, no page scroll
-    const lingers = async (key, re, shot) => {
-      const c = await waitFor(async () => { const x = await cur(); return x && x.key === key && x.next && x; }, 20000);
-      if (!c) { ok(false, `${key}: no closing state (showing ${JSON.stringify(await cur())})`); return; }
-      await page.waitForTimeout(3000);
-      const c2 = await cur();
-      const scroll = (await audit(page)).some(x => /PAGE SCROLL/.test(x));
-      ok(c2 && c2.key === key && re.test(c2.after) && c2.inside && c2.fits && !scroll, `${key}: still up 3 s after it ended, waiting for Got it: "${c2 && c2.after}"` + (c2 && !c2.inside ? ' OFF SCREEN' : '') + (c2 && !c2.fits ? ' TEXT CUT' : '') + (scroll ? ' PAGE SCROLL' : ''));
-      if (shot) await page.screenshot({ path: `${OUT}/tutwait-${size}-${shot}.png` });
-      await gotIt(); await page.waitForTimeout(300);
-    };
-    const rushIt = async near => { await prep(); await page.evaluate(n => { const h = walkers.get(S.slots[0].cat.id); selCat = S.slots[0].cat.id; view = 'cat'; lastKey = ''; render();
-      if (n) { const o = [...walkers.values()].find(w => w !== h); o.x = h.x + 14; o.y = h.y; place(o); } }, near); await page.waitForTimeout(300); await click('#dt'); };
+    const where = () => page.evaluate(() => JSON.stringify([...walkers.values()].map(w => [w.x.toFixed(2), w.y.toFixed(2)]).concat(dogs.map(d => [d.x.toFixed(2), d.y.toFixed(2)]))));
+    const frozen = async ms => { const a = await where(); await page.waitForTimeout(ms); return a === await where(); };
+    const prep = () => page.evaluate(() => { if (stacked.matches) $('side').dataset.tab = 'cats'; S.treats = 10; S.coins = 200; for (const s of S.slots) if (s.cat) s.cat.sulkUntil = 0; for (const w of walkers.values()) w.mode = null; lastKey = ''; render(); });
+    const rushIt = async () => { await prep(); await page.evaluate(() => { selCat = S.slots[0].cat.id; view = 'cat'; lastKey = ''; render(); }); await page.waitForTimeout(300); await click('#dt'); };
+    const fits = c => !!(c && c.inside && c.fits);
+    const noScroll = async () => !(await audit(page)).some(x => /PAGE SCROLL/.test(x));
 
-    // 1) treat rush, acting fast: Shoo right away
+    // 1) treat rush: a still-picture card, everything holds still, the action plays after Got it
     await unseen(['rush', 'sulk']);
-    await rushIt(false);
-    let c = await waitFor(async () => { const x = await cur(); return x && x.key === 'rush' && x; });
-    ok(c && !c.next, 'treat rush: the card waits for Shoo (no Got it yet)');
-    await page.waitForTimeout(400); await click('.catchme.shoo');
-    await page.evaluate(() => { for (const w of walkers.values()) if (w.mode === 'demand') feed(w.id); });
-    await lingers('rush', /Phew/, 'rush-fast');
-    ok(await page.evaluate(() => !tutCur || tutCur.key !== 'rush'), 'Got it closes the rush card');
-
-    // 2) treat rush, acting slow: a cat gets in, nobody feeds it, it sulks; the sulk card comes after Got it
+    await rushIt();
+    let c = await card('rush');
+    ok(c && c.pics === 2 && c.next && fits(c) && await noScroll(), `treat rush: card with ${c && c.pics} still pictures and Got it, fits on screen`);
+    await page.waitForTimeout(300);
+    const t0 = await page.evaluate(() => feast && feast.t0);
+    ok(await frozen(1500), 'while it is up nothing on the floor moves (runners stop where they are)');
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('.treatzone')).animationPlayState.includes('paused')), 'the circle and the cats\' little animations pause too');
+    await page.screenshot({ path: `${OUT}/tutwait-${size}-rush.png` });
+    await gotIt(); await page.waitForTimeout(100);
+    ok(await page.evaluate(t => !!feast && feast.t0 > t, t0), 'after Got it the rush timer picks up where it left off (pushed back by the card time)');
+    ok(!(await frozen(600)), 'and the cats run again');
+    await click('.catchme.shoo'); await page.evaluate(() => { for (const w of walkers.values()) if (w.mode === 'demand') feed(w.id); });
+    ok(await page.evaluate(() => !feast), 'the player can Shoo now');
     await page.waitForTimeout(1500);
-    await unseen(['rush', 'sulk']);
-    await page.evaluate(() => { TREAT_RUSH.demandSec = 2; });
-    await rushIt(true);
-    c = await waitFor(async () => { const x = await cur(); return x && x.key === 'rush' && x; });
-    ok(!!c, 'second rush: the card shows; the player does nothing');
-    await lingers('rush', /somebody didn't get a treat/, 'rush-slow');
-    c = await waitFor(async () => { const x = await cur(); return x && x.key === 'sulk' && x; }, 4000);
-    ok(!!c, 'the sulk card comes right after Got it, not on top of the rush card'); if (c) await gotIt();
-    await page.evaluate(() => { TREAT_RUSH.demandSec = 10; });
 
-    // 3) escape, caught
-    await page.waitForTimeout(800);
+    // 2) treat rush, tapping the highlighted Shoo! instead of Got it: the card closes and the cats get shooed
+    await unseen(['rush']);
+    await rushIt(); c = await card('rush');
+    await page.waitForTimeout(300); await click('.catchme.shoo'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => (!tutCur || tutCur.key !== 'rush') && !feast), 'tapping the highlighted Shoo! closes the card and shoos');
+    await page.evaluate(() => { for (const w of walkers.values()) if (w.mode === 'demand') feed(w.id); }); await page.waitForTimeout(1500);
+
+    // 3) escape: the card waits for Catch! while the cat holds still; caught → closing line → Got it
     await unseen(['escape']); await prep();
-    await page.evaluate(() => { const w = walkers.get(S.slots[1].cat.id); startEscape(w); window._esc = w.id; });
-    c = await waitFor(async () => { const x = await cur(); return x && x.key === 'escape' && x; });
-    ok(c && !c.next, 'escape: the card waits for Catch!');
-    await page.waitForTimeout(500); await click('.catchme:not(.shoo):not(.dogshoo)');
-    await lingers('escape', /Gotcha/, 'escape-caught');
+    await page.evaluate(() => { const w = walkers.get(S.slots[1].cat.id); startEscape(w); });
+    c = await card('escape');
+    ok(c && !c.next && await frozen(2500) && await page.evaluate(() => [...walkers.values()].some(w => w.mode === 'escape')), 'escape: the card waits for Catch! and the cat can\'t slip out while it is up');
+    await click('.catchme:not(.shoo):not(.dogshoo)'); await page.waitForTimeout(2000);
+    const c2 = await cur();
+    ok(c2 && c2.key === 'escape' && /Gotcha/.test(c2.after) && c2.next && fits(c2), `after Catch! the card stays: "${c2 && c2.after}"`);
+    await page.screenshot({ path: `${OUT}/tutwait-${size}-escape.png` });
+    await gotIt(); await page.waitForTimeout(300);
 
-    // 4) escape, too slow: the cat gets out on its own
-    await page.waitForTimeout(800);
-    await unseen(['escape']); await prep();
-    await page.evaluate(() => { const w = walkers.get(S.slots[1].cat.id); startEscape(w); window._esc = w; });
-    c = await waitFor(async () => { const x = await cur(); return x && x.key === 'escape' && x; });
-    await page.waitForTimeout(800); await page.evaluate(() => escaped(_esc));
-    await lingers('escape', /got away/, 'escape-gone');
-
-    // 5) dog, shooed
-    await page.waitForTimeout(800);
+    // 4) dog: still pictures, the dog holds still, then plays out after Got it
     await unseen(['dog']);
     await page.evaluate(() => { const o = newOffer(); Object.assign(o, { dog: true, french: false }); letDogIn(o); });
-    c = await waitFor(async () => { const x = await cur(); return x && x.key === 'dog' && x; });
-    ok(c && !c.next, 'dog: the card waits for Shoo');
+    c = await card('dog');
+    ok(c && c.pics === 2 && c.next && fits(c) && await noScroll(), 'dog: card with 2 still pictures and Got it, fits on screen');
+    await page.waitForTimeout(300); ok(await frozen(1500), 'the dog and the cats hold still while it is up');
+    await page.screenshot({ path: `${OUT}/tutwait-${size}-dog.png` });
+    await gotIt(); await page.waitForTimeout(200);
+    ok(!(await frozen(800)), 'after Got it the chase plays');
     for (let k = 0; k < 3; k++) { await click('.catchme.dogshoo'); await page.waitForTimeout(150); }
-    await lingers('dog', /Bye bye/, 'dog-shooed');
-
-    // 6) dog, left on its own
+    ok(await page.evaluate(() => !dogs.some(d => d.mode === 'chase')), 'Shoo ×3 kicks it out');
     await page.waitForTimeout(800); await page.evaluate(() => { for (const d of [...dogs]) dogGone(d); });
-    await unseen(['dog']);
-    await page.evaluate(() => { const o = newOffer(); Object.assign(o, { dog: true, french: false }); letDogIn(o); });
-    c = await waitFor(async () => { const x = await cur(); return x && x.key === 'dog' && x; });
-    await page.waitForTimeout(800); await page.evaluate(() => { for (const d of dogs) dogLeave(d, false); });
-    await lingers('dog', /got bored/, 'dog-left');
 
-    // 7) two at once: a treat rush and a dog; the dog card waits until the rush card is acknowledged
-    await page.waitForTimeout(800); await page.evaluate(() => { for (const d of [...dogs]) dogGone(d); });
-    await unseen(['rush', 'dog']); await page.evaluate(() => { for (const s of S.slots) if (s.cat) s.cat.sulkUntil = 0; });
-    await rushIt(false);
-    c = await waitFor(async () => { const x = await cur(); return x && x.key === 'rush' && x; });
-    await page.evaluate(() => { const o = newOffer(); Object.assign(o, { dog: true, french: false }); letDogIn(o); });
-    await page.waitForTimeout(600);
-    ok(c && (await cur() || {}).key === 'rush', 'a dog barges in during the rush: the rush card stays on top');
-    await page.waitForTimeout(400); await click('.catchme.shoo');
-    await page.evaluate(() => { for (const w of walkers.values()) if (w.mode === 'demand') feed(w.id); });
-    await page.waitForTimeout(1200);
-    c = await cur(); ok(c && c.key === 'rush' && c.next, 'after Shoo the rush card stays; the dog card does not push it away');
+    // 5) two at once: a dog barges in while the rush card is up; the dog card comes after Got it
+    await unseen(['rush', 'dog']);
+    await rushIt(); c = await card('rush');
+    await page.evaluate(() => { const o = newOffer(); Object.assign(o, { dog: true, french: false }); letDogIn(o); }); await page.waitForTimeout(600);
+    ok(c && (await cur() || {}).key === 'rush', 'a dog barges in during the rush card: the rush card stays');
     await gotIt();
-    c = await waitFor(async () => { const x = await cur(); return x && x.key === 'dog' && x; }, 4000);
-    ok(!!c || await page.evaluate(() => !dogs.some(d => d.mode === 'chase')), 'Got it, then the dog card (if the dog is still chasing)');
-    if (c) { for (let k = 0; k < 3; k++) { await click('.catchme.dogshoo'); await page.waitForTimeout(150); } await lingers('dog', /Bye bye|got bored/); }
+    c = await card('dog'); ok(!!c, 'Got it, then the dog card (game frozen again)'); if (c) await gotIt();
 
     ok(!errors.length, 'no errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
     await browser.close();

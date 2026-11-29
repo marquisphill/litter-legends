@@ -235,7 +235,7 @@ function modalHTML(m){
   <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Once you've seen <b>both</b> owners bring it up in chat, you can reunite them 💞.</li>
   <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
   <li>Click litter piles to sweep them. Lift the lid if someone leaves it down.</li>
-  <li><b>Tutorial:</b> a new game starts with a practice run with Corner and Panela, and a card pops up the first time you meet anything new. Skip it any time; Reset game starts it again.</li></ul>
+  <li><b>Tutorial:</b> a new game starts with a practice run with Corner and Panela, and a card pops up the first time you meet anything new. The game holds still while a card is up. Skip it any time; Reset game starts it again.</li></ul>
   <h3>Sound</h3>
   <label class="vol">Sound effects <input type="range" min="0" max="1" step="0.05" data-vol="sfx" value="${Audio_.settings.sfx}"></label>
   <label class="vol">Music <input type="range" min="0" max="1" step="0.05" data-vol="music" value="${Audio_.settings.music}"></label>
@@ -369,7 +369,10 @@ function syncWalkers(){if(!blockedCells)buildGrid();const ids=new Set();
     walkers.delete(id);if(el.style.visibility==='hidden'){el.remove();continue;}el.classList.add('leave');setTimeout(()=>el.remove(),reduce?0:600);}}
 function place(w){w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';w.el.style.setProperty('--face',w.face);w.el.style.zIndex=Math.round(w.y)+10;}
 let last=performance.now();
+let frozenAt=0; // a tutorial card is up: everything on the floor holds still (the music keeps going)
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floorAspect();
+  if(typeof tutPause==='function'&&tutPause()){if(!frozenAt)frozenAt=Date.now();updateCamera(dt);requestAnimationFrame(frame);return;}
+  if(frozenAt){const p=Date.now()-frozenAt;frozenAt=0;unfreeze(p);}
   /* treat rush: cats waiting in the circle for a treat run out of patience */
   if(!document.hidden)for(const w of walkers.values())if(w.mode==='demand'&&Date.now()>w.demandUntil)tantrum(w);
   if(!reduce&&!document.hidden)for(const w of walkers.values()){
@@ -401,7 +404,7 @@ function letDogIn(o){const el=document.createElement('button');el.className='wal
   const lo=Math.min(DOG.scareMin,DOG.scareMax),hi=Math.max(DOG.scareMin,DOG.scareMax);
   const d={o,el,btn:b,x:ENTRY.x,y:ENTRY.y,face:1,path:[],target:null,hit:new Set(),scared:0,need:lo+Math.floor(Math.random()*(hi-lo+1)),
     shoos:DOG.shooTaps,mode:'chase',repath:0,wait:.6,t0:Date.now()};
-  dogs.push(d);dogBtn(d);placeDog(d);playSound('woof');setTimeout(()=>floatAt(el,'🐶 Woof!',false),150);panTo(ENTRY.x+20,ENTRY.y+22,true);render();}
+  dogs.push(d);dogBtn(d);placeDog(d);playSound('woof');setTimeout(()=>floatAt(el,'🐶 Woof!',false),150);panTo(ENTRY.x+20,ENTRY.y+22,true);render();if(typeof tutWatch==='function')tutWatch();}
 function dogBtn(d){if(!d.btn)return;d.btn.innerHTML=`👋 Shoo!<b>${d.shoos}</b>`;d.btn.setAttribute('aria-label',`Shoo ${d.o.name} the dog: ${d.shoos} more tap${d.shoos>1?'s':''}`);}
 function placeDog(d){d.el.style.left=d.x+'%';d.el.style.top=d.y+'%';d.el.style.setProperty('--face',d.face);d.el.style.zIndex=Math.round(d.y)+12;
   if(d.btn){d.btn.style.left=d.x+'%';d.btn.style.top=d.y+'%';d.btn.style.setProperty('--lift',d.el.offsetHeight+'px');d.btn.style.zIndex=Math.max(132,Math.round(d.y)+62);}}
@@ -473,10 +476,13 @@ narrow.addEventListener('change',()=>{lastKey='';buildGrid();render();});
 let lastActive=Date.now(),nextEscape=0;
 ['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastActive=Date.now();},{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)lastActive=Date.now();}); // coming back to the tab isn't "away"
+/* the card closed: push every running timer back by how long it was up, so nothing jumps ahead */
+function unfreeze(p){if(feast)feast.t0+=p;for(const w of walkers.values())if(w.demandUntil)w.demandUntil+=p;for(const d of dogs)d.t0+=p;
+  if(nextEscape)nextEscape+=p;lastActive=Date.now();}
 /* to the door, then straight up through it into the street */
 function exitPath(w){return findPath(w.x,w.y,ENTRY.x,ENTRY.y).concat([{x:ENTRY.x,y:1.5},{x:ENTRY.x,y:-9}]);}
 function maybeEscape(){const now=Date.now();
-  if(document.hidden||openModal||reuniting||S.day<ESCAPE.fromDay||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
+  if(document.hidden||frozenAt||openModal||reuniting||S.day<ESCAPE.fromDay||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
   const pool=[...walkers.values()].filter(w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;
     return c&&c.id===w.id&&!c.tutorial&&!c.graduating&&!c.blocked&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
   if(!pool.length)return;nextEscape=now+rand(...ESCAPE.gap)*1000;startEscape(pick(pool));}
@@ -490,7 +496,7 @@ function stopEscape(w){if(!w||w.mode!=='escape')return false;clearTimeout(w.escT
   if(stacked.matches)setTimeout(render,0);return true;}
 function catchCat(w){if(!stopEscape(w))return;w.path=[];w.wait=rand(1,1.8);playSound('caught');floatAt(w.el,'🐾 Caught!',true);w.el.classList.add('caught');setTimeout(()=>w.el.classList.remove('caught'),700);}
 /* it made it out: the owner hears about it right away */
-function escaped(w){if(w.mode!=='escape')return;clearTimeout(w.escT);if(w.cta){w.cta.remove();w.cta=null;}
+function escaped(w){if(w.mode!=='escape')return;if(frozenAt){clearTimeout(w.escT);w.escT=setTimeout(()=>escaped(w),400);return;} /* reduced motion's timer: wait for the card */ clearTimeout(w.escT);if(w.cta){w.cta.remove();w.cta=null;}
   const c=escapeCat(w.id);if(!c){stopEscape(w);return;}w.mode=null;playSound('escaped');
   if(lineChat===c.id)lineChat=null;unread.delete(c.id);lastKey='';render();
   const[en]=c.french?pick(ESCAPE.ownerFr):[pick(ESCAPE.owner)];phoneNote(c,fill(en,{...c,days:daysOf(c)}),true,'complaint');}
@@ -512,7 +518,7 @@ function startFeast(id){if(feast||reuniting)return;const host=walkers.get(id);if
   if(camLock)camLock=id;else panTo(feast.cx,feast.cy-6,true);
   if(reduce)setTimeout(()=>{if(!feast)return;const A=floorAspect();for(const w of walkers.values())if(w.mode==='feast'){const a=Math.atan2((w.y-feast.cy)/A,w.x-feast.cx);
     w.x=feast.cx+Math.cos(a)*feastR()*.8;w.y=feast.cy+Math.sin(a)*feastR()*.8*A;place(w);arriveFeast(w);}},3000);
-  if(stacked.matches)render();}
+  if(stacked.matches)render();if(typeof tutWatch==='function')tutWatch();} // a first-time card freezes the rush right away
 /* inside the circle? (distances measured in floor-width units so the circle stays round) */
 function inZone(w){if(!feast)return false;return Math.hypot(w.x-feast.cx,(w.y-feast.cy)/floorAspect())<feastR();}
 function arriveFeast(w){w.mode='demand';w.path=[];w.wait=0;w.el.classList.remove('rushing');w.el.classList.add('demanding');w.demandUntil=Date.now()+TREAT_RUSH.demandSec*1000;

@@ -38,10 +38,25 @@ function tutPrep(d){
   if(['stall','scrub','pile','cat','shoo','catch','dogshoo'].includes(d.at)){const sel=tutSel(d.at),t=sel&&(tutFind(sel)||document.querySelector(sel));if(t){const fr=$('floor').getBoundingClientRect(),r=t.getBoundingClientRect();
     if(fr.width)panTo((r.left+r.width/2-fr.left)/fr.width*100,(r.top+r.height/2-fr.top)/fr.height*100,true);}}
   if(['twin','smell','back'].includes(d.at))panTo(45,-6,true);} // the street
+/* ===== STILL PICTURES: the treat rush and the dog get explained with a snapshot before the action plays ===== */
+const tutCat=(c,x,y,k,flip)=>`<g transform="translate(${x} ${y}) scale(${flip?-k:k} ${k})">${catArt(0,0,c)}</g>`;
+const tutPill=(x,y,t,w)=>`<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-9" width="${w}" height="16" rx="8" fill="#ffd34d" stroke="#fff" stroke-width="2"/><text y="3.5" text-anchor="middle" class="tutpill">${t}</text></g>`;
+const tutZone=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="34" ry="15" fill="rgba(255,214,79,.25)" stroke="#f2b400" stroke-width="2" stroke-dasharray="5 4"/>`;
+function tutPics(key){const P=TUTORIAL.pics[key];if(!P)return '';const live=S.slots.map(s=>s.cat).filter(Boolean),fb={pers:'steady',color:'#a9adb3',stripe:'#5f646b'};
+  const cat=k=>live[k%Math.max(1,live.length)]||fb;let a='',b='';
+  if(key==='rush'){const h=(feast&&live.find(c=>c.id===feast.id))||cat(0),o=live.filter(c=>c!==h),r1=o[0]||cat(1),r2=o[1]||r1;
+    a=`${tutZone(80,72)}${tutCat(r1,22,76,.62,false)}<text x="2" y="62" class="tutfx">💨</text>${tutCat(r2,140,76,.62,true)}<text x="146" y="62" class="tutfx">💨</text>${tutCat(h,80,78,.72)}${tutPill(80,18,'👋 Shoo!',62)}`;
+    b=`${tutZone(80,72)}${tutCat(h,62,78,.66)}${tutCat(r1,100,78,.66,true)}${tutPill(100,18,'🐟 Treat?',62)}`;}
+  if(key==='dog'){const d=(dogs[0]&&dogs[0].o)||{dog:true,color:'#c98a3e',stripe:'#7e5129'},v=live.find(c=>!c.tutorial)||cat(0);
+    a=`${tutCat(d,48,80,.72)}${tutCat(v,122,80,.62,true)}<text x="128" y="26" class="tutfx">😱</text><text x="76" y="56" class="tutfx">💨</text>${tutPill(48,16,'👋 Shoo! ×'+DOG.shooTaps,74)}`;
+    b=`${tutCat(d,80,90,1.15)}<path d="M38 30 L62 46" class="tutarrow"/><text x="36" y="24" text-anchor="middle" class="tutlbl">${P[2]}</text>
+      <path d="M124 70 L86 52" class="tutarrow"/><text x="128" y="82" text-anchor="middle" class="tutlbl">${P[3]}</text>`;}
+  const fig=(svg,cap)=>`<figure><svg viewBox="0 0 160 92" aria-hidden="true">${svg}</svg><figcaption>${cap}</figcaption></figure>`;
+  return `<div class="tutpics">${fig(a,P[0])}${fig(b,P[1])}</div>`;}
 /* ===== SHOWING A CARD ===== */
 function tutShow(key,o={}){const d=TUTORIAL.cards[key];if(!d)return;tutCur={key,d,name:o.name,id:o.id,placed:0};tutPrep(d);if(d.at!=='phone')hushOff();
   const el=tutEl(),btn=key==='done'?TUTORIAL.finish:TUTORIAL.ok;
-  el.querySelector('.tutcard').innerHTML=`<b class="tuttitle">${tutFill(d.title)}</b><p>${tutFill(d.text)}</p><div class="tutfoot">
+  el.querySelector('.tutcard').innerHTML=`<b class="tuttitle">${tutFill(d.title)}</b>${tutPics(key)}<p>${tutFill(d.text)}</p><div class="tutfoot">
     <button class="tutskip" data-act="tutskip">${TUTORIAL.skip}</button>${d.wait?'':`<button class="tutnext" data-act="tutnext">${btn}</button>`}</div>`;
   el.classList.toggle('waiting',!!d.wait);el.hidden=false;document.body.classList.add('tutup');tutPlace(true);
   if(!o.quiet)playSound('tutorial'); // a card pops up (silent slot until Phill sends a file)
@@ -128,13 +143,10 @@ const EVENTS=[
    text and take move straight on to their next card; the rest stay up with a closing line (TUTORIAL.after) until Got it */
 const DONE={text:()=>openChatId()===tutCur.id||(sheetChat()||{}).id===tutCur.id,treat:()=>tutCur.treated,
   mess:()=>!S.event,lid:()=>!S.slots.some(s=>s.cat&&s.cat.blocked),take:()=>clientIn().length>0||freeSlot()<0,
-  rush:()=>!feast&&![...walkers.values()].some(w=>w.mode==='demand'),escape:()=>![...walkers.values()].some(w=>w.mode==='escape'),dog:()=>!dogs.some(d=>d.mode==='chase')};
-const sulkers=()=>S.slots.filter(s=>s.cat&&s.cat.sulkUntil>S.day).map(s=>s.cat.id).join();
+  escape:()=>![...walkers.values()].some(w=>w.mode==='escape')};
 /* the moment is over: say how it went and wait for Got it */
 function tutAfter(){const k=tutCur.key,A=TUTORIAL.after;let line=A[k];
-  if(k==='rush'&&sulkers()!==tutCur.sulk0)line=A.rushSulk;
   if(k==='escape'&&!S.slots.some(s=>s.cat&&s.cat.id===tutCur.id))line=A.escapeGone;
-  if(k==='dog'&&!tutCur.shooed&&!dogs.some(d=>d.shoos<=0))line=A.dogLeft;
   tutCur.done=true;tutCur.placed=0;const cd=$('tut').querySelector('.tutcard');
   cd.querySelector('p').insertAdjacentHTML('afterend',`<p class="tutafter">${tutFill(line||'')}</p>`);
   cd.querySelector('.tutfoot').insertAdjacentHTML('beforeend',`<button class="tutnext" data-act="tutnext">${TUTORIAL.ok}</button>`);
@@ -142,8 +154,7 @@ function tutAfter(){const k=tutCur.key,A=TUTORIAL.after;let line=A[k];
 const tutBusy=()=>celebrating.size||STARUP.length||document.querySelector('.starup')||levelUntil>Date.now()||openModal||reuniting;
 function tutWatch(){if(!tutOn()){if(tutCur)tutHide();return;}const now=Date.now();
   if(tutCur){if(tutCur.d.at==='phone')clearTimeout(noteTimer); // the message stays up while its card explains it
-    const k=tutCur.key;if(k==='rush'&&tutCur.sulk0==null)tutCur.sulk0=sulkers();if(k==='dog'&&dogs.some(d=>d.shoos<=0))tutCur.shooed=true;
-    const f=!tutCur.done&&DONE[k];if(f&&f()){if(k==='text'||k==='take'){tutClose();return;}tutAfter();}
+    const k=tutCur.key;const f=!tutCur.done&&DONE[k];if(f&&f()){if(k==='text'||k==='take'){tutClose();return;}tutAfter();}
     tutPlace(++tutCur.placed<5);return;}
   if(now<tutGap||tutBusy())return;
   const sheet=!$('chatsheet').hidden; // phones: an open chat fills the screen; only the reply card goes over it

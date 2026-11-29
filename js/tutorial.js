@@ -22,7 +22,7 @@ const TUT_AT={pips:'#catdetail .pips',portrait:'#portrait',pers:'#catdetail .pta
   cat:byId('.walker[data-id="ID"]'),twin:byId('#clients .client[data-id="ID"]'),smell:byId('#clients .client[data-id="ID"]'),back:byId('#clients .client[data-id="ID"]')};
 const tutSel=k=>{const s=TUT_AT[k];return typeof s==='function'?s():s;};
 /* the first match that can be seen (inside the academy, which pans on phones, only the part in view counts) */
-function tutRect(el){const b=el.getBoundingClientRect(),yw=el.closest('.yardwrap');if(!yw)return b;const w=yw.getBoundingClientRect();
+function tutRect(el){const b=el.getBoundingClientRect(),yw=el.closest('.yardwrap')||el.closest('.swipe');if(!yw)return b;const w=yw.getBoundingClientRect(); // only the part in view counts (the academy pans; the cat/chat panels swipe)
   return{left:Math.max(b.left,w.left),top:Math.max(b.top,w.top),right:Math.min(b.right,w.right),bottom:Math.min(b.bottom,w.bottom)};}
 function tutFind(sel){if(!sel)return null;for(const el of document.querySelectorAll(sel)){const r=tutRect(el);
   if(r.right-r.left>8&&r.bottom-r.top>8&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth&&getComputedStyle(el).visibility!=='hidden')return el;}return null;}
@@ -32,6 +32,7 @@ function tutEl(){let el=$('tut');if(!el){el=document.createElement('div');el.id=
 /* the screen the card explains: phones open the right tab, the Fold inner screen opens the door page, the academy pans to the spot */
 function tutPrep(d){
   if(stacked.matches&&d.tab)$('side').dataset.tab=d.tab;
+  if(d.tab==='cats'&&d.at!=='chatbtn'&&view!=='cat'){view='cat';lastKey='';render();} // the cat's profile, not its chat
   const wantDoor=d.tab==='door'&&squareQ.matches&&!book.matches;
   if(wantDoor&&!doorPage){doorPage=true;tutDoor=true;lineChat=null;lastKey='';render();}
   else if(!wantDoor&&tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}

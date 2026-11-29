@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'TUTORIAL'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'TUTORIAL', 'SPAM', 'WALKOUT'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -214,7 +214,18 @@ add('Escapes', [
   ['ESCAPE.reduceSec', 'Reduced motion: seconds at the door', 'real sec', ''],
 ]);
 add('Tutorial', [
-  ['TUTORIAL.gapSec', 'Free play between set-up moments in practice', 'real sec', 'Claude\'s pick'],
+  ['TUTORIAL.days.0', 'Free play before T3', 'game days', 'Claude\'s pick; T2 starts at the first practice graduate'],
+  ['TUTORIAL.days.1', 'Free play before T4', 'game days', 'Claude\'s pick'], ['TUTORIAL.days.2', 'Free play before T5', 'game days', 'Claude\'s pick'],
+]);
+add('Advance spam', [
+  ['SPAM.presses', 'Presses that count as spam', 'presses', 'On one cat, within the window (Claude\'s pick)'], ['SPAM.windowSec', 'Spam window', 'real sec', 'Claude\'s pick'],
+  ['SPAM.napBeforeDays', 'Nap lasts until', 'days before deadline', ''], ['SPAM.hardMult', 'Odds after the nap', '×', 'Claude\'s pick'],
+  ['SPAM.runStars', 'Stars lost when it runs away', 'stars', ''], ['SPAM.practiceNapDays', 'Corner & Panela nap', 'days', 'Claude\'s pick'],
+]);
+add('Empty academy', [
+  ['WALKOUT.everyHours', 'A client walks away every', 'game hours', 'Only while no cat is in the academy'],
+  ['WALKOUT.firstPairStars', 'Stars lost: first 2 walk away', 'stars', ''], ['WALKOUT.pairStars', 'Stars lost: every 2 after that', 'stars', 'Claude\'s pick'],
+  ['WALKOUT.backPerDay', 'Clients coming back per day', 'clients', 'Once cats are in again'],
 ]);
 
 const get = (obj, key) => key.split('.').reduce((o, k) => {

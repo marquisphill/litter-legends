@@ -832,3 +832,17 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .tutpics .tutlbl{font:700 10px Fredoka,Nunito,sans-serif;fill:#c0392b}
 .tutpics .tutarrow{stroke:#c0392b;stroke-width:1.8;fill:none;stroke-linecap:round}
 @media (max-height:700px),(max-width:359px){.tutpics svg{max-height:64px}.tutpics figcaption{font-size:11.5px}}
+/* spammed Advance: the cat naps (💤) */
+.walker.napping::after{content:'💤';position:absolute;left:62%;top:-4%;font-size:clamp(12px,1.4vw,18px);animation:zzz 2.4s ease-in-out infinite;pointer-events:none}
+.walker.napping svg{filter:saturate(.75) brightness(.97)}
+@keyframes zzz{0%{transform:translate(0,4px) scale(.8);opacity:0}30%{opacity:1}100%{transform:translate(8px,-14px) scale(1.1);opacity:0}}
+.advance.nap{background:linear-gradient(180deg,#dfe6f3,#c9d3e6);color:#53607a;box-shadow:0 4px 0 #aab6cc;font-size:clamp(13px,1.6vw,18px)}
+.giftcard.stayask{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.giftcard.stayask .no{background:#fff;color:var(--ink);box-shadow:0 2px 0 #d4dbe6}
+.actions .stayyes{font-size:clamp(13px,1.6vw,18px)}
+@media(prefers-reduced-motion:reduce){.walker.napping::after{animation:none}}
+/* game over */
+#gameover{position:fixed;inset:0;z-index:600;display:grid;place-items:center;background:rgba(43,58,85,.55);padding:16px}
+#gameover .gocard{background:var(--paper);border-radius:20px;padding:22px 20px 18px;max-width:340px;text-align:center;box-shadow:var(--sh)}
+#gameover b{display:block;font:700 28px/1.1 Fredoka,Nunito,sans-serif;margin-bottom:8px}
+#gameover p{margin:0 0 14px}

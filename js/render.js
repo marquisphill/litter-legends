@@ -47,7 +47,7 @@ function render(){
   if(camLock&&(!camAvail()||!S.slots.some(s=>s.cat&&s.cat.id===camLock&&!s.cat.graduating)))camLock=null; // the followed cat left (or the academy fits on screen): let go
   {const t=$('camtag'),c=camLock&&S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock);t.hidden=!c;if(c){t.textContent=`🎯 Following ${c.name} ✕`;t.title=`The camera is following ${c.name}. Tap to stop`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
-  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
+  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
     clientCats().map(o=>canReunite(o)?1:0).join(''),lent.size,stacked.matches,book.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(S.level1?`<div class="alert win">🏁 Level 1 done</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
@@ -177,7 +177,7 @@ function chatView(o,sheet){const msgs=(o.chat||[]),now=new Date(),hh=`${(now.get
       <div class="chatwho"><b>${esc(o.name)}'s owner${o.french?' 🇫🇷':''}${(o.visits||1)>1?' <span title="Back again">🔁</span>':''}</b><small class="nums mini">${numSpan(o,'fee','Pays',`🪙 ${o.fee}`)} · ${numSpan(o,'days','Deadline',`⏳ ${daysOf(o)}d`)}${streakChip(o)}${enrolled(o)?'':' · '+numSpan(o,'prep',esc(prepTitle(o)),prepText(o))}</small></div>${moodMeter(o)}${sheet?'<button class="chatclose" data-act="closechat" aria-label="Close chat" title="Close">✕</button>':''}</div>
     ${!enrolled(o)&&S.queue.includes(o)?`<div class="chatdeal">${freeSlot()>=0?`<button class="take" data-act="accept" data-id="${o.id}" data-from="chat" aria-label="Take ${esc(o.name)} into the academy">✓ Take ${esc(o.name)}</button>`:''}<button class="pass" data-act="pass" data-id="${o.id}" aria-label="Cancel the contract with ${esc(o.name)}'s owner (they leave the line)">✕ Cancel contract</button></div>`:''}
     <div class="msgs" role="log" aria-live="polite">${msgs.length?'':`<p class="chatempty">Say hi to ${esc(o.name)}'s owner 👋</p>`}
-      ${msgs.map((m,mi)=>`<div class="msg ${m.from}${m.mix?' mix '+m.mix:''}${m.golden?' goldmsg':''}${m.twin?' twinmsg':''}">${esc(m.text)}</div>`+gotCard(m)+(m.gift?giftCard(o):'')+(mi===lastGold?goldenCard(o):'')+(mi===lastTwin?reuniteCard(o):'')).join('')}${typing?'<div class="msg owner typing"><i></i><i></i><i></i></div>':''}</div>
+      ${msgs.map((m,mi)=>`<div class="msg ${m.from}${m.mix?' mix '+m.mix:''}${m.golden?' goldmsg':''}${m.twin?' twinmsg':''}">${esc(m.text)}</div>`+gotCard(m)+(m.gift?giftCard(o):'')+(mi===lastGold?goldenCard(o):'')+(mi===lastTwin?reuniteCard(o):'')+(mi===msgs.length-1&&o.stayAsk?`<div class="giftcard stayask"><button class="acceptgift" data-act="stayyes" data-id="${o.id}">${STAY_ASK.yes}</button><button class="acceptgift no" data-act="stayno" data-id="${o.id}">${STAY_ASK.no}</button></div>`:'')).join('')}${typing?'<div class="msg owner typing"><i></i><i></i><i></i></div>':''}</div>
     <div class="quick">${[midChip(o)].concat(REPLY_CHIPS.map(c=>!msgs.length&&c[0]==='warm'?['hi','👋','Say hi','Say hi']:c)).map(([k,ic,t,full])=>{const f=esc(full.replace('{name}',o.name));
       return `<button class="qr${k==='mid'?' mid':''}" data-act="send" data-k="${k}" data-id="${o.id}" title="${f}" aria-label="${f}" ${typing?'disabled':''}><i aria-hidden="true">${ic}</i><span>${t}</span></button>`;}).join('')}</div>
     ${sheet?'<button class="homebtn" data-act="closechat" aria-label="Close chat"><span class="homebar"></span></button>':'<div class="homebar" aria-hidden="true"></div>'}
@@ -205,7 +205,8 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
     </div>
     <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k+1}</li>`).join('')}</ol>
     <p class="cue" id="dc"></p>
-    ${c.graduating?`<div class="gradbanner">🎓</div>`:c.blocked?`<button class="advance lid" data-act="lid" data-i="${i}">Lift lid</button>`
+    ${c.graduating?`<div class="gradbanner">🎓</div>`:c.stayAsk?`<div class="actions"><button class="advance stayyes" data-act="stayyes" data-id="${c.id}">${STAY_ASK.yes}</button><button class="treat stayno" data-act="stayno" data-id="${c.id}"><b>${STAY_ASK.no}</b></button></div>`
+      :napping(c)?`<div class="actions"><button class="advance nap" disabled>${SPAM.napBtn.replace('{day}',c.napUntil)}</button><button class="treat" data-act="treat" data-i="${i}" id="dt"><b>🐟 Give treat</b><small id="dtl"></small></button></div>`:c.blocked?`<button class="advance lid" data-act="lid" data-i="${i}">Lift lid</button>`
       :(canRush(c)?`<button class="rush" data-act="rush" data-i="${i}" ${rushing?'disabled':''} title="Rush day: try to jump ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance). Once, today only">⚡ Rush +${LATE.rushSteps}<small>${Math.round(LATE.rushChance*100)}% · once, today only</small></button>`:'')
       +`<div class="actions"><button class="advance" data-act="adv" data-i="${i}" ${rushing?'disabled':''}>${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt"><b>🐟 Give treat</b><small id="dtl"></small></button></div>`}
   </div>`;}
@@ -220,6 +221,9 @@ function modalHTML(m){
   <ul><li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
   <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage). Too late and the deadline passes.</li>
+  <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
+  <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
+  <li><b>Staying longer:</b> after a golden graduation the owner asks if their cat can stay. Say yes and it stays as a fast-learning veteran; say no and the owner picks it up.</li>
   <li><b>Treat rush:</b> give one cat a treat and the others come running. Tap 👋 Shoo! before they reach the circle; a cat that gets in wants a treat too, and sulks (slips a stage) if it doesn't get one in ${TREAT_RUSH.demandSec} seconds.</li>
   <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟.</li>
   <li><b>Day ${LATE.day}</b>: your cats are old pros and learn ${LATE.grow}× faster. Every ${LATE.rushEvery} days is <b>⚡ Rush day</b>: ${LATE.rushCats} cats get one Rush each, for that day only. A Rush tries to push the cat ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance).</li>
@@ -235,7 +239,7 @@ function modalHTML(m){
   <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Once you've seen <b>both</b> owners bring it up in chat, you can reunite them 💞.</li>
   <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
   <li>Click litter piles to sweep them. Lift the lid if someone leaves it down.</li>
-  <li><b>Tutorial:</b> a new game starts with a practice run with Corner and Panela, and a card pops up the first time you meet anything new. The game holds still while a card is up. Skip it any time; Reset game starts it again.</li></ul>
+  <li><b>Tutorial:</b> a new game teaches you step by step (T1 basics with Corner and Panela, T2 your first client, T3 the line outside, T4 escapes and treat rushes, T5 French owners and twins); after that a card pops up the first time you meet anything new. The game holds still while a card is up. Skip it any time; Reset game starts it again.</li></ul>
   <h3>Sound</h3>
   <label class="vol">Sound effects <input type="range" min="0" max="1" step="0.05" data-vol="sfx" value="${Audio_.settings.sfx}"></label>
   <label class="vol">Music <input type="range" min="0" max="1" step="0.05" data-vol="music" value="${Audio_.settings.music}"></label>
@@ -354,6 +358,7 @@ function mood(w){const c=S.slots[w.slot]&&S.slots[w.slot].cat;if(!c||c.id!==w.id
   w.el.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
   w.el.classList.toggle('tense',r<SIGNS.tenseBelow);w.el.classList.toggle('eager',r>SIGNS.eagerAbove);
   if(reduce){const near=r>.5;if(near!==w.near){w.near=near;const p=near?stallSpot(w.slot):randomFreePoint();w.x=p.x;w.y=p.y;place(w);}}}
+const WALK_OUT=new Set(); // cats that walk out the door with no pickup message (ran away, owner picked up a graduate)
 function syncWalkers(){if(!blockedCells)buildGrid();const ids=new Set();
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c)return;ids.add(c.id);let w=walkers.get(c.id);
     if(!w){const el=document.createElement('button');el.className='walker';el.dataset.act='select';el.dataset.id=c.id;
@@ -365,7 +370,7 @@ function syncWalkers(){if(!blockedCells)buildGrid();const ids=new Set();
     w.slot=i;mood(w);w.el.classList.toggle('sel',selCat===c.id);w.el.classList.toggle('twin',canReunite(c));place(w);});
   for(const[id,w]of walkers)if(!ids.has(id)){if(w.mode==='leave')continue;if(w.cta){w.cta.remove();w.cta=null;}if(w.dem){w.dem.remove();w.dem=null;}endUse(w);const el=w.el;
     /* the owner came for their cat: it walks out the door with them instead of vanishing */
-    if(GONE.some(g=>g.id===id)&&!reduce&&el.style.visibility!=='hidden'){w.mode='leave';w.wait=0;w.path=exitPath(w);el.classList.remove('sel','twin');el.classList.add('going');continue;}
+    if((GONE.some(g=>g.id===id)||WALK_OUT.delete(id))&&!reduce&&el.style.visibility!=='hidden'){w.mode='leave';w.wait=0;w.path=exitPath(w);el.classList.remove('sel','twin');el.classList.add('going');continue;}
     walkers.delete(id);if(el.style.visibility==='hidden'){el.remove();continue;}el.classList.add('leave');setTimeout(()=>el.remove(),reduce?0:600);}}
 function place(w){w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';w.el.style.setProperty('--face',w.face);w.el.style.zIndex=Math.round(w.y)+10;}
 let last=performance.now();
@@ -378,6 +383,7 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
   if(!reduce&&!document.hidden)for(const w of walkers.values()){
     if(w.use&&(w.mode||w.blocked||celebrating.has(w.id)))endUse(w); // pulled away (treat rush, escape, lid, ceremony): no result
     if(celebrating.has(w.id)||w.mode==='demand')continue;
+    {const c=catOfW(w),nap=!!c&&!w.mode&&(napping(c)||!!c.stayAsk);if(w.nap!==nap){w.nap=nap;w.el.classList.toggle('napping',nap&&napping(c));}if(nap){if(w.use)endUse(w);continue;}}
     if(w.wait>0){w.wait-=dt;if(w.use)useBar(w);continue;}
     if(w.use)useDone(w);
     const t=w.path&&w.path[0];
@@ -482,9 +488,9 @@ function unfreeze(p){if(feast)feast.t0+=p;for(const w of walkers.values())if(w.d
 /* to the door, then straight up through it into the street */
 function exitPath(w){return findPath(w.x,w.y,ENTRY.x,ENTRY.y).concat([{x:ENTRY.x,y:1.5},{x:ENTRY.x,y:-9}]);}
 function maybeEscape(){const now=Date.now();
-  if(document.hidden||frozenAt||openModal||reuniting||S.day<ESCAPE.fromDay||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
+  if(document.hidden||frozenAt||openModal||reuniting||!tutAt(4)||S.day<ESCAPE.fromDay||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
   const pool=[...walkers.values()].filter(w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;
-    return c&&c.id===w.id&&!c.tutorial&&!c.graduating&&!c.blocked&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
+    return c&&c.id===w.id&&!c.tutorial&&!c.graduating&&!c.blocked&&!napping(c)&&!c.stayAsk&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
   if(!pool.length)return;nextEscape=now+rand(...ESCAPE.gap)*1000;startEscape(pick(pool));}
 function startEscape(w){const c=S.slots[w.slot].cat;w.mode='escape';w.wait=0;w.path=exitPath(w);w.el.classList.add('escaping');w.el.classList.remove('atstall');
   const b=document.createElement('button');b.className='catchme';b.dataset.act='catch';b.dataset.id=w.id;b.textContent='👆 Catch!';
@@ -505,7 +511,7 @@ function escaped(w){if(w.mode!=='escape')return;if(frozenAt){clearTimeout(w.escT
 let feast=null; // {id: the treated cat, cx, cy: circle centre (floor %), zone, shoo button, t0}
 const catOfW=w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;return c&&c.id===w.id?c:null;};
 const feastR=()=>TREAT_RUSH.radius; // circle radius, % of the floor's width
-function startFeast(id){if(feast||reuniting)return;const host=walkers.get(id);if(!host||host.mode||celebrating.has(id))return;
+function startFeast(id){if(feast||reuniting||!tutAt(4))return; /* treat rushes start with T4 */ const host=walkers.get(id);if(!host||host.mode||celebrating.has(id))return;
   const runners=[...walkers.values()].filter(w=>{const c=catOfW(w);return w.id!==id&&c&&!c.tutorial&&!c.blocked&&!c.graduating&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
   if(!runners.length)return;
   host.wait=TREAT_RUSH.holdSec;host.path=[];
@@ -597,8 +603,9 @@ function showTip(){scheduleTip();
   /* twins around: their owners keep bringing up the long-lost twin */
   {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),[line,tr]=twinLine(o);
     if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true});save();lastKey='';render();}return;}}
-  const owners=S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating);
-  const o=owners.length&&(Math.random()<.4||!S.queue.length)?pick(owners):S.queue.length?pick(S.queue):null;if(!o)return;
+  if(!tutAt(2))return; // no owner messages before T2; clients in line talk from T3
+  const owners=S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating&&!c.stayAsk),inLine=tutAt(3)?S.queue:[];
+  const o=owners.length&&(Math.random()<.4||!inLine.length)?pick(owners):inLine.length?pick(inLine):null;if(!o)return;
   {const g=maybeGolden(o);if(g){if(sayOwner(o,g.line,true,'golden')){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();lastKey='';render();}return;}}
   {const g=maybeGift(o);if(g){if(sayOwner(o,g.line,true,'gift')){(o.chat=o.chat||[]).push({from:'owner',text:g.line,tr:g.tr,gift:true});save();lastKey='';render();}return;}}
   /* happy owners praise more, grumpy ones complain more */
@@ -794,6 +801,15 @@ function floatHeart(x,y){const d=heartEl(),s=rand(.5,1.1),dx=rand(-24,24);
   d.animate([{transform:`translate(${x}px,${y}px) scale(.3)`,opacity:0},{transform:`translate(${x+dx/2}px,${y-40}px) scale(${s})`,opacity:1,offset:.3},
     {transform:`translate(${x+dx}px,${y-120}px) scale(${s*.9})`,opacity:0}],{duration:1600,easing:'ease-out'}).onfinish=()=>d.remove();}
 
+/* ===== WALK-OFFS AND GAME OVER (nobody in the academy) ===== */
+function walkOff(wk){if(wk.o){const el=document.querySelector(`#clients .client[data-id="${wk.o.id}"]`);playSound('walkout');
+    if(el&&!reduce){const r=el.getBoundingClientRect(),g=el.cloneNode(true);g.removeAttribute('data-act');g.classList.add('walkoff');
+      Object.assign(g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',zIndex:60,pointerEvents:'none',margin:0});document.body.appendChild(g);
+      g.animate([{transform:'translateX(0)',opacity:1},{transform:`translateX(${Math.max(140,innerWidth-r.left)}px)`,opacity:0}],{duration:2200,easing:'ease-in'}).onfinish=()=>g.remove();}
+    if(wk.lost)FX.push({slot:0,text:`⭐ −${wk.st===.5?'½':wk.st} star`,bad:true});}
+  lastKey='';render();if(wk.over)gameOver();}
+function gameOver(){if(!S.over||$('gameover'))return;playSound('gameover');const d=document.createElement('div');d.id='gameover';
+  d.innerHTML=`<div class="gocard" role="dialog" aria-live="assertive"><b>${WALKOUT.over}</b><p>${WALKOUT.overText}</p><button data-act="restart">${WALKOUT.again}</button></div>`;document.body.appendChild(d);}
 /* ===== CLICKS ===== */
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(openModal)closeModal();else if(!$('chatsheet').hidden)closeChat();});
@@ -805,12 +821,18 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(openModal)
   cs.addEventListener('pointerup',end);cs.addEventListener('pointercancel',()=>{y0=null;const f=frame();if(f)f.style.transform='';});})();
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
+  if(a==='restart'){const g=$('gameover');if(g)g.remove();resetArm=Date.now()+5000;const t=document.createElement('button');t.dataset.act='reset';t.hidden=true;document.body.appendChild(t);t.click();t.remove();return;}
+  if(a==='stayyes'){if(stayYes(b.dataset.id))playSound('coins');lastKey='';render();return;}
+  if(a==='stayno'){const r=stayNo(b.dataset.id);if(r){WALK_OUT.add(r.c.id);if(selCat===r.c.id)selCat=null;}lastKey='';render();return;}
   if(a==='adv'){const c=S.slots[i]&&S.slots[i].cat,out=advance(i);
     if(out==='stay'||out==='back'){catSay={id:c.id,text:out==='stay'?pick(CAT_NOT_READY[c.pers]||CAT_NOT_READY.steady):pick(CAT_SLIPPED),until:Date.now()+1900};
       selCat=c.id;view='cat';setTimeout(()=>{lastKey='';render();},1950);}
     if(out==='stay')playSound('purr');
     else if(out==='back')playSound('back');
-    else if(out==='up'&&SOUNDS.up)playSound('up');tutAdvanced(out);if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const tc=S.slots[i]&&S.slots[i].cat,tw=tc&&walkers.get(tc.id);if(tw&&tw.mode==='demand'){feed(tc.id);return;} // it was waiting for this
+    else if(out==='up'&&SOUNDS.up)playSound('up');
+    if(out==='nap'||out==='grumpy'){catSay={id:c.id,text:out==='nap'?SPAM.sayNap:SPAM.sayGrumpy,until:Date.now()+2200};playSound(out==='nap'?'nap':'purr');setTimeout(()=>{lastKey='';render();},2250);}
+    if(out&&out.runaway){WALK_OUT.add(out.c.id);if(selCat===out.c.id)selCat=null;if(lineChat===out.c.id)lineChat=null;playSound('runaway');lastKey='';render();return;}
+    tutAdvanced(out);if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const tc=S.slots[i]&&S.slots[i].cat,tw=tc&&walkers.get(tc.id);if(tw&&tw.mode==='demand'){feed(tc.id);return;} // it was waiting for this
     const before=(S.treats||0)+S.coins;treat(i);if((S.treats||0)+S.coins!==before){playSound('treat');if(tc)startFeast(tc.id);} // the others come running
     else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;}}else if(a==='lid'){playSound('lid');liftLid(i);}
   /* a client in line: just their chat (their cat has no profile until it checks in) */
@@ -886,9 +908,10 @@ document.addEventListener('click',e=>{
   render();});
 
 /* ===== GAME CLOCK ===== */
-setInterval(()=>{if(document.hidden||tutPause())return;maybeEscape(); // the clock waits while a tutorial card is up
+if(S.over)setTimeout(gameOver,300); // a save that ended in game over
+setInterval(()=>{if(document.hidden||tutPause()||S.over)return;maybeEscape(); // the clock waits while a tutorial card is up
   tick++;if(tick<CFG.secPerHour)return;tick=0;
-  S.hour++;hourTick();if(S.hour>=24){S.hour=0;nextDay();lateNews();render();}else{save();live();}},1000);
+  S.hour++;{const wk=hourTick();if(wk)walkOff(wk);}if(S.hour>=24){S.hour=0;nextDay();lateNews();render();}else{save();live();}},1000);
 /* day 100: the cats are old pros. Every 100 days: ⚡ Rush day for a couple of cats */
 function lateNews(){let news='';
   if(lateGame()&&!S.lateShown){S.lateShown=true;log(`🌟 Day ${LATE.day}! Your cats are old pros now: they learn ${LATE.grow}× faster.`);news=`🌟 Day ${S.day}: pros!`;}

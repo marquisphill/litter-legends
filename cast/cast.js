@@ -9,7 +9,8 @@ function whisperOn(){return D.whisperUntil>D.day;}
 const DEMO={
   startCoins:260,   // (same demo picks as demo.html)   // enough to try the New stall right away; the Cat whisperer needs a couple of graduations
   startTreats:3,
-  lineStart:1,      // Dave waits outside with whichever cat isn't in the academy
+  lineMax:4,        // clients waiting on the street at most (each brings a cat that isn't already here)
+  dogEvery:3,       // every 3rd new client after the first is secretly a dog in a cat costume (the game: DOG.chance per client, too rare for a demo)
   textEvery:[22,40],// seconds between owners texting on their own
   litterSec:3.4,    // how long a cat sits in the litter
   stallPrice:UPS[1].cost[0],whisperPrice:UPS[2].cost[0],whisperDays:UPS[2].days,
@@ -28,7 +29,13 @@ const STALL_X=[372,667,957,1245],STALL_TOP=706,STALL_SIZE=224,STALL_FLOOR=STALL_
 const OWNER_X=i=>470+i*150,OWNER_BOTTOM=214,OWNER_H=196,DOOR={x:132,y:300};
 const CAT_H=138,CAT_H_STALL=112,SPEED=86;
 /* Phill's characters (2026-11-29): the cats are cut into body, ears and tail so the ears flatten and the tail swings */
-const CHARS={princess:{name:'Princess',pers:'diva',color:'#c4c4d0'},leek:{name:'Leek',pers:'gremlin',color:'#4a58c4'}};
+const CHARS={princess:{name:'Princess',pers:'diva',color:'#c4c4d0'},leek:{name:'Leek',pers:'gremlin',color:'#4a58c4'},
+  // Phill's second batch (2026-11-29). Personalities from the zip's folders; names from the game's NAMES list (Claude's picks)
+  teal:{name:'Mochi',pers:'steady',color:'#2f7f86'},lavender:{name:'Luna',pers:'steady',color:'#8a74d6'},
+  gremlin:{name:'Gizmo',pers:'gremlin',color:'#9a90a6'},scaredy:{name:'Biscuit',pers:'scaredy',color:'#1b2a8a'},
+  cow:{name:'Tofu',pers:'steady',color:'#2b2b2b'}}; // Cow: no personality given yet (Steady for now)
+/* the clients (Phill's art: each holds a cat in their arms) */
+const PEOPLE_ART={dave:{name:'Dave'},blueshirt:{name:'M. Martin'},cardigan:{name:'M. Laurent'}};
 let PARTS={};
 const EM={i_cats:'🐱',i_chat:'💬',i_contracts:'📜',i_shop:'🛒'};
 
@@ -40,7 +47,7 @@ let uidN=1;const uid=()=>uidN++;
 /* ===== state ===== */
 const D={day:1,hour:8,coins:DEMO.startCoins,treats:DEMO.startTreats,rep:0,grads:0,contractNo:41,whisperUntil:0,
   stalls:[{open:true},{open:true},{open:true},{open:false}].map(s=>({...s,cat:null,uses:0,scrub:0})),
-  cats:[],line:[],chats:{},unread:{},sel:null,selOwner:null,sheet:null,chatWith:null,follow:true,glowUntil:0};
+  cats:[],line:[],newN:0,dog:null,chats:{},unread:{},sel:null,selOwner:null,sheet:null,chatWith:null,follow:true,glowUntil:0};
 
 const stars=()=>CFG.starAt.filter(t=>D.rep>=t).length;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
@@ -54,10 +61,16 @@ const selCat=()=>catById(D.sel);
 const daysLeft=c=>c.due==null?null:c.due-D.day;
 const fill=(t,o)=>t.replaceAll('{name}',o.name||'').replaceAll('{days}',o.days||'').replaceAll('{fee}',o.fee||'');
 function pickPers(){const e=Object.entries(PERS),tot=e.reduce((s,[,p])=>s+p.weight,0);let r=Math.random()*tot;for(const[k,p]of e){r-=p.weight;if(r<=0)return k;}return 'steady';}
-function freeChar(){const taken=new Set([...D.cats.filter(c=>!c.gone).map(c=>c.char),...D.line.map(o=>o.char)]);return Object.keys(CHARS).find(k=>!taken.has(k));}
-function newClient(char){char=char||freeChar();if(!char)return null;const ch=CHARS[char],pers=ch.pers,p=PERS[pers];
-  return{id:uid(),name:ch.name,char,pers,family:'Dave',title:'',no:++D.contractNo,
+function freeChar(){const taken=new Set([...D.cats.filter(c=>!c.gone).map(c=>c.char),...D.line.map(o=>o.char)]);const f=Object.keys(CHARS).filter(k=>!taken.has(k));return f.length?pick(f):null;}
+const who=o=>o.who||'dave';
+function newClient(char,person){
+  if(!char&&!D.dog&&!D.line.some(o=>o.dog)&&++D.newN%DEMO.dogEvery===0)return dogClient();
+  char=char||freeChar();if(!char)return null;const ch=CHARS[char],pers=ch.pers,p=PERS[pers],w=person||pick(Object.keys(PEOPLE_ART));
+  return{id:uid(),name:ch.name,char,pers,who:w,family:PEOPLE_ART[w].name,title:'',no:++D.contractNo,
     fee:CFG.feeBase+CFG.feePerStar*stars()+ri(0,CFG.feeSpread)+(p.fee||0),days:ri(CFG.deadlineMin,CFG.deadlineMax)-(p.days||0),mood:0,friendly:0,gifted:false};}
+/* a dog in a cat costume waiting in line like any client's cat (look closely: floppy ears, dog nose, tongue) */
+function dogClient(){const used=new Set([...Object.values(CHARS).map(c=>c.name),...D.line.map(o=>o.name)]),nm=pick(NAMES.filter(n=>!used.has(n))),pers=pickPers();
+  return{id:uid(),name:nm,char:'dog',dog:true,pers,who:'dave',family:'?',no:++D.contractNo,fee:CFG.feeBase+CFG.feePerStar*stars()+ri(0,CFG.feeSpread),days:ri(CFG.deadlineMin,CFG.deadlineMax),mood:0,friendly:0,gifted:false};}
 function newCat(src,practice){const c={id:uid(),name:src.name,pers:src.pers,practice,stage:src.stage||0,comfort:CFG.startComfort,
   fee:practice?null:src.fee,due:practice?null:D.day+src.days,start:D.day,owner:practice?null:src,char:src.char,
   x:DOOR.x,y:DOOR.y,state:'idle',wait:rand(.5,2),path:[],stall:-1};updateCue(c);return c;}
@@ -67,11 +80,12 @@ const world=$('world');
 function el(cls,html){const e=document.createElement('div');e.className='sprite '+cls;if(html)e.innerHTML=html;world.appendChild(e);return e;}
 function place(e,x,y,w,h,z){e.style.width=w+'px';e.style.height=h+'px';e.style.transform=`translate(${x-w/2}px,${y-h}px)`;e.style.zIndex=Math.round(z);}
 const IMG={};function preload(src){if(IMG[src])return;const i=new Image();i.src=src;IMG[src]=i;}
-Object.keys(CHARS).forEach(k=>['','_body','_tail','_earL','_earR'].forEach(p=>preload(`cast/img/${k}${p}.webp`)));preload('cast/img/dave.webp');
 const catImg=c=>`cast/img/${c.char}.webp`;
 /* a cat in parts: tail and ears behind the body, each turning around its own pivot (cast/img/parts.json) */
-function rigHTML(char){const m=PARTS[char]||{},o=k=>m[k]?`transform-origin:${m[k][0]}% ${m[k][1]}%`:'';
-  return `<div class="rig ${char}"><img class="p tail" style="${o('tail')}" src="cast/img/${char}_tail.webp" alt=""><img class="p earL" style="${o('earL')}" src="cast/img/${char}_earL.webp" alt=""><img class="p earR" style="${o('earR')}" src="cast/img/${char}_earR.webp" alt=""><img class="p main" src="cast/img/${char}_body.webp" alt=""></div>`;}
+function rigHTML(char){const m=PARTS[char];if(!m)return `<div class="rig ${char}"><img class="p main" src="cast/img/${char}.webp" alt=""></div>`;
+  return `<div class="rig ${char}">${m.layers.map(L=>L.n==='body'?`<img class="p main" src="cast/img/${char}_body.webp" alt="">`
+    :`<img class="p ${L.n}" style="transform-origin:${L.o[0]}% ${L.o[1]}%" src="cast/img/${char}_${L.n}.webp" alt="">`).join('')}</div>`;}
+const face=o=>`cast/img/${who(o)}.webp`;
 /* the academy itself, in the main game's look: sky street, IN tab, butter checker floor, js/art.js furniture */
 function buildScene(){
   const add=(cls,x,y,w,h,html,z)=>{const e=el(cls,html);e.style.cssText+=`;width:${w}px;height:${h}px;transform:translate(${x}px,${y}px);z-index:${z||1}`;return e;};
@@ -96,10 +110,10 @@ function drawStall(i,swap){const s=D.stalls[i],c=s.cat!=null&&catById(s.cat);
   s.scrubEl.innerHTML=`<b class="sp">🧽<small>${LITTER.cleanTaps-s.scrub}</small></b>`;}
 
 /* street clients */
-function drawLine(){D.line.forEach((o,k)=>{if(!o.el){o.el=el('owner arrive idle',`<img src="cast/img/dave.webp" alt=""><span class="tag">🪙 <b>${o.fee}</b></span><span class="holds">${o.name}</span>`);
+function drawLine(){D.line.forEach((o,k)=>{if(!o.el){o.el=el('owner arrive idle'+(o.dog?' dogline':''),`<div class="pbob">${rigHTML(o.dog?'dog':who(o))}</div><span class="tag">🪙 <b>${o.fee}</b></span><span class="holds">${o.name}</span>`);
     o.el.dataset.act='owner';o.el.dataset.id=o.id;setTimeout(()=>o.el&&o.el.classList.remove('arrive'),900);}
   o.el.querySelector('.tag b').textContent=o.fee;
-  place(o.el,OWNER_X(k),OWNER_BOTTOM,OWNER_H*.5,OWNER_H,100+k);o.el.style.transition='transform .8s ease,opacity .6s';o.el.classList.toggle('sel',D.selOwner===o.id);});
+  const hh=o.dog?OWNER_H*.62:OWNER_H,[ww]=sizeOf(o.dog?'cast/img/dog.webp':face(o),hh);place(o.el,OWNER_X(k),OWNER_BOTTOM,ww,hh,100+k);o.el.style.transition='transform .8s ease,opacity .6s';o.el.classList.toggle('sel',D.selOwner===o.id);});
   $('linebadge').textContent=D.line.length;$('linebadge').classList.toggle('on',D.line.length>0);}
 
 /* cats */
@@ -175,6 +189,7 @@ function graduate(c){c.graduating=true;const tip=c.practice?0:Math.max(0,daysLef
 function takeClient(id){const k=D.line.findIndex(o=>o.id===id),i=D.stalls.findIndex(s=>s.open&&s.cat==null);if(k<0)return;
   if(i<0){toast('No free stall. Buy one in the Shop!');playSound('notreats');return;}
   const o=D.line.splice(k,1)[0];o.el.style.opacity=0;o.el.style.transform+=' translateX(-160px)';const oe=o.el;setTimeout(()=>oe.remove(),700);o.el=null;
+  if(o.dog){playSound('door');closeSheet();dogIn(o);renderAll();return;}
   playSound('door');const c=newCat(o,false);D.cats.push(c);D.stalls[i].cat=c.id;c.stall=i;buildCat(c);
   c.state='walk';c.path=[{x:250,y:340},floorPoint()];c.after='idle';D.sel=c.id;D.selOwner=null;
   sysMsg(o,`🐾 ${o.name} checked in. Due on day ${c.due}.`);closeSheet();renderAll();}
@@ -190,6 +205,36 @@ function buy(id){
   hud();renderCard();renderSheet();renderShopRow();}
 function no(){playSound('notreats');toast('Not enough coins');}
 
+/* ===== the dog in a cat costume (js/config.js DOG; the game's render.js dog): it chases client cats, each catch costs DOG.stages stages;
+   it runs out after DOG.scareMin–scareMax catches, after DOG.giveUpSec, or after DOG.shooTaps taps on it (👋 Shoo!). Never chases practice or graduating cats. */
+const DOG_H=150;
+function dogIn(o){playSound('woof'); // silent slot until Phill's file arrives
+  const d=D.dog={o,x:DOOR.x,y:DOOR.y+40,caught:0,max:ri(DOG.scareMin,DOG.scareMax),shoos:DOG.shooTaps,pause:.6,t:0,run:false,flip:false};
+  d.el=el('dog',`<div class="shadow"></div><div class="body"><div class="bob">${rigHTML('dog')}</div></div><button class="shoo" data-act="dog">👋 Shoo! <b>${d.shoos}</b></button>`);
+  d.el.dataset.act='dog';toast(`🐶 ${o.name} is… a dog in a cat costume!`);}
+function dogTargets(){return D.cats.filter(c=>!c.practice&&!c.graduating&&!c.gone&&c.state!=='leave');}
+function dogStep(dt){const d=D.dog;if(!d)return;d.t+=dt;
+  if(d.pause>0){d.pause-=dt;drawDog(false);return;}
+  if(!d.run&&(d.caught>=d.max||d.t>DOG.giveUpSec||!dogTargets().length))dogOut();
+  let tx,ty;
+  if(d.run){tx=DOOR.x;ty=DOOR.y;}else{const c=dogTargets().sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y))[0];tx=c.x;ty=c.y;d.tgt=c;}
+  const dx=tx-d.x,dy=ty-d.y,dist=Math.hypot(dx,dy),v=SPEED*(d.run?DOG.runSpeed:DOG.speed)*dt;if(Math.abs(dx)>2)d.flip=dx<0;
+  if(d.run&&dist<=v){d.el.remove();D.dog=null;return;}
+  if(!d.run&&dist<W*DOG.reach/100){dogCatch(d.tgt);drawDog(false);return;}
+  if(dist>0){d.x+=dx/dist*Math.min(v,dist);d.y+=dy/dist*Math.min(v,dist);}
+  drawDog(true);}
+function dogCatch(c){const d=D.dog;d.caught++;d.pause=DOG.pauseSec;playSound('dogcatch'); // silent slot until Phill's file arrives
+  const from=c.stage;c.stage=Math.max(0,c.stage-DOG.stages);c.comfort=CFG.startComfort;updateCue(c);react(c,'oops');say(c,'🙀');
+  floatAt(c.x,c.y-hNow(c)-20,from>c.stage?`Back to stage ${c.stage+1}`:'Scared!','bad');
+  if(c.state==='walk'||c.state==='idle'){go(c,[floorPoint()],'idle');}
+  if(c.stall>=0)drawStall(c.stall,true);renderCard();}
+function dogOut(){const d=D.dog;if(!d||d.run)return;d.run=true;d.pause=0;d.el.classList.add('out');}
+function shooDog(){const d=D.dog;if(!d||d.run)return;d.shoos--;d.pause=Math.max(d.pause,DOG.flinchSec);playSound('click');floatAt(d.x,d.y-DOG_H-10,'👋 Shoo!');
+  d.el.classList.remove('flinch');void d.el.offsetWidth;d.el.classList.add('flinch');
+  if(d.shoos<=0)dogOut();else d.el.querySelector('.shoo b').textContent=d.shoos;}
+function drawDog(moving){const d=D.dog;if(!d)return;const[w]=sizeOf('cast/img/dog.webp',DOG_H);place(d.el,d.x,d.y,w,DOG_H,d.y+1);
+  d.el.classList.toggle('walking',moving);d.el.classList.toggle('flip',d.flip);}
+
 /* ===== the clock ===== */
 let hourAcc=0;
 function hourTick(){D.hour++;
@@ -198,10 +243,10 @@ function hourTick(){D.hour++;
 function nextDay(){D.day++;
   D.cats.slice().forEach(c=>{if(c.graduating)return;if(!c.practice)c.comfort=Math.min(100,c.comfort+grow(c));updateCue(c);
     if(c.due!=null&&D.day>c.due){D.rep=Math.max(0,D.rep-CFG.missedRepLoss);floatAt(c.x,c.y-hNow(c)-20,'⏰ −1 point','bad');
-      sysMsg(c.owner,`⏰ Time's up. Dave took ${c.name} home.`);
+      sysMsg(c.owner,`⏰ Time's up. ${c.owner.family} took ${c.name} home.`);
       const s=D.stalls[c.stall];if(s){s.cat=null;drawStall(c.stall);}c.stall=-1;c.graduating=true;
       c.state='leave';c.hopT=null;c.path=[{x:c.x,y:Math.min(c.y,APPROACH_Y)},{x:260,y:330},{x:DOOR.x,y:DOOR.y}];if(D.sel===c.id){const n=D.cats.find(x=>x!==c&&!x.graduating);D.sel=n?n.id:null;}}});
-  {const o=newClient();if(o)D.line.push(o);} // Dave comes back with whichever cat isn't here
+  if(D.line.length<DEMO.lineMax){const o=newClient();if(o)D.line.push(o);} // a new client with a cat that isn't here yet
   if(D.whisperUntil===D.day)toast('🔮 The Cat whisperer wore off.');
   renderAll();}
 
@@ -211,7 +256,7 @@ function sysMsg(o,t){if(o)thread(o).push({from:'sys',text:t});}
 function ownerSays(o,text,gift){thread(o).push({from:'them',text});if(gift)thread(o).push({from:'gift',n:gift});
   const open=D.sheet==='chat'&&D.chatWith===o.id;if(!open){D.unread[o.id]=(D.unread[o.id]||0)+1;notify(o,text);}
   playSound(gift?'gifttreat':'happytext');renderSheet();badges();}
-function randomText(){const owners=[...D.cats.filter(c=>c.owner&&!c.graduating).map(c=>c.owner),...D.line];
+function randomText(){const owners=[...D.cats.filter(c=>c.owner&&!c.graduating).map(c=>c.owner),...D.line.filter(o=>!o.dog)];
   if(owners.length&&!document.hidden&&!$('celeb').classList.contains('show')){const o=pick(owners);
     const line=Math.random()<.65?pick(TIPS[o.pers]||TIPS.any):Math.random()<.5?pick(TIPS.any):pick(PRAISE);ownerSays(o,fill(line,o));}
   setTimeout(randomText,rand(...DEMO.textEvery)*1000);}
@@ -222,7 +267,7 @@ function reply(k){const o=ownerById(D.chatWith);if(!o||o.typing)return;const r=D
 function ownerById(id){return D.line.find(o=>o.id===id)||(D.cats.find(c=>c.owner&&c.owner.id===id)||{}).owner;}
 let notifTimer=0,notifOwner=null;
 function notify(o,text){const n=$('notif');notifOwner=o.id;
-  n.innerHTML=`<span class="face"><img src="cast/img/dave.webp" alt=""></span><span class="t"><b>Dave · ${o.name}'s owner</b><span>${esc(text)}</span></span>`;
+  n.innerHTML=`<span class="face"><img src="${face(o)}" alt=""></span><span class="t"><b>${o.family} · ${o.name}'s owner</b><span>${esc(text)}</span></span>`;
   n.classList.add('show');clearTimeout(notifTimer);notifTimer=setTimeout(()=>n.classList.remove('show'),TIP_SHOW*1000+1500);}
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 
@@ -268,7 +313,7 @@ function renderCard(popDot){const c=selCat(),card=$('catcard'),ct=$('contract');
   const key=JSON.stringify([c.id,c.stage,cue.t,dl,c.graduating,whisper&&Math.round(odds(c)*100),D.whisperUntil-D.day,c.owner&&c.owner.mood,Date.now()<D.glowUntil,D.treats>0,D.coins>=CFG.treatCost]);
   if(key===cardKey&&!popDot)return;cardKey=key;
   const o=c.owner;
-  ct.innerHTML=o?`<span class="av"><img src="cast/img/dave.webp" alt=""></span><span class="t"><b>Contract #${String(o.no).padStart(3,'0')}</b><span>${o.family} · ${c.name}</span></span><span class="medal">🏅</span>`
+  ct.innerHTML=o?`<span class="av"><img src="${face(o)}" alt=""></span><span class="t"><b>Contract #${String(o.no).padStart(3,'0')}</b><span>${o.family} · ${c.name}</span></span><span class="medal">🏅</span>`
     :`<span class="av cat"><img src="${catImg(c)}" alt=""></span><span class="t"><b>Practice cat</b><span>${c.name} is your own cat: no deadline</span></span><span class="medal">🏅</span>`;
   let dots='';for(let k=0;k<7;k++)dots+=`<span class="dot${k<c.stage?' done':k===c.stage?' now':''}${popDot&&k===c.stage-1?' pop':''}"></span>`;
   card.innerHTML=`<div class="cc-top"><div class="portrait ${cueOf(c).cls}">${c.graduating?'<i class="prays"></i>':''}<div class="pcat">${rigHTML(c.char)}</div></div>
@@ -293,9 +338,9 @@ function openSheet(k,opt){D.sheet=k;if(k==='chat'){const owners=chatOwners();D.c
   $('sheet').classList.add('open');$('sheet').classList.toggle('chatmode',k==='chat');renderSheet();
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.sheet===k));}
 function closeSheet(){D.sheet=null;$('sheet').classList.remove('open');document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('on'));}
-const chatOwners=()=>[...D.cats.filter(c=>c.owner&&!c.gone).map(c=>c.owner),...D.line];
+const chatOwners=()=>[...D.cats.filter(c=>c.owner&&!c.gone).map(c=>c.owner),...D.line.filter(o=>!o.dog)];
 const head=(icon,title)=>`<div class="sh-head"><h2><span class="hi">${EM[icon]}</span>${title}</h2><button class="x" data-act="close">✕</button></div>`;
-const facePic=o=>`<span class="pic person"><img src="cast/img/dave.webp" alt=""></span>`;
+const facePic=o=>o.dog?`<span class="pic"><img src="cast/img/dog.webp" alt=""></span>`:`<span class="pic person"><img src="${face(o)}" alt=""></span>`;
 function renderSheet(){const k=D.sheet,b=$('sheetbox');if(!k)return;
   if(k==='cats'){b.innerHTML=head('i_cats','Cats')+`<div class="sh-body">${D.cats.filter(c=>!c.gone).map(c=>{const dl=daysLeft(c);
       return`<button class="row${D.sel===c.id?' sel':''}" data-act="pickcat" data-id="${c.id}"><span class="pic"><img src="${catImg(c)}" alt=""></span>
@@ -317,7 +362,7 @@ function renderSheet(){const k=D.sheet,b=$('sheetbox');if(!k)return;
       </div></div>`;}
   if(k==='chat'){const owners=chatOwners(),o=ownerById(D.chatWith);if(o)D.unread[o.id]=0;badges();
     const msgs=o?thread(o):[];
-    b.innerHTML=head('i_chat',o?`Dave · ${o.name}'s owner`:'Chat')+`<div class="who">${owners.map(w=>`<button class="${o&&w.id===o.id?'on':''}" data-act="chatwith" data-id="${w.id}"><span class="face"><img src="cast/img/dave.webp" alt=""></span>${w.name}${D.unread[w.id]?'<i class="dotu"></i>':''}</button>`).join('')}</div>
+    b.innerHTML=head('i_chat',o?`${o.family} · ${o.name}'s owner`:'Chat')+`<div class="who">${owners.map(w=>`<button class="${o&&w.id===o.id?'on':''}" data-act="chatwith" data-id="${w.id}"><span class="face"><img src="${face(w)}" alt=""></span>${w.name}${D.unread[w.id]?'<i class="dotu"></i>':''}</button>`).join('')}</div>
       <div class="thread" id="thread">${o?'':'<div class="msg sys">No owners to text yet. Take a client from the line.</div>'}${o?`<div class="msg sys">${o.name}'s owner · ${D.cats.some(c=>c.owner===o)?'cat in the academy':'waiting outside'}</div>`:''}
       ${msgs.map(m=>m.from==='gift'?`<div class="gift"><span>🎁</span>Gift Received!<br>+${m.n} Treats</div>`:`<div class="msg ${m.from}">${esc(m.text)}</div>`).join('')}${o&&o.typing?'<div class="typing">•••</div>':''}</div>
       <div class="chips2">${DEMO.replies.map((r,i)=>`<button data-act="reply" data-k="${i}" ${!o||o.typing?'disabled':''}>${r.t}</button>`).join('')}</div>`;
@@ -329,7 +374,7 @@ function layout(){const box=$('yardbox'),bw=box.clientWidth,bh=box.clientHeight;
   const c=Math.min(bw/W,bh/H),k=Math.max(bw/W,bh/H);cover=k/c>1.3;scale=cover?k:c;
   $('sizer').style.width=W*scale+'px';$('sizer').style.height=H*scale+'px';world.style.transform=`scale(${scale})`;
   world.style.setProperty('--ui',Math.min(1.6,Math.max(1,.62/scale)).toFixed(2));$('yardwrap').classList.toggle('cover',cover);$('follow').classList.toggle('on',D.follow);}
-function camera(dt){if(!cover||!D.follow||dragging)return;const c=selCat();if(!c)return;const box=$('yardbox');
+function camera(dt){if(!cover||!D.follow||dragging)return;const c=D.dog&&!D.dog.run?D.dog:selCat();if(!c)return;const box=$('yardbox');
   const tx=clamp(c.x*scale-box.clientWidth/2,0,W*scale-box.clientWidth),ty=clamp((c.y-60)*scale-box.clientHeight/2,0,H*scale-box.clientHeight);
   const e=1-Math.exp(-CFG.camEase*dt);box.scrollLeft+= (tx-box.scrollLeft)*e;box.scrollTop+=(ty-box.scrollTop)*e;}
 let dragging=false,dragT=0;
@@ -345,6 +390,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   const before=SOUND_CALLS,a=t.dataset.act,id=+t.dataset.id;
   if(a==='cat'){const c=catById(id);if(c&&!c.gone){D.sel=id;D.selOwner=null;D.follow=true;layout();renderAll();}}
   else if(a==='owner'){D.selOwner=id;drawLine();openSheet('contracts');}
+  else if(a==='dog')shooDog();
   else if(a==='advance')advance();
   else if(a==='treat')treat();
   else if(a==='sheet'){const k=t.dataset.sheet;D.sheet===k?closeSheet():openSheet(k);}
@@ -360,7 +406,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   else if(a==='notif'){if(notifOwner){openSheet('chat',notifOwner);}$('notif').classList.remove('show');}
   else if(a==='mute'){setMuted(!Audio_.settings.muted);hud();}
   else if(a==='follow'){D.follow=!D.follow;layout();}
-  if(SOUND_CALLS===before&&a!=='cat'&&a!=='owner'&&a!=='scrub')playSound('click');});
+  if(SOUND_CALLS===before&&a!=='cat'&&a!=='owner'&&a!=='scrub'&&a!=='dog')playSound('click');});
 
 function renderAll(){hud();drawLine();D.stalls.forEach((s,i)=>drawStall(i));renderCard();renderShopRow();renderSheet();badges();}
 
@@ -369,7 +415,7 @@ function start(){
   buildScene();
   const leekC=newClient('leek');leekC.fee=CFG.feeBase+30;const leek=newCat(leekC,false);D.cats.push(leek);D.stalls[0].cat=leek.id;leek.stall=0;leek.x=760;leek.y=600;leek.state='idle';leek.wait=1;
   thread(leekC).push({from:'them',text:fill(pick(OWNER_LINES.hi),leekC)});
-  D.line.push(newClient('princess'));
+  D.line.push(newClient('princess','dave'));{const o=newClient(null,null);if(o)D.line.push(o);}
   D.sel=leek.id;
   buildStalls();D.cats.forEach(buildCat);
   renderAll();layout();
@@ -380,10 +426,10 @@ function start(){
     const paused=document.hidden||$('celeb').classList.contains('show');
     if(!paused){hourAcc+=dt;while(hourAcc>=CFG.secPerHour){hourAcc-=CFG.secPerHour;hourTick();}
       $('clock').style.width=((D.hour+hourAcc/CFG.secPerHour)/24*100).toFixed(1)+'%';
-      D.cats.slice().forEach(c=>{step(c,dt);if(!c.gone)drawCat(c);});camera(dt);
+      D.cats.slice().forEach(c=>{step(c,dt);if(!c.gone)drawCat(c);});dogStep(dt);camera(dt);
       if(D.sel)renderCard();}
     requestAnimationFrame(frame);}
   requestAnimationFrame(frame);}
 addEventListener('resize',()=>{layout();});if(window.ResizeObserver)new ResizeObserver(()=>layout()).observe($('yardbox'));
-fetch('cast/img/parts.json').then(r=>r.json()).then(j=>{PARTS={};for(const[k,v]of Object.entries(j))PARTS[k]=v;}).catch(()=>{})
+fetch('cast/img/parts.json').then(r=>r.json()).then(j=>{PARTS=j;for(const[k,m]of Object.entries(j)){preload(`cast/img/${k}.webp`);m.layers.forEach(L=>preload(`cast/img/${k}_${L.n==='body'?'body':L.n}.webp`));}}).catch(()=>{})
   .then(()=>Promise.all(Object.values(IMG).map(i=>i.decode().catch(()=>{})))).then(start);

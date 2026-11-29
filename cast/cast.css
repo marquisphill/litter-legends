@@ -395,3 +395,35 @@ svg .stink path:nth-child(2){animation-delay:.8s}svg .stink path:nth-child(3){an
 .scrub .sp{background:#fff;box-shadow:0 3px 0 #b7c9de,0 0 0 3px var(--gold2)}
 /* Princess's ears are small, so they flatten less far (bigger turns poke out past her cheeks) */
 .cat.tense .rig.princess .earL,.portrait.low .rig.princess .earL{rotate:-16deg}.cat.tense .rig.princess .earR,.portrait.low .rig.princess .earR{rotate:16deg}
+
+/* ===== Phill's second batch: clients, the dog and more cats ===== */
+.owner .pbob{position:absolute;inset:0;transform-origin:50% 100%;animation:sway 3.4s ease-in-out infinite}
+.owner.idle img{animation:none}
+.owner .rig .head{animation:headtilt 4.2s ease-in-out infinite}
+@keyframes headtilt{0%,100%{rotate:-2.5deg}50%{rotate:2.5deg}}
+.owner:nth-of-type(2n) .rig .head{animation-duration:3.6s;animation-delay:-1.2s}
+.owner.dogline .rig .tail{animation:wag .5s ease-in-out infinite}
+/* cats: smaller ears fold out less far than Leek's */
+.cat.tense .rig:not(.leek):not(.princess) .earL,.portrait.low .rig:not(.leek):not(.princess) .earL{rotate:-18deg}
+.cat.tense .rig:not(.leek):not(.princess) .earR,.portrait.low .rig:not(.leek):not(.princess) .earR{rotate:18deg}
+.cat.tense .rig.scaredy .earL,.cat.tense .rig.cow .earL{rotate:-14deg}.cat.tense .rig.scaredy .earR,.cat.tense .rig.cow .earR{rotate:14deg}
+.rig.cow .tail{animation-name:wagsmall}
+@keyframes wagsmall{0%,100%{rotate:-3deg}50%{rotate:3deg}}
+/* the dog in a cat costume: tail wags fast, head bobs, the costume ears flop as it runs */
+.dog{cursor:pointer}
+.dog .shadow{position:absolute;left:14%;right:14%;bottom:-5%;height:12%;border-radius:50%;background:#2b3a5530;filter:blur(2px)}
+.dog .body{position:absolute;inset:0;transform-origin:50% 100%}
+.dog .bob{position:absolute;inset:0;transform-origin:50% 100%}
+.dog.flip .body{transform:scaleX(-1)}
+.dog .rig .tail{animation:wag .32s ease-in-out infinite}
+.dog .rig .head{animation:doghead 1.4s ease-in-out infinite}
+@keyframes doghead{0%,100%{rotate:-3deg}50%{rotate:4deg}}
+.dog .rig .earL,.dog .rig .earR{animation:flop 1.4s ease-in-out infinite}
+.dog .rig .earR{animation-delay:-.7s}
+@keyframes flop{0%,100%{rotate:-5deg}50%{rotate:5deg}}
+.dog.walking .bob{animation:walk .3s ease-in-out infinite}
+.dog.walking .rig .earL,.dog.walking .rig .earR{animation-duration:.3s}
+.dog.flinch .bob{animation:oops .45s}
+.dog .shoo{position:absolute;left:50%;bottom:104%;transform:translateX(-50%) scale(var(--ui,1));transform-origin:50% 100%;white-space:nowrap;background:var(--coral);color:#fff;border-radius:999px;padding:4px 14px;font:700 22px Fredoka,sans-serif;box-shadow:0 3px 0 #c25a70}
+.dog .shoo b{background:#fff;color:var(--coral);border-radius:999px;padding:0 7px;margin-left:4px}
+.dog.out .shoo{display:none}

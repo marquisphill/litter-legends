@@ -13,6 +13,11 @@ const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 const tutDone=()=>!TUTORIAL.on||!S.tut||!!S.tut.off||(S.tut.stage||0)>5;
 /* still learning: the tutorial just ended and its first-time cards for dirty litter and sweeping haven't all shown (CALM) */
 const calm=()=>!tutDone()||(TUTORIAL.on&&!!S.tut&&!S.tut.off&&S.tut.doneDay!=null&&S.day<S.tut.doneDay+CALM.days&&!CALM.cards.every(k=>S.tut.seen&&S.tut.seen[k]));
+/* how many clients the line can hold now: few as the player gets started, growing to CFG.queueSize (Phill: throttle) */
+function lineCap(){const t=S.tut;if(!TUTORIAL.on||!t)return CFG.queueSize;if(!tutDone())return CFG.lineStart;
+  const base=t.doneDay!=null?t.doneDay:t.skipDay;if(base==null)return CFG.queueSize; // older saves: full line
+  return Math.min(CFG.queueSize,CFG.lineStart+Math.floor((S.day-base)/CFG.lineGrowDays));}
+const lineFull=()=>lineCap()>=CFG.queueSize; // ramp done: a client you take is replaced right away again
 const tutAt=n=>tutDone()||(S.tut.stage||1)>=n;
 const napping=c=>c.napUntil!=null&&S.day<c.napUntil;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100)*(c.spammed&&!napping(c)?SPAM.hardMult:1);
@@ -109,7 +114,7 @@ function nextDay(){S.day++;
     updateCue(c);
     if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
   const skipWait=S.tut&&S.tut.skipDay!=null&&TUTORIAL.on&&(S.day-S.tut.skipDay)%CFG.skipArriveDays!==0; // skipped the tutorial: a client every few days
-  if(skipWait);else if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<CFG.queueSize;k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
+  if(skipWait);else if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<lineCap();k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
   if(S.day>=S.nextEvt){if(tutDone())disaster(); // the practice tutorial sets up its own trouble
     S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
   save();}
@@ -196,10 +201,12 @@ function rushStep(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)retu
 /* uses a donated treat from the stash if there is one, otherwise buys one */
 function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating||napping(c))return; // no treats for a napping cat (Phill)
   if(S.treats>0)S.treats--;else if(S.coins>=CFG.treatCost)S.coins-=CFG.treatCost;else return;
-  c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}
+  const now=Date.now(),again=c.treatT&&now-c.treatT<TREAT_SPAM.windowSec*1000;c.treatN=again?(c.treatN||0)+1:0;c.treatT=now; // treats in a row give less (TREAT_SPAM)
+  const share=Math.max(TREAT_SPAM.minShare,Math.pow(TREAT_SPAM.mult,c.treatN));
+  c.comfort=Math.min(100,c.comfort+CFG.treatBoost*share);updateCue(c);log(`${c.name} got a treat and perked up${share<1?' a little':''}.`);save();return share;}
 const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
-  const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;if(tutAt(4))S.queue.push(newOffer()); // T2–T3 bring clients one at a time
+  const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;if(tutAt(4)&&lineFull())S.queue.push(newOffer()); // T2–T3 bring clients one at a time
   /* the owner's chat (and mood) follows the cat into the academy */
   Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted,
     mood:o.mood||0,twinHeard:o.twinHeard,reunited:o.reunited});
@@ -238,7 +245,7 @@ function litterDone(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id),c=sl&&sl.
   let shown=real*(1+(p.bias||0)*LITTER.showBias);if(p.noise)shown*=rand(1-LITTER.showNoise,1+LITTER.showNoise);save();
   return{real,shown:Math.max(1,Math.round(shown)),dirty};}
 /* taking a dog in a cat costume: it never gets a stall, it's loose in the academy (the renderer runs the chase) and its owner leaves */
-function acceptDog(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0||!S.queue[k].dog)return null;const o=S.queue.splice(k,1)[0];if(tutAt(4))S.queue.push(newOffer());
+function acceptDog(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0||!S.queue[k].dog)return null;const o=S.queue.splice(k,1)[0];if(tutAt(4)&&lineFull())S.queue.push(newOffer());
   log(`🐶 That was no cat! ${o.name} is a dog in a cat costume, and it's chasing your cats!`);save();return o;}
 /* the dog caught a cat: it loses DOG.stages stages (back to the start at worst). Returns how many it lost */
 function dogScare(id){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===id);if(!c||c.graduating)return null;const from=c.stage;
@@ -354,7 +361,7 @@ function reunite(id){const a=who(id),b=twinOf(a);if(!a||!b||!canReunite(a))retur
   S.coins+=coins;S.treats=(S.treats||0)+treats;
   log(`💞 ${a.name} and ${b.name} are reunited! Their owners gave ${coins} coins, ${treats} treats and ${TWIN.giftDays} extra days each.`);save();
   return{a,b,coins,treats,days:TWIN.giftDays};}
-function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;const o=S.queue.splice(k,1)[0];if(tutAt(4))S.queue.push(newOffer());
+function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;const o=S.queue.splice(k,1)[0];if(tutAt(4)&&lineFull())S.queue.push(newOffer());
   log(`You passed on ${o.name}. Someone new got in line.`);save();}
 function liftLid(i){const c=S.slots[i]&&S.slots[i].cat;if(!c)return;c.blocked=false;log(`You lifted the lid. ${c.name} is back to business.`);save();}
 /* tapping a dirty litter: LITTER.cleanTaps taps clean it (free). Returns taps left (0 = clean now), or -1 if it wasn't dirty */

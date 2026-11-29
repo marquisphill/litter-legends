@@ -24,6 +24,8 @@ const CFG={
   evtMinDays:2,evtMaxDays:4,
   starAt:[1,3,6,10,15],  // total graduations needed for each star
   queueSize:6,           // clients waiting outside
+  lineStart:2,           // as the player gets started (tutorial ended or skipped) the line holds only this many clients (Phill: throttle; Claude's pick)
+  lineGrowDays:3,        // ...and one more every this many days, up to queueSize. Until then a client you take isn't replaced right away
   skipArriveDays:2,      // skipped the tutorial: the street starts empty and a new client comes every this many days (Phill)
   maxStalls:4,           // the most stalls in Level 1. Four stalls + a 5-star academy = Level 1 complete
   walkSpeed:7,           // cat walking speed, % of floor width per second
@@ -480,6 +482,11 @@ const STAR_EQ={      // star sound tone boost, done at playback (the file is unt
 };
 /* spamming Advance (Phill 2026-11-28): the first time, the cat naps until 2 days before its deadline (wakes only for a treat rush), then it's harder;
    spam it again and it runs away and you lose a whole star. All numbers are Claude's picks */
+/* treats given quickly to the same cat give less and less confidence (Phill 2026-11-28; numbers are Claude's picks) */
+const TREAT_SPAM={windowSec:30, // a treat within this many seconds of the last one to the same cat counts as "again"
+  mult:.5,                      // each "again" treat gives this share of the one before it (30 → 15 → 7…)
+  minShare:.1,                  // but never less than this share of a full treat
+  say:'🐟 Not as tasty…'};      // floats over the cat when a treat gave less than a full boost
 const SPAM={presses:5,windowSec:10, // this many Advance presses on one cat within this many seconds counts as spamming
   napBeforeDays:2,                   // the nap lasts until this many days before the deadline
   hardMult:.6,                       // after the nap (or if there was no time to nap): its odds are multiplied by this

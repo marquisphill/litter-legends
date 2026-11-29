@@ -195,7 +195,7 @@ function ddHTML(c){if(c.tutorial)return '<b class="ddn">∞</b><small class="ddl
   return l<=0?'<b class="ddn now">Today!</b><small class="ddl">last day</small>':`<b class="ddn">${l}</b><small class="ddl">${l===1?'day':'days'} left</small>`;}
 function catDetail(c,i,fl){const p=PERS[c.pers];
   return `<div class="detail ${fl&&fl.i===i?fl.type:''}">
-    <div class="portrait">
+    <div class="portrait${napping(c)?' napping':''}">
       <div class="ptop"><b class="pname">${esc(c.name)}${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b><span class="ptags">${camAvail()?`<button class="camlock ${camLock===c.id?'on':''}" data-act="camlock" data-id="${c.id}" aria-pressed="${camLock===c.id}" title="${camLock===c.id?'Stop following':`Camera follows ${esc(c.name)}`}">🎯 ${camLock===c.id?'Following':'Follow'}</button>`:''}<span class="tag" title="${p.hint}">${p.name}</span>${c.tutorial||c.graduating?'':`<button class="expel ${expelArm===c.id?'armed':''}" data-act="expel" data-id="${c.id}" title="Cancel the contract: ${esc(c.name)} and their owner leave">${expelArm===c.id?'Tap again to expel':'🚪 Expel'}</button>`}</span>
         ${catSay&&catSay.id===c.id&&catSay.until>Date.now()?`<div class="sayrow"><div class="catsay" role="status">${esc(catSay.text)}</div></div>`:''}</div>
 
@@ -224,7 +224,7 @@ function modalHTML(m){
   <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
   <li><b>Staying longer:</b> after a golden graduation the owner asks if their cat can stay. Say yes and it stays as a fast-learning veteran; say no and the owner picks it up.</li>
   <li><b>Treat rush:</b> give one cat a treat and the others come running. Tap 👋 Shoo! before they reach the circle; a cat that gets in wants a treat too, and sulks (slips a stage) if it doesn't get one in ${TREAT_RUSH.demandSec} seconds.</li>
-  <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟.</li>
+  <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟. Treats in a row to the same cat (within ${TREAT_SPAM.windowSec} seconds) each give half as much as the last one.</li>
   <li><b>Day ${LATE.day}</b>: your cats are old pros and learn ${LATE.grow}× faster. Every ${LATE.rushEvery} days is <b>⚡ Rush day</b>: ${LATE.rushCats} cats get one Rush each, for that day only. A Rush tries to push the cat ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance).</li>
   <li><b>🎯 Follow</b> on a cat's profile (or tapping the cat in a chat) locks the camera onto it. Tap the 🎯 tag on the academy to let go.</li>
   <li><b>Read the owner.</b> Every message from an owner decides which replies fit. A reply that fits works (a haggle gets you coins, asking for treats gets a donation) and they warm up; one that doesn't backfires and they cool off. The happier the owner, the fewer replies fit; the grumpier, the more. Right before a reward (secret advice, a repeat customer, home practice) they get trickier to read. ${GOLD.minMsgs} fitting replies in a row with an academy cat's owner can unlock secret advice ✨.</li>
@@ -872,7 +872,7 @@ document.addEventListener('click',e=>{
     if(out&&out.runaway){WALK_OUT.add(out.c.id);if(selCat===out.c.id)selCat=null;if(lineChat===out.c.id)lineChat=null;playSound('runaway');lastKey='';render();return;}
     tutAdvanced(out);if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const tc=S.slots[i]&&S.slots[i].cat,tw=tc&&walkers.get(tc.id);if(tw&&tw.mode==='demand'){feed(tc.id);return;} // it was waiting for this
     if(tc&&napping(tc)){playSound('notreats');playSound('caught');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;} // no treats while it naps: both sounds (Phill)
-    const before=(S.treats||0)+S.coins;treat(i);if((S.treats||0)+S.coins!==before){playSound('treat');if(tc)startFeast(tc.id);} // the others come running
+    const before=(S.treats||0)+S.coins,share=treat(i);if((S.treats||0)+S.coins!==before){playSound('treat');if(share<1&&tw)floatAt(tw.el,TREAT_SPAM.say);if(tc)startFeast(tc.id);} // the others come running
     else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;}}else if(a==='lid'){playSound('lid');liftLid(i);}
   /* a client in line: just their chat (their cat has no profile until it checks in) */
   else if(a==='client'){const id=b.dataset.id;selClient=id;lineChat=id;doorPage=false;unread.delete(id);$('side').dataset.tab='cats';render();return;}

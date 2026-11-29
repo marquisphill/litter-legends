@@ -249,6 +249,11 @@ WALKOUT.firstPairStars,Empty academy,Stars lost: first 2 walk away,0.5,,stars,
 WALKOUT.pairStars,Empty academy,Stars lost: every 2 after that,1,,stars,Claude's pick
 WALKOUT.backPerDay,Empty academy,Clients coming back per day,1,,clients,Once cats are in again
 CFG.skipArriveDays,Empty academy,Skipped tutorial: a new client every,2,,days,The street starts empty (Phill)
+CFG.lineStart,Empty academy,Line size when you get started,2,,clients,After the tutorial (or skip). Claude's pick
+CFG.lineGrowDays,Empty academy,Line grows by one client every,3,,days,Up to the full line; until then taken clients aren't replaced right away. Claude's pick
 CALM.quietSec,Empty academy,No client message after a tutorial card for,30,,seconds,Claude's pick
 CALM.days,Empty academy,Only nice client messages for up to,5,,days after the tutorial,Or until the dirty litter and sweeping cards have shown. Claude's pick
 CALM.slow,Empty academy,Client messages that much rarer meanwhile,2,,times,Claude's pick
+TREAT_SPAM.windowSec,Empty academy,Treats in a row: counts as again within,30,,seconds,Same cat. Claude's pick
+TREAT_SPAM.mult,Empty academy,Treats in a row: each gives this share of the last,0.5,,share,Claude's pick
+TREAT_SPAM.minShare,Empty academy,Treats in a row: never less than,0.1,,share of a full treat,Claude's pick

@@ -87,6 +87,9 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
       S.tut.seen.dirty = S.tut.seen.mess = true; const after = calm(); sayOwner = orig; clearTimeout(tipTimer); scheduleTip();
       return { quiet, kinds, calmNow, after }; });
     ok(r0.quiet && r0.calmNow && !r0.kinds.complaint && Object.keys(r0.kinds).length && !r0.after, `right after the tutorial: no message for a bit after a card, then only nice ones (${JSON.stringify(r0.kinds)}); complaints start once the dirty litter and sweeping cards have shown`);
+    r0 = await page.evaluate(() => { const caps = [lineCap()], d0 = S.day; for (let k = 0; k < 12; k++) { S.day++; caps.push(lineCap()); } S.day = d0;
+      while (S.queue.length < 2) S.queue.push(newOffer()); S.queue.forEach(q => delete q.dog); const q0 = S.queue.length, i = S.slots.findIndex(s => !s.cat); if (i < 0) S.slots.push({ cat: null }); accept(S.queue[0].id); return { caps, q0, q1: S.queue.length }; });
+    ok(r0.caps[0] === 2 && r0.caps[3] === 3 && r0.caps[12] === 6 && r0.q1 === r0.q0 - 1, `the line starts small and grows (max by day: ${r0.caps.join(',')}); a client you take isn't replaced right away`);
     ok(await page.evaluate(() => { let d = 0; for (let k = 0; k < 400; k++) if (newOffer().dog) d++; return d > 0 || S.slots.some(s => s.cat && s.cat.tutorial); }), 'dogs can show up now (once Panela is done too)');
     if (size === 'phone' || size === 'desk' || size === 'fold') {
       await page.evaluate(() => { for (const s of S.slots) if (s.cat && s.cat.tutorial) s.cat = null; const o = newOffer(); Object.assign(o, { dog: true, french: false }); letDogIn(o); });

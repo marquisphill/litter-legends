@@ -47,6 +47,10 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     ok(await page.evaluate(() => $('tut').hidden && S.queue.length === 0 && !document.querySelector('#clients .client')), 'T1 is three cards (Advance, treats, stars); nobody is waiting outside');
     await page.waitForTimeout(4000);
     ok(await page.evaluate(() => !$('phone').classList.contains('show') && S.tut.stage === 1), 'no owner messages during T1');
+    ok(await page.evaluate(() => !S.tut.seen.nap), 'nothing about spamming unless the player spams');
+    await page.evaluate(() => { const i = S.slots.findIndex(s => s.cat && s.cat.name === 'Panela'); S.slots[i].cat.comfort = 0; selCat = S.slots[i].cat.id; view = 'cat'; lastKey = ''; render(); if (stacked.matches) $('side').dataset.tab = 'cats';
+      for (let k = 0; k < 5; k++) { const b = document.querySelector(`.advance[data-act="adv"][data-i="${i}"]`); if (b && !b.disabled) b.click(); } });
+    c = await card('nap'); ok(c && /nap/i.test(c.title + c.text) && await page.evaluate(() => napping(S.slots.find(s => s.cat && s.cat.name === 'Panela').cat)), `spamming Advance on Panela: she naps, and the card says why ("${c && c.title}")`); await next();
     // T2: the first practice graduate brings the first client
     await page.evaluate(() => { const i = S.slots.findIndex(s => s.cat && s.cat.name === 'Corner'); S.slots[i].cat.stage = 6; S.slots[i].cat.comfort = 100; CFG.maxOdds = 1; selCat = S.slots[i].cat.id; view = 'cat'; lastKey = ''; render(); if (stacked.matches) $('side').dataset.tab = 'cats'; });
     await tap('#catdetail .actions .advance');

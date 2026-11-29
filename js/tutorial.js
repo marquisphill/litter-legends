@@ -16,7 +16,7 @@ const clientIn=()=>S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating
 const byId=k=>()=>tutCur&&tutCur.id?k.replace('ID',tutCur.id):null;
 const TUT_AT={pips:'#catdetail .pips',portrait:'#portrait',pers:'#catdetail .ptags .tag',advance:'#catdetail .actions .advance',treat:'#dt',
   stall:'#stalls .stall:not(.locked)',scrub:'.scrub',phone:'#phone.show',quick:'#chatsheet .quick, #dualchat .quick, #catdetail .quick',
-  pile:'.pile',street:'#clients .client',expel:'#catdetail .expel',chatbtn:'#catdetail .seg.chat, #dualchat .quick, #catdetail .panel .quick',lid:'#catdetail .advance.lid',stars:'#stars',take:'#catdetail .doorstack .take:not([disabled]), #door .take:not([disabled])',
+  pile:'.pile',napbtn:'#catdetail .advance.nap',street:'#clients .client',expel:'#catdetail .expel',chatbtn:'#catdetail .seg.chat, #dualchat .quick, #catdetail .panel .quick',lid:'#catdetail .advance.lid',stars:'#stars',take:'#catdetail .doorstack .take:not([disabled]), #door .take:not([disabled])',
   deadline:'#dd',shop:'#ups',shoo:'.catchme.shoo',catch:'.catchme:not(.shoo):not(.dogshoo)',dogshoo:'.catchme.dogshoo',
   reunite:'.reunitebtn, #phone .reunite, .giftcard.twin',prep:'.nums .num[title^="Home practice"]',odds:'#dc',rushbtn:'#catdetail .rush',
   cat:byId('.walker[data-id="ID"]'),twin:byId('#clients .client[data-id="ID"]'),smell:byId('#clients .client[data-id="ID"]'),back:byId('#clients .client[data-id="ID"]')};
@@ -119,6 +119,7 @@ function nextStage(){S.tut.stage++;S.tut.stageDay=null;S.tut.cued={};save();if(S
 /* when a card pops up: each test returns {name, id} (or true) when its moment is on screen; the number is the first stage it can show in (6 = after the tutorial) */
 const nameOf=o=>o&&{name:o.name,id:o.id};
 const EVENTS=[
+  ['nap',()=>{const c=S.slots.map(s=>s.cat).find(x=>x&&napping(x));if(c&&selCat!==c.id){selCat=c.id;view='cat';lastKey='';render();}return nameOf(c);},1], // only if the player actually spams
   ['escape',()=>{const w=[...walkers.values()].find(x=>x.mode==='escape');return nameOf(w&&catOfW(w));},4],
   ['rush',()=>!!feast,4],
   ['sulk',()=>nameOf(S.slots.map(s=>s.cat).find(x=>x&&x.sulkUntil>S.day)),4],

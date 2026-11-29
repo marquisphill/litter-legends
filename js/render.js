@@ -53,7 +53,7 @@ function render(){
   const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
     clientCats().map(o=>(canReunite(o)?1:0)+(twinGlow(o)?2:0)).join(''),lent.size,stacked.matches,book.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,whisperLeft(),lvl(),stallCap(),messy(),levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
-    $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(lvl()>LAST_LEVEL?`<div class="alert win">🏆 All levels done</div>`:lvl()>1?`<div class="alert win">🏁 Level ${lvl()}</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
+    $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(lvl()>LAST_LEVEL?`<div class="alert win">🏁 Level ${lvl()} coming soon</div>`:lvl()>1?`<div class="alert win">🏁 Level ${lvl()}</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
     $('clients').innerHTML=S.queue.map(o=>`<button class="client ${o.id===selClient?'sel':''} ${o.upset&&!o.french?'upset':''} ${lent.has(o.id)?'lent':''} ${unread.has(o.id)?'unread':''} ${sayId?(o.id===sayId?'talking':'hush'):''} ${twinGlow(o)?'twinglow':''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}${o.upset?' (upset)':''}${unread.has(o.id)?' (new message)':''}">${twinGlow(o)?'<span class="glow" aria-hidden="true"></span>':''}${personArt(o)}${o.upset?'<span class="mood" aria-hidden="true">😤</span>':''}${canReunite(o)?'<span class="twinmark" aria-hidden="true">💗</span>':''}</button>`).join('');
     if(stallCap()!==gridCap){gridCap=stallCap();buildGrid();}
     $('stalls').innerHTML=Array.from({length:stallCap()},(_,i)=>{const sl=S.slots[i],locked=!sl,c=sl&&sl.cat;
@@ -204,7 +204,7 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
       <div class="ptop"><b class="pname">${esc(c.name)}${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b><span class="ptags">${camAvail()?`<button class="camlock ${camLock===c.id?'on':''}" data-act="camlock" data-id="${c.id}" aria-pressed="${camLock===c.id}" title="${camLock===c.id?'Stop following':`Camera follows ${esc(c.name)}`}">🎯 ${camLock===c.id?'Following':'Follow'}</button>`:''}<span class="tag" title="${p.hint}">${p.name}</span>${c.tutorial||c.graduating?'':`<button class="expel ${expelArm===c.id?'armed':''}" data-act="expel" data-id="${c.id}" title="Cancel the contract: ${esc(c.name)} and their owner leave">${expelArm===c.id?'Tap again to expel':'🚪 Expel'}</button>`}</span>
         ${catSay&&catSay.id===c.id&&catSay.until>Date.now()?`<div class="sayrow"><div class="catsay" role="status">${esc(catSay.text)}</div></div>`:''}</div>
 
-      ${c.graduating&&!reduce?'<span class="rays" style="left:41%;top:58%;width:170%"></span>':''}<div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div>
+      <div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div>
       <div class="pchips"><span title="Pays">🪙 ${c.tutorial?CFG.tutorialPay:c.fee+'+'}</span>${canReunite(c)&&!c.graduating?`<button class="reunitebtn" data-act="reunite" data-id="${c.id}" title="${esc(c.name)} has a look-alike here. Reunite the twins!" aria-label="Reunite the twins">💞<span class="rlab"> Reunite</span></button>`:moodChip(c)}<span id="dd" title="Days left before the owner's deadline">${ddHTML(c)}</span></div>
     </div>
     <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k+1}</li>`).join('')}</ol>
@@ -667,13 +667,20 @@ scheduleTip();
    4) the stat glows and the count goes up  5) a second later everything settles and the cat leaves */
 const CEREMONY={celebrate:1300,glow:700,fly:1150,settle:1000};
 const visible=el=>el&&el.offsetParent!==null;
-function ceremonyTarget(c){const p=$('portrait');if(selCat===c.id&&visible(p))return p;const w=walkers.get(c.id);return w&&w.el;}
+/* the graduating cat, big, in the middle of the screen with turning rainbow rays; closes itself after 'ms' (or on a tap after the runway / the ✕) */
+function gradUp(c,ms){const box=document.createElement('div');box.className='gradup';box.setAttribute('role','status');
+  box.innerHTML=`<div class="gradcard">${reduce?'':'<span class="rays gradrays"></span>'}<div class="walker celebrate gradcat">${walkerArt(c)}</div>
+    <div class="gradtitle">🎓 ${esc(c.name)} graduated!</div></div>`;
+  document.body.appendChild(box);let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>box.remove(),450);};
+  setTimeout(close,ms);celebTaps(box,close);return box;}
+function ceremonyTarget(c){const g=document.querySelector('.gradup:not(.out) .walker');if(g)return g;const p=$('portrait');if(selCat===c.id&&visible(p))return p;const w=walkers.get(c.id);return w&&w.el;}
 /* soft-but-bright rainbow used only for ceremonies, so they pop against the pastel blues */
 const CER_COLORS=['#ff6fae','#ff9f68','#ffd64f','#5fdba6','#5ab8ff','#a98bff'];
 function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{const cw=walkers.get(c.id);if(cw&&(cw.mode==='feast'||cw.mode==='demand'))clearDemand(cw);if(feast&&feast.id===c.id)endFeast();}celebrating.add(c.id);playSound('graduate');render();
-  const w=walkers.get(c.id);if(w){w.el.classList.add('celebrate');mood(w);rays(w.el);}
-  const t0=ceremonyTarget(c);if(t0){t0.classList.add('celebrate');if(t0!==(w&&w.el))rays(t0);if(!reduce)confetti(t0,40);}
-  const T=reduce?{celebrate:0,glow:200,fly:0,settle:600}:CEREMONY;
+  const w=walkers.get(c.id);if(w){w.el.classList.add('celebrate');mood(w);}
+  const T=reduce?{celebrate:1500,glow:300,fly:0,settle:600}:CEREMONY;
+  const gu=gradUp(c,T.celebrate+T.glow); // the celebration fills the screen (Phill, 2026-11-29); it hands off to the 🎓 stat as the sprite flies
+  const t0=ceremonyTarget(c);if(t0){t0.classList.add('celebrate');if(!reduce)setTimeout(()=>{if(t0.isConnected){confetti(t0,46);ripple(t0);}},350);}
   if(c.willReturn&&t0)setTimeout(()=>{const t=ceremonyTarget(c);if(t)floatAt(t,"💌 They'll be back!",true);},T.celebrate*.5);
   setTimeout(()=>{c.glowing=true;const t=ceremonyTarget(c);t&&t.classList.add('glow');w&&w.el.classList.add('glow');if(t&&!reduce)twinkles(t,T.glow+T.fly);
     setTimeout(()=>{flySprite(ceremonyTarget(c),$('gradbtn'),T.fly,()=>{
@@ -781,7 +788,7 @@ function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySele
   setTimeout(close,lvl?(reduce?4000:6500):reduce?2200:4200);celebTaps(box,close);}
 
 /* what a new level brings, on its card */
-function levelLine(n){if(n.level>LAST_LEVEL)return 'That was the last level for now. More levels are coming soon!';
+function levelLine(n){if(n.level>LAST_LEVEL)return `Level ${n.level} coming soon!`; // (Phill, 2026-11-29)
   const L=levelInfo(n.level),lk=n.locked?` ${n.locked} locked toilet${n.locked>1?'s':''} to unlock in the shop.`:'';
   if(n.got)return `Level ${n.level}: a bonus toilet, so ${n.open} open!${lk}`;
   return `Welcome to Level ${n.level}!${lk}${L.prices?` New in the shop: a cheaper Cat whisperer (${L.prices.whisper}), cheaper stalls (${L.prices.bath}) and Sweep all.`:''}`;}

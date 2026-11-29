@@ -19,7 +19,7 @@ const clearCards = page => page.evaluate(() => { STARUP.length = 0; stallShow = 
       const c2 = S.coins; o.sweep1 = [buy('sweep'), c2 - S.coins, messy(), S.event, S.slots[0].uses, S.slots[2].uses];
       S.slots[1].uses = 9; o.sweep2 = buy('sweep'); S.slots[1].uses = 9; o.sweep3 = [buy('sweep'), upPrice(UPS.find(u => u.id === 'sweep'))];
       buy('bath'); o.end = [lvl(), S.slots.length, buy('bath')];
-      o.cards = STARUP.map(x => x.level).join(); return o; });
+      o.cards = STARUP.map(x => x.level).join(); o.last = levelLine(STARUP[STARUP.length - 1]); return o; });
     ok(JSON.stringify(r.l2) === '[2,5,8,350,500,null]', 'Level 1 done: Level 2 with 5 open toilets, 8 in all, unlock 350, whisperer still 500, no Sweep all: ' + r.l2);
     ok(r.l2mid === 2, 'still Level 2 with one toilet locked');
     ok(JSON.stringify(r.l3) === '[3,8,10]', 'all unlocked: Level 3 brings 2 locked toilets: ' + r.l3);
@@ -30,6 +30,7 @@ const clearCards = page => page.evaluate(() => { STARUP.length = 0; stallShow = 
     ok(r.sweep1[0] && r.sweep1[1] === 500 && !r.sweep1[2] && !r.sweep1[3] && r.sweep1[4] === 0 && r.sweep1[5] === 0, 'Sweep all cleans floor litter and every dirty toilet for 500');
     ok(r.sweep2 && !r.sweep3[0] && r.sweep3[1] === null, 'Sweep all works twice, then it is used up');
     ok(JSON.stringify(r.end) === '[6,12,false]', 'unlocking Level 5\'s toilet finishes the last level; no more stalls: ' + r.end);
+    ok(r.last === 'Level 6 coming soon!', 'finishing Level 5: ' + r.last);
     ok(r.cards === '2,3,4,5,6', 'a card for each level: ' + r.cards);
     ok(!errors.length, 'no page errors ' + errors.join(' | '));
     await browser.close();

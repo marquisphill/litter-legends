@@ -421,7 +421,7 @@ function checkLevel(){if(lvl()>LAST_LEVEL||!(lvl()===1&&S.level1||levelDone()))r
   startLevel(lvl()+1);return true;}
 /* a new level starts: its open toilets come in empty, the rest are locked; past the last level the game says more is coming */
 function startLevel(n){const from=S.slots.length;S.level=n;
-  if(n>LAST_LEVEL){log(`🏆 That was the last level for now. More levels are coming soon.`);STARUP.push({level:n,from,got:0});save();return;}
+  if(n>LAST_LEVEL){log(`🏁 Level ${n} coming soon!`);STARUP.push({level:n,from,got:0});save();return;}
   const L=levelInfo(n);while(S.slots.length<(L.open||0))S.slots.push({cat:null});const got=S.slots.length-from,locked=L.spots-S.slots.length;
   log(`⬆ Welcome to Level ${n}!`+(got?` A bonus toilet: ${S.slots.length} open.`:'')+(locked?` ${locked} locked toilet${locked>1?'s':''} to unlock in the shop.`:'')+(L.prices?' New items in the shop.':''));
   STARUP.push({level:n,from,got,locked,open:S.slots.length});save();}

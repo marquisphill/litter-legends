@@ -22,12 +22,9 @@ const days = (page, l) => page.evaluate(l => { const c = S.slots[0].cat; c.due =
     await days(page, 0); r = await read(page); ok(r.num === 'Today!' && r.late, `last day: "${r.num}" + "${r.lab}"`);
     a = await audit(page); ok(!a.length, 'audit on the last day: ' + (a.join(' | ') || 'clean'));
     await page.screenshot({ path: `${OUT}/daysleft-today-${tag}.png` });
-    // graduating: the rainbow rays turn around the cat, not the middle of the card
-    await page.evaluate(() => { S.slots[0].cat.graduating = true; lastKey = ''; render(); }); await page.waitForTimeout(700);
-    const g = await page.evaluate(() => { const r = document.querySelector('.portrait>.rays'), w = document.querySelector('.portrait .walker'); if (!r) return null; const a = r.getBoundingClientRect(), b = w.getBoundingClientRect();
-      return Math.round(Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2)); });
-    ok(g !== null && g <= 3, `rays centered on the cat (off by ${g}px)`);
-    await page.screenshot({ path: `${OUT}/daysleft-rays-${tag}.png` });
+    // graduating: the celebration is full screen now (t_gradup), so the profile has no rays of its own
+    await page.evaluate(() => { S.slots[0].cat.graduating = true; lastKey = ''; render(); }); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => !document.querySelector('.portrait .rays')), 'no rays in the profile (the graduation fills the screen)');
     // a practice cat: no deadline
     await page.evaluate(() => { fresh(); S.tut = { seen: {}, off: true }; lastKey = ''; selCat = S.slots[0].cat.id; render(); });
     r = await read(page); ok(r.num === '∞' && r.lab === 'no deadline', `practice cat: "${r.num}" + "${r.lab}"`);

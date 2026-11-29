@@ -33,6 +33,10 @@ const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-
   await page.evaluate(() => playSound('escaped')); await page.waitForTimeout(600);
   const e1 = await gain(); await page.waitForTimeout(3400); const e2 = await gain();
   ok(e1 < 0.01 && Math.abs(e2 - g0) < 0.02, `a cat escapes out the door: music ${e1.toFixed(3)} while it plays, back to ${e2.toFixed(2)} after`);
+  // the twins-reunited medley hushes it too (10.9s)
+  await page.evaluate(() => playSound('reunite')); await page.waitForTimeout(600);
+  const r1 = await gain(); await page.waitForTimeout(9000); const r2 = await gain(); await page.waitForTimeout(2000); const r3 = await gain();
+  ok(r1 < 0.01 && r2 < 0.01 && Math.abs(r3 - g0) < 0.02, `twins reunited: music ${r1.toFixed(3)} / ${r2.toFixed(3)} while the medley plays, back to ${r3.toFixed(2)} after`);
   // other sounds don't touch the music
   await page.evaluate(() => playSound('treat')); await page.waitForTimeout(300);
   ok(Math.abs((await gain()) - g0) < 0.02, 'a treat sound leaves the music alone');

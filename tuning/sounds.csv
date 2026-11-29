@@ -13,7 +13,7 @@ A new stall opens (the flush on its own),flush,sounds/toilet_flush.wav,You (byte
 Background music (loops),MUSIC,music/main_theme.wav,You (byte-identical to what you delivered),Has its own sound,"None (""Main theme music_v4.wav"", the longer 16-bar version; replaced v3 on 2026-11-28). It loops by starting a new copy every 16 bars minus half a beat (you heard a gap at exactly 16 bars); the file isn't cut",,,
 "Coins land in your bank (any time your coins go up: client pays at graduation, reunion gifts)",bank,sounds/coins_in_bank.wav,You (byte-identical to what you delivered),Has its own sound,"None (""coins in the bank.wav"")",,,
 Day 100 and Rush day announcements,levelup,sounds/graduate.mp3,"You, then edited by Claude",Borrows the graduation sound,,,,
-Twins reunited,reunite,sounds/reunite_medley_v2.wav,You (byte-identical to what you delivered),Has its own sound,"None (""reunite medly_v2.wav"")",,,
+Twins reunited,reunite,sounds/reunite_medley_v2.wav,You (byte-identical to what you delivered),Has its own sound,"None (""reunite medly_v2.wav""); the main theme goes silent until it ends",,,
 Rush: each stage the cat jumps,up,sounds/advance_up.wav,"You, then edited by Claude",Borrows the move-up sound,,,,
 Rush fails,purr,sounds/not_ready.wav,"You, then edited by Claude",Borrows the not-ready sound,,,,
 An owner's advice works and the cat moves up,up,sounds/advance_up.wav,"You, then edited by Claude",Borrows the move-up sound,,,,

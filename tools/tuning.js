@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'LEVELS', 'TREAT_SPAM'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'GRAD_COMBO', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'LEVELS', 'TREAT_SPAM'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -199,6 +199,9 @@ add('Sound', [
   ['STAR_EQ.midHz', 'Star sound: mid boost centre', 'Hz', 'Done at playback; the file is untouched'], ['STAR_EQ.midDb', 'Star sound: mid boost', 'dB', ''], ['STAR_EQ.midQ', 'Star sound: mid boost width (Q)', 'Q', 'Lower = wider'],
   ['STAR_EQ.highHz', 'Star sound: high boost from', 'Hz', ''], ['STAR_EQ.highDb', 'Star sound: high boost', 'dB', ''],
   ['SFX_DUCK', 'Other sound effects during the star sound', '× volume', 'Turned down while the star sound plays'],
+]);
+add('Back-to-back graduations', [
+  ['GRAD_COMBO.withinHours', 'Next graduate counts as back-to-back within', 'game hours', '2nd = phase 2 sound, 3rd = Friends Forever card'], ['GRAD_COMBO.trioSec', 'Friends Forever card stays up', 'sec', 'Before the sparkle flies to the 🎓 count'],
 ]);
 add('New stall celebration', [
   ['STALLUP.delay', 'Shows up after the flush', 'ms', 'The stall pops on the floor first'], ['STALLUP.show', 'Stays up', 'ms', 'Taps close it after the runway; ✕ any time'],

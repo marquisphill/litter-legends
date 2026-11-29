@@ -219,6 +219,8 @@ STAR_EQ.midQ,Sound,Star sound: mid boost width (Q),0.9,,Q,Lower = wider
 STAR_EQ.highHz,Sound,Star sound: high boost from,6000,,Hz,
 STAR_EQ.highDb,Sound,Star sound: high boost,3,,dB,
 SFX_DUCK,Sound,Other sound effects during the star sound,0.3,,× volume,Turned down while the star sound plays
+GRAD_COMBO.withinHours,Back-to-back graduations,Next graduate counts as back-to-back within,24,,game hours,"2nd = phase 2 sound, 3rd = Friends Forever card"
+GRAD_COMBO.trioSec,Back-to-back graduations,Friends Forever card stays up,5,,sec,Before the sparkle flies to the 🎓 count
 STALLUP.delay,New stall celebration,Shows up after the flush,700,,ms,The stall pops on the floor first
 STALLUP.show,New stall celebration,Stays up,5000,,ms,Taps close it after the runway; ✕ any time
 STALLUP.showReduce,New stall celebration,Stays up with reduced motion,2600,,ms,

@@ -204,7 +204,7 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
       <div class="ptop"><b class="pname">${esc(c.name)}${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b><span class="ptags">${camAvail()?`<button class="camlock ${camLock===c.id?'on':''}" data-act="camlock" data-id="${c.id}" aria-pressed="${camLock===c.id}" title="${camLock===c.id?'Stop following':`Camera follows ${esc(c.name)}`}">🎯 ${camLock===c.id?'Following':'Follow'}</button>`:''}<span class="tag" title="${p.hint}">${p.name}</span>${c.tutorial||c.graduating?'':`<button class="expel ${expelArm===c.id?'armed':''}" data-act="expel" data-id="${c.id}" title="Cancel the contract: ${esc(c.name)} and their owner leave">${expelArm===c.id?'Tap again to expel':'🚪 Expel'}</button>`}</span>
         ${catSay&&catSay.id===c.id&&catSay.until>Date.now()?`<div class="sayrow"><div class="catsay" role="status">${esc(catSay.text)}</div></div>`:''}</div>
 
-      <div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div>
+      ${c.graduating&&!reduce?'<span class="rays" style="left:41%;top:58%;width:170%"></span>':''}<div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div>
       <div class="pchips"><span title="Pays">🪙 ${c.tutorial?CFG.tutorialPay:c.fee+'+'}</span>${canReunite(c)&&!c.graduating?`<button class="reunitebtn" data-act="reunite" data-id="${c.id}" title="${esc(c.name)} has a look-alike here. Reunite the twins!" aria-label="Reunite the twins">💞<span class="rlab"> Reunite</span></button>`:moodChip(c)}<span id="dd" title="Days left before the owner's deadline">${ddHTML(c)}</span></div>
     </div>
     <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k+1}</li>`).join('')}</ol>
@@ -667,20 +667,35 @@ scheduleTip();
    4) the stat glows and the count goes up  5) a second later everything settles and the cat leaves */
 const CEREMONY={celebrate:1300,glow:700,fly:1150,settle:1000};
 const visible=el=>el&&el.offsetParent!==null;
-/* the graduating cat, big, in the middle of the screen with turning rainbow rays; closes itself after 'ms' (or on a tap after the runway / the ✕) */
-function gradUp(c,ms){const box=document.createElement('div');box.className='gradup';box.setAttribute('role','status');
-  box.innerHTML=`<div class="gradcard">${reduce?'':'<span class="rays gradrays"></span>'}<div class="walker celebrate gradcat">${walkerArt(c)}</div>
-    <div class="gradtitle">🎓 ${esc(c.name)} graduated!</div></div>`;
+/* ===== GRADUATION PHASES (Phill, 2026-11-29) =====
+   1 = one cat graduates (profile + academy floor)  2 = a second graduate within GRAD_COMBO.withinHours of the one before: its own sound
+   3 = a third within that time of the second: a full-screen "Friends Forever" card with all three cats and its own sound (Corner & Panela only reach phase 2) */
+let gradChain=[]; // recent graduates {c, t (game hours), practice}; not saved
+const gameHours=()=>S.day*24+S.hour;
+function gradPhase(c){const now=gameHours(),last=gradChain[gradChain.length-1];
+  if(!last||now-last.t>GRAD_COMBO.withinHours)gradChain=[];
+  gradChain.push({c,t:now,practice:!!c.tutorial});
+  let ph=Math.min(3,gradChain.length);if(ph===3&&gradChain.slice(-3).some(x=>x.practice))ph=2;
+  const trio=ph===3?gradChain.slice(-3).map(x=>x.c):null;if(ph===3)gradChain=[]; // the trio is complete: the next graduate starts fresh
+  return {ph,trio};}
+const gradSound=ph=>ph===3&&SOUNDS.graduate3?'graduate3':ph===2&&SOUNDS.graduate2?'graduate2':'graduate'; // until Phill's files arrive, phases 2 and 3 use the regular graduation sound
+/* phase 3: the three friends side by side in the middle of the screen (the newest in the middle, celebrating); closes itself after 'ms'
+   (or on a tap after the runway / the ✕); it hands off to the 🎓 stat as the sprite flies */
+function trioUp(cats,ms){const box=document.createElement('div');box.className='gradup';box.setAttribute('role','status');
+  const [a,b,c]=cats,cat=(x,cls)=>`<div class="walker celebrate gradcat ${cls}">${walkerArt(x)}</div>`;
+  box.innerHTML=`<div class="gradcard">${reduce?'':'<span class="rays gradrays"></span>'}<div class="gradtrio">${cat(a,'side l')}${cat(c,'gradmain')}${cat(b,'side r')}</div>
+    <div class="gradtitle">${GRAD_COMBO.trioTitle}</div><div class="gradnames">${[a,b,c].map(x=>esc(x.name)).join(' · ')}</div></div>`;
   document.body.appendChild(box);let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>box.remove(),450);};
+  if(!reduce){const m=box.querySelector('.gradmain');setTimeout(()=>{confetti(m,50);ripple(m);hearts(innerWidth/2,innerHeight*.4,22);},500);setTimeout(()=>{popper(0,innerHeight,1);popper(innerWidth,innerHeight,-1);},800);setTimeout(()=>twinkles(box.querySelector('.gradtrio'),ms-600),600);}
   setTimeout(close,ms);celebTaps(box,close);return box;}
-function ceremonyTarget(c){const g=document.querySelector('.gradup:not(.out) .walker');if(g)return g;const p=$('portrait');if(selCat===c.id&&visible(p))return p;const w=walkers.get(c.id);return w&&w.el;}
+function ceremonyTarget(c){const g=document.querySelector('.gradup:not(.out) .gradmain');if(g)return g;const p=$('portrait');if(selCat===c.id&&visible(p))return p;const w=walkers.get(c.id);return w&&w.el;}
 /* soft-but-bright rainbow used only for ceremonies, so they pop against the pastel blues */
 const CER_COLORS=['#ff6fae','#ff9f68','#ffd64f','#5fdba6','#5ab8ff','#a98bff'];
-function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{const cw=walkers.get(c.id);if(cw&&(cw.mode==='feast'||cw.mode==='demand'))clearDemand(cw);if(feast&&feast.id===c.id)endFeast();}celebrating.add(c.id);playSound('graduate');render();
-  const w=walkers.get(c.id);if(w){w.el.classList.add('celebrate');mood(w);}
-  const T=reduce?{celebrate:1500,glow:300,fly:0,settle:600}:CEREMONY;
-  const gu=gradUp(c,T.celebrate+T.glow); // the celebration fills the screen (Phill, 2026-11-29); it hands off to the 🎓 stat as the sprite flies
-  const t0=ceremonyTarget(c);if(t0){t0.classList.add('celebrate');if(!reduce)setTimeout(()=>{if(t0.isConnected){confetti(t0,46);ripple(t0);}},350);}
+function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{const cw=walkers.get(c.id);if(cw&&(cw.mode==='feast'||cw.mode==='demand'))clearDemand(cw);if(feast&&feast.id===c.id)endFeast();}celebrating.add(c.id);const {ph,trio}=gradPhase(c);c.gradPhase=ph;playSound(gradSound(ph));render();
+  const w=walkers.get(c.id);if(w){w.el.classList.add('celebrate');mood(w);rays(w.el);}
+  let T=reduce?{celebrate:0,glow:200,fly:0,settle:600}:CEREMONY;
+  if(trio){T={...T,celebrate:GRAD_COMBO.trioSec*1000};trioUp(trio,T.celebrate+T.glow);} // phase 3: Friends Forever fills the screen
+  const t0=ceremonyTarget(c);if(t0){t0.classList.add('celebrate');if(t0!==(w&&w.el)&&!trio)rays(t0);if(!reduce)confetti(t0,40);}
   if(c.willReturn&&t0)setTimeout(()=>{const t=ceremonyTarget(c);if(t)floatAt(t,"💌 They'll be back!",true);},T.celebrate*.5);
   setTimeout(()=>{c.glowing=true;const t=ceremonyTarget(c);t&&t.classList.add('glow');w&&w.el.classList.add('glow');if(t&&!reduce)twinkles(t,T.glow+T.fly);
     setTimeout(()=>{flySprite(ceremonyTarget(c),$('gradbtn'),T.fly,()=>{

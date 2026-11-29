@@ -525,6 +525,11 @@ const TIP_SHOW=4;        // seconds a tip stays up
 const GIFTTREAT_VOL=.9;  // 'client gives treats to academy' volume (the other sound effects play at .6)
 const BUZZ_VOL=.2;       // phone buzz for an upset owner's text (Phill, 2026-11-29: much quieter than the other sound effects at .6)
 const STAR_VOL=.8;       // 'the academy earns a star' volume (Phill, 2026-11-29: a little louder than the other sound effects at .6)
+const GRAD_COMBO={  // back-to-back graduations (Phill, 2026-11-29; numbers are Claude's pick)
+  withinHours:24,  // the next graduate counts as back-to-back within this many game hours (1 game day) of the one before
+  trioSec:5,       // phase 3: seconds the full-screen Friends Forever card stays up before the sparkle flies to the 🎓 count
+  trioTitle:'Litter Legends: Friends Forever! 💖',
+};
 const CELEB_RUNWAY={ // star, Level 1 and new-stall cards: taps that do nothing before a tap can close them; the ✕ always closes (Phill, 2026-11-29; numbers are Claude's pick)
   taps:3,  // the first 3 taps are swallowed
   sec:1,   // and so is any tap in the first second

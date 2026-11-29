@@ -5,6 +5,8 @@ const SOUNDS={
   up:{file:'sounds/next_stage_v2.wav',vol:.6},     // cat moves to the next stage ("Next stage (success)_v2.wav", byte-identical)
   back:{file:'sounds/advance_back.mp3',vol:.6},     // cat slips back a stage
   graduate:{file:'sounds/graduate.mp3',vol:.6,hushMusic:true}, // graduation ceremony (starts with the celebration, ~3.2s); the main theme goes silent until it ends (Phill, 2026-11-29)
+  // graduate2:{file:'sounds/graduate_2.wav',vol:.6,hushMusic:true}, // phase 2: a second cat graduates soon after the first (waiting for Phill's file; plays the regular graduate sound until then)
+  // graduate3:{file:'sounds/graduate_3.wav',vol:.6,hushMusic:true}, // phase 3: a third graduate soon after: the full-screen Friends Forever card (waiting for Phill's file; plays the regular graduate sound until then)
   levelup:{file:'sounds/graduate.mp3',vol:.6},     // level up (same as graduation for now)
   flush:{file:'sounds/toilet_flush.wav',vol:.6},   // a new stall opens (plays on its own, right away)
   // newstall:{file:'sounds/new_stall.wav',vol:.6,hushMusic:true}, // the big center-screen new-stall celebration; the main theme goes silent until it ends (waiting for Phill's music; silent until then)

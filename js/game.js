@@ -48,6 +48,8 @@ const clientCats=()=>S.queue.concat(S.slots.map(s=>s.cat).filter(c=>c&&!c.tutori
 function twinOf(o){if(!o||o.tutorial||o.reunited||o.dog)return null;const k=lookOf(o);return clientCats().find(x=>x!==o&&!x.reunited&&lookOf(x)===k)||null;}
 /* the reunite option opens only once the player has seen BOTH owners bring up the lost twin in their chats
    (twinHeard: set when that owner's chat is on screen with a twin message in it, or when they answer about it) */
+/* the player has seen this owner say their cat is looking for its twin: the cat glows soft red so it's easy to spot (Phill, 2026-11-29) */
+const twinGlow=o=>!!o&&!!o.twinHeard&&!!twinOf(o);
 const canReunite=o=>{const t=twinOf(o);return !!t&&!!o.twinHeard&&!!t.twinHeard;};
 function twinLine(o){if(o.french){const[a,b]=pick(TWIN.fr);return[fill(a,o),fill(b,o)];}return[fill(pick(TWIN.lines),o),null];}
 function newOffer(){

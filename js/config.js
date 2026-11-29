@@ -364,6 +364,12 @@ const PICKUP={owner:["Time's up. I'm taking {name} home, finished or not 😤","
 const TIP_EVERY=[36,72]; // seconds between client messages (random in this range)
 const TIP_SHOW=4;        // seconds a tip stays up
 const GIFTTREAT_VOL=.9;  // 'client gives treats to academy' volume (the other sound effects play at .6)
+const BUZZ_VOL=.2;       // phone buzz for an upset owner's text (Phill, 2026-11-29: much quieter than the other sound effects at .6)
+const STAR_VOL=.8;       // 'the academy earns a star' volume (Phill, 2026-11-29: a little louder than the other sound effects at .6)
+const STAR_EQ={      // star sound tone boost, done at playback (the file is untouched) (Phill, 2026-11-29: boost the mid/high range slightly; numbers are Claude's pick)
+  midHz:2500,midDb:2,midQ:.9, // a gentle bump around the middle-high range
+  highHz:6000,highDb:3,       // and a little more sparkle above this
+};
 const SWEEP_VOL=.3;      // broom sweep volume (the other sound effects play at .6)
 const SFX_DUCK=.3;       // while the star sound plays, other sound effects play at this share of their volume
 

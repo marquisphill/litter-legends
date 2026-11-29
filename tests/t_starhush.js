@@ -37,6 +37,12 @@ const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-
   await page.evaluate(() => playSound('reunite')); await page.waitForTimeout(600);
   const r1 = await gain(); await page.waitForTimeout(9000); const r2 = await gain(); await page.waitForTimeout(2000); const r3 = await gain();
   ok(r1 < 0.01 && r2 < 0.01 && Math.abs(r3 - g0) < 0.02, `twins reunited: music ${r1.toFixed(3)} / ${r2.toFixed(3)} while the medley plays, back to ${r3.toFixed(2)} after`);
+  // the star gets a playback tone boost (peaking mid + high shelf); other sounds don't
+  const eq = await page.evaluate(() => { const ctx = Audio_.ctx, orig = ctx.createBiquadFilter.bind(ctx), made = []; ctx.createBiquadFilter = () => { const f = orig(); made.push(f); return f; };
+    playSound('treat'); const n0 = made.length; playSound('star'); stopSound('star'); ctx.createBiquadFilter = orig;
+    return { n0, f: made.map(f => [f.type, Math.round(f.frequency.value), +f.gain.value.toFixed(1)]) }; });
+  ok(eq.n0 === 0 && JSON.stringify(eq.f) === JSON.stringify([['peaking', 2500, 2], ['highshelf', 6000, 3]]), `star tone boost at playback: ${JSON.stringify(eq.f)} (treat: ${eq.n0} filters)`);
+  await page.waitForTimeout(300);
   // other sounds don't touch the music
   await page.evaluate(() => playSound('treat')); await page.waitForTimeout(300);
   ok(Math.abs((await gain()) - g0) < 0.02, 'a treat sound leaves the music alone');

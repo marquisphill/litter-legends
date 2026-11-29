@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'TUTORIAL'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'TUTORIAL'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -193,6 +193,10 @@ add('Treat rush', [
 add('Sound', [
   ['GIFTTREAT_VOL', 'Owner gives treats volume', '0–1+', 'Other sound effects play at 0.6'],
   ['SWEEP_VOL', 'Broom sweep volume', '0–1', 'Other sound effects play at 0.6'],
+  ['BUZZ_VOL', 'Phone buzz (upset owner text) volume', '0–1', 'Other sound effects play at 0.6'],
+  ['STAR_VOL', 'Star sound volume', '0–1+', 'Other sound effects play at 0.6'],
+  ['STAR_EQ.midHz', 'Star sound: mid boost centre', 'Hz', 'Done at playback; the file is untouched'], ['STAR_EQ.midDb', 'Star sound: mid boost', 'dB', ''], ['STAR_EQ.midQ', 'Star sound: mid boost width (Q)', 'Q', 'Lower = wider'],
+  ['STAR_EQ.highHz', 'Star sound: high boost from', 'Hz', ''], ['STAR_EQ.highDb', 'Star sound: high boost', 'dB', ''],
   ['SFX_DUCK', 'Other sound effects during the star sound', '× volume', 'Turned down while the star sound plays'],
 ]);
 add('Late game', [

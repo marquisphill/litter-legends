@@ -7,7 +7,7 @@ const SOUNDS={
   graduate:{file:'sounds/graduate.mp3',vol:.6},    // graduation ceremony (starts with the celebration, ~3.2s)
   levelup:{file:'sounds/graduate.mp3',vol:.6},     // level up (same as graduation for now)
   flush:{file:'sounds/toilet_flush.wav',vol:.6},   // a new stall opens (plays together with levelup)
-  talk:{file:'sounds/client_talk.mp3',vol:.6},      // an owner texts and is UPSET (a complaint): one phone buzz (Phill, 2026-11-29: the buzz is only for upset messages)
+  talk:{file:'sounds/client_talk.mp3',vol:BUZZ_VOL},      // an owner texts and is UPSET (a complaint): one phone buzz (Phill, 2026-11-29: the buzz is only for upset messages)
   happytext:{file:'sounds/happy_text.wav',vol:.6}, // an owner texts and is NOT upset (praise, advice, gifts, golden advice, twin talk, hellos, thanks): "soft chime phone message (positive).wav"
   treat:{file:'sounds/give_treat.wav',vol:.6},     // giving a treat (file used exactly as delivered)
   // poof:{file:'sounds/poof.wav',vol:.6},         // a cat is expelled (waiting for the file)
@@ -17,7 +17,7 @@ const SOUNDS={
   reunite:{file:'sounds/reunite_medley_v2.wav',vol:.6,hushMusic:true}, // twins reunited ("reunite medly_v2.wav")
   gifttreat:{file:'sounds/client_gives_treats.wav',vol:GIFTTREAT_VOL}, // an owner donates treats (also the reunion treat gift): "client gives treats to academy.wav"
   // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (waiting for the file; silent until then)
-  star:{file:'sounds/star.wav',vol:.6,hushMusic:true,duckSfx:true}, // the academy earns a star (center-screen star); the main theme goes silent until it ends
+  star:{file:'sounds/star.wav',vol:STAR_VOL,eq:STAR_EQ,hushMusic:true,duckSfx:true}, // the academy earns a star (center-screen star); the main theme goes silent until it ends
   sneak:{file:'sounds/escape_sneak.wav',vol:.6},   // a cat starts sneaking out (Catch! sign appears)
   caught:{file:'sounds/escape_caught.wav',vol:.6}, // you catch an escaping cat
   escaped:{file:'sounds/escape_out.wav',vol:.6,hushMusic:true}, // a cat escapes out the door; the main theme goes silent until it ends
@@ -78,10 +78,14 @@ function playSound(name){SOUND_CALLS++;
   if(ctx&&buf){if(ctx.state==='suspended')ctx.resume();
     const src=ctx.createBufferSource(),g=ctx.createGain();
     src.buffer=buf;src.playbackRate.value=1+(Math.random()*2-1)*(s.wobble||0);g.gain.value=vol;
-    src.connect(g).connect(s.duckSfx||!Audio_.sfxBus?ctx.destination:Audio_.sfxBus);if(s.hushMusic)hushMusic(src);if(s.duckSfx)duckSfx(src);src.start();track(name,{src,g});return;}
+    let head=src;if(s.eq)for(const f of eqFilters(ctx,s.eq)){head.connect(f);head=f;} // tone boost at playback only
+    head.connect(g).connect(s.duckSfx||!Audio_.sfxBus?ctx.destination:Audio_.sfxBus);if(s.hushMusic)hushMusic(src);if(s.duckSfx)duckSfx(src);src.start();track(name,{src,g});return;}
   {try{ // engine not ready yet (first press) or file couldn't be decoded
     const a=new Audio(s.file);a.volume=Math.min(1,vol*(Audio_.duck>0&&!s.duckSfx?SFX_DUCK:1));const endD=s.duckSfx?duckSfx(a):()=>{},end=s.hushMusic?hushMusic(a):()=>{};a.play().catch(()=>{end();endD();});track(name,{a});}catch(e){}}
 }
+/* a playback tone boost (STAR_EQ): a peaking bump in the mids and a high shelf; the file itself is untouched */
+function eqFilters(ctx,e){const m=ctx.createBiquadFilter();m.type='peaking';m.frequency.value=e.midHz;m.gain.value=e.midDb;m.Q.value=e.midQ;
+  const h=ctx.createBiquadFilter();h.type='highshelf';h.frequency.value=e.highHz;h.gain.value=e.highDb;return [m,h];}
 /* a sound marked hushMusic silences the main theme while it plays; the theme keeps its place and fades back in when the sound ends */
 function hushMusic(player){Audio_.hush++;syncMusicVolume();let done=false;
   const end=()=>{if(done)return;done=true;Audio_.hush=Math.max(0,Audio_.hush-1);syncMusicVolume();};

@@ -16,6 +16,8 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     const r = await page.evaluate(() => { const out = []; const orig = Math.random; for (let i = 0; i < 40; i++) { hushOff(); _sounds.length = 0; const n = S.slots[1].cat.chat ? S.slots[1].cat.chat.length : 0; showTip(); const o = [...S.slots.map(s => s.cat), ...S.queue].find(c => c && c.chat && c.chat.length && $('phone').classList.contains('show') && c.chat[c.chat.length - 1].text === $('phone').querySelector('.notetext').textContent); if (o && _sounds.length) { const m = o.chat[o.chat.length - 1]; out.push([m.kind || (m.twin ? 'twin' : m.golden ? 'golden' : m.gift ? 'gift' : '?'), _sounds.join(',')]); } } return out; });
     const bad = r.filter(([k, s]) => (k === 'complaint') !== (s === 'talk') || (k !== 'complaint' && s !== 'happytext'));
     ok(r.length > 10 && !bad.length, `${r.length} random texts: buzz only on complaints (${r.filter(x => x[0] === 'complaint').length} complaints) ${JSON.stringify(bad)}`);
+    const v = await page.evaluate(() => [SOUNDS.talk.vol, SOUNDS.star.vol, SOUNDS.happytext.vol]);
+    ok(v[0] === 0.2 && v[1] === 0.8 && v[2] === 0.6, `volumes: buzz ${v[0]}, star ${v[1]}, happy chime ${v[2]}`);
     ok(!errors.length, 'no page errors ' + errors.join(' | '));
     await browser.close();
   }

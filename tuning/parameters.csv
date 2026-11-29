@@ -202,6 +202,13 @@ TREAT_RUSH.sulkGrow,Treat rush,Learning while sulking,0.6,,×,
 TREAT_RUSH.holdSec,Treat rush,Treated cat stays put up to,12,,real sec,
 GIFTTREAT_VOL,Sound,Owner gives treats volume,0.9,,0–1+,Other sound effects play at 0.6
 SWEEP_VOL,Sound,Broom sweep volume,0.3,,0–1,Other sound effects play at 0.6
+BUZZ_VOL,Sound,Phone buzz (upset owner text) volume,0.2,,0–1,Other sound effects play at 0.6
+STAR_VOL,Sound,Star sound volume,0.8,,0–1+,Other sound effects play at 0.6
+STAR_EQ.midHz,Sound,Star sound: mid boost centre,2500,,Hz,Done at playback; the file is untouched
+STAR_EQ.midDb,Sound,Star sound: mid boost,2,,dB,
+STAR_EQ.midQ,Sound,Star sound: mid boost width (Q),0.9,,Q,Lower = wider
+STAR_EQ.highHz,Sound,Star sound: high boost from,6000,,Hz,
+STAR_EQ.highDb,Sound,Star sound: high boost,3,,dB,
 SFX_DUCK,Sound,Other sound effects during the star sound,0.3,,× volume,Turned down while the star sound plays
 LATE.day,Late game,Cats become pros on day,100,,day,
 LATE.grow,Late game,Pro learning speed,2.5,,×,

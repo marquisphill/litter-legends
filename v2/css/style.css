@@ -1064,3 +1064,8 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .v2card .pname,.stackmain .v2card .pname{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.05}
 .ccpers{white-space:normal;overflow:visible}
 @media (max-width:699px){.v2card .advance::after{content:none!important}}
+/* phones: the whisperer's pill and odds share one line so the buttons keep their room */
+.stackmain .v2card .cchead{--pw:clamp(58px,min(40%,11.5dvh),120px)}
+.stackmain .v2card .cue{flex-wrap:nowrap;gap:5px;font-size:12.5px;white-space:nowrap}
+.stackmain .rpill{font-size:12.5px;padding:2px 8px}
+@media (max-width:359px){.stackmain .v2card .cue{flex-wrap:wrap;gap:2px 5px}}

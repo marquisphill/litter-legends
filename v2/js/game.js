@@ -52,7 +52,7 @@ const lookOf=o=>o.pers+o.color+o.stripe+(o.dog?'dog':''); // V2: a character's c
 const castInPlay=()=>new Set(S.queue.concat(S.slots.map(s=>s.cat).filter(Boolean)).map(o=>o.char).filter(Boolean));
 const freeCast=pers=>{const used=castInPlay();const f=Object.keys(CAST).filter(k=>CAST[k].pers===pers&&!used.has(k));return f.length?pick(f):null;};
 const freeClientArt=()=>{const used=new Set(S.queue.concat(S.slots.map(s=>s.cat).filter(Boolean)).map(o=>o.who).filter(Boolean));const f=CLIENT_ART.filter(k=>!used.has(k));return f.length?pick(f):null;};
-const castNames=()=>new Set([...castInPlay()].map(k=>CAST[k].name));
+const castNames=()=>new Set(Object.values(CAST).map(c=>c.name)); // a character's name is only ever that character's: V1-drawn cats never borrow it
 /* every client cat on screen: waiting in line, or enrolled (not the starter cats, not mid-ceremony) */
 /* line clients who started texting the player on their own (still in line) */
 const lineTalkers=()=>S.queue.filter(q=>q.lineTalk);

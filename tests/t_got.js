@@ -68,6 +68,7 @@ const cards = page => page.evaluate(() => [...document.querySelectorAll('.giftca
   for (const size of ['desk', 'phone']) {
     console.log('== who is talking at', size);
     const { browser, page, errors } = await open(size);
+    await setup(page); // a fresh game starts with nobody outside (tutorial T1), so build a line
     for (const k of [0, 2]) {
       await page.evaluate(k => { say(k, 'Is it normal that he stares at the toilet?', false, 'praise'); }, k);
       await page.waitForTimeout(600);

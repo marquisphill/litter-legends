@@ -7,7 +7,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await setup(page);
     const r = await page.evaluate(async () => { const o = S.queue[1]; o.french = false; o.mood = 0; o.warmed = false; o.advised = false; o.bragged = false; S.rep = 6;
       const before = { fee: o.fee, days: o.days }; const rnd = Math.random; Math.random = () => .01;
-      const a = reply(o.id, 'warm'), b = reply(o.id, 'take'), c = reply(o.id, 'brag'); Math.random = rnd;
+      const say = f => (o.chat = o.chat || []).push({ from: 'owner', text: 'x', fit: f, mid: 'share' }); say('E'); const a = reply(o.id, 'warm'), b = reply(o.id, 'take'); say('B'); const c = reply(o.id, 'brag'); Math.random = rnd;
       return { fee: o.fee === before.fee, days: o.days === before.days, ch: [a.ch, b.ch, c.ch].join(','), lines: [a.line, b.line], mood: o.mood, hs: headStart(o) }; });
     ok(r.fee && r.days && r.ch === 'prep,prep,prep', `warm / advice / brag with someone in line: no money or days (${r.ch}); owner says "${r.lines[0]}"`);
     ok(r.hs.p > 0, `their mood is +${r.mood}: the cat will arrive ${r.hs.stages} stage(s) ahead with +${r.hs.comfort} confidence`);
@@ -19,7 +19,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     // a happy client's cat checks in ahead; the money/time rewards still work for owners in the academy
     const k = await page.evaluate(() => { const o = S.queue[1]; o.mood = 5; const id = o.id, i = accept(id); const c = S.slots[i].cat; return { stage: c.stage, comfort: c.comfort, base: CFG.startComfort }; });
     ok(k.stage === 2 && k.comfort === k.base + 40, `mood +5 → checks in on stage ${k.stage + 1} with ${k.comfort} confidence`);
-    const e = await page.evaluate(() => { const c = S.slots[0].cat; c.warmed = false; const d = c.due; const rnd = Math.random; Math.random = () => .01; const r = reply(c.id, 'warm'); Math.random = rnd; return { ch: r.ch, more: c.due > d }; });
+    const e = await page.evaluate(() => { const c = S.slots[1].cat; c.warmed = false; c.french = false; c.upset = false; c.chat.push({ from: 'owner', text: 'x', fit: 'E', mid: 'share' }); const d = c.due; const rnd = Math.random; Math.random = () => .01; const r = reply(c.id, 'warm'); Math.random = rnd; return { ch: r.ch, more: c.due > d }; });
     ok(e.ch === 'days' && e.more, 'an owner whose cat is already enrolled still gives extra days');
     ok(!errors.filter(x => !/404/.test(x)).length, 'no page errors ' + errors.join(' | '));
     await browser.close(); }

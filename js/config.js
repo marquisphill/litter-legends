@@ -9,6 +9,7 @@ const CFG={
   startComfort:35,maxOdds:.95,
   stageSlow:.15,         // each later stage learns this much slower (stage 7 = 1 + 6 × 0.15 = 1.9× slower)
   regressChance:.35,
+  messyRegress:1.4,      // while any stall is dirty or there's litter to sweep, the slip-back chance is ×this (Phill: 40% more likely)
   accidentLoss:20,       // confidence a cat loses on a failed Advance
   slipBackComfort:50,    // extra confidence a cat gets after slipping back a stage
   missedRepLoss:1,       // star points lost when an owner picks up an unfinished cat

@@ -125,8 +125,11 @@ function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.gradu
     flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'Stage '+(c.stage+1)+'!'});save();return 'up';
   }else{let out='stay';c.comfort=Math.max(5,c.comfort-CFG.accidentLoss);
     let msg=`💦 ${c.name} wasn't ready yet.`;
-    if(!c.tutorial&&c.stage>0&&Math.random()<CFG.regressChance){out='back';c.stage--;c.comfort=baseComfort(c)+CFG.slipBackComfort;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
+    if(!c.tutorial&&c.stage>0&&Math.random()<slipChance()){out='back';c.stage--;c.comfort=baseComfort(c)+CFG.slipBackComfort;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
     updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:'Not yet',bad:true});save();return out;}}
+/* chance a failed Advance slips a client's cat back a stage: higher while the academy is messy (a dirty stall or litter on the floor to sweep) */
+const messy=()=>dirtyStalls()>0||!!(S.event&&S.event.type==='litter');
+const slipChance=()=>Math.min(1,CFG.regressChance*(messy()?CFG.messyRegress:1));
 function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,bonus=0;
   if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;bonus=Math.round(c.fee*MOOD.payPerPoint*Math.max(0,c.mood||0));pay=c.fee+tip+bonus;}
   if(c.tutorial)S.tutGrads=(S.tutGrads||0)+1;

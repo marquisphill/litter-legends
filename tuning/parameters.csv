@@ -28,6 +28,7 @@ CFG.maxOdds,Training,Best possible Advance chance,0.95,,0–1,
 CFG.treatBoost,Training,Confidence from a treat,30,,points,
 CFG.accidentLoss,Training,Confidence lost on a failed Advance,20,,points,
 CFG.regressChance,Training,Chance a failed Advance slips a stage,0.35,,0–1,
+CFG.messyRegress,Training,Slip-back chance while a stall is dirty or litter needs sweeping,1.4,,×,1.4 = 40% more likely (0.35 → 0.49)
 CFG.slipBackComfort,Training,Extra confidence after slipping back,50,,points,
 CFG.tutorialPerDay,Training,Corner / Panela confidence per day,300,,points/day,The practice cats learn a little every hour
 CFG.lidChance,Trouble,Chance trouble is a lid left down,0.55,,0–1,Otherwise litter gets tracked on the floor

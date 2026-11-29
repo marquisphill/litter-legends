@@ -220,7 +220,7 @@ function modalHTML(m){
   <p><b>Level 1 goal:</b> four stalls and a 5-star cat toilet-training academy.</p>
   <ul><li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
-  <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage). Too late and the deadline passes.</li>
+  <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage, ${Math.round((CFG.messyRegress-1)*100)}% more likely while a stall is dirty or there's litter to sweep). Too late and the deadline passes.</li>
   <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
   <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
   <li><b>Staying longer:</b> after a golden graduation the owner asks if their cat can stay. Say yes and it stays as a fast-learning veteran; say no and the owner picks it up.</li>

@@ -48,6 +48,7 @@ add('Training', [
   ['CFG.treatBoost', 'Confidence from a treat', 'points', ''],
   ['CFG.accidentLoss', 'Confidence lost on a failed Advance', 'points', ''],
   ['CFG.regressChance', 'Chance a failed Advance slips a stage', '0–1', ''],
+  ['CFG.messyRegress', 'Slip-back chance while a stall is dirty or litter needs sweeping', '×', '1.4 = 40% more likely (0.35 → 0.49)'],
   ['CFG.slipBackComfort', 'Extra confidence after slipping back', 'points', ''],
   ['CFG.tutorialPerDay', 'Corner / Panela confidence per day', 'points/day', 'The practice cats learn a little every hour'],
 ]);

@@ -108,7 +108,7 @@ const DOG_ART=(c)=>{const e=pupil(c);return `
 /* V2: Phill's characters are drawn from their cut-out parts (tail, ears, head turn around their own pivots, RIG in js/rig.js) */
 const RIG_IMG=(ch,n)=>`img/${ch}_${n}.webp`;
 function rigLayers(ch,X,Y,W,H,held){const m=RIG[ch];
-  return m.layers.map(L=>{const cls=L.n==='earL'?'ear l':L.n==='earR'?'ear r':L.n,org=L.o&&L.n!=='hands'?` style="transform-origin:${L.o[0]}% ${L.o[1]}%"`:'';
+  return m.layers.map(L=>{const cls=L.n==='earL'?'ear l':L.n==='earR'?'ear r':L.n==='patch'?'earpatch':L.n,org=L.o&&L.n!=='hands'?` style="transform-origin:${L.o[0]}% ${L.o[1]}%"`:'';
     return (L.n==='hands'&&held?held:'')+`<image class="${cls}" href="${RIG_IMG(ch,L.n==='body'?'body':L.n)}" x="${X.toFixed(2)}" y="${Y.toFixed(2)}" width="${W.toFixed(2)}" height="${H.toFixed(2)}"${org} preserveAspectRatio="xMidYMax meet"/>`;}).join('');}
 const CAT_H=60,DOG_H=62; // a character cat's height in the cat drawing's units (V1 cats reach about y=-55)
 /* which rig a cat uses: its character, or Phill's dog for a dog in a cat costume; null = the V1 drawing */

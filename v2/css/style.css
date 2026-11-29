@@ -1143,3 +1143,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 }
 @media (min-width:1001px) and (max-height:760px){.v2card .pname{font-size:20px}.v2card .ccline{font-size:14px}.v2card .ccpers{font-size:12px}.v2card .ptags button{font-size:12px;padding:2px 8px}.v2card .cchead{row-gap:2px}}
 @media (min-width:1001px) and (max-height:760px){.v2card .cchead{grid-template-rows:1fr auto auto auto 1fr auto;grid-template-areas:'pic .' 'pic name' 'pic pers' 'pic line' 'pic .' 'tags tags'}.v2card .ptags{flex-wrap:nowrap}}
+/* ears tuck behind the head when they turn: the head's outline across the ear base shows only while they're turned (Phill 2026-11-29) */
+.rigc .earpatch{opacity:0;transition:opacity .2s}
+.walker.tense .rigc .earpatch,.walker.eager .rigc .earpatch{opacity:1}
+.walker.celebrate .rigc .earpatch{opacity:0}

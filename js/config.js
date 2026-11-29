@@ -23,6 +23,7 @@ const CFG={
   evtMinDays:2,evtMaxDays:4,
   starAt:[1,3,6,10,15],  // total graduations needed for each star
   queueSize:6,           // clients waiting outside
+  skipArriveDays:2,      // skipped the tutorial: the street starts empty and a new client comes every this many days (Phill)
   maxStalls:4,           // the most stalls in Level 1. Four stalls + a 5-star academy = Level 1 complete
   walkSpeed:7,           // cat walking speed, % of floor width per second
   mobileYard:680,        // phones: the academy is drawn at least this many px wide (bigger cats) and you swipe around it
@@ -385,6 +386,12 @@ const SPAM={presses:5,windowSec:10, // this many Advance presses on one cat with
   napBtn:'💤 Napping · wakes day {day}'};
 /* nobody in the academy (Phill 2026-11-28): every half day a random client in line walks away; stars lost per pair; no clients and no cats = game over.
    Once cats are in again, clients come back one a day up to a full line. Numbers are Claude's picks */
+/* while the player is still learning (Phill 2026-11-28): no client texts right after a tutorial card, and only positive ones
+   (advice, praise, gifts) until the first-time cards for dirty litter and sweeping have shown, or `days` days after the tutorial, whichever comes first */
+const CALM={quietSec:30, // no client message for this many seconds after a tutorial card closes (any time in the game)
+  days:5,                // positive-only messages for at most this many days after the tutorial ends
+  cards:['dirty','mess'],// ...or until the player has seen these first-time cards (dirty litter, sweeping up)
+  slow:2};               // and messages come this many times less often meanwhile
 const WALKOUT={everyHours:12,firstPairStars:.5,pairStars:1,backPerDay:1,
   log:'🚶 {name}\'s owner got tired of waiting with nobody being trained and walked away.',loss:'⭐ {n} clients walked away: you lost {s} star.',
   over:'Game over',overText:'Nobody is left in line and the academy is empty. Start over and give those cats the training they deserve!',again:'Start over'};
@@ -407,7 +414,7 @@ const TUTORIAL={on:true,
     dirty:{at:'scrub',title:'Ew. Dirty litter 🤢',text:"After {dirty} visits the litter gets gross. Tap the **🧽** {taps} times to clean it (free). Leave it dirty and new clients smell it and **pay you less**. Nobody likes a stinky academy."},
     text:{at:'phone',wait:true,title:"You've got a message 📱",text:'Owners text you! Tap the message to open the chat.'},
     reply:{at:'quick',title:'Talk it out 💬',text:"The **first reply** is always safe. **Be sweet** and owners pay a bonus and come back later, but their cat gets spoiled and **learns slower**. **Be grumpy** and the cat **learns faster**. Chat with someone still in line and they'll **practice at home**!"},
-    french:{at:'phone',title:'Bonjour! 🇫🇷',text:"This owner only speaks **French**, and there's no translation. Read it and pick a reply that fits. Get it wrong and it's lost in translation: sometimes great, sometimes not. **French** owners might even surprise you with a **big gift** 🎁."},
+    french:{at:'frclient',title:'Bonjour! 🇫🇷',text:"{cat}'s owner only speaks **French**, and there's no translation. When you chat, read it and pick a reply that fits. Get it wrong and it's lost in translation: sometimes great, sometimes not. French owners might even surprise you with a **big gift** 🎁."},
     treat:{at:'treat',tab:'cats',title:'Treats help 🐟',text:"A **treat** gives a cat a **confidence** boost, so it gets ready sooner."},
     nap:{at:'napbtn',tab:'cats',title:'Zzz… too much pushing 😴',text:"Whoa, easy on that button! Spam **Advance** and the cat gets fed up and takes a **nap**. Corner and Panela nap for a day. A client's cat naps until **2 days before its deadline** and gets **harder** to graduate. Spam it again and it **runs away**, and you lose a **star**!"},
     stars:{at:'stars',title:'Shoot for the stars ⭐',text:"Every cat you **graduate** fills up your **stars** up here. Get those cats on the toilet!"},
@@ -427,7 +434,7 @@ const TUTORIAL={on:true,
     sulk:{at:'cat',title:'Somebody is sulking 😾',text:"{cat} didn't get a treat and is NOT happy: back a stage, and slower to train for a few days. Ouch."},
     escape:{at:'catch',wait:true,title:'Hey! Get back here! 🐾',text:'{cat} is sneaking out the door! Tap **Catch!** quick, or you lose the client and a **star point**. Cats sneak out when nobody\'s watching.'},
     dog:{at:'dogshoo',title:"That's… not a cat 🐶",text:'A dog in a cat costume! It chases your client cats and scares them back stages. When you close this, tap **Shoo!** {shoo} times to kick it out. Next time, look closely before you hit **Take**.'},
-    twins:{at:'twin',title:'Wait… twins?! 👯',text:'This cat looks EXACTLY like {cat}. Long-lost **twins**! Their owners will keep talking about it. Listen to both of them, then reunite the **twins** for some sweet gifts.'},
+    twins:{at:'twin',title:'Wait… twins?! 👯',text:"This cat looks EXACTLY like {cat}. Long-lost **twins**! Chat with both owners about it, then **reunite** the twins for some sweet gifts."},
     reunite:{at:'reunite',title:'Family reunion 💞',text:"You've heard both owners. Hit **Reunite** and watch the magic happen!"},
     smell:{at:'smell',title:'Something stinks 👃',text:"{cat}'s owner smelled your **dirty litter** and dropped their price. Keep those litters clean!"},
     prep:{at:'prep',title:'Homework! 🏋️',text:"Being friendly with someone still in line makes them **practice at home**. Their cat checks in a stage or two ahead."},

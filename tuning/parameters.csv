@@ -238,3 +238,7 @@ WALKOUT.everyHours,Empty academy,A client walks away every,12,,game hours,Only w
 WALKOUT.firstPairStars,Empty academy,Stars lost: first 2 walk away,0.5,,stars,
 WALKOUT.pairStars,Empty academy,Stars lost: every 2 after that,1,,stars,Claude's pick
 WALKOUT.backPerDay,Empty academy,Clients coming back per day,1,,clients,Once cats are in again
+CFG.skipArriveDays,Empty academy,Skipped tutorial: a new client every,2,,days,The street starts empty (Phill)
+CALM.quietSec,Empty academy,No client message after a tutorial card for,30,,seconds,Claude's pick
+CALM.days,Empty academy,Only nice client messages for up to,5,,days after the tutorial,Or until the dirty litter and sweeping cards have shown. Claude's pick
+CALM.slow,Empty academy,Client messages that much rarer meanwhile,2,,times,Claude's pick

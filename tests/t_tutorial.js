@@ -38,8 +38,9 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     const days = async n => { await page.waitForTimeout(700); return page.evaluate(n => { for (let k = 0; k < n; k++) nextDay(); lastKey = ''; render(); }, n); };
     const stage = () => page.evaluate(() => S.tut.stage);
     const quiet = () => page.evaluate(() => !S.queue.some(o => o.french || o.dog || twinOf(o)) && !feast && !dogs.length && ![...walkers.values()].some(w => w.mode === 'escape'));
+    await page.evaluate(() => { window._buzz = 0; new MutationObserver(() => { if ($('phone') && $('phone').classList.contains('show') && !S.tut.off && S.tut.stage <= 5) window._buzz++; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); });
     // T1: basics only, nobody outside, no messages
-    let c = await card('hi');
+    let r0, c = await card('hi');
     ok(c && c.at === 'advance', `T1 opens with "${c && c.title}", pointing at Advance`);
     const h0 = await page.evaluate(() => S.hour); await page.waitForTimeout(2300);
     ok(await page.evaluate(() => S.hour) === h0, 'the clock waits while a card is up');
@@ -74,10 +75,18 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     ok(await page.evaluate(() => !S.queue.some(o => o.french || twinOf(o))), 'no French owners or twins before T5');
     // T5: French owners and twins, then done
     await days(2); c = await card('french', 10000);
-    ok(c && await stage() === 5, 'two days later → T5: a French owner texts, with its card'); await next();
+    ok(c && await stage() === 5, 'two days later → T5: a French owner joins the line, with its card'); await next();
     c = await card('twins', 10000); ok(!!c, `a twin shows up: "${c && c.title}"`); await next();
     c = await card('done', 10000); await next();
     ok(await page.evaluate(() => S.tut.stage === 6 && !S.tut.off), 'tutorial done after T5');
+    ok(await page.evaluate(() => window._buzz === 0), 'no client sent a message during the whole tutorial');
+    r0 = await page.evaluate(() => { const kinds = {}, real = Math.random, orig = sayOwner; let n = 0;
+      sayOwner = (o, l, b, k) => { kinds[k] = (kinds[k] || 0) + 1; return false; };
+      tutLast = Date.now(); showTip(); const quiet = !Object.keys(kinds).length; tutLast = 0;
+      for (let k = 0; k < 400; k++) showTip(); const calmNow = calm();
+      S.tut.seen.dirty = S.tut.seen.mess = true; const after = calm(); sayOwner = orig; clearTimeout(tipTimer); scheduleTip();
+      return { quiet, kinds, calmNow, after }; });
+    ok(r0.quiet && r0.calmNow && !r0.kinds.complaint && Object.keys(r0.kinds).length && !r0.after, `right after the tutorial: no message for a bit after a card, then only nice ones (${JSON.stringify(r0.kinds)}); complaints start once the dirty litter and sweeping cards have shown`);
     ok(await page.evaluate(() => { let d = 0; for (let k = 0; k < 400; k++) if (newOffer().dog) d++; return d > 0 || S.slots.some(s => s.cat && s.cat.tutorial); }), 'dogs can show up now (once Panela is done too)');
     if (size === 'phone' || size === 'desk' || size === 'fold') {
       await page.evaluate(() => { for (const s of S.slots) if (s.cat && s.cat.tutorial) s.cat = null; const o = newOffer(); Object.assign(o, { dog: true, french: false }); letDogIn(o); });
@@ -87,7 +96,9 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     if (size === 'desk') {
       await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(800);
       c = await card('hi'); await tap('#tut .tutskip'); await page.waitForTimeout(300);
-      ok(await page.evaluate(() => S.tut.off && (!$('tut') || $('tut').hidden) && S.queue.length === CFG.queueSize), 'Skip tutorial turns the cards off and fills the line');
+      ok(await page.evaluate(() => S.tut.off && (!$('tut') || $('tut').hidden) && S.queue.length === 0), 'Skip tutorial turns the cards off; nobody is outside yet');
+      r0 = await page.evaluate(() => { const q = []; for (let k = 0; k < 4; k++) { nextDay(); q.push(S.queue.length); } return q; });
+      ok(r0.join() === '0,1,1,2', `then a client comes every 2 days (line by day: ${r0.join(', ')})`);
       await page.reload(); await page.waitForTimeout(900);
       ok(await page.evaluate(() => !$('tut') || $('tut').hidden), 'and they stay off after a reload');
       await page.evaluate(() => { const s = JSON.parse(localStorage.getItem(KEY)); delete s.tut; localStorage.setItem(KEY, JSON.stringify(s)); }); await page.reload(); await page.waitForTimeout(900);

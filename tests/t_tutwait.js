@@ -9,7 +9,7 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, desk: 'desk',
     console.log('== freezing cards at', size);
     const { browser, page, errors } = await open(SIZES[size], { tutorial: true });
     await setup(page, { third: true });
-    const unseen = keys => page.evaluate(k => { tutHide(); tutPending = null; S.tut = { seen: {}, practiceDone: true }; for (const c in TUTORIAL.cards) if (!k.includes(c)) S.tut.seen[c] = true; save(); }, keys);
+    const unseen = keys => page.evaluate(k => { tutHide(); tutPending = null; S.tut = { seen: {}, practiceDone: true, stage: 6 }; for (const c in TUTORIAL.cards) if (!k.includes(c)) S.tut.seen[c] = true; save(); }, keys);
     const cur = () => page.evaluate(() => { const el = $('tut'); if (!el || el.hidden || !tutCur) return null; const cd = el.querySelector('.tutcard'), r = cd.getBoundingClientRect();
       return { key: tutCur.key, pics: cd.querySelectorAll('.tutpics figure').length, after: (cd.querySelector('.tutafter') || {}).textContent || '', next: !!cd.querySelector('.tutnext'),
         inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, fits: cd.scrollHeight <= cd.clientHeight + 1 }; });

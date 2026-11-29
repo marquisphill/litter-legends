@@ -23,7 +23,7 @@ async function open(size, opts = {}) {
   // idle escapes would wander cats out mid-test; only the escape tests keep them
   if (!opts.escapes) await page.evaluate(() => { ESCAPE.idleSec = 1e9; });
   // the tutorial would hold the clock and cover the screen; only the tutorial tests keep it
-  if (!opts.tutorial) await page.evaluate(() => { TUTORIAL.on = false; tutHide(); });
+  if (!opts.tutorial) await page.evaluate(() => { TUTORIAL.on = false; tutHide(); if (!S.queue.length) { while (S.queue.length < CFG.queueSize) S.queue.push(newOffer()); save(); lastKey = ''; render(); } }); // a game made with the tutorial on starts with an empty street
   return { browser, page, errors };
 }
 
@@ -91,7 +91,7 @@ async function audit(page) {
 /* a busy mid-game state: tutorial done, three client cats, a twin pair, moods, a returning owner on the way */
 async function setup(page, o = {}) {
   await page.evaluate((o) => {
-    fresh(); S.day = 6; S.coins = 260; S.treats = 0; S.tutGrads = 2; S.tutorialReward = true; S.rep = 3; S.up.bath = 1;
+    fresh(); if (S.tut) { S.tut.stage = 6; S.tut.practiceDone = true; } S.day = 6; S.coins = 260; S.treats = 0; S.tutGrads = 2; S.tutorialReward = true; S.rep = 3; S.up.bath = 1;
     S.slots = [{ cat: null }, { cat: null }, { cat: null }];
     S.queue = [newOffer(), newOffer(), newOffer()];
     const a = S.queue[0]; a.name = o.longName ? 'Madeleine' : 'Mochi'; a.pers = 'diva'; a.color = '#f0a04b'; a.stripe = '#c76f1c'; a.french = !!o.french;

@@ -221,7 +221,7 @@ function modalHTML(m){
   <ul><li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
   <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage). Too late and the deadline passes.</li>
-  <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
+  <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush, and it can't have treats), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
   <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
   <li><b>Staying longer:</b> after a golden graduation the owner asks if their cat can stay. Say yes and it stays as a fast-learning veteran; say no and the owner picks it up.</li>
   <li><b>Treat rush:</b> give one cat a treat and the others come running. Tap 👋 Shoo! before they reach the circle; a cat that gets in wants a treat too, and sulks (slips a stage) if it doesn't get one in ${TREAT_RUSH.demandSec} seconds.</li>
@@ -505,7 +505,7 @@ function catchCat(w){if(!stopEscape(w))return;w.path=[];w.wait=rand(1,1.8);playS
 function escaped(w){if(w.mode!=='escape')return;if(frozenAt){clearTimeout(w.escT);w.escT=setTimeout(()=>escaped(w),400);return;} /* reduced motion's timer: wait for the card */ clearTimeout(w.escT);if(w.cta){w.cta.remove();w.cta=null;}
   const c=escapeCat(w.id);if(!c){stopEscape(w);return;}w.mode=null;playSound('escaped');
   if(lineChat===c.id)lineChat=null;unread.delete(c.id);lastKey='';render();
-  const[en]=c.french?pick(ESCAPE.ownerFr):[pick(ESCAPE.owner)];phoneNote(c,fill(en,{...c,days:daysOf(c)}),true,'complaint');}
+  const[en]=c.french?pick(ESCAPE.ownerFr):[pick(ESCAPE.owner)];if(!calm())phoneNote(c,fill(en,{...c,days:daysOf(c)}),true,'complaint');} // no texts during the tutorial
 /* ===== TREAT RUSH: one cat gets a treat, the others come running. Shoo them before they reach the circle;
    a cat that makes it in demands a treat of its own, and sulks if it doesn't get one in time ===== */
 let feast=null; // {id: the treated cat, cx, cy: circle centre (floor %), zone, shoo button, t0}
@@ -549,7 +549,7 @@ function tantrum(w){const r=treatTantrum(w.id);clearDemand(w);if(!r)return;playS
   const i=S.slots.findIndex(s=>s.cat&&s.cat.id===w.id);if(i>=0){flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:r.back?'😾 −1 stage':'😾',bad:true});}lastKey='';setTimeout(render,0);}
 /* deadline pickups: the owner texts as they leave with the cat */
 function playGone(){while(GONE.length){const c=GONE.shift();if(lineChat===c.id)lineChat=null;unread.delete(c.id);
-  const[en]=c.french?pick(PICKUP.ownerFr):[pick(PICKUP.owner)];phoneNote(c,fill(en,{...c,days:c.due-c.start}),true,'complaint');}}
+  const[en]=c.french?pick(PICKUP.ownerFr):[pick(PICKUP.owner)];if(!calm())phoneNote(c,fill(en,{...c,days:c.due-c.start}),true,'complaint');}} // no texts during the tutorial
 renderDecor();
 
 /* ===== CLIENT TIPS (speech bubbles on the street) ===== */
@@ -598,18 +598,24 @@ const phoneNote=(o,line,buzz,kind)=>notify(o,line,buzz,kind);
   addEventListener('pointermove',e=>{if(y0==null)return;dy=Math.min(0,e.clientY-y0);if(dy<-4){el.style.transition='none';el.style.transform=`translate(-50%,${dy}px)`;}});
   addEventListener('pointerup',()=>{if(y0==null)return;el.style.transition='';const swiped=dy<-30;y0=null;if(swiped){el.dataset.swiped='1';hushOff();setTimeout(()=>{el.style.transform='';delete el.dataset.swiped;},350);}else el.style.transform='';});
   el.addEventListener('click',e=>{if(el.dataset.swiped){e.stopPropagation();e.preventDefault();}},true);})();
+/* a big moment is on screen (graduation, reunion, a star, treat rush, dog, escape, walk-off, a card or window): clients hold their texts so none get missed (Phill) */
+function busyMoment(){return celebrating.size>0||(typeof stallShow==='number'&&stallShow>0)||reuniting||!!openModal||!!document.querySelector('.starup,#gameover,.walkoff')||!!feast||dogs.length>0||WALK_OUT.size>0||
+  [...walkers.values()].some(w=>w.mode==='escape'||w.mode==='leave')||(typeof tutPause==='function'&&tutPause());}
+const sinceCard=()=>Date.now()-(typeof tutLast==='number'?tutLast:0);
 function showTip(){scheduleTip();
+  if(!tutDone())return; // clients don't text during the tutorial (Phill)
+  if(sinceCard()<CALM.quietSec*1000||busyMoment())return; // let the player take in a tutorial card first
+  const easy=calm();if(easy&&Math.random()>1/CALM.slow)return; // still learning: fewer messages, and only nice ones
   if(document.hidden||$('phone').classList.contains('show')||reuniting||tutPause())return;
   /* twins around: their owners keep bringing up the long-lost twin */
   {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),[line,tr]=twinLine(o);
     if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true});save();lastKey='';render();}return;}}
-  if(!tutAt(2))return; // no owner messages before T2; clients in line talk from T3
   const owners=S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating&&!c.stayAsk),inLine=tutAt(3)?S.queue:[];
   const o=owners.length&&(Math.random()<.4||!inLine.length)?pick(owners):inLine.length?pick(inLine):null;if(!o)return;
   {const g=maybeGolden(o);if(g){if(sayOwner(o,g.line,true,'golden')){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();lastKey='';render();}return;}}
   {const g=maybeGift(o);if(g){if(sayOwner(o,g.line,true,'gift')){(o.chat=o.chat||[]).push({from:'owner',text:g.line,tr:g.tr,gift:true});save();lastKey='';render();}return;}}
   /* happy owners praise more, grumpy ones complain more */
-  const m=o.mood||0,mix={advice:MSG_MIX.advice,praise:Math.max(.05,MSG_MIX.praise+m*MOOD.msgTilt),complaint:Math.max(.05,MSG_MIX.complaint-m*MOOD.msgTilt)};
+  const m=o.mood||0,mix={advice:MSG_MIX.advice,praise:Math.max(.05,MSG_MIX.praise+m*MOOD.msgTilt),complaint:easy?0:Math.max(.05,MSG_MIX.complaint-m*MOOD.msgTilt)};
   let r=Math.random()*(mix.advice+mix.praise+mix.complaint),kind='advice';for(const[t,w]of Object.entries(mix)){if(r<w){kind=t;break;}r-=w;}
   let line,tr,md=0;const nm=t=>t.replaceAll('{name}',o.name);
   if(kind==='advice'){if(o.french){const[a,b]=pick((FR_TIPS[o.pers]||[]).concat(FR_TIPS.any));line=nm(a);tr=nm(b);}else line=nm(pick((TIPS[o.pers]||[]).concat(TIPS.any)));}
@@ -618,7 +624,7 @@ function showTip(){scheduleTip();
   if(o.french)o.frKind=kind;
   if(sayOwner(o,line,true,kind)){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,kind});popMood(o,md);save();lastKey='';render();}}
 /* an owner who loved the academy is back in line: they say hello */
-function greetReturners(){if(greetT||reuniting)return;const o=S.queue.find(q=>q.greet);if(!o)return;
+function greetReturners(){if(greetT||busyMoment()||sinceCard()<CALM.quietSec*1000)return;const o=S.queue.find(q=>q.greet);if(!o)return;
   greetT=setTimeout(()=>{greetT=null;if(!o.greet||!S.queue.includes(o))return;delete o.greet;
     const[en,tr]=o.french?pick(MOOD.backFr):[pick(MOOD.back),null],f=t=>t&&fill(t,o);
     (o.chat=o.chat||[]).push({from:'owner',text:f(en),tr:f(tr),back:true});save();if(sayOwner(o,f(en),true,'back')){lastKey='';render();}},900);}
@@ -833,6 +839,7 @@ document.addEventListener('click',e=>{
     if(out==='nap'||out==='grumpy'){catSay={id:c.id,text:out==='nap'?SPAM.sayNap:SPAM.sayGrumpy,until:Date.now()+2200};playSound(out==='nap'?'nap':'purr');setTimeout(()=>{lastKey='';render();},2250);}
     if(out&&out.runaway){WALK_OUT.add(out.c.id);if(selCat===out.c.id)selCat=null;if(lineChat===out.c.id)lineChat=null;playSound('runaway');lastKey='';render();return;}
     tutAdvanced(out);if(c&&c.graduating&&!celebrating.has(c.id)){celebrate(c);return;}}else if(a==='treat'){const tc=S.slots[i]&&S.slots[i].cat,tw=tc&&walkers.get(tc.id);if(tw&&tw.mode==='demand'){feed(tc.id);return;} // it was waiting for this
+    if(tc&&napping(tc)){playSound('notreats');playSound('caught');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;} // no treats while it naps: both sounds (Phill)
     const before=(S.treats||0)+S.coins;treat(i);if((S.treats||0)+S.coins!==before){playSound('treat');if(tc)startFeast(tc.id);} // the others come running
     else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return;}}else if(a==='lid'){playSound('lid');liftLid(i);}
   /* a client in line: just their chat (their cat has no profile until it checks in) */

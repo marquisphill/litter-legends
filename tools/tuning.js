@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'TUTORIAL', 'SPAM', 'WALKOUT'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -226,6 +226,9 @@ add('Empty academy', [
   ['WALKOUT.everyHours', 'A client walks away every', 'game hours', 'Only while no cat is in the academy'],
   ['WALKOUT.firstPairStars', 'Stars lost: first 2 walk away', 'stars', ''], ['WALKOUT.pairStars', 'Stars lost: every 2 after that', 'stars', 'Claude\'s pick'],
   ['WALKOUT.backPerDay', 'Clients coming back per day', 'clients', 'Once cats are in again'],
+  ['CFG.skipArriveDays', 'Skipped tutorial: a new client every', 'days', 'The street starts empty (Phill)'],
+  ['CALM.quietSec', 'No client message after a tutorial card for', 'seconds', 'Claude\'s pick'], ['CALM.days', 'Only nice client messages for up to', 'days after the tutorial', 'Or until the dirty litter and sweeping cards have shown. Claude\'s pick'],
+  ['CALM.slow', 'Client messages that much rarer meanwhile', 'times', 'Claude\'s pick'],
 ]);
 
 const get = (obj, key) => key.split('.').reduce((o, k) => {

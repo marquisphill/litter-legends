@@ -11,6 +11,8 @@ const STARUP=[]; // the academy just earned a star (the number): the renderer ce
 const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 /* tutorial stages T1–T5 (S.tut.stage): nothing shows up before its tutorial; 6 = done. Off, skipped or old saves: everything is on */
 const tutDone=()=>!TUTORIAL.on||!S.tut||!!S.tut.off||(S.tut.stage||0)>5;
+/* still learning: the tutorial just ended and its first-time cards for dirty litter and sweeping haven't all shown (CALM) */
+const calm=()=>!tutDone()||(TUTORIAL.on&&!!S.tut&&!S.tut.off&&S.tut.doneDay!=null&&S.day<S.tut.doneDay+CALM.days&&!CALM.cards.every(k=>S.tut.seen&&S.tut.seen[k]));
 const tutAt=n=>tutDone()||(S.tut.stage||1)>=n;
 const napping=c=>c.napUntil!=null&&S.day<c.napUntil;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100)*(c.spammed&&!napping(c)?SPAM.hardMult:1);
@@ -104,7 +106,8 @@ function nextDay(){S.day++;
     if(!c.blocked&&!mess&&!c.tutorial&&!napping(c)&&!c.stayAsk)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
     if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
-  if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<CFG.queueSize;k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
+  const skipWait=S.tut&&S.tut.skipDay!=null&&TUTORIAL.on&&(S.day-S.tut.skipDay)%CFG.skipArriveDays!==0; // skipped the tutorial: a client every few days
+  if(skipWait);else if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<CFG.queueSize;k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
   if(S.day>=S.nextEvt){if(tutDone())disaster(); // the practice tutorial sets up its own trouble
     S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
   save();}
@@ -186,7 +189,8 @@ function rushTry(i){const c=S.slots[i]&&S.slots[i].cat;if(!canRush(c))return nul
 function rushStep(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return null;if(c.stage===6){graduate(i);return 'grad';}
   c.stage++;c.comfort=baseComfort(c);updateCue(c);log(`⚡ Rush! ${c.name} is on: ${STAGES[c.stage].toLowerCase()}.`);save();return 'up';}
 /* uses a donated treat from the stash if there is one, otherwise buys one */
-function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return;if(S.treats>0)S.treats--;else if(S.coins>=CFG.treatCost)S.coins-=CFG.treatCost;else return;
+function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating||napping(c))return; // no treats for a napping cat (Phill)
+  if(S.treats>0)S.treats--;else if(S.coins>=CFG.treatCost)S.coins-=CFG.treatCost;else return;
   c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}
 const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;

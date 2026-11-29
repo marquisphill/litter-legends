@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat le Tub · Art demo</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="demo/demo.css?v=202611290823">
+</head>
+<body>
+<!-- Art-style demo of the main academy view (Phill's master canvas). The real game is index.html; this page is separate. -->
+<div class="app" id="app">
+  <header class="hud" id="hud">
+    <div class="ribbon"><div class="stars" id="stars"></div><div class="starnote" id="starnote"></div></div>
+    <div class="chips">
+      <div class="chip day"><img src="demo/img/i_day.webp" alt=""><span>Day <b id="day">1</b></span><i class="clock"><i id="clock"></i></i></div>
+      <div class="chip coins"><img src="demo/img/i_coin.webp" alt=""><b id="coins">0</b></div>
+      <div class="chip treats"><img src="demo/img/i_treat.webp" alt=""><b id="treats">0</b></div>
+      <button class="chip mute" id="mute" data-act="mute" aria-label="Sound on or off">🔊</button>
+    </div>
+  </header>
+
+  <section class="yardwrap" id="yardwrap">
+    <div class="yardbox" id="yardbox"><div class="sizer" id="sizer"><div class="world" id="world"></div></div></div>
+    <button class="follow" id="follow" data-act="follow" aria-label="Follow the selected cat">🎯</button>
+  </section>
+
+  <nav class="nav" id="nav">
+    <button data-act="sheet" data-sheet="cats"><img src="demo/img/i_cats.webp" alt=""><span>Cats</span></button>
+    <button data-act="sheet" data-sheet="chat"><img src="demo/img/i_chat.webp" alt=""><span>Chat</span><em class="badge" id="chatbadge"></em></button>
+    <button data-act="sheet" data-sheet="contracts"><img src="demo/img/i_contracts.webp" alt=""><span>Contracts</span><em class="badge" id="linebadge"></em></button>
+    <button data-act="sheet" data-sheet="shop"><img src="demo/img/i_shop.webp" alt=""><span>Shop</span></button>
+  </nav>
+
+  <button class="contract" id="contract" data-act="sheet" data-sheet="contracts"></button>
+  <section class="catcard" id="catcard"></section>
+  <section class="shoprow" id="shoprow"></section>
+
+  <div class="sheet" id="sheet" aria-hidden="true"><div class="sheetbox" id="sheetbox"></div></div>
+  <button class="notif" id="notif" data-act="notif"></button>
+  <div class="celeb" id="celeb"></div>
+</div>
+<script src="js/config.js?v=202611290823"></script>
+<script src="js/audio.js?v=202611290823"></script>
+<script src="demo/demo.js?v=202611290823"></script>
+</body>
+</html>

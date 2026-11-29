@@ -871,5 +871,13 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 /* hinge postures: the card sits on one screen, never on the hinge (book: the left screen; tabletop: the top screen) */
 @media (horizontal-viewport-segments:2){.stallup{padding-right:calc(100vw - env(viewport-segment-right 0 0) + 16px)}}
 @media (vertical-viewport-segments:2){.stallup{padding-bottom:calc(100vh - env(viewport-segment-bottom 0 0) + 16px)}}
+/* the ✕ on the star / Level 1 / new-stall cards: closes it any time */
+.celebx{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;width:44px;height:44px;border-radius:50%;border:2px solid #fff;
+  background:rgba(255,255,255,.85);color:var(--ink);font:700 20px Fredoka,Nunito,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 3px 0 rgba(43,58,85,.15)}
+/* a cat whose owner you've seen say it's looking for its twin: a light, soft red glow behind it */
+.walker.twinglow svg{filter:drop-shadow(0 0 5px rgba(255,105,115,.8)) drop-shadow(0 0 14px rgba(255,135,145,.6))}
+.client.twinglow{isolation:isolate}
+.client .glow{position:absolute;left:50%;top:76%;width:80%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,110,120,.7),rgba(255,140,150,.35) 60%,transparent)}
 /* the narrowest phones (280px Fold cover): tighter profile tags and cue line, so the Cat whisperer's odds + countdown fit */
 @media (max-width:300px){.stackmain .ptags{gap:3px}.stackmain .ptags>.camlock,.stackmain .ptags>.expel,.stackmain .ptags>*{min-height:22px;padding-top:1px;padding-bottom:1px}.stackmain .cue{font-size:13px;line-height:1.1}}

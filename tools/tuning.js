@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'UPSET_PENALTY', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'TUTORIAL', 'SPAM', 'WALKOUT', 'LEVELS'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'LEVELS'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -114,32 +114,30 @@ add('Dogs in cat costumes', [
   ['DOG.giveUpSec', 'Runs out anyway after', 'real sec', ''], ['DOG.reduceGapSec', 'Reduced motion: seconds between catches', 'real sec', ''],
 ]);
 add('Chat replies', [
-  ['REPLY.haggleBase', 'Haggle: first try works', '0–1', 'Odds = base − drop × haggles so far (+ bonus if happy)'],
-  ['REPLY.haggleDrop', 'Haggle: odds drop per try', '0–1', ''],
-  ['REPLY.happyBonus', 'Haggle: bonus when owner is happy', '0–1', ''],
+  ['CHAT.goodBase', 'Replies that fit at mood 0', 'replies', 'Of the 7 buttons. Fitting = base − perMood × mood'],
+  ['CHAT.goodPerMood', 'Fewer fitting replies per mood point', 'per point', 'Happier owner: fewer fit. Grumpier: more'],
+  ['CHAT.goodMin', 'Fitting replies at least', 'replies', ''], ['CHAT.goodMax', 'Fitting replies at most', 'replies', ''],
+  ['CHAT.trickyGood', 'Fitting replies right before a reward', 'replies', 'And the owner uses a tricky line'],
+  ['CHAT.noRepeat', 'Owner doesn\'t repeat their last', 'lines', ''],
   ['REPLY.hagglePct.0', 'Haggle: fee raise (min)', 'share', '0.1 = +10%'],
   ['REPLY.hagglePct.1', 'Haggle: fee raise (max)', 'share', ''],
   ['REPLY.squeezeAfter', 'Haggle: tries before deadline cuts', 'tries', ''],
-  ['REPLY.squeezeChance', 'Haggle: chance a fail cuts the deadline', '0–1', ''],
+  ['REPLY.squeezeChance', 'Haggle that doesn\'t fit: chance it cuts the deadline', '0–1', ''],
   ['REPLY.squeezeDays.0', 'Haggle: days cut (min)', 'days', ''], ['REPLY.squeezeDays.1', 'Haggle: days cut (max)', 'days', ''],
   ['REPLY.minDays', 'Haggle: deadline never below', 'days', ''],
-  ['REPLY.warmChance', 'So excited: chance it adds days', '0–1', 'Owners of cats already enrolled (people in line practice instead)'],
   ['REPLY.warmDays.0', 'So excited: days added (min)', 'days', ''], ['REPLY.warmDays.1', 'So excited: days added (max)', 'days', ''],
   ['REPLY.bragStars', 'Brag: stars needed', 'stars', ''],
   ['REPLY.bragPct', 'Brag: fee raise per star', 'share', 'Enrolled owners only'],
-  ['REPLY.dazzleChance', 'Ask for treats: chance they donate', '0–1', ''],
   ['REPLY.dazzleGifts.0.0', 'Donation size A', 'treats', ''], ['REPLY.dazzleGifts.0.1', 'Donation size A: weight', 'weight', ''],
   ['REPLY.dazzleGifts.1.0', 'Donation size B', 'treats', ''], ['REPLY.dazzleGifts.1.1', 'Donation size B: weight', 'weight', ''],
   ['REPLY.dazzleGifts.2.0', 'Donation size C', 'treats', ''], ['REPLY.dazzleGifts.2.1', 'Donation size C: weight', 'weight', ''],
   ['ADVICE_DAYS', 'Taking advice: days added', 'days', 'Enrolled owners, once each'],
-  ['UPSET_PENALTY', 'Haggle odds drop while upset', '0–1', ''],
   ['MSG_MIX.advice', 'Owner messages: advice', 'weight', 'Mix of what owners say on their own'],
   ['MSG_MIX.praise', 'Owner messages: praise', 'weight', ''],
   ['MSG_MIX.complaint', 'Owner messages: complaint', 'weight', ''],
 ]);
 add('French clients', [
   ['FRENCH.chance', 'Share of French clients', '0–1', ''],
-  ['FRENCH.mixChance', 'Chance a reply is lost in translation', '0–1', ''],
   ['FRENCH.goodChance', 'Lost in translation works out well', '0–1', ''],
   ['FRENCH.goodFeePct.0', 'Good mix-up: fee raise (min)', 'share', ''], ['FRENCH.goodFeePct.1', 'Good mix-up: fee raise (max)', 'share', ''],
   ['FRENCH.badFeePct.0', 'Bad mix-up: fee cut (min)', 'share', ''], ['FRENCH.badFeePct.1', 'Bad mix-up: fee cut (max)', 'share', ''],
@@ -154,9 +152,8 @@ add('French clients', [
 ]);
 add('Golden advice', [
   ['GOLD.adviceLevelUp', 'Enrolled owner advice jumps a stage', '0–1', ''],
-  ['GOLD.minMsgs', 'Friendly texts before golden advice', 'texts', ''],
-  ['GOLD.maxNeg', 'Most haggling allowed', 'share', '0.01 = basically none'],
-  ['GOLD.chance', 'Chance per friendly text once unlocked', '0–1', ''],
+  ['GOLD.minMsgs', 'Fitting replies in a row before golden advice', 'replies', 'A reply that doesn\'t fit starts over'],
+  ['GOLD.chance', 'Chance per fitting reply once unlocked', '0–1', ''],
   ['GOLD.stayDays.0', 'Stays on after golden grad (min)', 'days', ''], ['GOLD.stayDays.1', 'Stays on after golden grad (max)', 'days', ''],
   ['GOLD.feeKeep', 'Fee for the extra stay', 'share', 'Share of the old fee'],
   ['GOLD.veteranGrow', 'Veteran learning speed', '×', ''],
@@ -175,7 +172,7 @@ add('Chat mood', [
   ['MOOD.praise', 'Mood change: owner praises', 'points', ''],
   ['MOOD.msgTilt', 'Mood tilts their messages', 'per point', 'Happy owners praise more, grumpy ones complain more'],
 ]);
-for (const k of ['mid', 'welcome', 'hi', 'warm', 'warmMeh', 'joke', 'thanks', 'takeAgain', 'soothed', 'brag', 'bragNo', 'haggleYes', 'haggleNo', 'squeeze', 'dazzleYes', 'dazzleNo', 'dazzleDone', 'about', 'mixGood', 'mixBad', 'gift'])
+for (const k of ['mid', 'welcome', 'hi', 'warm', 'warmAgain', 'warmMeh', 'joke', 'jokeBad', 'thanks', 'thankBad', 'takeAgain', 'soothed', 'brag', 'bragAgain', 'bragNo', 'bragMiss', 'haggleYes', 'haggleNo', 'squeeze', 'dazzleYes', 'dazzleNo', 'dazzleDone', 'about', 'aboutBad', 'mixGood', 'mixBad', 'gift'])
   add('Chat mood', [[`MOOD.react.${k}`, `Mood change: owner answers "${k}"`, 'points', k === 'mid' ? 'The safe reply' : '']]);
 add('Home practice', [
   ['PREP.maxStages', 'Head start at full mood', 'stages', 'Client in line at mood +5 checks in this many stages ahead'],
@@ -183,8 +180,8 @@ add('Home practice', [
 ]);
 add('Twins', [
   ['TWIN.chance', 'New client is a twin', '0–1', ''], ['TWIN.fromDay', 'Twins can appear from day', 'day', ''],
-  ['TWIN.feeBonus', 'Twin owners pay more', 'share', ''], ['TWIN.haggleBonus', 'Twin owners: easier haggling', '0–1', ''],
-  ['TWIN.dazzleChance', 'Twin owners: donate treats', '0–1', ''], ['TWIN.talkChance', 'Next message is about the twin', '0–1', ''],
+  ['TWIN.feeBonus', 'Twin owners pay more', 'share', ''], ['TWIN.haggleBonus', 'Twin owners: a haggle that doesn\'t fit still works', '0–1', ''],
+  ['TWIN.dazzleChance', 'Twin owners: donate even when Treats? doesn\'t fit', '0–1', ''], ['TWIN.talkChance', 'Next message is about the twin', '0–1', ''],
   ['TWIN.giftPct', 'Reunion gift: coins', 'share of fee', 'Each owner'],
   ['TWIN.giftTreats', 'Reunion gift: treats', 'treats', 'Each owner'], ['TWIN.giftDays', 'Reunion gift: days', 'days', 'Each owner'],
   ['TWIN.comfort', 'Reunited cat extra confidence', 'points', ''], ['TWIN.mood', 'Reunion mood boost', 'points', ''],
@@ -204,8 +201,9 @@ add('Sound', [
   ['SFX_DUCK', 'Other sound effects during the star sound', '× volume', 'Turned down while the star sound plays'],
 ]);
 add('New stall celebration', [
-  ['STALLUP.delay', 'Shows up after the flush', 'ms', 'The stall pops on the floor first'], ['STALLUP.show', 'Stays up', 'ms', 'Taps do nothing; it closes on its own'],
+  ['STALLUP.delay', 'Shows up after the flush', 'ms', 'The stall pops on the floor first'], ['STALLUP.show', 'Stays up', 'ms', 'Taps close it after the runway; ✕ any time'],
   ['STALLUP.showReduce', 'Stays up with reduced motion', 'ms', ''],
+  ['CELEB_RUNWAY.taps', 'Star / stall card: taps that do nothing first', 'taps', 'So mashing buttons does not close it; ✕ always closes'], ['CELEB_RUNWAY.sec', 'Star / stall card: taps do nothing for the first', 'sec', ''],
 ]);
 add('Late game', [
   ['LATE.day', 'Cats become pros on day', 'day', ''], ['LATE.grow', 'Pro learning speed', '×', ''],
@@ -243,6 +241,9 @@ add('Empty academy', [
   ['WALKOUT.everyHours', 'A client walks away every', 'game hours', 'Only while no cat is in the academy'],
   ['WALKOUT.firstPairStars', 'Stars lost: first 2 walk away', 'stars', ''], ['WALKOUT.pairStars', 'Stars lost: every 2 after that', 'stars', 'Claude\'s pick'],
   ['WALKOUT.backPerDay', 'Clients coming back per day', 'clients', 'Once cats are in again'],
+  ['CFG.skipArriveDays', 'Skipped tutorial: a new client every', 'days', 'The street starts empty (Phill)'],
+  ['CALM.quietSec', 'No client message after a tutorial card for', 'seconds', 'Claude\'s pick'], ['CALM.days', 'Only nice client messages for up to', 'days after the tutorial', 'Or until the dirty litter and sweeping cards have shown. Claude\'s pick'],
+  ['CALM.slow', 'Client messages that much rarer meanwhile', 'times', 'Claude\'s pick'],
 ]);
 
 const get = (obj, key) => key.split('.').reduce((o, k) => {

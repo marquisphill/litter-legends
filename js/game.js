@@ -11,6 +11,8 @@ const STARUP=[]; // the academy just earned a star (the number): the renderer ce
 const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 /* tutorial stages T1–T5 (S.tut.stage): nothing shows up before its tutorial; 6 = done. Off, skipped or old saves: everything is on */
 const tutDone=()=>!TUTORIAL.on||!S.tut||!!S.tut.off||(S.tut.stage||0)>5;
+/* still learning: the tutorial just ended and its first-time cards for dirty litter and sweeping haven't all shown (CALM) */
+const calm=()=>!tutDone()||(TUTORIAL.on&&!!S.tut&&!S.tut.off&&S.tut.doneDay!=null&&S.day<S.tut.doneDay+CALM.days&&!CALM.cards.every(k=>S.tut.seen&&S.tut.seen[k]));
 const tutAt=n=>tutDone()||(S.tut.stage||1)>=n;
 const napping=c=>c.napUntil!=null&&S.day<c.napUntil;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100)*(c.spammed&&!napping(c)?SPAM.hardMult:1);
@@ -46,6 +48,8 @@ const clientCats=()=>S.queue.concat(S.slots.map(s=>s.cat).filter(c=>c&&!c.tutori
 function twinOf(o){if(!o||o.tutorial||o.reunited||o.dog)return null;const k=lookOf(o);return clientCats().find(x=>x!==o&&!x.reunited&&lookOf(x)===k)||null;}
 /* the reunite option opens only once the player has seen BOTH owners bring up the lost twin in their chats
    (twinHeard: set when that owner's chat is on screen with a twin message in it, or when they answer about it) */
+/* the player has seen this owner say their cat is looking for its twin: the cat glows soft red so it's easy to spot (Phill, 2026-11-29) */
+const twinGlow=o=>!!o&&!!o.twinHeard&&!!twinOf(o);
 const canReunite=o=>{const t=twinOf(o);return !!t&&!!o.twinHeard&&!!t.twinHeard;};
 function twinLine(o){if(o.french){const[a,b]=pick(TWIN.fr);return[fill(a,o),fill(b,o)];}return[fill(pick(TWIN.lines),o),null];}
 function newOffer(){
@@ -104,7 +108,8 @@ function nextDay(){S.day++;if(S.whisperUntil===S.day)log('🔮 The Cat whisperer
     if(!c.blocked&&!mess&&!c.tutorial&&!napping(c)&&!c.stayAsk)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
     if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
-  if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<CFG.queueSize;k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
+  const skipWait=S.tut&&S.tut.skipDay!=null&&TUTORIAL.on&&(S.day-S.tut.skipDay)%CFG.skipArriveDays!==0; // skipped the tutorial: a client every few days
+  if(skipWait);else if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<CFG.queueSize;k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
   if(S.day>=S.nextEvt){if(tutDone())disaster(); // the practice tutorial sets up its own trouble
     S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
   save();}
@@ -191,7 +196,8 @@ function rushTry(i){const c=S.slots[i]&&S.slots[i].cat;if(!canRush(c))return nul
 function rushStep(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return null;if(c.stage===6){graduate(i);return 'grad';}
   c.stage++;c.comfort=baseComfort(c);updateCue(c);log(`⚡ Rush! ${c.name} is on: ${STAGES[c.stage].toLowerCase()}.`);save();return 'up';}
 /* uses a donated treat from the stash if there is one, otherwise buys one */
-function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return;if(S.treats>0)S.treats--;else if(S.coins>=CFG.treatCost)S.coins-=CFG.treatCost;else return;
+function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating||napping(c))return; // no treats for a napping cat (Phill)
+  if(S.treats>0)S.treats--;else if(S.coins>=CFG.treatCost)S.coins-=CFG.treatCost;else return;
   c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}
 const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
@@ -219,8 +225,8 @@ const who=id=>S.queue.find(q=>q.id===id)||S.slots.map(s=>s.cat).find(c=>c&&c.id=
 const enrolled=o=>!!(o&&o.due!=null);
 const daysOf=o=>enrolled(o)?o.due-S.day:o.days;
 /* golden advice unlocks after a long, friendly chat with an enrolled cat's owner */
-function maybeGolden(o){if(!tutDone()||!enrolled(o)||o.golden||o.goldenOffer||o.graduating)return null;const pos=o.pos||0,neg=o.neg||0;
-  if(pos+neg<GOLD.minMsgs||neg/(pos+neg)>GOLD.maxNeg||Math.random()>=GOLD.chance)return null;
+function maybeGolden(o){if(!tutDone()||!enrolled(o)||o.golden||o.goldenOffer||o.graduating)return null;
+  if((o.pos||0)<GOLD.minMsgs||Math.random()>=GOLD.chance)return null;
   o.goldenOffer=true;save();const f=t=>t&&t.replaceAll('{name}',o.name);if(o.french){const[a,b]=pick(GOLD.fr);return{line:f(a),tr:f(b)};}return{line:f(pick(GOLD.lines))};}
 function maybeGift(o){if(!tutDone()||!o.french||o.gifted||o.giftOffer||Math.random()>=FRENCH.giftChance)return null;
   o.giftOffer={fee:Math.round(o.fee*rand(...FRENCH.giftFeePct)),treats:Math.round(rand(...FRENCH.giftTreats)),days:Math.round(rand(...FRENCH.giftDays))};save();
@@ -243,57 +249,100 @@ function dogScare(id){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===id);if(!c|
 function acceptGift(id){const o=who(id);if(!o||!o.giftOffer)return null;const g=o.giftOffer;
   o.fee+=g.fee;if(enrolled(o))o.due+=g.days;else o.days+=g.days;S.treats=(S.treats||0)+g.treats;o.gifted=true;o.happy=true;delete o.giftOffer;moodShift(o,MOOD.react.gift);
   log(`🎁 ${o.name}'s owner gave a grand gift: +${g.fee} coins, +${g.treats} treats, +${g.days} days!`);save();return g;}
+/* ===== CHAT PATHS: which replies fit what the owner just said (CHAT in config.js) ===== */
+const KIND_CODE={H:'haggle',T:'dazzle',E:'warm',A:'about',B:'brag',J:'joke',K:'thank',S:'hi',X:'take'};
+/* the owner message the player is answering: their latest one */
+const ctxMsg=o=>[...(o.chat||[])].reverse().find(x=>x.from==='owner');
+/* a reply can only fit when it's possible: treats once per owner, bragging needs the stars */
+const canFit=(o,k)=>k==='dazzle'?!o.donated:k==='brag'?stars()>=REPLY.bragStars:true;
+const fitCodes=(o,codes)=>[...codes].map(c=>KIND_CODE[c]).filter(k=>k&&canFit(o,k));
+function fitNow(o){const m=ctxMsg(o);let codes;
+  if(o.upset&&!(m&&m.kind==='complaint'))codes=CHAT.fits.complaint;
+  else if(!m)codes=CHAT.fits.start;
+  else if(m.fit)codes=m.fit;
+  else codes=CHAT.fits[m.twin?'twin':m.golden?'golden':m.back?'back':m.gift?'gift':m.kind]||CHAT.fits.any;
+  const f=fitCodes(o,codes);
+  if(twinOf(o)&&!f.includes('about'))f.push('about'); // a twin's owner always wants to talk about their cat (and the lost twin)
+  return f;}
+/* how many of the 7 reply buttons fit the owner's next line: fewer the happier they are, more the grumpier */
+const goodCount=o=>Math.max(CHAT.goodMin,Math.min(CHAT.goodMax,Math.round(CHAT.goodBase-CHAT.goodPerMood*(o.mood||0))));
+/* is a reward one fitting reply away? Then the owner's next line is a tricky one */
+function rewardNext(o){const m=o.mood||0;
+  if(enrolled(o)&&tutDone()&&!o.golden&&!o.goldenOffer&&!o.graduating&&(o.pos||0)>=GOLD.minMsgs-1)return true;
+  if(m<MOOD.returnAt&&m+1>=MOOD.returnAt)return true;
+  if(!enrolled(o)&&headStart({mood:Math.min(MOOD.max,m+1)}).stages>headStart(o).stages)return true;
+  return false;}
+/* the owner's next line: one whose fitting replies number about goodCount (tricky ones right before a reward) */
+function nextPrompt(o){const tricky=rewardNext(o),want=tricky?Math.min(goodCount(o),CHAT.trickyGood):goodCount(o);
+  const choose=seen=>{let best=[],bs=1e9;CHAT.prompts.forEach((p,i)=>{if((o.french&&!p.fr)||seen.includes(i)||(p.sorry&&(o.mood||0)>=0))return;const n=fitCodes(o,p.fit).length;if(!n)return;
+    const sc=Math.abs(n-want)*2+(!!p.tricky!==tricky?1:0);if(sc<bs){bs=sc;best=[i];}else if(sc===bs)best.push(i);});return best;};
+  let best=choose(o.seenP||[]);if(!best.length){o.seenP=[];best=choose([]);}if(!best.length)return null;
+  const i=pick(best),p=CHAT.prompts[i];o.seenP=[...(o.seenP||[]),i].slice(-CHAT.noRepeat);
+  return o.french?{line:fill(p.fr[0],o),tr:fill(p.fr[1],o),fit:p.fit,mid:p.mid}:{line:fill(p.t,o),fit:p.fit,mid:p.mid};}
 /* what the safe reply is answering: the owner's latest message (an upset owner always gets an apology) */
-function midContext(o){if(o.upset)return 'complaint';const m=[...(o.chat||[])].reverse().find(x=>x.from!=='sys');
-  if(!m)return 'start';if(m.from!=='owner')return 'any';return m.twin?'twin':m.golden?'golden':m.back?'back':MID.me[m.kind]?m.kind:'any';}
+function midContext(o){if(o.upset)return 'complaint';const m=ctxMsg(o);
+  if(!m)return 'start';return m.twin?'twin':m.golden?'golden':m.back?'back':m.mid&&MID.me[m.mid]?m.mid:MID.me[m.kind]?m.kind:'any';}
 const midSay=o=>{const c=midContext(o);return o.french?pick(MID.meFr[c]||MID.meFr.any):fill(pick(MID.me[c]||MID.me.any),o);};
+/* what the player texts for a reply: some replies have lines that match what the owner said */
+function playerLine(o,kind){const m=ctxMsg(o),mid=m&&m.mid,k=kind==='warm'&&enrolled(o)&&!(mid&&PLAYER_LINES['warm_'+mid])?'warmIn':kind;
+  return fill(pick(PLAYER_LINES[k+'_'+mid]||PLAYER_LINES[k]),o);}
 /* enrolled cats track a due day; reply logic works in "days left", so convert around it */
 function reply(id,kind){const o=who(id);if(!o)return null;const en=enrolled(o);if(en)o.days=o.due-S.day;
   const r=replyCore(o,kind);if(en){o.due=S.day+o.days;delete o.days;}
   /* the owner's answer moves their mood (twin owners are too generous to mind haggling) */
-  if(r&&r.key&&!(r.key==='haggleYes'&&twinOf(o)))r.md=moodShift(o,MOOD.react[r.key]||0);save();return r;}
-function replyCore(o,kind){o.h=o.h||0;let key,ch=null;const inLine=!enrolled(o); // in line: friendliness becomes home practice, not money or time
+  if(r&&r.key&&!(r.key==='haggleYes'&&twinOf(o)))r.md=moodShift(o,MOOD.react[r.key]||0);
+  /* fitting replies in a row lead to golden advice; one that doesn't fit starts over */
+  if(r&&r.fit===true)o.pos=(o.pos||0)+1;else if(r&&r.fit===false){o.pos=0;o.neg=(o.neg||0)+1;}
+  /* then the owner says something new (unless their answer already is something to reply to) */
+  if(r&&r.fit===true)r.golden=maybeGolden(o);
+  if(r&&!r.golden&&!r.prompt)r.next=nextPrompt(o);
+  save();return r;}
+function replyCore(o,kind){o.h=o.h||0;let key,ch=null;const inLine=!enrolled(o),twin=twinOf(o); // in line: friendliness becomes home practice, not money or time
   const fr=k=>{const[a,b]=pick(FR_LINES[k]);return{line:fill(a,o),tr:fill(b,o)};};
-  {const g=maybeGift(o);if(g)return g;}
+  {const g=maybeGift(o);if(g)return{...g,prompt:true};}
   /* the safe reply: fits whatever they said, changes nothing, settles an upset owner */
-  if(kind==='mid'){const c=midContext(o);delete o.frKind;o.upset=false;save();
-    if(o.french){const[a,b]=pick(MID.ownerFr[c]||MID.ownerFr.any);return{line:fill(a,o),tr:fill(b,o),ch:c==='complaint'?'mood':null,key:'mid'};}
-    return{line:fill(pick(MID.owner[c]||MID.owner.any),o),ch:c==='complaint'?'mood':null,key:'mid'};}
-  if(o.french&&o.frKind&&kind!=='about'){const want=FRENCH.rightReply[o.frKind]||[],ok=want.includes(kind);delete o.frKind;
-    if(!ok)return frenchMix(o,false);if(o.upset){o.upset=false;o.happy=true;save();return{...fr('soothed'),ch:'mood',key:'soothed'};}}
-  if(kind==='take'){let lvl=false;
+  if(kind==='mid'){const c=midContext(o);o.upset=false;save();
+    if(o.french){const[a,b]=pick(MID.ownerFr[c]||MID.ownerFr.any);return{line:fill(a,o),tr:fill(b,o),ch:c==='complaint'?'mood':null,key:'mid',fit:null};}
+    return{line:fill(pick(MID.owner[c]||MID.owner.any),o),ch:c==='complaint'?'mood':null,key:'mid',fit:null};}
+  /* taking advice (the tip button) always fits */
+  if(kind==='take'){let lvl=false;o.upset=false;
     if(enrolled(o)&&!o.graduating&&o.stage<6&&Math.random()<GOLD.adviceLevelUp){o.stage++;o.comfort=baseComfort(o);updateCue(o);lvl=true;
       log(`💡 ${o.name}'s owner's advice worked: ${o.name} jumped to ${STAGES[o.stage].toLowerCase()}!`);}
-    if(lvl){const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;return{...r,ch:'days',lvl,key:'thanks'};}return{...r,ch:null,lvl,key:'takeAgain'};}
-    if(!o.advised&&inLine){o.advised=true;o.happy=true;save();return{...prepLine('thanks',o),ch:'prep',key:'thanks'};}
-    if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days',key:'thanks'};}
-    save();return o.french?{...fr('soothed'),key:'takeAgain'}:{line:fill(pick(OWNER_LINES.soothed),o),ch:null,key:'takeAgain'};}
-  if(o.upset&&kind!=='haggle'&&kind!=='dazzle'){o.upset=false;o.happy=true;save();const r=o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o)};return{...r,ch:'mood',key:'soothed'};}
-  if(o.french&&kind!=='about'&&Math.random()<FRENCH.mixChance)return frenchMix(o);
-  const twin=twinOf(o);
-  if(kind==='haggle'){const odds=REPLY.haggleBase-REPLY.haggleDrop*o.h+(o.happy?REPLY.happyBonus:0)-(o.upset?UPSET_PENALTY:0)+(twin?TWIN.haggleBonus:0);o.h++;
-    if(Math.random()<odds){o.fee=Math.round(o.fee*(1+rand(...REPLY.hagglePct)));key='haggleYes';ch='fee';}
+    if(lvl){const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;return{...r,ch:'days',lvl,key:'thanks',fit:true};}return{...r,ch:null,lvl,key:'takeAgain',fit:true};}
+    if(!o.advised&&inLine){o.advised=true;o.happy=true;save();return{...prepLine('thanks',o),ch:'prep',key:'thanks',fit:true};}
+    if(!o.advised){o.advised=true;o.happy=true;o.days+=ADVICE_DAYS;save();const r=o.french?fr('thanks'):{line:fill(pick(OWNER_LINES.thanks),o)};return{...r,ch:'days',key:'thanks',fit:true};}
+    save();return o.french?{...fr('soothed'),key:'takeAgain',fit:true}:{line:fill(pick(OWNER_LINES.soothed),o),ch:null,key:'takeAgain',fit:true};}
+  const m=ctxMsg(o),mid=m&&m.mid;let fit=fitNow(o).includes(kind);
+  /* twins' owners are generous: they may go along with a haggle or a treat request anyway */
+  if(!fit&&twin&&kind==='haggle'&&Math.random()<TWIN.haggleBonus)fit=true;
+  if(!fit&&twin&&kind==='dazzle'&&!o.donated&&Math.random()<TWIN.dazzleChance)fit=true;
+  /* a French owner misreads a reply that doesn't fit: lost in translation */
+  if(o.french&&!fit)return{...frenchMix(o),fit:false};
+  if(fit&&o.upset){o.upset=false;o.happy=true;save();const r=o.french?fr('soothed'):{line:fill(pick(OWNER_LINES.soothed),o)};return{...r,ch:'mood',key:'soothed',fit:true};}
+  if(kind==='haggle'){o.h++;
+    if(fit){o.fee=Math.round(o.fee*(1+rand(...REPLY.hagglePct)));key='haggleYes';ch='fee';}
     else if(!twin&&o.h>REPLY.squeezeAfter&&Math.random()<REPLY.squeezeChance&&o.days>REPLY.minDays){
       o.days=Math.max(REPLY.minDays,o.days-Math.round(rand(...REPLY.squeezeDays)));key='squeeze';ch='days';}
     else key='haggleNo';}
-  else if(kind==='warm'){if(!o.warmed&&Math.random()<REPLY.warmChance){o.happy=true;o.warmed=true;if(inLine){save();return{...prepLine('warm',o),ch:'prep',key:'warm'};}
-      o.days+=Math.round(rand(...REPLY.warmDays));key='warm';ch='days';}else key='warmMeh';o.warmed=true;}
-  else if(kind==='brag'){if(!o.bragged&&stars()>=REPLY.bragStars){o.bragged=true;if(inLine){save();return{...prepLine('brag',o),ch:'prep',key:'brag'};}
-      o.fee=Math.round(o.fee*(1+REPLY.bragPct*stars()));key='brag';ch='fee';}else key='bragNo';o.bragged=true;}
-  else if(kind==='joke'){o.happy=true;key='joke';}
+  else if(kind==='warm'){if(!fit)key='warmMeh';else if(!o.warmed){o.happy=true;o.warmed=true;if(inLine){save();return{...prepLine('warm',o),ch:'prep',key:'warm',fit};}
+      o.days+=Math.round(rand(...REPLY.warmDays));key='warm';ch='days';}else key='warmAgain';}
+  else if(kind==='brag'){if(!fit)key=stars()<REPLY.bragStars?'bragNo':'bragMiss';else if(!o.bragged){o.bragged=true;if(inLine){save();return{...prepLine('brag',o),ch:'prep',key:'brag',fit};}
+      o.fee=Math.round(o.fee*(1+REPLY.bragPct*stars()));key='brag';ch='fee';}else key='bragAgain';}
+  else if(kind==='joke'){if(fit){o.happy=true;key='joke';}else key='jokeBad';}
   else if(kind==='hi'){o.happy=o.happy||Math.random()<.5;key='hi';}
-  else if(kind==='thank'){o.happy=true;key='welcome';}
-  else if(kind==='dazzle'){if(o.donated)key='dazzleDone';else if(Math.random()<(twin?TWIN.dazzleChance:REPLY.dazzleChance)){let r=Math.random(),n=1;
+  else if(kind==='thank'){if(fit){o.happy=true;key='welcome';}else key='thankBad';}
+  else if(kind==='dazzle'){if(!fit)key=o.donated?'dazzleDone':'dazzleNo';else{let r=Math.random(),n=1;
       for(const[t,w]of REPLY.dazzleGifts){if(r<w){n=t;break;}r-=w;}S.treats=(S.treats||0)+n;o.donated=true;save();
-      if(o.french){const[fr,en]=pick(FR_LINES.dazzleYes);return{line:fill(fr,o).replaceAll('{n}',n+(n===1?' friandise':' friandises')),tr:fill(en,o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n,key:'dazzleYes'};}
-      return{line:fill(pick(OWNER_LINES.dazzleYes),o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n,key:'dazzleYes'};}else key='dazzleNo';}
-  else if(kind==='about'){save();
+      if(o.french){const[fr,en]=pick(FR_LINES.dazzleYes);return{line:fill(fr,o).replaceAll('{n}',n+(n===1?' friandise':' friandises')),tr:fill(en,o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n,key:'dazzleYes',fit};}
+      return{line:fill(pick(OWNER_LINES.dazzleYes),o).replaceAll('{n}',n+(n===1?' treat':' treats')),ch:'treats',n,key:'dazzleYes',fit};}}
+  else if(kind==='about'){if(!fit)key='aboutBad';else{save();
     /* a twin's owner can't stop talking about the lost twin */
-    if(twin){o.twinHeard=true;const[a,b]=twinLine(o);return{line:a,tr:b,ch:null,key:'about',twin:true};}
-    if(o.french){const[fr,en]=pick(FR_TIPS[o.pers]||FR_TIPS.any);return{line:fill(fr,o),tr:fill(en,o),ch:null,key:'about'};}
-    return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null,key:'about'};}
-  save();if(o.french&&FR_LINES[key]){const[fr,en]=pick(FR_LINES[key]);return{line:fill(fr,o),tr:fill(en,o),ch,key};}
-  return{line:fill(pick(OWNER_LINES[key]),o),ch,key};}
+    if(twin){o.twinHeard=true;const[a,b]=twinLine(o);return{line:a,tr:b,ch:null,key:'about',twin:true,fit,prompt:true};}
+    /* a tip about the cat: the owner's answer is advice, which is the next thing to reply to */
+    if(o.french){const[fr,en]=pick(FR_TIPS[o.pers]||FR_TIPS.any);return{line:fill(fr,o),tr:fill(en,o),ch:null,key:'about',kind:'advice',fit,prompt:true};}
+    return{line:fill(pick(TIPS[o.pers]||TIPS.any),o),ch:null,key:'about',kind:'advice',fit,prompt:true};}}
+  save();if(o.french&&FR_LINES[key]){const[fr,en]=pick(FR_LINES[key]);return{line:fill(fr,o),tr:fill(en,o),ch,key,fit};}
+  return{line:fill(pick(OWNER_LINES[key+'_'+mid]||OWNER_LINES[key]),o),ch,key,fit};}
 /* what an owner in line says when a friendly reply makes them want to practice at home */
 function prepLine(k,o){if(o.french){const[a,b]=pick(PREP.fr[k]);return{line:fill(a,o),tr:fill(b,o)};}return{line:fill(pick(PREP.lines[k]),o)};}
 /* reunite two identical cats: both owners are overjoyed and generous. Returns the gifts, or null */

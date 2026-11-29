@@ -1,7 +1,7 @@
 // Levels 2 to 5 (Phill, 2026-11-29): locked toilets, unlocking them all levels up, Level 5 shop (cheaper whisperer/stall, Sweep all twice)
 const { open, setup, audit, OUT } = require('./lib');
 const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
-const clearCards = page => page.evaluate(() => { STARUP.length = 0; document.querySelectorAll('.starup').forEach(e => e.remove()); lastKey = ''; render(); });
+const clearCards = page => page.evaluate(() => { STARUP.length = 0; stallShow = 0; document.querySelectorAll('.starup,.stallup').forEach(e => e.remove()); lastKey = ''; render(); });
 (async () => {
   // the rules, one level at a time
   {

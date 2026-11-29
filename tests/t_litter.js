@@ -71,7 +71,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     // a new game: just Corner and Panela, and no dogs in line during practice (Phill: dogs come after practice)
     const q = await page.evaluate(() => { let d = 0; for (let k = 0; k < 500; k++) if (newOffer().dog) d++; return { dog: S.queue.some(o => o.dog) || d > 0, practice: S.slots.filter(s => s.cat && s.cat.tutorial).length }; });
     ok(!q.dog && q.practice === 2, 'new game: Corner and Panela are in, and no dog comes while they are');
-    await page.evaluate(() => { const o = newOffer(); o.dog = true; S.queue[1] = o; });
+    await page.evaluate(() => { while (S.queue.length < 2) S.queue.push(newOffer()); const o = newOffer(); o.dog = true; S.queue[1] = o; }); // a new game's street starts empty
     const st0 = await page.evaluate(() => S.slots.map(s => s.cat && s.cat.stage));
     await page.evaluate(() => { S.slots.forEach(s => { if (s.cat) s.cat.stage = 3; }); S.slots.push({ cat: null }); lastKey = ''; render(); const o = acceptDog(S.queue[1].id); letDogIn(o); });
     for (let k = 0; k < 40 && await page.evaluate(() => dogs.length); k++) await page.waitForTimeout(250);

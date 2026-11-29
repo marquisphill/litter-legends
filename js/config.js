@@ -24,6 +24,7 @@ const CFG={
   evtMinDays:2,evtMaxDays:4,
   starAt:[1,3,6,10,15],  // total graduations needed for each star
   queueSize:6,           // clients waiting outside
+  skipArriveDays:2,      // skipped the tutorial: the street starts empty and a new client comes every this many days (Phill)
   maxStalls:4,           // the most stalls in Level 1. Four stalls + a 5-star academy = Level 1 complete
   walkSpeed:7,           // cat walking speed, % of floor width per second
   mobileYard:680,        // phones: the academy is drawn at least this many px wide (bigger cats) and you swipe around it
@@ -149,13 +150,13 @@ const TIPS={
 };
 /* ===== REPLYING TO CLIENTS (haggling and small talk) ===== */
 const REPLY={
-  haggleBase:.6,haggleDrop:.22,happyBonus:.1, // haggle odds = base − drop × haggles so far (+ bonus if the owner is in a good mood)
-  hagglePct:[.10,.22],                          // fee raise when a haggle works
-  squeezeAfter:1,squeezeChance:.65,             // after this many haggles, a failed haggle may cut the deadline
+  /* every reply either fits what the owner just said (it works) or doesn't (it backfires): see CHAT below */
+  hagglePct:[.10,.22],                          // fee raise when a haggle fits
+  squeezeAfter:1,squeezeChance:.65,             // after this many haggles, a haggle that doesn't fit may cut the deadline
   squeezeDays:[3,6],minDays:3,
-  warmDays:[1,3],warmChance:.7,                 // "can't wait to meet" can add a little time (once per client)
-  bragStars:2,bragPct:.05,                      // "best academy" works with this many stars; adds bragPct × stars to the fee (once)
-  dazzleChance:.2,                              // chance a dazzle text gets a treat donation (each owner donates once)
+  warmDays:[1,3],                               // a fitting "Excited!" adds a little time (once per enrolled cat's owner)
+  bragStars:2,bragPct:.05,                      // a fitting "Brag" needs this many stars; adds bragPct × stars to the fee (once)
+                                                // a fitting "Treats?" always gets a donation (each owner donates once)
   dazzleGifts:[[1,.6],[5,.32],[10,.08]]         // [treats, weight]: usually 1, sometimes 5, rarely 10
 };
 /* what the player texts for each reply option ({name} = the client's cat) */
@@ -163,6 +164,9 @@ const PLAYER_LINES={
   thank:["Thank you so much! 🙏","Thanks for choosing Chat le Tub!","Really appreciate you!","Thank you, that means a lot."],
   take:["Good tip, thank you! I'll keep that in mind.","Noted! Thanks for the advice.","Ooh, that's helpful. Thank you!"],
   hi:["Hi! Welcome to Chat le Tub 👋","Hey there! Who's this little one?","Hello! Thanks for choosing Chat le Tub."],
+  warmIn:["{name} is doing so well here!","We love having {name} here!","Honestly, {name} is a joy."],   // "Excited!" once the cat is enrolled
+  warm_share:["Aww, I love that! 😻","That's the best! {name} is a star.","Stop, that's too cute 😻"],     // "Excited!" when the owner shares news
+  warm_worry:["Don't worry, {name} is going to love it here!","{name} will be just fine. We've got this!","It'll be great, promise. {name} is in good hands."],
   haggle:["Any chance you could pay a bit more?","Could we talk price? {name} sounds like a lot of work.","How about a little extra for the trouble?","Let's be real, {name} deserves premium training. Premium price?"],
   warm:["I can't wait to meet {name}!","Omg, {name} is adorable. Can't wait!","{name} is going to love it here!"],
   about:["Tell me about {name}?","What's {name} like?","Anything I should know about {name}?"],
@@ -178,23 +182,32 @@ const OWNER_LINES={
   haggleYes:["Ugh, fine. {fee} coins. {name} is worth it.","You drive a hard bargain. {fee} it is.","Okay, okay, {fee}. Just take good care of {name}!"],
   haggleNo:["No way. That's my final offer.","Nice try. The price stays.","I'm not made of coins, you know."],
   squeeze:["For THAT price? Then I need {name} back in {days} days.","Fine. But now you've got {days} days. Tick tock.","You want more? Then hurry. {days} days, tops."],
-  warm:["Aww! {name} can't wait either. Take a little extra time: {days} days.","That's so sweet. Take your time, {days} days is fine.","{name} likes you already! Make it {days} days."],
-  warmMeh:["Ha, everybody says that.","Sure, sure.","{name} isn't impressed. Yet."],
+  warm:["Aww, that made my day! Take a little extra time.","That's so sweet. Take your time, {days} days is fine.","{name} likes you already! Make it {days} days."],
+  warmMeh:["Okay... calm down 😅","Uh, that's not really what I meant.","Excited? Did you even read my message?"],
   brag:["Top academy, huh? Okay, I'll add a little. {fee} coins.","Your reputation precedes you. {fee} coins.","I've heard good things. {fee} it is."],
   bragNo:["With THAT rating? Ha!","Stars first, then we talk.","Prove it, then brag."],
   dazzleYes:["Oh stop it, you! Fine, here's {n} for the academy 🐟","You're too sweet. Take {n}, on me!","Flattery works on me. {n} for your cats!"],
   dazzleNo:["Ha, nice try, charmer.","Flattery won't fill your treat jar.","Cute. Still no."],
   dazzleDone:["I already gave! Don't get greedy.","You got your treats, sweetie.","One donation per customer!"],
-  joke:["Ha! {name} would love that one.","Please don't tell {name} I laughed.","Okay, you're funny. I like you."]
+  joke:["Ha! {name} would love that one.","Please don't tell {name} I laughed.","Okay, you're funny. I like you.","Ha! Okay, I needed that."],
+  /* replies that don't fit what the owner said */
+  jokeBad:["Really? A joke? Right now?","Ha... okay? Anyway.","I'm being serious here."],
+  thankBad:["Um... thanks for what, exactly?","Thanks? Did you even read my message?","You're... welcome? I guess?"],
+  aboutBad:["Can we not change the subject?","Hold on, I'm not done talking.","I'll tell you about {name} later. Did you read what I said?"],
+  bragMiss:["Nobody asked, but okay.","Wow. Humble, too.","That's not really what I was talking about."],
+  /* a reply that fits, after its one-time reward is used up */
+  warmAgain:["Aww, you're sweet 🥰","{name} would love to hear that.","Okay, now I'm smiling."],
+  bragAgain:["You said that already. But okay, I believe you 😄","Yes, yes, you're the best.","Alright, superstar."],
+  /* the same answers, when the owner had just said sorry for being grumpy */
+  haggleYes_open:["I did snap at you. Fine, {fee} coins.","Call it a sorry. {fee} coins.","Okay, I owe you one. {fee} it is."],
+  welcome_open:["Aww, thanks for being so patient with me.","No, thank YOU for putting up with me."]
 };
 
 /* ===== FRENCH CLIENTS — they only speak French, so replies can get lost in translation ===== */
 const FRENCH={
   chance:.18,                  // share of clients who only speak French
-  mixChance:.45,               // chance a reply gets misunderstood (when the owner's last message wasn't advice/praise/complaint)
-  /* no translations are shown: the player must read the French. Answer an owner's message with a fitting reply or it backfires */
-  rightReply:{advice:['take','thank'],praise:['haggle','thank','warm','brag'],complaint:['warm','joke','hi','thank']},
-  goodChance:.5,               // when misunderstood: chance it works out in your favor
+  /* no translations are shown: the player must read the French. A reply that fits works; one that doesn't gets lost in translation */
+  goodChance:.5,               // when lost in translation: chance it works out in your favor
   goodFeePct:[.25,.4],badFeePct:[.15,0.1],goodDays:[3,5],badDays:[4,6],goodTreats:3,
   feeBonus:15,
   giftChance:.07,              // rare: chance a French owner offers a grand gift (once per owner) when you reply, or in their own message
@@ -212,6 +225,8 @@ const FR_LINES={
   squeeze:[["Alors je veux {name} dans {days} jours!","Then I want {name} back in {days} days!"]],
   warm:[["Oh là là, c'est mignon! Prenez {days} jours.","Oh my, that's cute! Take {days} days."]],
   warmMeh:[["Oui, oui, tout le monde dit ça.","Yes, yes, everyone says that."]],
+  warmAgain:[["Oh, vous êtes adorable 🥰","Oh, you're adorable 🥰"]],
+  bragAgain:[["Oui, oui, vous êtes les meilleurs.","Yes, yes, you're the best."]],
   brag:[["La meilleure? Bon. {fee} pièces.","The best? Fine. {fee} coins."]],
   bragNo:[["Avec ces étoiles? Ha!","With those stars? Ha!"]],
   joke:[["Hein? Je ne comprends pas... mais je ris!","Huh? I don't get it... but I'm laughing!"]],
@@ -242,18 +257,16 @@ const COMPLAINTS=["Is it supposed to smell like this in here?","I've been waitin
 const FR_PRAISE=[["Cet endroit est adorable! {name} va adorer.","This place is adorable! {name} will love it."],["On dit que Chat le Tub est la meilleure!","They say Chat le Tub is the best!"]];
 const FR_COMPLAINTS=[["Ça sent bizarre ici, non?","It smells weird in here, no?"],["J'attends depuis une éternité!","I've been waiting forever!"]];
 const ADVICE_DAYS=2;     // taking an owner's advice buys this many extra days (once per owner)
-const UPSET_PENALTY=.3;  // haggle odds drop while an owner is upset (until you reply in chat)
 /* ===== OWNERS OF ENROLLED CATS: advice level-ups and golden advice ===== */
 const STAY_ASK={yes:'✓ Sure, they can stay',no:'✕ Sorry, no',meYes:'Of course! {name} can stay as long as you need.',meNo:"Sorry, we need the stall for a new student.",
   ownerNo:["No problem! I'll come get {name} today 🐾","Totally fine, I'll pick {name} up this afternoon!","Okay! {name} and I will figure it out. Thanks for everything!"],
   ownerNoFr:[["Pas de problème! Je viens chercher {name} aujourd'hui 🐾","No problem! I'll come get {name} today 🐾"]]};
 const GOLD={
   adviceLevelUp:.3,            // taking an enrolled cat's owner's advice: chance that cat jumps a stage
-  minMsgs:6,maxNeg:.01,        // golden advice unlocks after this many of your texts with ≤1% negative (haggling)
+  minMsgs:6,                   // golden advice unlocks after this many replies in a row that fit (one that doesn't fit starts the count over)
   chance:.6,                   // once unlocked, chance per friendly exchange that the owner shares it
   stayDays:[18,26],feeKeep:.85,// after a golden graduation the cat stays: new deadline range, new fee as a share of the old
   veteranGrow:2.2,             // cats that stay learn this many times faster
-  positive:['hi','warm','joke','thank','take','about','brag'],negative:['haggle'],
   lines:["Okay, I trust you now. Secret trick: put {name}'s favorite blanket next to the toilet. Works every time.","Between us? {name} goes right away if you hum a little song. Try it!","Real talk: {name} only performs for an audience. Give it a cheering section!"],
   fr:[["D'accord, un secret: mettez sa couverture près des toilettes. Ça marche toujours!","Okay, a secret: put their blanket by the toilet. Always works!"]],
   stay:["Amazing!! Bad news though: I have to fly to Paris for work. Can {name} stay {days} more days?","You're a miracle worker! Could {name} stay {days} more days? My apartment is being renovated.","Wow! Hey, my sister is visiting with her dog. Can {name} stay {days} more days?","Incredible! I'm moving next week. Could you keep {name} {days} more days?"],
@@ -263,19 +276,100 @@ const GOLD={
 /* ===== THE SAFE REPLY — always on offer, it answers whatever the owner just said and never costs you anything =====
    No mood change, no money or days, never misread by French owners, and it calms an upset owner. */
 const MID={
-  chip:{advice:['👌','Noted'],praise:['😊','Thank you'],complaint:['🙏','Sorry!'],twin:['👀',"I'll look"],back:['🤗','Welcome'],golden:['🙏','Thanks'],start:['🙂','Hello'],any:['👌','Okay']},
+  chip:{advice:['👌','Noted'],praise:['😊','Thank you'],complaint:['🙏','Sorry!'],twin:['👀',"I'll look"],back:['🤗','Welcome'],golden:['🙏','Thanks'],start:['🙂','Hello'],
+        ask:['🤔','Hmm'],share:['😊','Aww'],worry:['🫶',"It's okay"],open:['🙂','Okay'],doubt:['😉','Fair'],any:['👌','Okay']},
   frChip:['👌',"D'accord"],   // French owners: the chip doesn't give away what they said
   me:{advice:["Noted, thank you!","Got it 👍","Good to know."],
       praise:["Aw, thank you!","That's kind of you 😊","Glad you like it here."],
       complaint:["Sorry about that. We're on it.","You're right. I'll sort it out now.","Thanks for telling me. Fixing it."],
       twin:["I'll keep an eye out 👀","Oh wow. I'll watch for a look-alike.","That's so sweet. I'll look around."],
       back:["Welcome back! 😊","So good to see you both again!"],golden:["Thank you for sharing!"],
-      start:["Hello! Nice to meet you 🙂","Hi there! Welcome."],any:["Sounds good!","Okay, got it.","Thanks for letting me know."]},
+      start:["Hello! Nice to meet you 🙂","Hi there! Welcome."],
+      ask:["Hmm, let me think 🤔","Ooh, let me get back to you on that."],share:["Aww, love that! 😊","Ha, that's so sweet.","Aw, that made my day."],
+      worry:["It'll be okay 🫶","Aw, hang in there 🫶"],open:["Okay, sounds good 🙂","Sure thing!"],doubt:["Fair enough! You'll see 😉","Ha, we'll prove it."],
+      any:["Sounds good!","Okay, got it.","Thanks for letting me know."]},
   meFr:{advice:["D'accord, merci ! 👍"],praise:["Merci beaucoup ! 😊"],complaint:["Pardon ! On s'en occupe."],twin:["Je vais chercher ! 👀"],
-      back:["Bon retour ! 😊"],golden:["Merci !"],start:["Bonjour ! 🙂"],any:["D'accord ! 👌"]},
+      back:["Bon retour ! 😊"],golden:["Merci !"],start:["Bonjour ! 🙂"],ask:["Hmm, je réfléchis ! 🤔"],share:["Oh, c'est mignon ! 😊"],worry:["Ça va aller ! 🫶"],open:["D'accord ! 🙂"],doubt:["Vous verrez ! 😉"],any:["D'accord ! 👌"]},
+  /* the owner's answer to the safe reply, matched to what they had said (it never says "Sounds good" to a hello) */
   owner:{complaint:["Okay. Thanks for listening.","Fine. Just fix it.","Alright, alright."],twin:["Thank you. It would mean the world 🥺","Please do!"],
-      any:["Okay!","Sounds good.","👍","Mm-hm."]},
-  ownerFr:{complaint:[["Bon. Merci.","Okay. Thanks."]],any:[["D'accord.","Okay."],["Très bien.","Very good."],["Merci !","Thanks!"]]}
+      start:["Hi! Nice to meet you too 😊","Hello! {name} says hi.","Hi there! So glad we found you."],advice:["Trust me, it works 👍","Good luck!"],
+      praise:["😊","You're welcome!"],back:["We missed you too! 🥰"],golden:["Anytime!"],
+      ask:["Okay, no rush.","Sure, take your time."],share:["Right?! 😄","I know! 🥰"],worry:["Thanks. I needed that.","Aw, thank you."],open:["Great 🙂","Okay!"],doubt:["We'll see 😏","Hmm, okay."],
+      any:["Okay!","👍","Mm-hm."]},
+  ownerFr:{complaint:[["Bon. Merci.","Okay. Thanks."]],start:[["Bonjour ! Enchanté 😊","Hello! Nice to meet you 😊"]],
+      share:[["N'est-ce pas ?! 😄","Right?! 😄"]],worry:[["Merci. Ça me rassure.","Thanks. That reassures me."]],
+      any:[["D'accord.","Okay."],["Très bien.","Very good."],["Merci !","Thanks!"]]}
+};
+
+/* ===== CHAT PATHS (Phill, 2026-11-29) — every owner message decides which replies fit.
+   A reply that fits works (and the owner warms up); one that doesn't backfires (and they cool off). The safe reply changes nothing.
+   After each answer the owner says something new. How many of the 7 reply buttons fit depends on how the chat is going:
+   the happier the owner, the fewer fit (so spamming nice replies stops working); the grumpier, the more fit (a way back).
+   Right before a reward (golden advice, the "they'll come back" mark, a home-practice stage) the owner's line gets trickier.
+   Reply codes: H Haggle · T Treats? · E Excited! · A About · B Brag · J Joke · K Thanks · S Say hi · X Take advice (tip button) */
+const CHAT={
+  goodBase:4,goodPerMood:.6,   // replies that fit = base − perMood × mood, rounded (mood 0 → 4 of 7, +5 → 1, −3 → 6). Claude's picks
+  goodMin:1,goodMax:6,
+  trickyGood:2,                // right before a reward: at most this many fit, and the owner's line is a tricky one. Claude's pick
+  noRepeat:8,                  // an owner doesn't repeat any of their last this many lines
+  /* messages that aren't one of the lines below */
+  fits:{start:'SAKJ',advice:'XK',praise:'HKEB',complaint:'EJK',twin:'AEK',back:'EKJA',golden:'K',gift:'K',any:'EAJK'},
+  /* what the owner says next. fit = the replies that fit it; mid = how the safe reply answers it (ask, share, worry, open, doubt);
+     fr = the French owner's version [French, English]; tricky = used right before a reward; sorry = only from an owner who's grumpy (mood below 0) */
+  prompts:[
+    /* one fits: a smitten owner gets particular */
+    {t:"Ugh, long day at work. Make me laugh?",fit:'J',mid:'worry',fr:["Longue journée au travail... Faites-moi rire ?","Long day at work... Make me laugh?"]},
+    {t:"Any questions about {name}? Ask away, I know everything!",fit:'A',mid:'ask',fr:["Des questions sur {name} ? Demandez, je sais tout !","Questions about {name}? Ask, I know everything!"]},
+    {t:"Be honest. Is your academy actually any good?",fit:'B',mid:'doubt'},
+    {t:"I bought WAY too many treats. Does the academy need some? Just ask!",fit:'T',mid:'ask',fr:["J'ai acheté beaucoup trop de friandises. L'académie en veut ? Demandez !","I bought way too many treats. Does the academy want some? Just ask!"]},
+    {t:"I'd pay extra for top training. Just name your price!",fit:'H',mid:'ask'},
+    {t:"Do you think {name} will like it there? I really hope so.",fit:'E',mid:'worry'},
+    {t:"I left a little thank-you card at your door 💌",fit:'K',mid:'share',fr:["J'ai laissé une petite carte de remerciement à votre porte 💌","I left a little thank-you card at your door 💌"]},
+    /* two fit */
+    {t:"Thanks for squeezing us in! We really appreciate it.",fit:'KE',mid:'share'},
+    {t:"{name} did a silly little dance by the litter box today 😹",fit:'JE',mid:'share',fr:["{name} a fait une petite danse près de la litière aujourd'hui 😹","{name} did a little dance by the litter box today 😹"]},
+    {t:"I'm nervous. {name} has never been away from home before.",fit:'EA',mid:'worry',fr:["J'ai peur. {name} n'a jamais quitté la maison.","I'm scared. {name} has never left home."]},
+    {t:"My friend says your academy is overrated. I told them they're wrong!",fit:'BK',mid:'share'},
+    {t:"I have treats AND coins to spare this week. Lucky you 😄",fit:'HT',mid:'share'},
+    {t:"What's the funniest cat you've ever trained?",fit:'JB',mid:'ask'},
+    /* three fit */
+    {t:"{name} won't stop purring today. I think they know something's up!",fit:'EJA',mid:'share',fr:["{name} n'arrête pas de ronronner aujourd'hui. Je crois qu'il se doute de quelque chose !","{name} won't stop purring today. I think they suspect something!"]},
+    {t:"You're always so nice to us. Thank you!",fit:'KEB',mid:'share'},
+    {t:"I'm in a generous mood today 😊",fit:'HTK',mid:'share',fr:["Je suis d'humeur généreuse aujourd'hui 😊","I'm in a generous mood today 😊"]},
+    {t:"I've got a few minutes. How's the academy doing?",fit:'BJE',mid:'open'},
+    {t:"Okay, truce. No jokes, no showing off, just be nice 🙂",fit:'EAK',mid:'open',sorry:true},
+    /* four fit */
+    {t:"{name} says hi! Well, {name} meowed. Same thing.",fit:'EJAK',mid:'share',fr:["{name} dit bonjour ! Enfin, {name} a miaulé. C'est pareil.","{name} says hi! Well, {name} meowed. Same thing."]},
+    {t:"Good news: I got a raise today! 🎉",fit:'HTEJ',mid:'share',fr:["Bonne nouvelle : j'ai eu une augmentation aujourd'hui ! 🎉","Good news: I got a raise today! 🎉"]},
+    {t:"I told all my friends about you. You're welcome 😎",fit:'KBHJ',mid:'share'},
+    {t:"My day's going great! How about yours?",fit:'JEBA',mid:'share'},
+    {t:"Look at this photo of {name} in a tiny hat 📸",fit:'EJAK',mid:'share'},
+    /* five fit: the owner was grumpy and offers a fresh start */
+    {t:"Okay, I was grumpy earlier. Let's start over! I'm low on cash, though, so nothing that costs me.",fit:'EABJK',mid:'open',sorry:true,fr:["Bon, j'étais grognon tout à l'heure. On recommence ? Mais je n'ai plus d'argent, alors rien qui me coûte.","Okay, I was grumpy earlier. Start over? But I'm out of money, so nothing that costs me."]},
+    {t:"Fine, I'm over it. Talk to me! Just nothing mushy, and no thank-yous, please.",fit:'HTABJ',mid:'open',sorry:true},
+    {t:"Let's try again. I'm in no mood for jokes or show-offs, but anything else is fine.",fit:'HTEAK',mid:'open',sorry:true},
+    {t:"I'm calmer now. Text me anything! Just not about {name}, and no jokes. I'm in a meeting.",fit:'HTEBK',mid:'open',sorry:true},
+    {t:"I'm still a little annoyed. Say something nice. And nothing about money!",fit:'EABJK',mid:'open',sorry:true},
+    /* six fit: a fresh start where only one reply is off limits */
+    {t:"Sorry, I was grumpy earlier. Talk to me! Just no jokes, I'm not in the mood.",fit:'HTEABK',mid:'open',sorry:true,fr:["Pardon, j'étais grognon. Parlons ! Mais pas de blagues, je ne suis pas d'humeur.","Sorry, I was grumpy. Let's talk! But no jokes, I'm not in the mood."]},
+    {t:"Sorry I snapped. Ask me anything! Except for treats, {name} ate them all 🙈",fit:'HEABJK',mid:'open',sorry:true,fr:["Pardon. Demandez-moi ce que vous voulez ! Sauf des friandises, {name} a tout mangé 🙈","Sorry. Ask me anything! Except treats, {name} ate them all 🙈"]},
+    {t:"I've calmed down. Let's chat! Just don't brag, I can't take a show-off right now.",fit:'HTEAJK',mid:'open',sorry:true},
+    {t:"Fine, you win, I'm not mad anymore. And don't thank me, I didn't do anything 😅",fit:'HTEABJ',mid:'open',sorry:true},
+    {t:"I'm better now. Ask me anything, but I'm saving up, so no money talk!",fit:'TEABJK',mid:'open',sorry:true},
+    {t:"Okay, fresh start! Just don't ask about {name}, I'll get emotional.",fit:'HTEBJK',mid:'open',sorry:true},
+    {t:"Truce? Text me anything. Just stay calm, no over-the-top excitement 😅",fit:'HTABJK',mid:'open',sorry:true},
+    {t:"Hmph. Fine, I'm listening. Just no jokes.",fit:'HTEABK',mid:'open',sorry:true},
+    /* tricky: right before a reward. The reply that looks right is the wrong one */
+    {t:"Everyone says you're the best academy around... I guess we'll see 🤨",fit:'BJ',mid:'doubt',tricky:true},
+    {t:"{name} is SO excited to come! (By excited I mean hiding under the bed.)",fit:'JA',mid:'share',tricky:true},
+    {t:"No need to thank me, really. Just take good care of {name}.",fit:'EA',mid:'share',tricky:true,fr:["Pas besoin de me remercier, vraiment. Prenez soin de {name}.","No need to thank me, really. Take good care of {name}."]},
+    {t:"I brought a big bag of treats for {name}. ONLY for {name}, though!",fit:'KE',mid:'share',tricky:true,fr:["J'ai apporté un gros sac de friandises pour {name}. Seulement pour {name} !","I brought a big bag of treats for {name}. Only for {name}!"]},
+    {t:"The price is fine, I budgeted for it. Not a coin more, though 😅",fit:'KJ',mid:'open',tricky:true},
+    {t:"Don't laugh, but {name} is scared of toilets. It's not funny!",fit:'EA',mid:'worry',tricky:true,fr:["Ne riez pas, mais {name} a peur des toilettes. Ce n'est pas drôle !","Don't laugh, but {name} is scared of toilets. It's not funny!"]},
+    {t:"I could talk about {name} all day... but not today, I'm in a rush!",fit:'E',mid:'open',tricky:true},
+    {t:"I'm not one for jokes, but {name} sure is a little clown 🤡",fit:'EA',mid:'share',tricky:true},
+    {t:"Wow, you answered fast. Most places just ignore me.",fit:'KB',mid:'share',tricky:true}
+  ]
 };
 
 /* ===== CHAT MOOD — every exchange nudges the owner's mood, from −5 (grumpy 😾) to +5 (smitten 😻) =====
@@ -292,8 +386,8 @@ const MOOD={
   carry:.5,                    // share of their old mood a returning owner brings back
   loyalFee:.1,                 // returning owners pay this much more
   /* how the owner's answer moves their mood (keys match the owner's reply) */
-  react:{mid:0,welcome:1,hi:.5,warm:1,warmMeh:0,joke:1,thanks:1,takeAgain:.5,soothed:1,brag:.5,bragNo:-1,
-         haggleYes:-1,haggleNo:-1,squeeze:-2,dazzleYes:.5,dazzleNo:-.5,dazzleDone:-1,about:0,mixGood:1,mixBad:-2,gift:1},
+  react:{mid:0,welcome:1,hi:.5,warm:1,warmAgain:.5,joke:1,thanks:1,takeAgain:.5,soothed:1,brag:.5,bragAgain:.5,haggleYes:0,dazzleYes:.5,about:.5,
+         warmMeh:-1,bragNo:-1,bragMiss:-1,jokeBad:-1,thankBad:-1,aboutBad:-1,haggleNo:-1,squeeze:-2,dazzleNo:-1,dazzleDone:-1,mixGood:1,mixBad:-2,gift:1},
   complaint:-1,praise:.5,      // the owner's own messages
   msgTilt:.05,                 // per mood point: their unprompted messages lean toward praise (+) or complaints (−)
   back:["We're baaack! We moved, and {name} forgot everything. You're the only academy we trust 😻",
@@ -308,8 +402,8 @@ const MOOD={
 const TWIN={
   chance:.12,fromDay:2,        // chance a new client's cat is the long-lost twin of a cat already here (from this day on)
   feeBonus:.25,                // a twin's owner offers this much more up front
-  haggleBonus:.3,              // generous: haggling works far more often, never shortens the deadline or sours the mood
-  dazzleChance:.7,             // generous: chance they donate treats when you ask
+  haggleBonus:.3,              // generous: chance a Haggle that doesn't fit still works; it never shortens the deadline or sours the mood
+  dazzleChance:.7,             // generous: chance they donate treats even when "Treats?" doesn't fit
   talkChance:.6,               // while twins are around: chance the next client message is about the lost twin
   giftPct:.5,giftTreats:3,giftDays:4, // each owner's thank-you: coins (share of their fee), treats, extra days
   comfort:20,mood:2,           // reunited cats in the academy gain this much confidence; each owner's mood rises this much
@@ -382,9 +476,13 @@ const TIP_SHOW=4;        // seconds a tip stays up
 const GIFTTREAT_VOL=.9;  // 'client gives treats to academy' volume (the other sound effects play at .6)
 const BUZZ_VOL=.2;       // phone buzz for an upset owner's text (Phill, 2026-11-29: much quieter than the other sound effects at .6)
 const STAR_VOL=.8;       // 'the academy earns a star' volume (Phill, 2026-11-29: a little louder than the other sound effects at .6)
+const CELEB_RUNWAY={ // star, Level 1 and new-stall cards: taps that do nothing before a tap can close them; the ✕ always closes (Phill, 2026-11-29; numbers are Claude's pick)
+  taps:3,  // the first 3 taps are swallowed
+  sec:1,   // and so is any tap in the first second
+};
 const STALLUP={   // the big center-screen celebration when a new stall opens (Phill, 2026-11-29; timings are Claude's pick)
   delay:700,       // ms after the flush before it comes up (the stall pops on the floor first)
-  show:5000,       // ms it stays up (taps do nothing; it closes on its own)
+  show:5000,       // ms it stays up (taps close it after CELEB_RUNWAY; the ✕ any time)
   showReduce:2600, // ms it stays up with reduced motion
   title:'New stall!',sub:'Room for one more cat 🐾',
   lvlTitle:'Level up! New stall',lvlSub:'Corner and Panela graduated. This stall is on the house!',
@@ -405,6 +503,12 @@ const SPAM={presses:5,windowSec:10, // this many Advance presses on one cat with
   napBtn:'💤 Napping · wakes day {day}'};
 /* nobody in the academy (Phill 2026-11-28): every half day a random client in line walks away; stars lost per pair; no clients and no cats = game over.
    Once cats are in again, clients come back one a day up to a full line. Numbers are Claude's picks */
+/* while the player is still learning (Phill 2026-11-28): no client texts right after a tutorial card, and only positive ones
+   (advice, praise, gifts) until the first-time cards for dirty litter and sweeping have shown, or `days` days after the tutorial, whichever comes first */
+const CALM={quietSec:30, // no client message for this many seconds after a tutorial card closes (any time in the game)
+  days:5,                // positive-only messages for at most this many days after the tutorial ends
+  cards:['dirty','mess'],// ...or until the player has seen these first-time cards (dirty litter, sweeping up)
+  slow:2};               // and messages come this many times less often meanwhile
 const WALKOUT={everyHours:12,firstPairStars:.5,pairStars:1,backPerDay:1,
   log:'🚶 {name}\'s owner got tired of waiting with nobody being trained and walked away.',loss:'⭐ {n} clients walked away: you lost {s} star.',
   over:'Game over',overText:'Nobody is left in line and the academy is empty. Start over and give those cats the training they deserve!',again:'Start over'};
@@ -427,12 +531,12 @@ const TUTORIAL={on:true,
     dirty:{at:'scrub',title:'Ew. Dirty litter 🤢',text:"After {dirty} visits the litter gets gross. Tap the **🧽** {taps} times to clean it (free). Leave it dirty and new clients smell it and **pay you less**. Nobody likes a stinky academy."},
     text:{at:'phone',wait:true,title:"You've got a message 📱",text:'Owners text you! Tap the message to open the chat.'},
     reply:{at:'quick',title:'Talk it out 💬',text:"The **first reply** is always safe. **Be sweet** and owners pay a bonus and come back later, but their cat gets spoiled and **learns slower**. **Be grumpy** and the cat **learns faster**. Chat with someone still in line and they'll **practice at home**!"},
-    french:{at:'phone',title:'Bonjour! 🇫🇷',text:"This owner only speaks **French**, and there's no translation. Read it and pick a reply that fits. Get it wrong and it's lost in translation: sometimes great, sometimes not. **French** owners might even surprise you with a **big gift** 🎁."},
+    french:{at:'frclient',title:'Bonjour! 🇫🇷',text:"{cat}'s owner only speaks **French**, and there's no translation. When you chat, read it and pick a reply that fits. Get it wrong and it's lost in translation: sometimes great, sometimes not. French owners might even surprise you with a **big gift** 🎁."},
     treat:{at:'treat',tab:'cats',title:'Treats help 🐟',text:"A **treat** gives a cat a **confidence** boost, so it gets ready sooner."},
     nap:{at:'napbtn',tab:'cats',title:'Zzz… too much pushing 😴',text:"Whoa, easy on that button! Spam **Advance** and the cat gets fed up and takes a **nap**. Corner and Panela nap for a day. A client's cat naps until **2 days before its deadline** and gets **harder** to graduate. Spam it again and it **runs away**, and you lose a **star**!"},
     stars:{at:'stars',title:'Shoot for the stars ⭐',text:"Every cat you **graduate** fills up your **stars** up here. Get those cats on the toilet!"},
     arrive:{at:'take',tab:'door',wait:true,title:'A customer! 🚪',text:"Someone wants you to train their cat. They show their pay 🪙 and their **deadline** ⏳. Hit **Take** to let the cat in, or **Cancel contract** to make room for a new client."},
-    chat:{at:'chatbtn',tab:'cats',title:'Chat with the owner 💬',text:"You can **message** {cat}'s owner. Be **sweet** and they pay a bonus and come back, but the cat **learns slower**. Be **grumpy** and it **learns faster**. Your call!"},
+    chat:{at:'chatbtn',tab:'cats',title:'Chat with the owner 💬',text:"You can **message** {cat}'s owner. **Read** what they say: a reply that **fits** works and they warm up, one that doesn't **backfires**. Sweet owners pay a bonus and come back, but the cat **learns slower**. Grumpy ones mean it **learns faster**. Your call!"},
     line:{at:'street',title:'The line outside 👥',text:"**Clients wait outside**, and you can **message** them too. **Haggle** for a better price or take their **advice**. Every choice has **rewards** and **consequences**. **Cancel contracts** to make room for someone else."},
     expel:{at:'expel',tab:'cats',title:'Need room? 🚪',text:"You can also **Expel** a cat to free up its stall for a new client."},
     mess:{at:'pile',wait:true,title:'Who made this mess?! 🧹',text:'Litter all over the floor! No cat learns a thing until it\'s clean. Tap every pile to sweep it up. Sweeping is free.'},
@@ -447,7 +551,7 @@ const TUTORIAL={on:true,
     sulk:{at:'cat',title:'Somebody is sulking 😾',text:"{cat} didn't get a treat and is NOT happy: back a stage, and slower to train for a few days. Ouch."},
     escape:{at:'catch',wait:true,title:'Hey! Get back here! 🐾',text:'{cat} is sneaking out the door! Tap **Catch!** quick, or you lose the client and a **star point**. Cats sneak out when nobody\'s watching.'},
     dog:{at:'dogshoo',title:"That's… not a cat 🐶",text:'A dog in a cat costume! It chases your client cats and scares them back stages. When you close this, tap **Shoo!** {shoo} times to kick it out. Next time, look closely before you hit **Take**.'},
-    twins:{at:'twin',title:'Wait… twins?! 👯',text:'This cat looks EXACTLY like {cat}. Long-lost **twins**! Their owners will keep talking about it. Listen to both of them, then reunite the **twins** for some sweet gifts.'},
+    twins:{at:'twin',title:'Wait… twins?! 👯',text:"This cat looks EXACTLY like {cat}. Long-lost **twins**! Chat with both owners about it, then **reunite** the twins for some sweet gifts."},
     reunite:{at:'reunite',title:'Family reunion 💞',text:"You've heard both owners. Hit **Reunite** and watch the magic happen!"},
     smell:{at:'smell',title:'Something stinks 👃',text:"{cat}'s owner smelled your **dirty litter** and dropped their price. Keep those litters clean!"},
     prep:{at:'prep',title:'Homework! 🏋️',text:"Being friendly with someone still in line makes them **practice at home**. Their cat checks in a stage or two ahead."},

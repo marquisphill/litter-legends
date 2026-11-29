@@ -19,7 +19,7 @@ const TUT_AT={pips:'#catdetail .pips',portrait:'#portrait',pers:'#catdetail .pta
   pile:'.pile',napbtn:'#catdetail .advance.nap',street:'#clients .client',expel:'#catdetail .expel',chatbtn:'#catdetail .seg.chat, #dualchat .quick, #catdetail .panel .quick',lid:'#catdetail .advance.lid',stars:'#stars',take:'#catdetail .doorstack .take:not([disabled]), #door .take:not([disabled])',
   deadline:'#dd',shop:'#ups',shoo:'.catchme.shoo',catch:'.catchme:not(.shoo):not(.dogshoo)',dogshoo:'.catchme.dogshoo',
   reunite:'.reunitebtn, #phone .reunite, .giftcard.twin',prep:'.nums .num[title^="Home practice"]',odds:'#dc',rushbtn:'#catdetail .rush',
-  cat:byId('.walker[data-id="ID"]'),twin:byId('#clients .client[data-id="ID"]'),smell:byId('#clients .client[data-id="ID"]'),back:byId('#clients .client[data-id="ID"]')};
+  cat:byId('.walker[data-id="ID"]'),twin:byId('#clients .client[data-id="ID"]'),smell:byId('#clients .client[data-id="ID"]'),frclient:byId('#clients .client[data-id="ID"]'),back:byId('#clients .client[data-id="ID"]')};
 const tutSel=k=>{const s=TUT_AT[k];return typeof s==='function'?s():s;};
 /* the first match that can be seen (inside the academy, which pans on phones, only the part in view counts) */
 function tutRect(el){const b=el.getBoundingClientRect(),yw=el.closest('.yardwrap')||el.closest('.swipe');if(!yw)return b;const w=yw.getBoundingClientRect(); // only the part in view counts (the academy pans; the cat/chat panels swipe)
@@ -38,7 +38,7 @@ function tutPrep(d){
   else if(!wantDoor&&tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}
   if(['stall','scrub','pile','cat','shoo','catch','dogshoo'].includes(d.at)){const sel=tutSel(d.at),t=sel&&(tutFind(sel)||document.querySelector(sel));if(t){const fr=$('floor').getBoundingClientRect(),r=t.getBoundingClientRect();
     if(fr.width)panTo((r.left+r.width/2-fr.left)/fr.width*100,(r.top+r.height/2-fr.top)/fr.height*100,true);}}
-  if(['twin','smell','back','street'].includes(d.at))panTo(45,-6,true);} // the street
+  if(['twin','smell','back','street','frclient'].includes(d.at))panTo(45,-6,true);} // the street
 /* ===== STILL PICTURES: the treat rush and the dog get explained with a snapshot before the action plays ===== */
 const tutCat=(c,x,y,k,flip)=>`<g transform="translate(${x} ${y}) scale(${flip?-k:k} ${k})">${catArt(0,0,c)}</g>`;
 const tutPill=(x,y,t,w)=>`<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-9" width="${w}" height="16" rx="8" fill="#ffd34d" stroke="#fff" stroke-width="2"/><text y="3.5" text-anchor="middle" class="tutpill">${t}</text></g>`;
@@ -67,8 +67,8 @@ function tutClose(){if(!tutCur)return;const {key,d}=tutCur;tutMark(key);tutHide(
   if(tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}
   if(stacked.matches&&d.tab&&d.tab!=='cats')$('side').dataset.tab='cats';
   if(d.at==='phone'&&key!=='text')setTimeout(()=>{if(!tutCur)hushOff();},TIP_SHOW*1000);
-  if(key==='done'){S.tut.stage=6;S.tut.practiceDone=true;save();}}
-function tutSkip(){S.tut.off=true;while(S.queue.length<CFG.queueSize)S.queue.push(newOffer());save();lastKey='';render(); // everything is on now, and the line fills up
+  if(key==='done'){S.tut.stage=6;S.tut.doneDay=S.day;S.tut.practiceDone=true;save();}}
+function tutSkip(){S.tut.off=true;S.tut.skipDay=S.day;save();lastKey='';render(); // everything is on now; the street starts empty and a client comes every CFG.skipArriveDays days (Phill)
   tutHide();tutPending=null;if(tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}}
 /* where the card goes: next to what it points at, inside the screen half it's on (foldables open like a book or a laptop) */
 function tutArea(x,y){const W=innerWidth,H=innerHeight,v=window.viewport&&window.viewport.segments;
@@ -105,13 +105,11 @@ const STEPS={
   1:[{k:'hi'},{k:'treat'},{k:'stars'}],
   2:[{k:'arrive',ready:()=>S.queue.some(plain)},{k:'chat',ready:()=>!!selClientCat()}],
   3:[{k:'line',ready:()=>S.queue.length>0},{k:'expel',ready:()=>!!selClientCat()}],
-  4:[{k:'rush',show(){tutShow('rush');if(!feast&&tutCur){tutCur.d={...tutCur.d,at:null};tutPlace(true);}}}, /* explained with its pictures; the real thing comes later */ {k:'escape',ready:()=>!!idleClientW()&&!noteId(),cue(){startEscape(idleClientW());}}],
-  5:[{k:'french',ready:()=>!noteId(),cue(){let o=S.queue.find(q=>q.french&&!q.dog);
+  4:[{k:'rush',show(){tutShow('rush');if(!feast&&tutCur){tutCur.d={...tutCur.d,at:null};tutPlace(true);}}}, /* explained with its pictures; the real thing comes later */ {k:'escape',ready:()=>!!idleClientW(),cue(){startEscape(idleClientW());}}],
+  5:[{k:'french',cue(){let o=S.queue.find(q=>q.french&&!q.dog);
       if(!o){o=newOffer();for(let n=0;n<30&&(o.dog||twinOf(o));n++)o=newOffer();delete o.dog;Object.assign(o,{french:true,name:pick(FRENCH.names),fee:Math.round(feeFor(o.pers,true))});
-        if(S.queue.length>=CFG.queueSize)S.queue[S.queue.length-1]=o;else S.queue.push(o);}
-      const[a,b]=pick(FR_PRAISE),f=t=>t.replaceAll('{name}',o.name);o.frKind='praise';(o.chat=o.chat||[]).push({from:'owner',text:f(a),tr:f(b),kind:'praise'});save();
-      sayOwner(o,f(a),true,'praise');lastKey='';render();}},
-    {k:'twins',ready:()=>clientIn().some(c=>!c.reunited&&!twinOf(c))&&!noteId(),cue(){const t=clientIn().find(c=>!c.reunited&&!twinOf(c));let o=newOffer();for(let n=0;n<30&&o.dog;n++)o=newOffer();
+        if(S.queue.length>=CFG.queueSize)S.queue[S.queue.length-1]=o;else S.queue.unshift(o);}save();lastKey='';render();}}, /* a French client joins the line (no texts in the tutorial) */
+    {k:'twins',ready:()=>clientIn().some(c=>!c.reunited&&!twinOf(c)),cue(){const t=clientIn().find(c=>!c.reunited&&!twinOf(c));let o=newOffer();for(let n=0;n<30&&o.dog;n++)o=newOffer();
       delete o.dog;Object.assign(o,{french:false,pers:t.pers,color:t.color,stripe:t.stripe,name:pick(NAMES.filter(n=>n!==t.name)),fee:Math.round(feeFor(t.pers,false)*(1+TWIN.feeBonus))});
       if(S.queue.length>=CFG.queueSize)S.queue[S.queue.length-1]=o;else S.queue.unshift(o);save();lastKey='';render();}}]};
 /* days of free play before the next stage starts (TUTORIAL.days: after T2, T3, T4) */
@@ -124,7 +122,7 @@ const EVENTS=[
   ['escape',()=>{const w=[...walkers.values()].find(x=>x.mode==='escape');return nameOf(w&&catOfW(w));},4],
   ['rush',()=>!!feast,4],
   ['sulk',()=>nameOf(S.slots.map(s=>s.cat).find(x=>x&&x.sulkUntil>S.day)),4],
-  ['french',()=>{const o=who(noteId());return o&&o.french&&!o.giftOffer&&nameOf(o);},5],
+  ['french',()=>nameOf(S.queue.find(q=>q.french&&!q.dog)),5],
   ['twins',()=>{const o=S.queue.find(q=>twinOf(q));return o&&{name:twinOf(o).name,id:o.id};},5],
   ['reunite',()=>tutFind(TUT_AT.reunite),5],
   ['missed',()=>(S.missed||0)>0,2],

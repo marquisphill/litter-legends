@@ -8,6 +8,7 @@ An owner texts and is upset (a complaint),talk,sounds/client_talk.mp3,"You, then
 (removed) A new client complains about the litter smell,-,-,-,Removed,"Smelly litter now only lowers the new client's price (Phill, 2026-11-28): no complaint message, so no sound",,,
 "Give a treat (profile button, shop, feeding a cat in the treat rush)",treat,sounds/give_treat.wav,You (byte-identical to what you delivered),Has its own sound,"None (""Give treat_v2.wav"")",,,
 Give treat with no treats and not enough coins,notreats,sounds/no_treats.wav,You (byte-identical to what you delivered),Has its own sound,None,,,
+Give treat to a napping cat (refused),notreats + caught,sounds/no_treats.wav + sounds/escape_caught.wav,You (byte-identical to what you delivered),Borrows both files together (Phill asked 2026-11-28),None,,,
 An owner raises their price (agrees to pay more),coins,sounds/client_coins.wav,You (byte-identical to what you delivered),Has its own sound,"None (""client give coins.wav"")",,,
 An owner donates treats (also the treat gift at a reunion),gifttreat,sounds/client_gives_treats.wav,You (byte-identical to what you delivered),Has its own sound,"None (""client gives treats to academy.wav""). Plays a little louder than the rest (GIFTTREAT_VOL 0.9; other sounds 0.6)",,,
 A new stall opens (the flush on its own),flush,sounds/toilet_flush.wav,You (byte-identical to what you delivered),Has its own sound,"None. Plays alone, no level-up sound on top (Phill, 2026-11-28)",,,

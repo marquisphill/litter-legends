@@ -18,6 +18,8 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.waitForTimeout(800);
     ok(await page.evaluate(() => walkers.get(S.slots[0].cat.id).el.classList.contains('napping')), 'the cat lies still with 💤 over it');
     await page.screenshot({ path: `${OUT}/rules-${size}-nap.png` });
+    r = await page.evaluate(() => { _sounds.length = 0; const c = S.slots[0].cat, t = S.treats, k = c.comfort; S.treats = 5; const b = document.querySelector('#catdetail [data-act="treat"]'); if (b) b.click(); return { has: !!b, same: S.treats === 5 && c.comfort === k, snd: _sounds.map(x => x.name || x) }; });
+    ok(r.has && r.same && r.snd.includes('notreats') && r.snd.includes('caught'), `a napping cat can't get a treat: nothing spent, sounds ${JSON.stringify(r.snd)}`);
     const c0 = await page.evaluate(() => { const c = S.slots[0].cat, a = c.comfort; nextDay(); return [a, c.comfort]; });
     ok(c0[0] === c0[1], 'it learns nothing while napping');
     r = await page.evaluate(() => { const c = S.slots[0].cat; S.day = c.napUntil; c.comfort = 50; lastKey = ''; render(); return { napping: napping(c), odds: odds(c), raw: Math.min(CFG.maxOdds, .5) }; });
@@ -68,6 +70,14 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => document.querySelector('#gameover [data-act="restart"]').click()); await page.waitForTimeout(600);
     ok(await page.evaluate(() => !S.over && !$('gameover') && S.day === 1), 'Start over begins a new game');
 
+    // 6) no client texts during big moments
+    await page.waitForTimeout(2500); // the last walk-off finishes
+    r = await page.evaluate(() => { const orig = sayOwner; let n = 0; sayOwner = () => { n++; return false; }; tutLast = 0; $('phone').classList.remove('show'); while (S.queue.length < 3) S.queue.push(newOffer());
+      const hold = {}; const tries = f => { n = 0; f(true); for (let k = 0; k < 60; k++) showTip(); f(false); return n; };
+      hold.free = tries(() => {}); hold.grad = tries(on => on ? celebrating.add('x') : celebrating.delete('x')); hold.reunite = tries(on => reuniting = on);
+      hold.window = tries(on => on ? (openModal = 'help') : (openModal = null));
+      sayOwner = orig; clearTimeout(tipTimer); scheduleTip(); return hold; });
+    ok(r.free > 0 && !r.grad && !r.reunite && !r.window, `clients hold their texts during a graduation, a reunion or an open window (${JSON.stringify(r)})`);
     // 6) phone buzz
     ok(!errors.length, 'no errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
     await browser.close();

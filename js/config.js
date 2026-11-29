@@ -567,6 +567,7 @@ const WALKOUT={everyHours:12,firstPairStars:.5,pairStars:1,backPerDay:1,
   log:'🚶 {name}\'s owner got tired of waiting with nobody being trained and walked away.',loss:'⭐ {n} clients walked away: you lost {s} star.',
   over:'Game over',overText:'Nobody is left in line and the academy is empty. Start over and give those cats the training they deserve!',again:'Start over'};
 const SWEEP_VOL=.3;      // broom sweep volume (the other sound effects play at .6)
+const WHISPER_MUSIC={fadeIn:2,fadeOut:1}; // seconds: while the Cat whisperer is on, the main theme crossfades to Phill's whisper version over fadeIn, and back over fadeOut when it runs out (Claude's picks)
 const SFX_DUCK=.3;       // while the star sound plays, other sound effects play at this share of their volume
 
 /* ===== TUTORIAL (js/tutorial.js). Practice run: on a new game the player just plays with Corner and Panela, and cards pop up

@@ -219,6 +219,8 @@ STAR_EQ.midQ,Sound,Star sound: mid boost width (Q),0.9,,Q,Lower = wider
 STAR_EQ.highHz,Sound,Star sound: high boost from,6000,,Hz,
 STAR_EQ.highDb,Sound,Star sound: high boost,3,,dB,
 SFX_DUCK,Sound,Other sound effects during the star sound,0.3,,× volume,Turned down while the star sound plays
+WHISPER_MUSIC.fadeIn,Sound,Whisper theme fade in,2,,seconds,Main theme crossfades to the whisper version when the Cat whisperer starts
+WHISPER_MUSIC.fadeOut,Sound,Whisper theme fade out,1,,seconds,Back to the main theme when the Cat whisperer runs out
 STALLUP.delay,New stall celebration,Shows up after the flush,700,,ms,The stall pops on the floor first
 STALLUP.show,New stall celebration,Stays up,5000,,ms,Taps close it after the runway; ✕ any time
 STALLUP.showReduce,New stall celebration,Stays up with reduced motion,2600,,ms,

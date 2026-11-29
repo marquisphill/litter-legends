@@ -71,7 +71,7 @@ Object.keys(CHARS).forEach(k=>['','_body','_tail','_earL','_earR'].forEach(p=>pr
 const catImg=c=>`cast/img/${c.char}.webp`;
 /* a cat in parts: tail and ears behind the body, each turning around its own pivot (cast/img/parts.json) */
 function rigHTML(char){const m=PARTS[char]||{},o=k=>m[k]?`transform-origin:${m[k][0]}% ${m[k][1]}%`:'';
-  return `<div class="rig"><img class="p tail" style="${o('tail')}" src="cast/img/${char}_tail.webp" alt=""><img class="p earL" style="${o('earL')}" src="cast/img/${char}_earL.webp" alt=""><img class="p earR" style="${o('earR')}" src="cast/img/${char}_earR.webp" alt=""><img class="p main" src="cast/img/${char}_body.webp" alt=""></div>`;}
+  return `<div class="rig ${char}"><img class="p tail" style="${o('tail')}" src="cast/img/${char}_tail.webp" alt=""><img class="p earL" style="${o('earL')}" src="cast/img/${char}_earL.webp" alt=""><img class="p earR" style="${o('earR')}" src="cast/img/${char}_earR.webp" alt=""><img class="p main" src="cast/img/${char}_body.webp" alt=""></div>`;}
 /* the academy itself, in the main game's look: sky street, IN tab, butter checker floor, js/art.js furniture */
 function buildScene(){
   const add=(cls,x,y,w,h,html,z)=>{const e=el(cls,html);e.style.cssText+=`;width:${w}px;height:${h}px;transform:translate(${x}px,${y}px);z-index:${z||1}`;return e;};

@@ -222,6 +222,7 @@ add('Escapes', [
 add('Tutorial', [
   ['TUTORIAL.days.0', 'Free play before T3', 'game days', 'Claude\'s pick; T2 starts at the first practice graduate'],
   ['TUTORIAL.days.1', 'Free play before T4', 'game days', 'Claude\'s pick'], ['TUTORIAL.days.2', 'Free play before T5', 'game days', 'Claude\'s pick'],
+  ['TUTORIAL.gapHours', 'Breather between tutorial cards (from T2)', 'game hours', 'Also after the first graduation before T2. Claude\'s pick'],
 ]);
 add('Advance spam', [
   ['SPAM.presses', 'Presses that count as spam', 'presses', 'On one cat, within the window (Claude\'s pick)'], ['SPAM.windowSec', 'Spam window', 'real sec', 'Claude\'s pick'],

@@ -575,7 +575,9 @@ const SFX_DUCK=.3;       // while the star sound plays, other sound effects play
    at = what the card points at; tab = the phone tab it opens; Next-less cards wait for the player to do the thing.
    {cat} = the cat (or owner's cat) the card is about. The game clock waits while a card is up */
 const TUTORIAL={on:true,
-  days:[1,2,2], // game days of free play before T3, T4 and T5 start (Claude's picks); T2 starts when the first practice cat graduates
+  days:[2,3,3], // game days of free play before T3, T4 and T5 start (Phill: spread out; Claude's picks); T2 starts when the first practice cat graduates
+  gapHours:12,  // from T2 on: at least this many game hours between two tutorial cards (and after the first graduation before T2), so the player gets breathing room (Claude's pick)
+  waitKeys:['sulk','twins','reunite','missed','whisper','dirty','mess','lid','smell','back','prep','rushday','pros','french'], // first-time cards that wait for that gap too (the rest show the moment it happens: rush, escape, dog, nap, golden, gift)
   cards:{
     hi:{at:'advance',title:'Welcome to Chat le Tub! 🐾',text:"Meet **Corner** and **Panela**, your very own cats. Watch them: a cat that's ready **hangs by its stall**, **wags fast** and **stands tall**. When one looks ready, hit **Advance** to move it a stage closer to the toilet!"},
     advUp:{at:'pips',title:'Nailed it! 🎉',text:"{cat} moved up a stage! 7 stages and they're on the big-kid toilet. Heads up: every stage is a little harder than the last."},

@@ -72,10 +72,10 @@ img{display:block;user-select:none;-webkit-user-drag:none}
 .lockdoor{cursor:pointer;pointer-events:auto}
 .lockdoor .price{position:absolute;left:50%;bottom:28%;transform:translateX(-50%) scale(var(--ui,1));background:var(--cream);border-radius:12px;padding:2px 10px;font-size:20px;font-weight:600;white-space:nowrap;box-shadow:0 2px 0 #c9a76c}
 .stink{pointer-events:none;font-size:calc(34px * var(--ui,1));text-align:center;color:#8aa04a;animation:stink 2s ease-in-out infinite;text-shadow:0 0 4px #fff}
-@keyframes stink{0%,100%{opacity:.3;transform:translateY(4px)}50%{opacity:1;transform:translateY(-6px)}}
+@keyframes stink{0%,100%{opacity:.3;translate:0 4px}50%{opacity:1;translate:0 -6px}}
 .scrub{transform-origin:50% 100%;scale:var(--ui,1);width:64px;height:64px;border-radius:50%;background:var(--cream);box-shadow:0 3px 0 #c9a76c,0 0 0 3px #fff;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;cursor:pointer;animation:wob 1.2s ease-in-out infinite}
 .scrub small{font-size:15px;font-weight:600}
-@keyframes wob{50%{transform:scale(1.08) rotate(-6deg)}}
+@keyframes wob{50%{rotate:-8deg}}
 
 /* cats */
 .cat{cursor:pointer}

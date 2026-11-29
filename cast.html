@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat le Tub · Princess, Leek & Dave</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cast/cast.css?v=202611291632">
+</head>
+<body>
+<!-- Character demo: Phill's Princess, Leek and Dave in the academy view, in the main game's look. The real game is index.html; this page is separate. -->
+<div class="app" id="app">
+  <header class="hud" id="hud">
+    <div class="ribbon"><div class="stars" id="stars"></div><div class="starnote" id="starnote"></div></div>
+    <div class="chips">
+      <div class="chip day"><i class="ce">📅</i><span>Day <b id="day">1</b></span><i class="clock"><i id="clock"></i></i></div>
+      <div class="chip coins"><i class="ce">🪙</i><b id="coins">0</b></div>
+      <div class="chip treats"><i class="ce">🐟</i><b id="treats">0</b></div>
+      <button class="chip mute" id="mute" data-act="mute" aria-label="Sound on or off">🔊</button>
+    </div>
+  </header>
+
+  <section class="yardwrap" id="yardwrap">
+    <div class="yardbox" id="yardbox"><div class="sizer" id="sizer"><div class="world" id="world"></div></div></div>
+    <button class="follow" id="follow" data-act="follow" aria-label="Follow the selected cat">🎯</button>
+  </section>
+
+  <nav class="nav" id="nav">
+    <button data-act="sheet" data-sheet="cats"><i class="ne">🐱</i><span>Cats</span></button>
+    <button data-act="sheet" data-sheet="chat"><i class="ne">💬</i><span>Chat</span><em class="badge" id="chatbadge"></em></button>
+    <button data-act="sheet" data-sheet="contracts"><i class="ne">📜</i><span>Contracts</span><em class="badge" id="linebadge"></em></button>
+    <button data-act="sheet" data-sheet="shop"><i class="ne">🛒</i><span>Shop</span></button>
+  </nav>
+
+  <button class="contract" id="contract" data-act="sheet" data-sheet="contracts"></button>
+  <section class="catcard" id="catcard"></section>
+  <section class="shoprow" id="shoprow"></section>
+
+  <div class="sheet" id="sheet" aria-hidden="true"><div class="sheetbox" id="sheetbox"></div></div>
+  <button class="notif" id="notif" data-act="notif"></button>
+  <div class="celeb" id="celeb"></div>
+</div>
+<script src="js/config.js?v=202611291632"></script>
+<script src="js/art.js?v=202611291632"></script>
+<script src="js/audio.js?v=202611291632"></script>
+<script src="cast/cast.js?v=202611291632"></script>
+</body>
+</html>

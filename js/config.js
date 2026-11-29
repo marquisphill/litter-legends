@@ -369,6 +369,12 @@ const TIP_SHOW=4;        // seconds a tip stays up
 const GIFTTREAT_VOL=.9;  // 'client gives treats to academy' volume (the other sound effects play at .6)
 const BUZZ_VOL=.2;       // phone buzz for an upset owner's text (Phill, 2026-11-29: much quieter than the other sound effects at .6)
 const STAR_VOL=.8;       // 'the academy earns a star' volume (Phill, 2026-11-29: a little louder than the other sound effects at .6)
+const STALLUP={   // the big center-screen celebration when a new stall opens (Phill, 2026-11-29; timings are Claude's pick)
+  delay:700,       // ms after the flush before it comes up (the stall pops on the floor first)
+  show:5000,       // ms it stays up (tap to close sooner)
+  showReduce:2600, // ms it stays up with reduced motion
+  title:'New stall!',sub:'Room for one more cat 🐾',
+  lvlTitle:'Level up! New stall',lvlSub:'Corner and Panela graduated. This stall is on the house!'};
 const STAR_EQ={      // star sound tone boost, done at playback (the file is untouched) (Phill, 2026-11-29: boost the mid/high range slightly; numbers are Claude's pick)
   midHz:2500,midDb:2,midQ:.9, // a gentle bump around the middle-high range
   highHz:6000,highDb:3,       // and a little more sparkle above this

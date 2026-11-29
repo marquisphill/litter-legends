@@ -599,7 +599,7 @@ const phoneNote=(o,line,buzz,kind)=>notify(o,line,buzz,kind);
   addEventListener('pointerup',()=>{if(y0==null)return;el.style.transition='';const swiped=dy<-30;y0=null;if(swiped){el.dataset.swiped='1';hushOff();setTimeout(()=>{el.style.transform='';delete el.dataset.swiped;},350);}else el.style.transform='';});
   el.addEventListener('click',e=>{if(el.dataset.swiped){e.stopPropagation();e.preventDefault();}},true);})();
 function showTip(){scheduleTip();
-  if(document.hidden||$('phone').classList.contains('show')||reuniting||tutPause())return;
+  if(document.hidden||$('phone').classList.contains('show')||reuniting||stallShow||tutPause())return; // no client texts during a reunion or the new-stall celebration
   /* twins around: their owners keep bringing up the long-lost twin */
   {const tw=clientCats().filter(x=>twinOf(x));if(tw.length&&Math.random()<TWIN.talkChance){const o=pick(tw),[line,tr]=twinLine(o);
     if(sayOwner(o,line,true,'twin')){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,twin:true});save();lastKey='';render();}return;}}
@@ -670,11 +670,34 @@ function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{co
         const res=releaseGraduate(c.id);if(res==='levelup')levelUp();
         else if(res&&res.stay){const w2=walkers.get(c.id);if(w2){w2.el.classList.remove('celebrate','glow');w2.wait=0;}lastKey='';render();sayOwner(c,res.line,true,'reply');return;}
         render();},T.settle);});},T.glow);},T.celebrate);}
-function levelUp(){levelUntil=Date.now()+3500;newStall();setTimeout(render,3600);}
-/* a new stall opens: flush + celebration sound, the stall pops with confetti */
-function newStall(){playSound('flush'); // just the toilet flush (Phill: don't layer the level-up sound)
+function levelUp(){levelUntil=Date.now()+3500;newStall(true);setTimeout(render,3600);}
+/* a new stall opens: the toilet flush, the stall pops with confetti on the floor, then the big center-screen celebration (stallUp) */
+let stallShow=0; // a new-stall celebration is waiting or on screen (tutorial cards and the star wait for it)
+function newStall(lvl){playSound('flush'); // just the toilet flush (Phill: don't layer the level-up sound)
   const i=S.slots.length-1;
-  FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce){confetti(st,36);ripple(st);}}},50);}
+  FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce){confetti(st,36);ripple(st);}}},50);
+  stallShow++;setTimeout(()=>stallUp(lvl),reduce?200:STALLUP.delay);}
+
+/* ===== A NEW STALL: the new toilet bursts into the middle of the screen with rays, party poppers and confetti (Phill, 2026-11-29) =====
+   waits while a tutorial card or a star is up; its music (newstall, Phill's file to come) silences the main theme while it plays */
+function stallUp(lvl){if(tutPause()||document.querySelector('.starup')){setTimeout(()=>stallUp(lvl),400);return;}
+  const n=S.slots.length,max=CFG.maxStalls,box=document.createElement('div');
+  playSound('newstall');box.className='stallup';box.setAttribute('role','status');
+  box.innerHTML=`<div class="stallcard">${reduce?'':'<span class="rays stallrays"></span>'}<div class="stallbig">${stallArt(null,false)}<span class="stallbow" aria-hidden="true">${BOW_SVG}</span></div>
+    <div class="stalltitle">${lvl?STALLUP.lvlTitle:STALLUP.title}</div>
+    <div class="stallrow">${Array.from({length:Math.max(n,max)},(_,k)=>`<i class="${k<n-1?'on':k===n-1?'new':''}">${stallArt(null,k>=n)}</i>`).join('')}</div>
+    <div class="stallsub">${lvl?STALLUP.lvlSub:STALLUP.sub}</div></div>`;
+  document.body.appendChild(box);const big=box.querySelector('.stallbig');
+  if(!reduce){setTimeout(()=>{confetti(big,50);ripple(big);},450);setTimeout(()=>twinkles(big,1800),600);
+    setTimeout(()=>{popper(0,innerHeight,1);popper(innerWidth,innerHeight,-1);},700);setTimeout(()=>{popper(0,innerHeight*.55,1);popper(innerWidth,innerHeight*.55,-1);},1500);}
+  let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>{box.remove();stallShow=Math.max(0,stallShow-1);},450);};
+  setTimeout(close,reduce?STALLUP.showReduce:STALLUP.show);box.addEventListener('click',close);}
+const BOW_SVG='<svg viewBox="0 0 80 50"><path d="M40 25 C26 6 6 4 8 22 C10 38 28 36 40 25Z M40 25 C54 6 74 4 72 22 C70 38 52 36 40 25Z" class="bowloop"/><path d="M36 27 L26 48 L33 45 L37 50 L40 30Z M44 27 L54 48 L47 45 L43 50 L40 30Z" class="bowtail"/><circle cx="40" cy="25" r="7" class="bowknot"/></svg>';
+/* a party popper from a screen edge: a fan of confetti shooting up and inward (dir 1 = to the right) */
+function popper(x,y,dir){for(let k=0;k<26;k++){const d=document.createElement('span');d.className='confetti '+['dot','ribbon','star'][k%3];d.style.background=CER_COLORS[k%CER_COLORS.length];document.body.appendChild(d);
+  const a=rand(-80,-30)*Math.PI/180,sp=rand(.35,.75)*Math.min(innerWidth,innerHeight),x1=x+dir*Math.cos(a)*sp,y1=y+Math.sin(a)*sp;
+  d.animate([{transform:`translate(${x}px,${y}px) rotate(0) scale(.5)`,opacity:1},{transform:`translate(${x1}px,${y1}px) rotate(${rand(-360,360)}deg) scale(1.2)`,opacity:1,offset:.5},
+    {transform:`translate(${x1+dir*rand(10,50)}px,${y1+rand(80,160)}px) rotate(${rand(-720,720)}deg) scale(.9)`,opacity:0}],{duration:rand(1500,2300),easing:'cubic-bezier(.15,.8,.35,1)'}).onfinish=()=>d.remove();}}
 /* a short label that floats up from an element (e.g. "+5 🐟 Donation!") */
 function floatAt(el,text,good){const c=centerOf(el,0),d=document.createElement('span');d.className='floatlabel '+(good?'gain':'loss');d.textContent=text;document.body.appendChild(d);
   const hw=d.offsetWidth/2+8;c.x=Math.min(innerWidth-hw,Math.max(hw,c.x)); // keep it on screen
@@ -726,7 +749,7 @@ function flySprite(from,to,dur,done){if(!from||!to||!dur){done();return;}
 
 /* ===== A NEW STAR FOR THE ACADEMY: a big gold star bursts into the middle of the screen ===== */
 const STAR_SVG='<svg viewBox="0 0 100 96" aria-hidden="true"><path d="M50 4l13.6 28.2 30.9 4.2-22.6 21.6 5.6 30.8L50 74.1 22.5 88.8l5.6-30.8L5.5 36.4l30.9-4.2z"/></svg>';
-function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySelector('.starup')){STARUP.unshift(n);setTimeout(starUp,1500);return;}
+function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySelector('.starup')||stallShow){STARUP.unshift(n);setTimeout(starUp,1500);return;}
   const lvl=n==='level',legend=!lvl&&n>=5,box=document.createElement('div');playSound(lvl?'level':'star');box.className='starup'+(lvl?' levelup':'');box.setAttribute('role','status');
   box.innerHTML=`<div class="starcard">${reduce?'':'<span class="rays starrays"></span>'}<div class="starbig">${STAR_SVG}<b>${lvl?1:n}</b></div>
     <div class="startitle">${lvl?'🏁 Level 1 complete!':legend?'🏆 Litter Legend!':`${n}-star academy!`}</div>

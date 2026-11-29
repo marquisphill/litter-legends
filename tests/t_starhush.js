@@ -7,7 +7,7 @@ const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-
   const browser = await chromium.launch({ executablePath: CHROME, args: ['--autoplay-policy=no-user-gesture-required'] });
   const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
   const errors = []; page.on('pageerror', e => errors.push(e.message));
-  await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => localStorage.clear()); await page.goto('http://localhost:8765/index.html');
+  await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html')); await page.evaluate(() => localStorage.clear()); await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html'));
   await page.evaluate(() => { ESCAPE.idleSec = 1e9; startAudio(); });
   let ready = false; for (let k = 0; k < 60 && !ready; k++) { await page.waitForTimeout(250); ready = await page.evaluate(() => !!Audio_.music && !!Audio_.buffers.star); }
   ok(ready, 'music is playing and the star sound is loaded');

@@ -12,7 +12,7 @@ const CHROME = process.env.CHROME || (fs.existsSync('/usr/bin/google-chrome') ? 
   if (!real) await page.route('**/music/main_theme_whisper.wav', r => r.fulfill({ path: 'music/main_theme.wav', contentType: 'audio/wav' })); // stand-in until the file is in
   await page.addInitScript(() => { window._mstarts = []; const st = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (when) { if (this.buffer && this.buffer.duration > 20) _mstarts.push(when); return st.apply(this, arguments); }; });
-  await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => localStorage.clear()); await page.goto('http://localhost:8765/index.html');
+  await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html')); await page.evaluate(() => localStorage.clear()); await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html'));
   await page.evaluate(() => { ESCAPE.idleSec = 1e9; startAudio(); });
   let ready = false; for (let k = 0; k < 60 && !ready; k++) { await page.waitForTimeout(250); ready = await page.evaluate(() => !!Audio_.music); }
   const g = () => page.evaluate(() => ({ w: Audio_.whisperGain && Audio_.whisperGain.gain.value, m: Audio_.mainGain.gain.value }));

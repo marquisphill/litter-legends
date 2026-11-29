@@ -67,7 +67,7 @@ const STALL_WAIT = 8200;
       s.slots = [{ cat: cat(1) }, { cat: null }, { cat: cat(2) }, { cat: null }, { cat: cat(3) }, { cat: cat(4) }];
       localStorage.setItem(KEY, JSON.stringify(s));
     });
-    await page.goto('http://localhost:8765/index.html'); await page.waitForTimeout(600);
+    await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html')); await page.waitForTimeout(600);
     const m = await page.evaluate(() => ({ n: S.slots.length, names: S.slots.map(s => s.cat && s.cat.name), coins: S.coins, up: S.up, log: S.log[0] }));
     ok(m.n === 4 && m.names.filter(Boolean).length === 4, `4 stalls, every cat kept: ${m.names.join(', ')}`);
     ok(m.coins === 120 + 80 + 200 + 600 + 900, `refund ${m.coins} coins (flush 120 + litter 280 + stalls 5 and 6: 1500)`);

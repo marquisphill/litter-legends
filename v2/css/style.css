@@ -1,0 +1,1066 @@
+/* VOICE: dreamy, soft, playful — a pastel paper diorama with glitchy 8-bit cats.
+   IDEA: the academy is cut from layered paper; the cats are pixel sprites with an RGB-split glow.
+   PICTURE: the floor plan as a paper sheet; drifting paper "cloud" cut-outs behind it.
+   COLOUR and TYPE: pastel blues + whites, deep yellow only for what matters (Advance). Fredoka (rounded, clear digits) + Nunito.
+   LAYOUT: one screen, no scroll. Academy left; right panel: HUD, door, big cat profile + Advance, shop. */
+
+/* ===== PALETTE — tweak these to restyle ===== */
+:root{color-scheme:light;
+  --sky:#e4f1fc;--sky2:#d2e6f8;--paper:#ffffff;--paper2:#f5faff;--line:#d7e7f6;
+  --blue:#a9d0f1;--blue2:#7fb4e3;--blue3:#4f8fcb;--ink:#2b3a55;--soft:#7d8fae;
+  --gold:#f2b400;--gold2:#ffd23f;--golddk:#a87a00;--coral:#f0849a;
+  --sh:0 1px 0 rgba(43,58,85,.05),0 8px 18px -8px rgba(43,58,85,.28);
+  --stack:0 4px 0 #e8f2fb,0 8px 0 #d9e9f7;
+  --porcelain:#ffffff;--porcelain-edge:#b7c9de;--box:#6fa8dc;--litter:#f3e3b8;--stool:#c9a27c;--water:#7fc3ef;
+  --gap:clamp(8px,1.1vw,14px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:600 15px/1.35 Nunito,system-ui,sans-serif;overflow:hidden;
+  background:linear-gradient(180deg,#eef7fe 0%,var(--sky) 45%,var(--sky2) 100%)}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ===== PAPER CUT-OUT BACKGROUND ===== */
+.paperbg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.paperbg svg{position:absolute;filter:drop-shadow(0 4px 0 rgba(127,180,227,.25)) drop-shadow(0 10px 14px rgba(43,58,85,.10))}
+.drift{left:-5%;width:110%;height:26vh;bottom:-2vh}
+.drift.a{fill:#f8fcff;animation:sway1 40s ease-in-out infinite alternate}
+.drift.b{fill:#e9f3fd;bottom:-8vh;height:22vh;animation:sway1 55s ease-in-out infinite alternate-reverse}
+.puff{fill:#ffffff;width:clamp(120px,14vw,240px)}
+.p1{top:6vh;left:6vw;animation:float1 26s ease-in-out infinite alternate}
+.p2{top:14vh;left:44vw;width:clamp(90px,10vw,170px);fill:#f3f9ff;animation:float1 34s ease-in-out infinite alternate-reverse}
+.p3{top:58vh;left:2vw;width:clamp(80px,9vw,150px);fill:#f6fbff;animation:float1 30s ease-in-out infinite alternate}
+@keyframes sway1{to{transform:translateX(-4%)}}
+@keyframes float1{to{transform:translate(4vw,1.5vh)}}
+
+/* ===== ONE-SCREEN SHELL ===== */
+.app{position:relative;z-index:1;height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr);max-width:1600px;margin:0 auto;padding:var(--gap)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27vw,380px);gap:var(--gap);min-height:0}
+.stage{display:flex;flex-direction:column;min-height:0}
+.yardwrap{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+.yard{position:relative;aspect-ratio:16/11;width:min(100cqw,calc(100cqh * 16 / 11))}
+
+/* street + clients */
+.street{position:absolute;left:2%;right:2%;top:0;height:15%;background:var(--sky2);border-radius:26px 26px 0 0;
+  background-image:radial-gradient(circle at 20px 120%,#c3dcf3 18px,transparent 19px);background-size:40px 100%;background-repeat:repeat-x}
+#clients{position:absolute;left:max(21%,88px);bottom:0;top:4%;display:flex;gap:3%;align-items:flex-end}
+.client{position:relative;height:100%;aspect-ratio:64/104;padding:0;background:none;border:0;box-shadow:none;cursor:pointer;min-height:0;transition:transform .2s;
+  filter:drop-shadow(1.2px 0 0 rgba(255,90,180,.45)) drop-shadow(-1.2px 0 0 rgba(60,200,255,.5))}
+.client svg{width:100%;height:100%;display:block}
+.client:hover,.client.sel{transform:translateY(-6%)}
+.client.sel::after{content:'';position:absolute;left:12%;right:12%;bottom:-3%;height:9%;border-radius:50%;border:3px solid var(--gold)}
+
+/* client speech bubble */
+  font:700 clamp(12px,1.2vw,18px)/1.28 Nunito,sans-serif;box-shadow:var(--sh);opacity:0;transform:translateX(-8px);transition:opacity .3s,transform .3s;pointer-events:none;z-index:150}
+:root{--talk:#4b9fe1}
+.tiphaggle{flex:none;min-height:36px;padding:3px 12px;font-size:13px;background:#fff3c4;box-shadow:0 2px 0 var(--gold);border-radius:999px}
+.client.talking{animation:talk .35s ease-in-out infinite alternate}
+.client .mood{position:absolute;top:-4%;left:-12%;font-size:clamp(12px,1.2vw,18px);line-height:1}
+.client.talking::before{content:'💬';position:absolute;top:0;right:0;font-size:clamp(14px,1.45vw,22px);line-height:1;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 1px 2px rgba(0,0,0,.25));z-index:2}
+.client.talking::after{content:'';position:absolute;left:8%;right:8%;bottom:-3%;height:9%;border-radius:50%;border:3px solid var(--talk);box-shadow:0 0 8px var(--talk)}
+.client.hush{opacity:.5;filter:saturate(.55)}
+.client{transition:transform .2s,opacity .25s,filter .25s}
+@keyframes talk{to{transform:translateY(-3%)}}
+/* the floor is a stacked sheet of paper */
+/* academy floor: warm butter tiles so the play area pops against the blue sky */
+#floor{position:absolute;left:0;right:0;bottom:0;top:15%;border-radius:22px;background-color:#fff6dc;
+  background-image:conic-gradient(#fdeebf 25%,transparent 0 50%,#fdeebf 0 75%,transparent 0);background-size:52px 52px;
+  box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 9px #f3dca0,0 4px 0 #f0d896,0 8px 0 #e6c977,var(--sh)}
+.entrance{position:absolute;left:2.5%;top:-5%;width:12%;min-width:56px;height:10%;background:var(--gold2);border-radius:10px;
+  display:grid;place-items:center;font:700 clamp(12px,1.3vw,18px) Fredoka,Nunito,sans-serif;color:var(--ink);box-shadow:0 3px 0 var(--gold),var(--sh);z-index:2}
+#decor,#stalls,#cats,#mess,#fx{position:absolute;inset:0;pointer-events:none}
+#fx{overflow:hidden;border-radius:22px}
+.furn{position:absolute}.furn svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 2px 0 rgba(168,122,0,.18)) drop-shadow(0 5px 6px rgba(43,58,85,.14))}
+.furn.rug svg{filter:none}.furn.board svg{filter:drop-shadow(0 2px 0 rgba(43,58,85,.15))}
+#stalls>*,#cats>*,#mess>*{pointer-events:auto}
+#alerts{position:absolute;top:4%;left:50%;transform:translateX(-50%);z-index:120;display:flex;gap:6px;pointer-events:none;width:max-content;max-width:94%;flex-wrap:wrap;justify-content:center}
+.alert{white-space:nowrap;background:var(--coral);color:#fff;border-radius:999px;padding:6px 16px;font:700 18px Fredoka,Nunito,sans-serif;box-shadow:0 3px 0 #d0657c,var(--sh);animation:bob 1s ease-in-out infinite alternate}
+.alert.win{background:var(--gold2);color:var(--ink);box-shadow:0 3px 0 var(--gold),var(--sh)}
+@keyframes bob{to{transform:translateY(-4px)}}
+
+/* stalls: paper arches */
+.stall{position:absolute;bottom:1.5%;aspect-ratio:1}
+.stall svg{width:100%;height:auto;display:block;filter:drop-shadow(0 3px 0 #d9e9f7) drop-shadow(0 6px 8px rgba(43,58,85,.12))}
+.stall.locked{opacity:.55}
+.stall.yay{animation:pop .6s}.stall.oops{animation:shake .5s}
+.tile{fill:var(--paper)}.tilein{fill:#e4f0fb}.drop{fill:rgba(43,58,85,.16)}.grain{fill:#d9c48e}
+.bowl{fill:var(--water)}.flush{fill:#d3e2f1}.lid{fill:#f6f9fc;stroke:var(--porcelain-edge);stroke-width:1.2}.lidline{fill:none;stroke:var(--porcelain-edge);stroke-width:1.2}
+.lock rect{fill:#bcd2e8}.lock path{stroke:#bcd2e8}
+.tagdot{stroke:#fff;stroke-width:2.5}
+
+/* walking cats: pixel sprites with an RGB-split glow */
+.walker{position:absolute;width:7.5%;min-width:42px;aspect-ratio:56/64;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;min-height:0;
+  transform:translate(-50%,-100%) scaleX(var(--face,1));filter:drop-shadow(1.6px 0 0 rgba(255,90,180,.5)) drop-shadow(-1.6px 0 0 rgba(60,200,255,.55))}
+.walker svg{width:100%;height:100%;display:block;overflow:visible}
+.walker.sel::after{content:'';position:absolute;left:14%;right:14%;bottom:-6%;height:12%;border-radius:50%;border:3px solid var(--gold)}
+.walker:active{transform:translate(-50%,-100%) scaleX(var(--face,1))}
+.shadow{fill:rgba(43,58,85,.14)}
+.pile{position:absolute;width:6%;min-width:32px;aspect-ratio:2;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;min-height:0;transform:translate(-50%,-50%);z-index:90;animation:wobble 1.2s ease-in-out infinite alternate}
+.pile svg{width:100%;height:100%;display:block}
+.float{position:absolute;bottom:42%;transform:translateX(-50%);font:700 18px Fredoka,Nunito,sans-serif;color:var(--blue3);background:var(--paper);border-radius:999px;padding:2px 12px;white-space:nowrap;box-shadow:var(--sh);animation:rise 1.4s ease-out forwards;z-index:100}
+.float.bad{color:var(--coral)}
+
+/* ===== RIGHT PANEL ===== */
+.side{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:var(--gap);min-height:0;overflow:auto;padding:2px}
+.side>.tabs{display:none}
+.hud,.door,.catpane,#ups{background:var(--paper);border-radius:20px;box-shadow:var(--stack),var(--sh)}
+/* 1. HUD */
+.hud{padding:10px 12px;display:grid;gap:8px}
+.hud h1{font-size:clamp(20px,1.7vw,26px);color:var(--blue3)}
+.hudrow{display:flex;gap:6px;align-items:center}
+.stat{flex:1;background:var(--paper2);border-radius:12px;padding:5px 10px;font-weight:800;white-space:nowrap;text-align:center}
+.stat b{font-family:Fredoka,Nunito,sans-serif;font-size:18px}
+/* the academy rating: a gold ribbon across the top of the stats with five drawn stars and what the next one needs */
+.hudrow:not(.icons){flex-wrap:wrap}
+.stat.stars{flex:1 0 100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:5px 10px;border-radius:14px;
+  background:linear-gradient(180deg,#fff8dc,#ffeaa0);box-shadow:inset 0 0 0 2px #ffd862,0 2px 0 #f0c64a;color:#7a5600;font:600 15px Fredoka,Nunito,sans-serif}
+.hstars{display:flex;gap:3px;flex:none}
+.hstar{position:relative;display:block;width:25px;height:24px}
+.hstar svg{display:block;width:100%;height:100%;overflow:visible}
+.hstar>svg path{fill:#fffaf0;stroke:#e9c766;stroke-width:7;stroke-linejoin:round}
+.hstar.on>svg path,.hfill svg path{fill:#ffc51c;stroke:#d99a00;stroke-width:7;stroke-linejoin:round;filter:drop-shadow(0 1.5px 0 #c98a00)}
+.hstar.on::after{content:'';position:absolute;left:31%;top:30%;width:18%;height:14%;border-radius:50%;background:#fff;opacity:.75;transform:rotate(-30deg);pointer-events:none}
+.hfill{position:absolute;inset:0}
+.snext{white-space:nowrap;line-height:1.1}.snext b{font:700 19px Fredoka,Nunito,sans-serif;color:#c27c00}
+.snext.max{font-weight:700;font-size:16px;color:#c27c00}
+.snext .sw{display:none}
+.stat.stars.gift{animation:stargift .9s ease-out}
+@keyframes stargift{0%{transform:none}30%{transform:scale(1.06);box-shadow:inset 0 0 0 2px #ffd862,0 0 0 4px var(--gold2),0 0 18px rgba(255,200,40,.7)}100%{transform:none}}
+.stat.coins{background:#fff6d6}
+.stat.treats{background:#e6f2fc}.stat.treats.gift{animation:gift .9s ease-out}
+@keyframes gift{0%{transform:scale(1)}30%{transform:scale(1.25);background:#fff3c4;box-shadow:0 0 0 3px var(--gold2)}100%{transform:none}}
+.hudrow.icons .iconbtn{flex:1}
+.iconbtn{background:var(--paper2);color:var(--ink);box-shadow:none;min-height:38px;padding:4px 8px;font-size:16px}
+.iconbtn b{font-family:Fredoka,Nunito,sans-serif}
+/* 2. door */
+.door{padding:8px 10px;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center}
+.doorcat{height:60px;filter:drop-shadow(1.2px 0 0 rgba(255,90,180,.45)) drop-shadow(-1.2px 0 0 rgba(60,200,255,.5))}
+.doorcat svg{width:100%;height:100%}
+.doorinfo{display:grid;gap:4px;justify-items:start;position:relative}
+.nums{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font:700 16px Fredoka,Nunito,sans-serif}.nums span{white-space:nowrap}
+.doorbtns{display:flex;gap:6px}
+.take{background:var(--blue2);color:#fff;box-shadow:0 3px 0 var(--blue3);min-height:44px;padding:6px 16px}
+.pass{background:var(--paper2);box-shadow:none;min-width:44px;padding:0;color:var(--soft)}
+.tag{font-size:12.5px;font-weight:800;background:#e8f2fc;color:var(--blue3);border-radius:999px;padding:1px 9px;white-space:nowrap}
+/* replies */
+.door{grid-template-areas:'cat info btns' 'r r r'}
+.doorcat{grid-area:cat}.doorinfo{grid-area:info}.doorbtns{grid-area:btns}
+.pane[data-p=door]{container-type:inline-size}
+.doorinfo .tag{white-space:normal}
+@container (max-width:340px){.door{grid-template-columns:48px minmax(0,1fr);grid-template-areas:'cat info' 'btns btns';row-gap:6px}.doorcat{height:50px}.doorbtns button{min-height:38px}.doorbtns .take{flex:1}}
+.talkbtn{background:linear-gradient(180deg,#6cc4ff,#3b8fe0);color:#fff;box-shadow:0 3px 0 #2a6fb3;min-width:48px;padding:0;font-size:18px}
+.talkbtn.on{outline:3px solid var(--gold2);outline-offset:2px}
+.replies{grid-area:r;display:flex;flex-wrap:wrap;gap:6px}
+.reply{flex:1 1 auto;min-height:38px;padding:4px 10px;background:var(--paper2);box-shadow:0 2px 0 var(--line);font-size:13px;display:flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap}
+.reply span{overflow:hidden;text-overflow:ellipsis}
+.num{position:relative;display:inline-flex;white-space:nowrap;align-items:baseline;gap:4px;line-height:1.25;border-radius:10px;padding:0 5px;transform-origin:left center;align-self:center}
+.num.bump{animation:bumpnum 2.2s cubic-bezier(.2,.9,.3,1) both;z-index:3}
+.num.bump.gain{--hl:#d9f5e3;--hc:#2f8f5b}.num.bump.loss{--hl:#ffe0e6;--hc:#c2456a}
+@keyframes bumpnum{0%{transform:scale(1)}12%{transform:scale(1.75);background:var(--hl);color:var(--hc);box-shadow:0 0 0 3px var(--hl)}
+  70%{transform:scale(1.5);background:var(--hl);color:var(--hc);box-shadow:0 0 0 3px var(--hl)}100%{transform:scale(1);background:transparent}}
+/* in the chat header the numbers sit tight in a row: a gentler swell that stays in its own space (the gift card in the thread spells it out) */
+.mini .num.bump{animation-name:bumpmini}
+@keyframes bumpmini{0%{transform:scale(1)}12%{transform:scale(1.1);background:var(--hl);color:var(--hc);box-shadow:0 0 0 2px var(--hl)}
+  70%{transform:scale(1.06);background:var(--hl);color:var(--hc);box-shadow:0 0 0 2px var(--hl)}100%{transform:scale(1);background:transparent}}
+.num .delta{font:700 .72em Fredoka,Nunito,sans-serif;font-style:normal;color:var(--hc);white-space:nowrap;animation:deltaup 2.2s ease-out both}
+@keyframes deltaup{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.why{align-self:start;font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;justify-self:start;animation:deltaup 2.4s ease-out both}
+.why.gain{background:#d9f5e3;color:#2f8f5b}.why.loss{background:#ffe0e6;color:#c2456a}
+.nums.mini{display:inline-flex;gap:4px;font:800 13px Nunito,sans-serif;color:var(--soft)}
+.floatlabel{position:fixed;left:0;top:0;z-index:1001;pointer-events:none;white-space:nowrap;font:700 15px Fredoka,Nunito,sans-serif;padding:3px 10px;border-radius:999px;box-shadow:var(--sh)}
+.floatlabel.gain{background:#d9f5e3;color:#2f8f5b}.floatlabel.loss{background:#ffe0e6;color:#c2456a}
+/* the cat talks back in its portrait */
+.catsay{position:relative;max-width:100%;text-align:center;background:var(--paper);border-radius:16px;padding:5px 14px;
+  font:700 clamp(13px,1.3vw,18px)/1.2 Fredoka,Nunito,sans-serif;box-shadow:var(--sh);animation:catsay 1.9s ease-out both}
+.catsay::after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--paper);border-bottom:0}
+@keyframes catsay{0%{opacity:0;transform:translateY(8px) scale(.8)}12%{opacity:1;transform:scale(1.05)}20%{transform:none}85%{opacity:1}100%{opacity:0}}
+/* phone notification from an enrolled cat's owner */
+
+
+
+.tiphaggle.golden,.giftcard.golden .acceptgift{background:linear-gradient(90deg,#fff3c4,#ffd23f);box-shadow:0 2px 0 var(--golddk)}
+.giftcard.golden{box-shadow:0 0 0 2px var(--gold2)}
+.msg.goldmsg{box-shadow:0 0 0 2px var(--gold2),0 0 12px rgba(255,210,63,.5)}
+.ptags{display:flex;gap:6px;align-items:center}
+.expel{min-height:30px;padding:2px 10px;border-radius:999px;background:var(--paper);box-shadow:none;border:1.5px solid #f3c4cf;color:#c2456a;font:800 12px Nunito,sans-serif}
+.expel.armed{background:var(--coral);color:#fff;border-color:var(--coral)}
+.dust{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:1002;background:radial-gradient(circle at 40% 35%,#ffffff,#e9e4dc 55%,#d8d1c6);box-shadow:0 0 10px rgba(200,190,175,.6)}
+.pooftext{position:fixed;left:0;top:0;pointer-events:none;z-index:1003;font:700 22px Fredoka,Nunito,sans-serif;color:#9a8f80;text-shadow:0 2px 0 #fff}
+.vet{font-size:.8em}
+.streak{font:700 12px Fredoka,Nunito,sans-serif;color:#c28a00}.streak.gold{color:#b8860b}.streak.off{color:#c2456a}
+/* French grand gift */
+.tiphaggle.gift{background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea);box-shadow:0 2px 0 #f0a3c4}
+.giftcard{align-self:flex-start;max-width:86%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border-radius:14px;
+  background:linear-gradient(135deg,#fff1f6,#fff8dc,#eafaf3);box-shadow:0 0 0 2px #ffc9dd;font:700 14px Fredoka,Nunito,sans-serif}
+.giftcard b{width:100%}.giftcard.done{box-shadow:0 0 0 2px #bfe8cf;color:#2f8f5b}
+.acceptgift{min-height:36px;padding:4px 14px;border-radius:999px;background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 3px 0 var(--golddk);font:700 14px Fredoka,Nunito,sans-serif}
+.giftreveal{position:absolute;inset:0;display:grid;place-items:center;z-index:200;background:rgba(255,255,255,.35);border-radius:22px;animation:fadein .3s ease-out}
+.giftreveal.out{opacity:0;transition:opacity .5s}
+.giftbox{background:var(--paper);border-radius:24px;padding:18px 26px;box-shadow:0 0 0 4px #ffd6e6,0 0 0 8px #fff1b8,var(--sh);text-align:center;animation:pop .5s}
+.gtitle{font:700 clamp(18px,2vw,26px) Fredoka,Nunito,sans-serif;color:var(--blue3);margin-bottom:10px}
+.gitems{display:flex;gap:14px;justify-content:center}
+.gitems span{font:700 clamp(20px,2.4vw,32px) Fredoka,Nunito,sans-serif;padding:6px 14px;border-radius:16px;background:#f3faf5;color:#2f8f5b;opacity:0;transform:scale(.4)}
+.gitems span.on{opacity:1;transform:none;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+@keyframes fadein{from{opacity:0}}
+/* swipe between the cat profile and the client chat */
+/* big Cat | Chat switch: Chat is a strong blue button, distinct from the yellow Advance */
+.swipenav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{position:relative;min-height:clamp(38px,5.4vh,46px);border-radius:16px;font:700 17px Fredoka,Nunito,sans-serif;transition:transform .08s}
+.seg.cat{background:var(--paper2);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.seg.chat{background:linear-gradient(180deg,#6cc4ff,#3b8fe0);color:#fff;box-shadow:0 5px 0 #2a6fb3,0 10px 18px -10px rgba(42,111,179,.7);border:2px solid #d6ecff}
+.seg.on{outline:3px solid var(--gold2);outline-offset:2px}
+.seg:active{transform:translateY(3px)}
+.badge{position:absolute;top:-8px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--coral);color:#fff;font:700 13px/22px Fredoka,Nunito,sans-serif;box-shadow:0 0 0 2px #fff;animation:bob .9s ease-in-out infinite alternate}
+.swipe{flex:1;min-height:0;min-width:0;display:flex;gap:28px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.swipe::-webkit-scrollbar{display:none}
+.panel{flex:0 0 100%;min-width:0;min-height:0;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;gap:6px}.chips:empty{display:none}
+/* text thread with an owner */
+/* the chat lives on a phone */
+.phoneframe{flex:1;min-height:0;display:flex;background:#2b3a55;border-radius:30px;padding:7px;box-shadow:0 0 0 2px #4a5d80,0 10px 22px -10px rgba(43,58,85,.6)}
+.phonescreen{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:24px;padding:6px 10px 6px;overflow:hidden}
+.statusbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font:700 12px -apple-system,'Helvetica Neue',Nunito,sans-serif;color:#111;padding:0 6px}
+.statusbar span:last-child{text-align:right;letter-spacing:-1px}
+.island{width:74px;height:20px;border-radius:999px;background:#111}
+.homebar{align-self:center;width:34%;height:4px;border-radius:999px;background:#111;opacity:.75;margin-top:2px}
+.chathead{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:2px 0 6px;border-bottom:1px solid #eceff3}
+.chatdeal{display:flex;gap:6px;padding:6px 0 2px}
+.chatdeal button{min-height:34px;font-size:13px;padding:4px 12px;border-radius:999px}
+.chatdeal .take{flex:1}.chatdeal .pass{min-width:0;padding:4px 12px;margin-left:auto}
+.chatwho{min-width:0}.chatwho b{overflow-wrap:anywhere}.chathead .nums.mini{flex-wrap:wrap}
+.chatav{height:46px;width:46px;min-height:0;padding:0;border-radius:50%;background:var(--paper2);box-shadow:0 0 0 2px #fff,0 0 0 4px #cfe5f8;overflow:hidden;display:grid;place-items:center;cursor:pointer}.chatav svg{height:100%}
+.chatav{cursor:default}button.chatav{cursor:pointer}button.chatav:hover{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gold2)}
+.chathead b{display:block;font:700 17px Fredoka,Nunito,sans-serif}.chathead small{color:var(--soft);font-weight:800}
+.chatclose{background:var(--paper2);box-shadow:none;padding:0;min-width:44px}
+.msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:4px 2px;font:600 14px/1.35 -apple-system,'Helvetica Neue',Nunito,sans-serif}
+.msg{max-width:82%;padding:7px 12px;border-radius:18px;word-wrap:break-word;animation:msgin .25s ease-out}
+.msg.owner{align-self:flex-start;background:#e9e9eb;color:#111;border-bottom-left-radius:5px}
+.msg.me{align-self:flex-end;background:#0a84ff;color:#fff;border-bottom-right-radius:5px}
+.msg.typing{display:flex;gap:4px;padding:11px 14px}.msg.typing i{width:7px;height:7px;border-radius:50%;background:#9a9aa0;animation:dots 1s infinite}
+.msg.typing i:nth-child(2){animation-delay:.15s}.msg.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dots{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+@keyframes msgin{from{opacity:0;transform:translateY(6px) scale(.97)}}
+.chatempty{margin:auto;color:var(--soft);font-weight:800}
+.msg .tr{display:block;margin-top:3px;font-size:11.5px;opacity:.65;font-style:italic}
+.msg.mix.good{box-shadow:0 0 0 2px #8fd6a9}.msg.mix.bad{box-shadow:0 0 0 2px #f0a3b2}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.qr{min-height:38px;padding:3px 2px;font:800 12.5px/1.05 Nunito,sans-serif;background:var(--paper2);box-shadow:0 2px 0 var(--line);border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
+.qr i{font-style:normal;font-size:15px;line-height:1}.qr span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.qr:disabled{opacity:.5}
+/* 3. cat profile + Advance (the main event) */
+.catpane{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;padding:10px}
+#catpick{display:flex;gap:6px}#catpick[hidden]{display:none}
+.pick{flex:1;height:clamp(36px,5.2vh,46px);max-width:72px;padding:3px;background:var(--paper2);box-shadow:none;border:2px solid transparent;border-radius:12px;
+  filter:drop-shadow(1px 0 0 rgba(255,90,180,.4)) drop-shadow(-1px 0 0 rgba(60,200,255,.45))}
+.pick svg{width:100%;height:100%}
+.pick.sel{border-color:var(--gold);background:#fff9e6}
+#catdetail{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.detail{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.detail.yay{animation:pop .6s}.detail.oops{animation:shake .5s}
+.portrait{flex:1;min-height:90px;position:relative;border-radius:18px;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 85%,#ffffff 0 22%,transparent 23%),linear-gradient(180deg,#eaf4fd,#d6e9f9)}
+.portrait::before{content:'';position:absolute;left:-10%;right:-10%;bottom:-18%;height:42%;border-radius:50%;background:#f7fbff;box-shadow:0 -4px 0 #e2eefa}
+/* the cat sits low with headroom above, so jumps, hops and tails never leave the frame */
+.portrait .walker{position:absolute;left:50%;bottom:max(14%,40px);transform:none;height:min(58%,calc(100% - 50px),235px);width:auto;min-width:0;aspect-ratio:56/64;cursor:default;margin:0;translate:-59% 0;
+  filter:drop-shadow(2.5px 0 0 rgba(255,90,180,.5)) drop-shadow(-2.5px 0 0 rgba(60,200,255,.55))}
+.portrait .walker:active{transform:none}
+.ptop{position:absolute;left:10px;right:10px;top:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 6px;z-index:2}
+.pname{font:700 clamp(18px,1.7vw,26px)/1.1 Fredoka,Nunito,sans-serif;overflow-wrap:anywhere}.pname .vet{white-space:nowrap}
+.ptags{flex:0 1 auto;margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 6px}
+.sayrow{flex-basis:100%;display:flex;justify-content:center;pointer-events:none}
+.pchips{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;align-items:flex-end;gap:6px;z-index:1}
+.pchips span{white-space:nowrap;background:var(--paper);border-radius:999px;padding:2px 10px;font:700 15px Fredoka,Nunito,sans-serif;box-shadow:var(--sh)}
+.pchips .late{color:#fff;background:var(--coral)}
+/* days left: a big number with a small label under it, readable at a glance */
+.pchips #dd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:3.6em;padding:4px 10px 5px;border-radius:16px;line-height:1}
+.pchips #dd:empty{display:none}
+.ddn{font:700 36px/1 Fredoka,Nunito,sans-serif;letter-spacing:-.01em}.ddn.now{font-size:18px;padding:4px 0 3px}
+.ddl{font:700 12px/1.15 Fredoka,Nunito,sans-serif;color:var(--soft)}.pchips .late .ddl{color:#fff}
+.pips{display:flex;gap:5px;list-style:none;margin:0;padding:0}
+.pips li{flex:1;height:clamp(18px,2.6vh,22px);border-radius:7px;background:var(--paper2);display:grid;place-items:center;font:700 12px Fredoka,Nunito,sans-serif;color:#b5c6db}
+.pips li.done{background:var(--blue);color:#fff}
+.pips li.now{background:var(--gold2);color:var(--ink);box-shadow:0 2px 0 var(--gold)}
+.cue{margin:0;text-align:center;font:700 15px Fredoka,Nunito,sans-serif;color:var(--blue3)}
+.cue:empty{display:none}
+.actions{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:8px}
+.advance{min-height:clamp(56px,7.4vh,80px);width:100%;border-radius:18px;font:700 clamp(24px,2.2vw,32px) Fredoka,Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink);background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 6px 0 var(--golddk),0 14px 22px -10px rgba(168,122,0,.7);
+  border:3px solid #fff3c4;transition:filter .15s,transform .08s}
+.advance:hover{filter:brightness(1.05) saturate(1.1)}
+.advance:active{transform:translateY(5px);box-shadow:0 1px 0 var(--golddk)}
+.advance.lid{background:linear-gradient(180deg,#f7a3b3,var(--coral));color:#fff;box-shadow:0 6px 0 #c25a70;border-color:#ffd9e1}
+.treat{min-height:clamp(56px,7.4vh,80px);border-radius:18px;background:#e8f3fd;box-shadow:0 5px 0 #bcd6ee;border:2px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 5px;color:var(--blue3);overflow:hidden}
+.treat b{font:700 clamp(14px,1.15vw,18px)/1.05 Fredoka,Nunito,sans-serif;text-align:center}
+.treat:active{transform:translateY(4px);box-shadow:0 1px 0 #bcd6ee}
+.treat.empty{background:var(--paper2);color:#9fb2c8;box-shadow:0 3px 0 var(--line)}
+.treat.nope{animation:shake .45s}
+.treat small{color:var(--soft)}
+/* the price tag: a clear pill in a plain, readable font */
+.tcost{font:800 clamp(12px,.95vw,14px)/1.1 Nunito,system-ui,sans-serif;letter-spacing:.2px;padding:3px 8px;border-radius:999px;text-align:center;max-width:100%;font-variant-numeric:tabular-nums}
+.tcost.free{background:#dff5e3;color:#23804a;box-shadow:inset 0 0 0 1.5px #9fdcb0}
+.tcost.paid{background:#fff3c4;color:#8a5a00;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.treat.empty small.tcost.out{background:#fde4ea;color:#c2456a;box-shadow:inset 0 0 0 1.5px #f3c4cf}
+.gradbanner{min-height:clamp(56px,7.4vh,80px);display:grid;place-items:center;border-radius:18px;font-size:32px;
+  background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea,#d6e8ff,#ead9ff);background-size:200% 100%;animation:shimmer 1.6s linear infinite}
+/* 4. shop */
+#ups{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px;padding:8px}
+.up{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;min-height:64px;background:var(--paper2);box-shadow:none;border-radius:14px}
+.up .ico{font-size:20px;line-height:1}.up .uname{font-size:12px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.up.nope{animation:shake .45s}
+.up .cost{font:700 13px Fredoka,Nunito,sans-serif}
+.up.owned{opacity:1;background:#eef7ee}.up.owned .cost{color:#3f9b6b}
+.up:disabled:not(.owned){opacity:.45}
+.up.soon .cost{font-size:12px;color:var(--soft)}
+/* a cat using the litter: a little bar over its head */
+.usebar{position:absolute;width:56px;height:11px;padding:2px;border-radius:6px;background:#fff;box-shadow:0 0 0 2px #9fd3b4,var(--sh);
+  transform:translate(-50%,calc(-100% - var(--lift,48px)));pointer-events:none;animation:fadein .25s}
+.usebar i{display:block;height:100%;border-radius:3px;background:#3f9b6b;transform:scaleX(0);transform-origin:left}
+/* right after a cat finishes in the litter, its Advance button glows: a good moment to try */
+.advance.ripe{animation:ripe 1s ease-in-out infinite alternate}
+@keyframes ripe{from{box-shadow:0 0 0 0 rgba(63,155,107,.0),var(--sh)}to{box-shadow:0 0 0 5px rgba(63,155,107,.55),var(--sh)}}
+@media(prefers-reduced-motion:reduce){.advance.ripe{animation:none;box-shadow:0 0 0 4px rgba(63,155,107,.55)}}
+.empty{color:var(--soft);margin:auto;text-align:center;font:700 16px Fredoka,Nunito,sans-serif}
+
+/* buttons */
+button{font:800 15px Nunito,sans-serif;min-height:44px;padding:8px 14px;border-radius:14px;border:0;cursor:pointer;color:var(--ink);background:var(--paper);box-shadow:var(--sh)}
+button:focus-visible{outline:3px solid var(--blue3);outline-offset:2px}
+button:disabled{cursor:not-allowed}
+.take:disabled{opacity:.45}
+button.ghost{background:transparent;box-shadow:none;text-decoration:underline;padding:6px 8px;min-height:36px}
+
+/* ===== POP-UP SHEET ===== */
+.modal{position:fixed;inset:0;background:rgba(43,58,85,.35);display:grid;place-items:center;padding:16px;z-index:500}
+.modal[hidden]{display:none}
+.sheet{position:relative;background:var(--paper);border-radius:22px;padding:20px 22px;width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:var(--stack),var(--sh)}
+.sheet h2{font-size:24px;margin-bottom:10px;color:var(--blue3)}.sheet h3{font-size:18px;margin-top:12px}
+.sheet ul{padding-left:20px;margin:8px 0}.sheet li{margin-bottom:4px}
+.sheet .fine{color:var(--soft);font-size:13px}
+.close{position:absolute;top:10px;right:10px;background:var(--paper2);box-shadow:none;min-width:44px;font-size:22px;padding:0}
+.wall{display:grid;gap:6px}
+.chip{background:var(--paper2);border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+.chip b{display:flex;gap:8px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.log{list-style:none;padding:0!important;margin:0}
+.log li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.log li:last-child{border:0}
+.vol{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;margin:6px 0}
+.vol input{width:min(240px,55%);accent-color:var(--blue3);min-height:32px}
+
+/* ===== PHONES ===== */
+@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+  body{font-size:14px}
+  /* phone layout: stats on top, the academy (drawn bigger, swipe around it), tabs + icon buttons in one row, then the active panel */
+  .game{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);
+    grid-template-areas:'stats stats' 'yard yard' 'tabs icons' 'pane pane';gap:8px}
+  .side,.hud{display:contents}
+  .hud h1{display:none}
+  .hudrow:not(.icons){grid-area:stats;background:var(--paper);border-radius:16px;padding:5px;box-shadow:var(--sh)}
+  .stat{padding:4px 6px}
+  .hudrow.icons{grid-area:icons;gap:5px}
+  .hudrow.icons .iconbtn{flex:none;min-width:38px;min-height:36px;padding:2px 6px;background:var(--paper);box-shadow:var(--sh)}
+  .stage{grid-area:yard;position:relative}
+  /* the panel keeps a steady ~390px; the academy view gets the rest of the height and pans */
+  .yardwrap{flex:none;height:clamp(170px,calc(100dvh - 530px),46dvh);display:block;place-items:normal;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:22px}
+  .yardwrap::-webkit-scrollbar{display:none}
+  .yard{width:max(100cqw,var(--yardw,680px),calc(100cqh * 6 / 5));aspect-ratio:6/5;margin:0}
+  .walker{width:9%}
+  .portrait{min-height:72px}
+  .portrait .walker{height:min(66%,calc(100% - 44px),235px);bottom:max(12%,36px)}
+  /* notifications stay pinned to the visible part of the academy */
+  /* bottom of the view, so the clients in line stay visible above them */
+  .stage>#alerts{top:auto;bottom:8px}
+  .stage>#alerts{flex-wrap:nowrap}.stage>#alerts .alert{font-size:14px;padding:5px 12px}
+  /* a compact banner: two lines at most (tap it for the whole chat) so it never swallows a short academy view */
+  .side>.tabs{grid-area:tabs;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .tabs button{min-height:36px;padding:4px;box-shadow:none;background:var(--paper)}
+  .side>.pane{grid-area:pane;min-height:0;display:none}
+  .side[data-tab=cats] [data-p=cats]{display:flex}.side[data-tab=door] [data-p=door],.side[data-tab=ups] [data-p=ups]{display:block}
+  .side[data-tab=ups] #ups{display:grid}
+  .side[data-tab=cats] [data-t=cats],.side[data-tab=door] [data-t=door],.side[data-tab=ups] [data-t=ups]{background:var(--gold2)}
+  .entrance{font-size:11px}
+  .tiphaggle{min-height:32px;font-size:12px}
+}
+
+/* ===== CAT / SCENE DETAILS ===== */
+.por{fill:var(--porcelain);stroke:var(--porcelain-edge);stroke-width:1.2}
+.box{fill:var(--box)}.litter{fill:var(--litter)}.stool{fill:#d9b98a}.trainer{fill:#f7b8c8}.water{fill:var(--water)}
+.q{font:700 18px Fredoka,Nunito,sans-serif;fill:var(--coral)}
+.tail{transform-box:fill-box;transform-origin:0% 100%;animation:sway 2.4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@keyframes pop{50%{transform:scale(1.05)}}
+@keyframes shake{20%,60%{translate:-6px 0}40%,80%{translate:6px 0}}
+@keyframes rise{from{opacity:0;translate:0 10px}15%{opacity:1}to{opacity:0;translate:0 -50px}}
+@keyframes wobble{from{rotate:-4deg}to{rotate:4deg}}
+@keyframes shimmer{to{background-position:200% 0}}
+/* readiness signs */
+.walker .tail{animation-duration:var(--tail,2.4s)}
+.walker svg{transform-origin:50% 100%;transition:transform .6s}
+.walker .ear{transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s}
+.walker.tense svg{transform:scaleY(.86)}
+.walker.tense .ear.l{transform:rotate(-55deg)}.walker.tense .ear.r{transform:rotate(55deg)}
+.walker.tense .tail{animation-name:droop}
+.walker.eager.atstall svg{animation:hop .5s ease-in-out infinite alternate}
+@keyframes droop{from{transform:rotate(25deg)}to{transform:rotate(40deg)}}
+@keyframes hop{from{transform:translateY(0)}to{transform:translateY(-10%)}}
+/* graduation ceremony */
+.walker.celebrate{--tail:.28s}
+.walker.celebrate svg{animation:celebrate 1.2s ease-out forwards!important}
+.walker.celebrate .ear{transform:none!important}
+.walker.glow{animation:glowpulse 1.2s linear infinite}
+.walker.leave{transition:opacity .5s,scale .5s;opacity:0;scale:1.4}
+@keyframes celebrate{0%{transform:none}15%{transform:translateY(-22%) rotate(-12deg)}30%{transform:translateY(0) scale(1.12,.88)}
+  50%{transform:translateY(-30%) rotate(14deg)}70%{transform:translateY(0) scale(1.12,.88)}85%{transform:translateY(-12%)}100%{transform:translateY(-6%) scale(1.08)}}
+@keyframes glowpulse{0%{filter:drop-shadow(0 0 6px #ff6fae) drop-shadow(0 0 14px #ffd64f)}33%{filter:drop-shadow(0 0 8px #5fdba6) drop-shadow(0 0 18px #5ab8ff)}66%{filter:drop-shadow(0 0 8px #a98bff) drop-shadow(0 0 18px #ff9f68)}100%{filter:drop-shadow(0 0 6px #ff6fae) drop-shadow(0 0 14px #ffd64f)}}
+#gradbtn{transition:box-shadow .3s,background .3s}
+#gradbtn.glow{background:linear-gradient(135deg,#ffe0ef,#fff1c2,#d6f7e8,#dcecff,#ebe0ff);box-shadow:0 0 0 3px #fff,0 0 0 6px #ff9fcf,0 0 26px 10px rgba(169,139,255,.55),0 0 46px 18px rgba(255,214,79,.45)}
+#gradbtn.pop b{display:inline-block;animation:countpop .6s ease-out}
+@keyframes countpop{40%{transform:scale(1.8)}}
+.sprite{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;pointer-events:none;z-index:1000;
+  background:radial-gradient(circle,#fff 0 28%,transparent 32%),conic-gradient(#ff6fae,#ff9f68,#ffd64f,#5fdba6,#5ab8ff,#a98bff,#ff6fae);
+  box-shadow:0 0 0 3px #fff,0 0 14px 6px rgba(255,111,174,.6),0 0 30px 12px rgba(90,184,255,.45);animation:spin .5s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.spark{position:fixed;left:0;top:0;width:8px;height:8px;margin:-4px;border-radius:50%;box-shadow:0 0 8px 2px rgba(255,255,255,.9);pointer-events:none;z-index:999}
+.confetti{position:fixed;left:0;top:0;pointer-events:none;z-index:999}
+.confetti.dot{width:9px;height:9px;margin:-4px;border-radius:50%}
+.confetti.ribbon{width:6px;height:14px;margin:-7px -3px;border-radius:3px}
+.confetti.star{width:13px;height:13px;margin:-6px;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.twinkle{position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);pointer-events:none;z-index:999;filter:drop-shadow(0 0 3px #fff)}
+.ripple{position:fixed;left:0;top:0;width:60px;height:60px;margin:-30px;border-radius:50%;pointer-events:none;z-index:998;
+  background:conic-gradient(#ff6fae,#ffd64f,#5fdba6,#5ab8ff,#a98bff,#ff6fae);-webkit-mask:radial-gradient(circle,transparent 58%,#000 60%,#000 70%,transparent 72%);mask:radial-gradient(circle,transparent 58%,#000 60%,#000 70%,transparent 72%)}
+.rays{position:absolute;aspect-ratio:1;translate:-50% -50%;pointer-events:none;z-index:0;border-radius:50%;
+  background:repeating-conic-gradient(#ff6faea0 0 10deg,transparent 10deg 20deg,#ffd64fb0 20deg 30deg,transparent 30deg 40deg,#5fdba6a0 40deg 50deg,transparent 50deg 60deg,#5ab8ffa0 60deg 70deg,transparent 70deg 80deg,#a98bffa0 80deg 90deg,transparent 90deg 100deg);
+  -webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%);animation:raysin .6s ease-out,raysturn 9s linear infinite}
+@keyframes raysin{from{opacity:0;scale:.4}}
+@keyframes raysturn{to{rotate:360deg}}
+.portrait .walker{z-index:1}
+@media(prefers-reduced-motion:reduce){.tail,.stall,.detail,.pile,.float,.walker svg,.alert,.paperbg svg{animation:none!important}}
+
+/* ===== CHAT MOOD ===== */
+.moodm{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:58px;cursor:help}
+.moodm .mf{font-style:normal;font-size:20px;line-height:1}
+.mbar{position:relative;width:100%;height:7px;border-radius:999px;background:linear-gradient(90deg,#f7a3b3,#f4f7fb 50%,#ffe9a8 75%,#ff9fc8);box-shadow:inset 0 0 0 1px rgba(43,58,85,.08)}
+.mtick{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;border-radius:2px;background:var(--gold)}
+.mdot{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--ink);transition:left .5s cubic-bezier(.3,1.5,.5,1)}
+.moodm.up .mf,.moodm.down .mf{animation:moodpop .9s ease-out}
+.moodm.down .mf{animation-name:moodshake}
+.mdelta{position:absolute;right:-6px;top:-8px;font-style:normal;font-size:15px;animation:deltaup 2.2s ease-out both}
+@keyframes moodpop{30%{transform:scale(1.6)}}
+@keyframes moodshake{20%,60%{transform:translateX(-3px) scale(1.3)}40%,80%{transform:translateX(3px) scale(1.3)}}
+.dmood{font-size:18px;line-height:1;cursor:help}
+.mchip{white-space:nowrap}.mchip.soft{color:#c2456a}.mchip.tough{color:var(--blue3)}.mchip.easy{color:#2f8f5b}
+.msg.sys{align-self:center;background:none;color:var(--soft);font:700 12px Fredoka,Nunito,sans-serif;padding:2px 8px}
+/* a client still in line: their chat fills the panel (no cat profile yet) */
+.solochat{flex:1;min-height:0;display:flex}
+
+/* ===== UNREAD DOTS (who texted you) ===== */
+.pick{position:relative}
+.udot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px #fff}
+/* unread texts: a small dot (the big 💬 means "talking right now") */
+.client.unread:not(.talking)::before{content:'';position:absolute;top:2%;right:12%;width:clamp(8px,.8vw,12px);aspect-ratio:1;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px #fff}
+
+/* ===== TWINS ===== */
+.reunitebtn,.tiphaggle.reunite,.acceptgift.reunite{background:linear-gradient(180deg,#ffd6e7,#ff9fc8);color:var(--ink);box-shadow:0 3px 0 #e0709c;font-family:Fredoka,Nunito,sans-serif}
+.reunitebtn{min-height:30px;padding:2px 12px;border-radius:999px;font-size:clamp(13px,1.1vw,15px);white-space:nowrap;animation:twinbob 1.2s ease-in-out infinite alternate}
+@keyframes twinbob{to{transform:translateY(-3px)}}
+.giftcard.twin{box-shadow:0 0 0 2px #ffb3d1;background:linear-gradient(135deg,#fff0f6,#fff8e1)}
+/* what an owner gave you, under the message it came with */
+.giftcard.got{box-shadow:0 0 0 2px #bfe8cf;background:linear-gradient(135deg,#f1fbf4,#fff8e1);gap:4px 8px;font-size:13px}
+.giftcard.got b{color:#2f8f5b;font-size:13px}
+.giftcard.got span{background:#fff;border-radius:999px;padding:2px 9px;box-shadow:0 1px 0 #d9efe0;white-space:nowrap}
+.msg.sys+.giftcard.got{align-self:center}
+.msg.twinmsg{box-shadow:0 0 0 2px #ffc2dc}
+.twinmark{position:absolute;left:0;top:56%;font-size:clamp(12px,1.3vw,18px);line-height:1;pointer-events:none;animation:bob .8s ease-in-out infinite alternate}
+.walker.twin::before{content:'💗';position:absolute;left:50%;top:-14%;translate:-50% 0;font-size:clamp(12px,1.3vw,18px);line-height:1;pointer-events:none;animation:bob .8s ease-in-out infinite alternate}
+.client .held{transition:opacity .25s}.client.lent .held{opacity:0}
+/* the reunion: a soft pink glow over the floor, a big paper heart, the twins nuzzling in front of it */
+.reunion{position:absolute;inset:0;z-index:200;border-radius:22px;cursor:pointer;animation:fadein .35s ease-out;
+  background:radial-gradient(ellipse at 50% 58%,rgba(255,214,231,.82),rgba(255,246,252,.6) 55%,rgba(255,255,255,.4))}
+.reunion.out{opacity:0;transition:opacity .5s}
+.rheart{position:absolute;aspect-ratio:32/29;translate:-50% -50%;opacity:0;scale:.3;filter:drop-shadow(0 4px 0 #f7a8c8) drop-shadow(0 10px 18px rgba(224,96,126,.35))}
+.rheart svg{width:100%;height:100%;display:block;fill:#ffb3d1;stroke:#fff;stroke-width:1.6}
+.rheart.on{opacity:1;scale:1;transition:scale .5s cubic-bezier(.3,1.7,.5,1),opacity .2s;animation:heartbeat 1.1s ease-in-out .5s infinite}
+@keyframes heartbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.08)}30%{transform:scale(1)}45%{transform:scale(1.05)}}
+.rcard{position:absolute;translate:-50% 0;text-align:center;background:var(--paper);border-radius:22px;padding:8px 22px 10px;
+  box-shadow:0 0 0 4px #ffd6e6,0 0 0 8px #fff1b8,var(--sh);opacity:0;scale:.5}
+.rcard.on{opacity:1;scale:1;transition:scale .45s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.rtitle{font:700 clamp(22px,3.4vw,46px)/1 Fredoka,Nunito,sans-serif;color:#e0607e;text-shadow:0 2px 0 #ffe3ee}
+.rnames{margin-top:4px;font:700 clamp(13px,1.5vw,20px) Fredoka,Nunito,sans-serif;color:var(--ink);overflow-wrap:anywhere}.rnames i{font-style:normal}
+.ritems{position:absolute;display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;padding:0 8px}
+.ritems span{font:700 clamp(15px,2vw,26px) Fredoka,Nunito,sans-serif;padding:4px 12px;border-radius:14px;background:#fff;color:#2f8f5b;box-shadow:0 0 0 2px #bfe8cf,var(--sh);opacity:0;transform:scale(.4)}
+.ritems span.on{opacity:1;transform:none;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.rcat{position:fixed;left:0;top:0;transform-origin:50% 100%;pointer-events:none;z-index:995;filter:drop-shadow(2px 0 0 rgba(255,90,180,.5)) drop-shadow(-2px 0 0 rgba(60,200,255,.55))}
+.rcat svg{width:100%;height:100%;display:block;overflow:visible}
+.heartbit{position:fixed;left:0;top:0;width:22px;height:20px;margin:-10px 0 0 -11px;pointer-events:none;z-index:999}
+.heartbit svg{width:100%;height:100%;display:block;fill:currentColor;filter:drop-shadow(0 0 3px #fff)}
+
+/* ===== COINS LANDING IN THE BANK ===== */
+.stat.coins.bank{animation:bank .8s ease-out}
+@keyframes bank{0%{transform:scale(1)}30%{transform:scale(1.25);background:#fff3c4;box-shadow:0 0 0 3px var(--gold2)}100%{transform:none}}
+
+/* ===== ESCAPES ===== */
+/* the Catch! sign rides above an escaping cat; it's the loudest thing on the floor until you tap it */
+.catchme{position:absolute;transform:translate(-50%,calc(-100% - var(--lift,48px)));min-height:34px;padding:3px 12px;border-radius:999px;white-space:nowrap;
+  font:700 clamp(13px,1.2vw,17px) Fredoka,Nunito,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--gold2),var(--gold));
+  box-shadow:0 3px 0 var(--golddk),0 0 0 3px #fff,0 6px 14px rgba(168,122,0,.45);animation:catchme .5s ease-in-out infinite alternate}
+.catchme::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--gold);border-bottom:0}
+@keyframes catchme{to{translate:0 -5px;scale:1.06}}
+.walker.escaping svg{animation:sneak .32s ease-in-out infinite alternate}
+@keyframes sneak{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-6%) rotate(3deg)}}
+.walker.caught svg{animation:pop .5s}
+/* a dog in a cat costume, loose in the academy: it scampers; a Shoo! tap makes it flinch; a caught cat shakes */
+.walker.dog svg{animation:dogrun .18s ease-in-out infinite alternate}
+@keyframes dogrun{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-8%) rotate(4deg)}}
+.walker.dog.flinch svg{animation:shake .4s}
+.walker.dog.fleeing{pointer-events:none}
+.walker.scared svg{animation:shake .45s}
+.catchme.dogshoo{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg,#ffe1e7,#f5a3b5);box-shadow:0 3px 0 #c2456a,0 0 0 3px #fff,0 6px 14px rgba(194,69,106,.4)}
+.catchme.dogshoo::after{border-top-color:#f5a3b5}
+.catchme.dogshoo b{display:inline-grid;place-items:center;min-width:1.45em;height:1.45em;border-radius:50%;background:#fff;color:#c2456a;font-size:.85em}
+@media(prefers-reduced-motion:reduce){.walker.dog svg{animation:none}}
+.walker.going{opacity:.92}
+@media(prefers-reduced-motion:reduce){.catchme,.reunitebtn,.twinmark,.walker.twin::before,.rheart.on{animation:none!important}}
+
+/* ===== SHORT AND NARROW SCREENS ===== */
+.pick{min-height:0}
+@media (min-width:700px) and (min-height:501px) and (max-height:780px){.hud h1{display:none}.up{min-height:54px;padding:4px 2px}.iconbtn{min-height:34px}}
+/* the chat phone on a narrow panel: one-line name, smaller chrome, so the thread keeps room */
+.phonescreen{container-type:inline-size}
+@container (max-width:300px){
+  .chathead{grid-template-columns:38px minmax(0,1fr) auto;gap:6px;padding-bottom:4px}
+  .chatav{width:38px;height:38px}
+  .chathead b{font-size:14px;line-height:1.15}
+  .chathead .nums.mini{font-size:11.5px;gap:2px}
+  .moodm{width:44px}.moodm .mf{font-size:16px}
+  .statusbar{font-size:11px}.island{width:56px;height:15px}
+  .qr{min-height:34px}
+}
+
+/* ===== THE SAFE REPLY ===== */
+.qr.mid{background:#fff;box-shadow:0 0 0 2px #cfe5f8,0 2px 0 #cfe5f8;color:var(--blue3)}
+.tiphaggle.mid{background:#fff;box-shadow:0 0 0 2px #cfe5f8,0 2px 0 #cfe5f8;color:var(--blue3)}
+
+/* ===== PHONES: THE CHAT OPENS FULL SCREEN ===== */
+#chatsheet{position:fixed;inset:0;z-index:450;display:flex;justify-content:center;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  background:rgba(214,233,249,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#chatsheet[hidden]{display:none}
+#chatsheet .phoneframe{flex:1;max-width:560px;border-radius:34px;padding:8px;transition:transform .15s}
+#chatsheet .phonescreen{border-radius:28px;padding:8px 12px}
+#chatsheet.open .phoneframe{animation:sheetin .32s cubic-bezier(.2,.9,.3,1)}
+#chatsheet.closing .phoneframe{transform:translateY(105%)!important;opacity:.4;transition:transform .2s ease-in,opacity .2s}
+@keyframes sheetin{from{transform:translateY(70%);opacity:0}}
+#chatsheet .statusbar,#chatsheet .chathead{touch-action:none}
+#chatsheet .chathead{grid-template-columns:46px minmax(0,1fr) auto auto}
+#chatsheet .msgs{font-size:15px}
+#chatsheet .qr{min-height:46px;font-size:12.5px}#chatsheet .qr i{font-size:18px}
+.chatclose{min-height:36px;min-width:36px;padding:0;border-radius:50%;background:var(--paper2);box-shadow:none;font-size:16px;color:var(--soft)}
+.homebtn{min-height:26px;width:100%;padding:8px 0 2px;background:none;box-shadow:none;border-radius:0;display:grid;place-items:center}
+.homebtn .homebar{display:block;width:34%;margin:0}
+@media(prefers-reduced-motion:reduce){#chatsheet.open .phoneframe{animation:none}}
+
+/* ===== FOLDABLES ===== */
+/* folded cover screens (very narrow): the icon buttons get their own row so the tabs keep room */
+@media (max-width:359px){
+  .game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:'stats' 'icons' 'yard' 'tabs' 'pane'}
+  .hudrow.icons .iconbtn{flex:1}
+  .stat{padding:4px 3px}.stat b{font-size:15px}.stat.stars{font-size:13px;gap:6px;padding:4px 6px}.hstar{width:17px;height:16px}.hstars{gap:2px}.snext b{font-size:16px}.snext .lw{display:none}.snext .sw{display:inline}
+  .yardwrap{height:clamp(126px,calc(100dvh - 575px),46dvh)}
+  .pchips{left:6px;right:6px;gap:4px}.pchips span{font-size:13px;padding:2px 7px}.reunitebtn{padding:2px 8px;font-size:12px}
+}
+/* nearly square screens (Galaxy Z Fold inner screen, either way up): two columns, full height.
+   Left: stats, the academy (bigger cats, swipe around it), door and shop. Right: the cat and its chat, tall and vertical */
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+  .app{padding:10px}
+  .game{grid-template-columns:minmax(0,1.15fr) minmax(280px,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
+    grid-template-areas:'hud cats' 'stage cats' 'door cats' 'ups cats';gap:10px}
+  .side{display:contents}
+  .hud{grid-area:hud;padding:8px 10px}.hud h1{display:none}
+  .stage{grid-area:stage;min-height:0;position:relative}
+  .pane[data-p=door]{grid-area:door}.catpane{grid-area:cats;min-height:0}.pane[data-p=ups]{grid-area:ups}
+  .yardwrap{display:block;place-items:normal;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:22px}
+  .yardwrap::-webkit-scrollbar{display:none}
+  .yard{width:max(100cqw,var(--yardw,680px),calc(100cqh * 6 / 5));aspect-ratio:6/5;margin:0}
+  .walker{width:9%}
+  .stage>#alerts{top:auto;bottom:8px;flex-wrap:nowrap}.stage>#alerts .alert{font-size:14px;padding:5px 12px}
+}
+/* unfolded (and tablets) in portrait: the whole academy on top, then the panel in two columns, no tabs */
+@media (min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){
+  .app{padding:12px}
+  .game{grid-template-columns:minmax(0,1fr);grid-template-rows:min(calc(100dvh - 476px),calc((100vw - 24px) * 11 / 16)) minmax(0,1fr);gap:12px}
+  .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:'hud cats' 'door cats' 'ups cats';gap:12px;overflow:hidden;padding:2px}
+  .stat{padding:5px 6px}
+  .hud{grid-area:hud}.pane[data-p=door]{grid-area:door}.catpane{grid-area:cats}.pane[data-p=ups]{grid-area:ups;align-self:start}
+}
+/* half-folded like a book (hinge running down the middle): the academy and the open chat on the left screen;
+   stats, door, the cat and the shop on the right. Nothing sits on the hinge */
+#dualchat[hidden]{display:none}
+@media (horizontal-viewport-segments:2){
+  .app{max-width:none;padding:0}
+  .game{padding:12px;column-gap:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 24px);row-gap:12px;
+    grid-template-columns:calc(env(viewport-segment-width 0 0) - 24px) calc(env(viewport-segment-width 1 0) - 24px);grid-template-rows:minmax(0,1fr)}
+  .stage{gap:12px;min-height:0}
+  .yardwrap{flex:none;height:min(calc((env(viewport-segment-width 0 0) - 24px) * 11 / 16),calc(env(viewport-segment-height 0 0) * .5))}
+  #dualchat{flex:1;min-height:0;display:flex}#dualchat .empty{margin:auto}
+  .game{grid-template-areas:none}.stage{grid-area:auto}
+  .side{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:'hud' 'door' 'cats' 'ups';gap:12px;overflow:hidden}
+  .hud{grid-area:hud}.pane[data-p=door]{grid-area:door}.catpane{grid-area:cats}.pane[data-p=ups]{grid-area:ups}
+}
+/* half-folded like a laptop (hinge running across): academy and stats on the top half; door, shop and the cat on the bottom half */
+@media (vertical-viewport-segments:2){
+  .app{max-width:none;padding:0}
+  .stat{padding:5px 6px}
+  .game{padding:12px;gap:12px;grid-template-columns:clamp(296px,32%,380px) minmax(0,1fr);
+    grid-template-rows:calc(env(viewport-segment-height 0 0) - 18px) auto minmax(0,1fr);grid-template-areas:'hud stage' 'door cats' 'ups cats'}
+  .side{display:contents}
+  .stage{grid-area:stage;min-height:0}
+  .hud{grid-area:hud;align-self:start}.pane[data-p=door]{grid-area:door}.catpane{grid-area:cats;min-height:0}.pane[data-p=ups]{grid-area:ups;align-self:start}
+  /* the bottom half starts below the hinge */
+  .pane[data-p=door],.catpane{margin-top:calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0))}
+}
+
+/* ===== CAMERA LOCK ===== */
+.cam{position:absolute;inset:0;transform-origin:0 0}
+.yard.zoomed{overflow:hidden;border-radius:26px}
+/* overlays sit outside the camera (desktop: over the floor's top area) */
+.yard>#alerts{top:18.4%}
+#camtag{position:absolute;z-index:170;min-height:32px;padding:3px 12px;border-radius:999px;white-space:nowrap;
+  font:700 clamp(13px,1.1vw,15px) Fredoka,Nunito,sans-serif;background:var(--paper);color:var(--ink);box-shadow:0 0 0 2px var(--gold2),var(--sh)}
+#camtag[hidden]{display:none}
+#camtag{max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+.yard>#camtag{top:2.5%;left:3%}
+.stage>#camtag{top:8px;right:8px;padding:3px 10px}
+.camlock{min-height:30px;padding:2px 10px;border-radius:999px;background:var(--paper);box-shadow:none;border:1.5px solid #cfe5f8;color:var(--blue3);font:800 12px Nunito,sans-serif;white-space:nowrap}
+.camlock.on{background:var(--gold2);border-color:var(--gold);color:var(--ink)}
+
+/* ===== PHONES: THE CAT STACK (cards down the side of the profile) ===== */
+.phonestack{flex:1;min-height:0;display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px}
+.rail{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 2px 6px;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.stackcard{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:6px 3px 5px;border-radius:14px;
+  background:var(--paper2);box-shadow:0 2px 0 var(--line);border:2px solid transparent}
+.stackcard.sel{border-color:var(--gold);background:#fff9e6;box-shadow:0 2px 0 var(--gold)}
+.stackcard.lid{border-color:#f3c4cf}.stackcard.want{border-color:var(--coral);animation:dbob .5s ease-in-out infinite alternate}.stackcard.run{border-color:var(--gold2);animation:shake .6s ease-in-out infinite}.stackcard.grad{border-color:#ffc9dd}
+.stackcard .rart{width:42px;height:48px}
+.stackcard b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/1.1 Fredoka,Nunito,sans-serif}
+.stackcard .rpips{gap:2px}.stackcard .rpips i{width:7px;height:7px;border-radius:2px}
+.smeta{display:flex;flex-wrap:wrap;justify-content:center;gap:0 3px;font:600 12px Fredoka,Nunito,sans-serif;color:var(--soft)}.smeta i{font-style:normal;font-size:11px}.smeta .late{color:#c2456a}
+.sflag{position:absolute;top:3px;left:4px;font-size:13px;line-height:1}
+.stackcard .udot{top:5px;right:5px}
+.stackcard.free{justify-content:center;background:transparent;box-shadow:none;border:2px dashed #cfe0f2;color:var(--blue3);padding:10px 3px}
+.stackcard.free b{font-size:20px}.stackcard.free small{font:800 12px Nunito,sans-serif;color:var(--soft)}
+.stackmain{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+.stackchat{flex:none;min-height:40px}
+.rart{flex:none;filter:drop-shadow(1px 0 0 rgba(255,90,180,.4)) drop-shadow(-1px 0 0 rgba(60,200,255,.45))}.rart svg{width:100%;height:100%}
+.rpips{display:flex;gap:3px}.rpips i{width:9px;height:9px;border-radius:3px;background:#dbe8f5}.rpips i.done{background:var(--blue)}.rpips i.now{background:var(--gold2);box-shadow:0 1px 0 var(--gold)}
+/* the profile beside the stack is narrower: the Advance label scales with it */
+.stackmain .advance{font-size:clamp(15px,5.6vw,30px);letter-spacing:.03em}
+.stackmain .pchips{left:6px;right:6px;gap:4px}.stackmain .pchips span{font-size:13px;padding:2px 7px}.stackmain .reunitebtn{padding:2px 9px;font-size:13px}
+.stackmain .pchips #dd{padding:3px 8px 4px;border-radius:14px}.stackmain .ddn{font-size:30px}.stackmain .ddn.now{font-size:17px}.stackmain .ddl{font-size:11px}
+.stackcard .rpips{max-width:100%}
+@media (max-width:359px){
+  .phonestack{grid-template-columns:60px minmax(0,1fr);gap:6px}
+  .stackcard{padding:5px 2px 4px}.stackcard .rart{width:32px;height:36px}.stackcard b{font-size:12px}
+  .stackcard .rpips i{width:5px;height:5px}.stackcard .smeta{display:none}
+  .stackmain .actions{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .rlab{display:none}.pchips span{font-size:12px;padding:2px 6px}
+  .stackmain .pchips #dd{padding:2px 6px 3px;min-width:3em}.stackmain .ddn{font-size:24px}.stackmain .ddl{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.stackcard.run{animation:none}}
+
+/* ===== LATE GAME: ⚡ RUSH ===== */
+.rush{width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px;
+  font:700 17px Fredoka,Nunito,sans-serif;color:var(--ink);background:linear-gradient(90deg,#fff3c4,#ffe08a,#fff3c4);box-shadow:0 3px 0 var(--gold),0 0 0 2px #fff inset}
+.rush small{font:800 12.5px Nunito,sans-serif;color:#8a5a00}
+.rush:disabled{opacity:.5;cursor:not-allowed}
+
+/* ===== TREAT RUSH ===== */
+.treatzone{position:absolute;aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:5;pointer-events:none;border:3px dashed rgba(242,180,0,.8);
+  background:radial-gradient(circle,rgba(255,214,79,.14) 0 62%,rgba(255,214,79,.3) 72%,rgba(255,214,79,0) 73%);animation:fadein .3s,zonepulse 1s ease-in-out infinite alternate}
+@keyframes zonepulse{to{scale:1.04}}
+.demand{position:absolute;transform:translate(-50%,calc(-100% - var(--lift,48px)));min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:4px 10px 5px;
+  border-radius:14px;background:#fff;box-shadow:0 0 0 2px #f0a3b2,var(--sh);white-space:nowrap;animation:dbob .5s ease-in-out infinite alternate}
+.demand b{font:600 14px Fredoka,Nunito,sans-serif}
+.demand i{display:block;height:4px;border-radius:2px;background:var(--coral);transform-origin:left;animation:drain linear forwards}
+.demand.nope{animation:shake .45s}
+@keyframes dbob{to{translate:0 -4px}}
+@keyframes drain{to{transform:scaleX(0)}}
+.walker.rushing svg{animation:sneak .22s ease-in-out infinite alternate}
+.walker.demanding svg{animation:hop .4s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.treatzone,.demand{animation:none}.demand i{animation:drain linear forwards}}
+
+
+/* phones with lots of cats: slimmer stack cards (the stack scrolls) */
+.rail.many .stackcard{padding:4px 2px}.rail.many .stackcard .rart{width:34px;height:38px}.rail.many .smeta{display:none}
+
+.rushdot{position:absolute;left:-4px;top:-6px;font-size:14px;line-height:1;filter:drop-shadow(0 0 2px #fff)}
+
+/* ===== THE DOOR PAGE: everyone waiting in line, stacked ===== */
+.doorstack{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding:2px}
+.doorstack .door{background:var(--paper2);box-shadow:0 3px 0 var(--line)}
+.doorstack .door.sel{box-shadow:0 0 0 2px var(--gold2),0 3px 0 var(--line)}
+.side[data-tab=door] [data-p=door]{min-height:0;overflow-y:auto}
+#catdetail>.doorstack{flex:1}
+.doornav{grid-template-columns:auto 1fr;align-items:center}.doornav b{font:600 17px Fredoka,Nunito,sans-serif;color:var(--blue3);padding-left:6px}
+/* unfolded foldables: the door is a button that opens the door page */
+.doorbar{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 12px;border-radius:20px;background:var(--paper);box-shadow:var(--stack),var(--sh)}
+.doorbar b{font:600 17px Fredoka,Nunito,sans-serif;white-space:nowrap}.doorbar small{margin-left:auto;font:800 13px Nunito,sans-serif;color:var(--blue3);white-space:nowrap}
+.doorbar .minis{display:flex;gap:2px;min-width:0;overflow:hidden}.doorbar .minis i{width:30px;height:34px;flex:none}.doorbar .minis svg{width:100%;height:100%}
+.doorbar.on{box-shadow:0 0 0 3px var(--gold2),var(--sh)}
+/* phones: the cat sits on the left, its pills stack down the right (no overlap) */
+/* the cat is sized to the space left of the pills column and sits against the left edge */
+.stackmain .portrait{container-type:size}
+.stackmain .portrait .walker{left:6px;translate:0 0;height:min(60cqh,calc(100cqh - 50px),calc((100cqw - 112px) * 64 / 56),235px)}
+.stackmain .sayrow{max-width:calc(100% - 100px);justify-content:flex-start}
+.stackmain .ptags{position:absolute;top:0;right:0;flex-direction:column;align-items:flex-end;gap:6px}
+.stackmain .pname{max-width:calc(100% - 100px)}
+.doorstack{container-type:inline-size} /* its cards put their buttons on their own row when narrow */
+@media (max-width:359px){.stackmain .portrait .walker{height:min(56cqh,calc(100cqh - 46px),calc((100cqw - 92px) * 64 / 56))}.stackmain .sayrow{max-width:calc(100% - 80px)}.stackmain .ptags>*{font-size:11px;padding:2px 7px;min-height:26px}.stackmain .pname{max-width:calc(100% - 80px)}}
+
+/* ===== RESET: easy to find, out of the way, and it asks twice ===== */
+.iconbtn.resetbtn{color:var(--soft);font-size:17px}
+.iconbtn.resetbtn.armed,.resetlink.armed{background:var(--coral);color:#fff;box-shadow:0 3px 0 #d0657c}
+.resetlink{display:none}
+@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+  .hudrow.icons .resetbtn{display:none}
+  .resetlink{display:block;margin:14px auto 0;min-height:38px;padding:4px 16px;border-radius:999px;background:transparent;box-shadow:none;border:1.5px solid #f3c4cf;color:#c2456a;font:800 13px Nunito,sans-serif}
+}
+
+/* ===== A NEW STAR ===== */
+.starup{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;cursor:default;touch-action:none;animation:fadein .3s ease-out;
+  background:radial-gradient(circle at 50% 45%,rgba(255,243,196,.92),rgba(228,241,252,.8) 55%,rgba(214,233,249,.7))}
+.starup.out{opacity:0;transition:opacity .45s}
+.starcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:min(420px,100%)}
+.starrays{left:50%;top:34%;width:min(560px,130vw)}
+.starbig{position:relative;width:clamp(120px,26vmin,220px);aspect-ratio:100/96;animation:starin .9s cubic-bezier(.25,1.6,.45,1) both}
+.starbig svg{width:100%;height:100%;display:block;fill:var(--gold2);stroke:#fff;stroke-width:3;stroke-linejoin:round;
+  filter:drop-shadow(0 6px 0 var(--gold)) drop-shadow(0 0 24px rgba(255,210,63,.8))}
+.starbig b{position:absolute;inset:0;display:grid;place-items:center;padding-top:8%;font:700 clamp(34px,8vmin,64px) Fredoka,Nunito,sans-serif;color:var(--ink)}
+@keyframes starin{0%{transform:scale(0) rotate(-200deg);opacity:0}60%{opacity:1}100%{transform:none}}
+.startitle{font:700 clamp(26px,6vmin,44px) Fredoka,Nunito,sans-serif;color:var(--ink);text-shadow:0 2px 0 #fff;animation:starpop .5s .5s both}
+.starsub{font:800 clamp(14px,2.6vmin,18px) Nunito,sans-serif;color:var(--blue3);animation:starpop .5s .8s both}
+@keyframes starpop{from{opacity:0;transform:translateY(10px) scale(.9)}}
+.starrow{display:flex;gap:8px}
+.starrow i{width:clamp(28px,6vmin,40px);aspect-ratio:100/96}.starrow svg{width:100%;height:100%;display:block;fill:#e4ecf5;stroke:#fff;stroke-width:4}
+.starrow i.on svg{fill:var(--gold2)}
+.starrow i.new svg{fill:var(--gold2);animation:starin .6s 1s cubic-bezier(.25,1.6,.45,1) both}
+@media(prefers-reduced-motion:reduce){.starbig,.startitle,.starsub,.starrow i.new svg{animation:none}}
+
+/* ===== CLIENT MESSAGES: a heads-up notification that slides down at the top of the screen, like a phone's ===== */
+:root{--talk:#4b9fe1}
+#phone{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;width:min(560px,calc(100vw - 16px));z-index:460;display:flex;flex-direction:column;gap:6px;
+  padding:8px 14px 9px 8px;border-radius:26px;background:var(--paper);box-shadow:0 0 0 2px var(--talk),0 10px 30px rgba(43,58,85,.28);
+  opacity:0;transform:translate(-50%,-130%);transition:transform .34s cubic-bezier(.2,.9,.3,1.15),opacity .25s;pointer-events:none;touch-action:none}
+#phone.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#phone.complaint{box-shadow:0 0 0 2px #f0a3b2,0 10px 30px rgba(43,58,85,.28)}
+#phone.goldnote{box-shadow:0 0 0 3px var(--gold2),0 0 22px rgba(255,210,63,.6),0 10px 30px rgba(43,58,85,.28)}
+#phone.twinnote{box-shadow:0 0 0 3px #ffb3d1,0 0 18px rgba(255,111,174,.35),0 10px 30px rgba(43,58,85,.28)}
+#phone .noteopen{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;box-shadow:none;padding:0;min-height:0;color:var(--ink);font:600 14px/1.3 Nunito,sans-serif}
+#phone .noteav{width:42px;height:42px;flex:none;border-radius:50%;background:var(--paper2);display:grid;place-items:center;overflow:hidden}
+#phone .noteav svg{height:92%}
+#phone .notebody{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#phone .notebody b{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:600 13px Fredoka,Nunito,sans-serif;color:#2f7fc0}
+#phone .notebody b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#phone .notebody small{flex:none;font:500 11px Fredoka,Nunito,sans-serif;color:var(--soft)}
+#phone .notetext{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#phone .noteacts{display:flex;flex-wrap:wrap;gap:6px;padding-left:52px}
+#phone .tiphaggle{min-height:30px;padding:2px 12px;font-size:12px}
+@media (max-width:420px){#phone .noteacts{padding-left:0}#phone .notetext{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#phone{transition:opacity .2s}}
+/* the door card: the cat's name with its personality */
+.dhead{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
+.dname{font:600 15px Fredoka,Nunito,sans-serif;color:var(--ink)}
+
+/* litter: a dot per visit since it was changed; dirty litter has clumps and stink lines; fresh litter sparkles for a moment */
+.pip{fill:#fff;stroke:#c9a36b;stroke-width:1.4}.pip.on{fill:#d9b27a}.pip.dirty{fill:#9c7442;stroke:#7a5a33}
+.clump{fill:#8a6a3f}
+.stink path{fill:none;stroke:#8fbf6a;stroke-width:2.6;stroke-linecap:round;opacity:0;animation:stink 2.4s ease-in-out infinite}
+@keyframes stink{0%{opacity:0;transform:translateY(4px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-8px)}}
+.stall.fresh svg{animation:freshpop .7s ease-out}
+@keyframes freshpop{40%{filter:drop-shadow(0 0 10px #fff6a8) brightness(1.08)}}
+.up{position:relative}
+/* dirty litter: a sponge button on the litter, with the taps left to clean it */
+.scrub{position:absolute;transform:translate(-50%,-50%);z-index:92;min-height:0;min-width:0;width:max(30%,40px);height:max(26%,34px);padding:0 4px;border:2px solid #9c7442;border-radius:999px;
+  background:rgba(255,250,240,.94);color:#7a5530;display:flex;align-items:center;justify-content:center;gap:2px;font:700 clamp(13px,1.2vw,17px)/1 Fredoka,Nunito,sans-serif;box-shadow:0 2px 0 #c9a77a,var(--sh);cursor:pointer;animation:wobble 1.2s ease-in-out infinite alternate}
+.scrub .sico{font-size:1.05em}
+.scrub.rub{animation:scrubrub .25s ease-out}
+@keyframes scrubrub{0%{transform:translate(-50%,-50%) rotate(0)}30%{transform:translate(-62%,-50%) rotate(-10deg)}70%{transform:translate(-38%,-50%) rotate(10deg)}100%{transform:translate(-50%,-50%)}}
+@media(prefers-reduced-motion:reduce){.stink path{animation:none;opacity:.8}.stall.fresh svg{animation:none}.scrub,.scrub.rub{animation:none}}
+
+/* ===== TUTORIAL: the screen dims around what a card explains (js/tutorial.js). Clicks pass through to the game ===== */
+#tut{position:fixed;inset:0;z-index:480;pointer-events:none}
+#tut[hidden]{display:none}
+body.tutup .floatlabel{visibility:hidden} /* pop-up numbers would float over the card */
+#tut.nospot{background:rgba(43,58,85,.42)}
+#tut.nospot .tutspot{display:none}
+#tut.waiting.nospot{background:rgba(43,58,85,.22)}
+.tutcard .tutafter{margin-top:8px;font-weight:600}
+.tutspot{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(43,58,85,.42);outline:3px solid var(--gold2);outline-offset:0;
+  transition:left .25s,top .25s,width .25s,height .25s;animation:tutpulse 1.4s ease-in-out infinite}
+#tut.waiting .tutspot{box-shadow:0 0 0 200vmax rgba(43,58,85,.3)}
+@keyframes tutpulse{50%{outline-offset:4px;outline-color:var(--gold)}}
+.tutcard{position:fixed;pointer-events:auto;background:var(--paper);border-radius:18px;padding:14px 16px 12px;box-shadow:0 4px 0 #e8f2fb,var(--sh),0 18px 40px -12px rgba(43,58,85,.45);
+  color:var(--ink);font:600 15px/1.38 Nunito,system-ui,sans-serif;max-height:calc(100vh - 20px);overflow:auto;animation:tutin .25s ease-out}
+@keyframes tutin{from{opacity:0;transform:translateY(6px)}}
+.tuttitle{display:block;font:700 19px/1.15 Fredoka,Nunito,sans-serif;margin-bottom:6px}
+.tutcard p{margin:0}
+.tutcard ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.tutfoot{display:flex;align-items:center;gap:8px;margin-top:12px}
+.tutn{flex:1;color:var(--soft);font:600 13px Fredoka,Nunito,sans-serif}
+.tutfoot button{min-height:40px;border-radius:12px;padding:0 14px;font:700 15px Fredoka,Nunito,sans-serif;cursor:pointer}
+.tutskip{background:none;border:0;box-shadow:none;color:var(--soft)}
+.tutnext{background:var(--gold2);border:0;color:var(--ink);box-shadow:0 3px 0 var(--gold)}
+@media (max-width:359px){.tutcard{font-size:14px;padding:12px 12px 10px}.tuttitle{font-size:17px}.tutfoot button{padding:0 10px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.tutspot,.tutcard{animation:none;transition:none}}
+/* phones: a slightly smaller ribbon so the academy keeps its room */
+@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){.hstar{width:22px;height:21px}.stat.stars{padding:4px 10px}}
+@media (max-width:359px){.hstar{width:17px;height:16px}.stat.stars{padding:4px 6px}}
+/* a narrow stats box (e.g. 1024×700, cover screens): the ribbon says "grads" and its stars shrink to fit */
+#stars{container-type:inline-size}
+@container (max-width:310px){.hstar{width:19px;height:18px}.hstars{gap:2px}.snext .lw{display:none}.snext .sw{display:inline}.snext b{font-size:17px}}
+@container (max-width:265px){.hstar{width:16px;height:15px}.snext{font-size:14px}.snext b{font-size:16px}}
+/* short desktop/tablet screens (e.g. 1024×700): a slimmer ribbon and tighter stats so the cat card keeps its room */
+@media (min-width:700px) and (min-height:501px) and (max-height:720px){.hud{gap:5px;padding:7px 10px}.stat.stars{padding:2px 8px}.hstar{width:18px;height:17px}.stat{padding-top:3px;padding-bottom:3px}}
+.tutcard .tutkey{font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:1.06em;letter-spacing:.01em;color:#1f2d47} /* like the card title, a bit smaller and lighter (Phill) */
+/* a tutorial card is up: the academy and the street hold still */
+body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::after{animation-play-state:paused!important}
+.tutpics{display:flex;gap:8px;margin:2px 0 8px}
+.tutpics figure{flex:1;margin:0;min-width:0;background:#f3f8fd;border-radius:12px;padding:4px 4px 5px;text-align:center}
+.tutpics svg{display:block;width:100%;height:auto;max-height:84px}
+.tutpics figcaption{font:600 12.5px/1.15 Fredoka,Nunito,sans-serif;color:var(--ink);margin-top:2px}
+.tutpics .tutpill{font:700 9.5px Fredoka,Nunito,sans-serif;fill:#2b3a55}
+.tutpics .tutfx{font-size:14px}
+.tutpics .tutlbl{font:700 10px Fredoka,Nunito,sans-serif;fill:#c0392b}
+.tutpics .tutarrow{stroke:#c0392b;stroke-width:1.8;fill:none;stroke-linecap:round}
+@media (max-height:700px),(max-width:359px){.tutpics svg{max-height:64px}.tutpics figcaption{font-size:11.5px}}
+/* spammed Advance: the cat naps (💤) */
+.shut{display:none}.walker.napping .eyes,.portrait.napping .eyes{display:none}.walker.napping .shut,.portrait.napping .shut{display:inline} /* napping cats close their eyes; they open when it wakes for a treat rush */
+.walker.napping::after{content:'💤';position:absolute;left:62%;top:-4%;font-size:clamp(12px,1.4vw,18px);animation:zzz 2.4s ease-in-out infinite;pointer-events:none}
+.walker.napping svg{filter:saturate(.75) brightness(.97)}
+@keyframes zzz{0%{transform:translate(0,4px) scale(.8);opacity:0}30%{opacity:1}100%{transform:translate(8px,-14px) scale(1.1);opacity:0}}
+.advance.nap{background:linear-gradient(180deg,#dfe6f3,#c9d3e6);color:#53607a;box-shadow:0 4px 0 #aab6cc;font-size:clamp(13px,1.6vw,18px)}
+.giftcard.stayask{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.giftcard.stayask .no{background:#fff;color:var(--ink);box-shadow:0 2px 0 #d4dbe6}
+.actions .stayyes{font-size:clamp(13px,1.6vw,18px)}
+@media(prefers-reduced-motion:reduce){.walker.napping::after{animation:none}}
+/* game over */
+#gameover{position:fixed;inset:0;z-index:600;display:grid;place-items:center;background:rgba(43,58,85,.55);padding:16px}
+#gameover .gocard{background:var(--paper);border-radius:20px;padding:22px 20px 18px;max-width:340px;text-align:center;box-shadow:var(--sh)}
+#gameover b{display:block;font:700 28px/1.1 Fredoka,Nunito,sans-serif;margin-bottom:8px}
+#gameover p{margin:0 0 14px}
+
+/* ===== A NEW STALL: the new toilet in the middle of the screen ===== */
+.stallup{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;cursor:default;touch-action:none;animation:fadein .3s ease-out;overflow:hidden;
+  background:radial-gradient(circle at 50% 42%,rgba(255,250,214,.95),rgba(214,246,234,.88) 42%,rgba(255,214,232,.82) 78%,rgba(214,233,249,.8))}
+.stallup.out{opacity:0;transition:opacity .45s}
+.stallcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:min(440px,100%)}
+.stallrays{left:50%;top:36%;width:min(600px,140vw)}
+.stallbig{position:relative;z-index:1;width:clamp(130px,30vmin,240px);aspect-ratio:1;animation:stallin 1s cubic-bezier(.25,1.6,.45,1) both}
+.stallbig>svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 0 #bfe0d2) drop-shadow(0 0 26px rgba(95,219,166,.7))}
+.stallbow{position:absolute;left:50%;top:-21%;width:50%;translate:-50% 0;animation:bowin .6s .7s cubic-bezier(.25,1.8,.45,1) both}
+.stallbow svg{width:100%;display:block;filter:drop-shadow(0 3px 0 #c23a6a)}
+.bowloop,.bowtail{fill:#ff6fae;stroke:#fff;stroke-width:2.5;stroke-linejoin:round}.bowknot{fill:#ffd64f;stroke:#fff;stroke-width:2.5}
+@keyframes stallin{0%{transform:translateY(-60vh) scale(.4) rotate(-14deg);opacity:0}55%{transform:translateY(0) scale(1.12,.88);opacity:1}75%{transform:scale(.95,1.06)}100%{transform:none}}
+@keyframes bowin{from{transform:scale(0) rotate(-40deg);opacity:0}}
+.stalltitle{position:relative;z-index:1;font:700 clamp(28px,6.4vmin,48px) Fredoka,Nunito,sans-serif;color:var(--ink);text-shadow:0 2px 0 #fff,0 0 14px rgba(255,255,255,.9);animation:starpop .5s .6s both}
+.stallsub{position:relative;z-index:1;font:800 clamp(14px,2.6vmin,18px) Nunito,sans-serif;color:#2f8f6a;animation:starpop .5s 1s both;max-width:30ch}
+.stallrow{position:relative;z-index:1;display:flex;gap:8px}
+.stallrow i{width:clamp(30px,6.4vmin,44px);aspect-ratio:1;opacity:.45;filter:grayscale(1)}
+.stallrow i svg{width:100%;height:100%;display:block}
+.stallrow i.on{opacity:1;filter:none}
+.stallrow i.new{opacity:1;filter:drop-shadow(0 0 8px rgba(255,214,79,.95));animation:bowin .6s 1.1s cubic-bezier(.25,1.8,.45,1) both}
+@media(prefers-reduced-motion:reduce){.stallbig,.stallbow,.stalltitle,.stallsub,.stallrow i.new{animation:none}}
+/* hinge postures: the card sits on one screen, never on the hinge (book: the left screen; tabletop: the top screen) */
+@media (horizontal-viewport-segments:2){.stallup{padding-right:calc(100vw - env(viewport-segment-right 0 0) + 16px)}}
+@media (vertical-viewport-segments:2){.stallup{padding-bottom:calc(100vh - env(viewport-segment-bottom 0 0) + 16px)}}
+/* the ✕ on the star / Level 1 / new-stall cards: closes it any time */
+.celebx{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;width:44px;height:44px;border-radius:50%;border:2px solid #fff;
+  background:rgba(255,255,255,.85);color:var(--ink);font:700 20px Fredoka,Nunito,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 3px 0 rgba(43,58,85,.15)}
+/* a cat whose owner you've seen say it's looking for its twin: a light, soft red glow behind it */
+.walker.twinglow svg{filter:drop-shadow(0 0 5px rgba(255,105,115,.8)) drop-shadow(0 0 14px rgba(255,135,145,.6))}
+.client.twinglow{isolation:isolate}
+.client .glow{position:absolute;left:50%;top:76%;width:80%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,110,120,.7),rgba(255,140,150,.35) 60%,transparent)}
+/* the narrowest phones (280px Fold cover): tighter profile tags and cue line, so the Cat whisperer's odds + countdown fit */
+@media (max-width:300px){.stackmain .ptags{gap:3px}.stackmain .ptags>.camlock,.stackmain .ptags>.expel,.stackmain .ptags>*{min-height:22px;padding-top:1px;padding-bottom:1px}.stackmain .cue{font-size:13px;line-height:1.1}}
+
+/* ===== GRADUATION: the celebrating cat fills the screen (same look as the star card) ===== */
+.gradup{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;cursor:default;touch-action:none;animation:fadein .3s ease-out;overflow:hidden;
+  background:radial-gradient(circle at 50% 45%,rgba(255,243,196,.94),rgba(255,226,240,.86) 50%,rgba(214,233,249,.8))}
+.gradup.out{opacity:0;transition:opacity .45s}
+.gradcard{position:relative;container-type:inline-size;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:min(440px,100%)}
+.gradrays{left:50%;top:44%;width:max(min(760px,170vw),110vh)}
+.gradtrio{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;gap:clamp(4px,2vw,18px)}
+.gradup .gradcat.side{width:clamp(60px,min(26cqw,22vh),190px);animation-delay:.2s}
+.gradnames{position:relative;z-index:1;font:800 clamp(14px,2.6vmin,18px) Nunito,sans-serif;color:#c2456a;animation:starpop .5s .8s both}
+.gradup .gradcat{position:relative;z-index:1;flex:none;width:clamp(70px,min(34cqw,28vh),240px);aspect-ratio:56/64;left:auto;top:auto;transform:none;translate:none}
+.gradup .gradcat svg{width:100%;height:100%;display:block}
+.gradtitle{position:relative;z-index:1;font:700 clamp(26px,6vmin,44px) Fredoka,Nunito,sans-serif;color:var(--ink);text-shadow:0 2px 0 #fff,0 0 14px rgba(255,255,255,.9);animation:starpop .5s .4s both;max-width:16ch}
+@media (horizontal-viewport-segments:2){.gradup{padding-right:calc(100vw - env(viewport-segment-right 0 0) + 16px)}}
+@media (vertical-viewport-segments:2){.gradup{padding-bottom:calc(100vh - env(viewport-segment-bottom 0 0) + 16px)}}
+
+/* a line client who stopped texting walks slowly away down the street; tap to call them back (Phill, 2026-11-29) */
+.client.leaving{animation:leaveSlow var(--walk,12s) linear forwards;position:relative;z-index:6}
+.client.leaving.final{pointer-events:none}
+@keyframes leaveSlow{0%{transform:translateX(0);opacity:1}100%{transform:translateX(70vw);opacity:0}}
+.client .callbk{position:absolute;left:50%;top:-2px;z-index:7;transform:translateX(-50%);white-space:nowrap;font:600 12px/1 Fredoka,sans-serif;background:#fff;color:#2d6fd6;border:2px solid #9cc3ff;border-radius:999px;padding:4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.15);animation:callPulse 1s ease-in-out infinite}
+@keyframes callPulse{50%{transform:translateX(-50%) scale(1.08)}}
+.client .backtimer{position:absolute;left:50%;top:-4px;transform:translateX(-50%);white-space:nowrap;font:600 12px/1 Fredoka,sans-serif;background:#fff6d6;color:#9a6a00;border:2px solid #ffd76a;border-radius:999px;padding:3px 7px}
+.door .leavingtag{font:600 13px Fredoka,sans-serif;color:#7a8aa0}
+@media (prefers-reduced-motion:reduce){.client.leaving{animation:none;opacity:.6}.client .callbk{animation:none}}
+
+/* ===== V2: Phill's characters (cut-out parts, js/art.js rigLayers) ===== */
+.rigc image{transform-box:fill-box}
+.rigc .tail{animation:wag var(--tail,2.4s) ease-in-out infinite;transform:none}
+@keyframes wag{0%,100%{rotate:-8deg}50%{rotate:8deg}}
+@keyframes wagtense{0%,100%{rotate:-3deg}50%{rotate:3deg}}
+@keyframes wagsmall{0%,100%{rotate:-3deg}50%{rotate:3deg}}
+.rigc .ear{transition:rotate .25s ease-out,transform .25s}
+.walker.tense .rigc .tail,.portrait .walker.tense .rigc .tail{animation:wagtense .35s ease-in-out infinite}
+.walker.tense .rigc .ear.l{transform:none;rotate:-18deg}.walker.tense .rigc .ear.r{transform:none;rotate:18deg}
+.walker.tense .rigc.leek .ear.l{rotate:-26deg}.walker.tense .rigc.leek .ear.r{rotate:26deg}
+.walker.tense .rigc.princess .ear.l{rotate:-16deg}.walker.tense .rigc.princess .ear.r{rotate:16deg}
+.walker.tense .rigc.scaredy .ear.l,.walker.tense .rigc.cow .ear.l{rotate:-14deg}.walker.tense .rigc.scaredy .ear.r,.walker.tense .rigc.cow .ear.r{rotate:14deg}
+.walker.eager .rigc .ear.l{rotate:6deg}.walker.eager .rigc .ear.r{rotate:-6deg}
+.walker.celebrate .rigc .ear{rotate:0deg}
+.rigc.cow .tail{animation-name:wagsmall}
+.walker.tense .rigc.cow .tail{animation-name:wagsmall}
+/* the dog: fast tail, bobbing head, floppy costume ears */
+.rigc.dog .tail{animation:wag .32s ease-in-out infinite}
+.rigc.dog .head{animation:doghead 1.4s ease-in-out infinite}
+.rigc.dog .ear{animation:flop 1.4s ease-in-out infinite}.rigc.dog .ear.r{animation-delay:-.7s}
+@keyframes doghead{0%,100%{rotate:-3deg}50%{rotate:4deg}}
+@keyframes flop{0%,100%{rotate:-5deg}50%{rotate:5deg}}
+/* clients: a gentle head tilt; the cat in their arms keeps wagging */
+.person .head{transform-box:fill-box;animation:headtilt 4.2s ease-in-out infinite}
+@keyframes headtilt{0%,100%{rotate:-2.5deg}50%{rotate:2.5deg}}
+.client:nth-child(2n) .person .head{animation-duration:3.6s;animation-delay:-1.2s}
+.held .rigc .tail{animation-duration:2.2s}
+/* napping: Phill's art has no closed eyes, so a sleeping character just dims a little (the 💤 shows as before) */
+.walker.napping .rigc{filter:saturate(.7) brightness(.96)}
+.walker.napping .rigc .tail{animation-duration:6s}
+@media(prefers-reduced-motion:reduce){.rigc image,.person .head{animation:none!important}}
+
+/* ===== V2: the cat card in the cast-demo layout (picture + facts, training progress, buttons) ===== */
+.v2card{gap:6px;justify-content:flex-start}
+.v2card .cchead{display:flex;gap:10px;align-items:center;position:relative;min-width:0}
+.v2card .portrait,.stackmain .v2card .portrait{flex:none;width:clamp(70px,27%,124px);height:auto;aspect-ratio:1;min-height:0;border-radius:14px;display:block;container-type:normal;
+  background:linear-gradient(#e4f1fc,#d2e6f8);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--blue);overflow:hidden;margin:5px}
+.v2card .portrait::before{left:-20%;right:-20%;bottom:-30%;height:46%}
+.v2card .portrait .walker,.stackmain .v2card .portrait .walker{position:absolute;left:50%;bottom:6%;translate:-50% 0;height:86%;width:auto;min-width:0;aspect-ratio:56/64;margin:0}
+.ccinfo{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;line-height:1.2}
+.v2card .pname,.stackmain .v2card .pname{font:700 clamp(19px,1.7vw,24px)/1.1 Fredoka,Nunito,sans-serif;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ccpers{font:600 14px Fredoka,Nunito,sans-serif;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccline{font:600 15px Fredoka,Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ccline b{font-weight:700}
+.v2card #dd{flex:none;align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:3.6em;padding:4px 10px 5px;border-radius:16px;line-height:1;background:var(--paper);box-shadow:0 2px 0 #b7c9de,inset 0 0 0 2px var(--line)}
+.v2card #dd:empty{display:none}
+.v2card #dd.late{color:#fff;background:var(--coral);box-shadow:0 2px 0 #c25a70}.v2card #dd.late .ddl{color:#fff}
+.v2card .ptags,.stackmain .v2card .ptags{position:static;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:6px;margin:0}
+.v2card .ptags:empty{display:none}
+.v2card .ptags .mchip,.v2card .ptags .reunitebtn{font:700 13px Fredoka,Nunito,sans-serif;background:var(--paper);border-radius:999px;padding:3px 10px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.v2card .ptags .reunitebtn{background:linear-gradient(#ffd9e3,#ffb3c7);box-shadow:0 2px 0 #e58aa3;color:var(--ink)}
+.v2card .sayrow,.stackmain .v2card .sayrow{max-width:none;justify-content:center}
+.tprog{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0}
+.tprog b{font:700 15px Fredoka,Nunito,sans-serif;white-space:nowrap}
+.tprog span{font:600 13.5px Fredoka,Nunito,sans-serif;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2card .pips{justify-content:space-between;gap:4px}
+.v2card .pips li{flex:0 1 auto;width:clamp(24px,10.5%,38px);height:auto;aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--blue);color:#b5c6db;font:700 12px Fredoka,Nunito,sans-serif}
+.v2card .pips li.done{background:var(--blue);color:#fff;box-shadow:none;font-size:14px}
+.v2card .pips li.now{background:var(--gold2);color:var(--ink);box-shadow:0 0 0 3px #fff3c4,0 2px 0 var(--gold)}
+.v2card .cue{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px;font-size:14px}
+.rpill{display:inline-flex;align-items:center;padding:3px 12px;border-radius:12px;font:600 14px Fredoka,Nunito,sans-serif;white-space:nowrap;color:var(--ink)}
+.rpill.hi{background:#fff6cf;box-shadow:inset 0 0 0 2px #f1d27a}
+.rpill.mid{background:#eef6fe;box-shadow:inset 0 0 0 2px var(--blue)}
+.rpill.low{background:#ffe9ec;box-shadow:inset 0 0 0 2px #f2b2bc}
+.v2card .cue .odds{color:var(--blue3);white-space:nowrap}
+.v2card .advance:not(.nap):not(.lid):not(.stayyes)::after{content:' ▶';font-size:.7em;vertical-align:.1em}
+.v2card .actions{margin-top:auto}
+
+/* ===== V2: HUD chips and the nav in the cast-demo style ===== */
+.hudrow:not(.icons) .stat{background:linear-gradient(#fff,#f5faff);box-shadow:0 2px 0 #b7c9de,inset 0 0 0 1.5px #d7e7f6;border-radius:12px;position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+.hudrow:not(.icons) .stat.stars{overflow:visible}
+.stat .ce{font-style:normal;font-size:.95em;line-height:1}
+.stat.day b{margin-left:-1px}
+.dayclock{position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:2px;background:#0001}
+.dayclock>i{display:block;height:100%;width:0;border-radius:2px;background:var(--gold);transition:width .9s linear}
+.stat.mute{flex:0 0 42px;min-height:0;padding:0;font-size:17px;color:var(--ink)}
+.iconbtn{background:linear-gradient(#fff,#f5faff);box-shadow:0 2px 0 #b7c9de,inset 0 0 0 1.5px #d7e7f6;border-radius:12px}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;position:relative;line-height:1.1}
+.tabs .ne{font-style:normal;font-size:20px;line-height:1.1}
+.tabs .badge{position:absolute;top:2px;right:6px;min-width:18px;height:18px;border-radius:9px;background:var(--coral);color:#fff;font:700 12px Fredoka,Nunito,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 0 2px #fff}
+.tabs .badge[hidden]{display:none}
+@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+  /* V2 phones: the nav sits at the bottom of the screen, like the demo */
+  .game{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:'stats stats' 'yard yard' 'pane pane' 'tabs icons'}
+  .yardwrap{height:clamp(160px,calc(100dvh - 548px),44dvh)}
+  .side>.tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .tabs button{min-height:50px;padding:3px 2px;border-radius:14px;background:linear-gradient(#fff,#f5faff);box-shadow:inset 0 0 0 2px #d7e7f6,0 3px 0 #b7c9de;font:600 13px Fredoka,Nunito,sans-serif;color:var(--ink)}
+  .side[data-tab=cats] [data-t=cats],.side[data-tab=door] [data-t=door],.side[data-tab=ups] [data-t=ups]{background:linear-gradient(#fff3c4,#ffd23f);box-shadow:inset 0 0 0 2px var(--gold),0 3px 0 var(--gold)}
+  .hudrow.icons{align-self:stretch}
+  .hudrow.icons .iconbtn{min-height:50px;min-width:36px;padding:2px 5px;border-radius:14px;background:linear-gradient(#fff,#f5faff);box-shadow:inset 0 0 0 2px #d7e7f6,0 3px 0 #b7c9de}
+  .hudrow.icons #gradbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+}
+@media (max-width:359px){.tabs button span{font-size:11px}.tabs .ne{font-size:18px}.hudrow.icons .iconbtn{min-width:30px;padding:2px 3px}}
+/* desktop: the card has less room than V1's tall portrait needed */
+@media (min-width:700px) and (min-aspect-ratio:1/1){
+  .v2card .portrait{width:clamp(70px,24%,min(124px,14vh))}
+  .v2card .pips li{width:clamp(22px,10%,min(36px,4.4vh))}
+}
+/* narrow cards (phone stack): shorter fact lines, no arrow on Advance */
+.stackmain .ccl,.stackmain .ccsub{display:none}
+.stackmain .v2card .advance::after{content:none!important}
+.stackmain .v2card .portrait{width:clamp(64px,34%,110px)}
+.stackmain .v2card #dd{min-width:3em;padding:3px 7px 4px}.stackmain .v2card .ddn{font-size:26px}
+.v2card .advance{white-space:nowrap;letter-spacing:.03em}
+.ccline{display:flex;gap:12px}
+.v2card .ccinfo .ptags{margin-top:3px;gap:4px}
+.v2card .ccinfo .ptags>*{min-height:26px;padding:1px 9px;font-size:12px}
+.stackmain .v2card .portrait{--pw:clamp(60px,34%,110px);width:var(--pw)}
+.stackmain .v2card #dd{position:absolute;left:calc(var(--pw,80px) - 22px);bottom:-6px;z-index:2;min-width:2.6em;padding:2px 6px 3px;border-radius:12px}
+.stackmain .v2card .ddn{font-size:22px}.stackmain .v2card .ddl{font-size:9.5px}.stackmain .v2card .ddn.now{font-size:13px}
+.stackmain .v2card .cchead{--pw:clamp(60px,34%,110px)}
+/* card head as a grid: picture on the left (days-left badge on its corner), facts on the right; narrow cards put the small buttons underneath */
+.v2card .cchead,.stackmain .v2card .cchead{--pw:clamp(70px,27%,124px);display:grid;grid-template-columns:var(--pw) minmax(0,1fr);column-gap:12px;row-gap:1px;align-items:center;
+  grid-template-areas:'pic name' 'pic pers' 'pic line' 'pic tags';padding:5px 0 0 5px}
+@media (min-width:700px) and (min-aspect-ratio:1/1){.v2card .cchead{--pw:clamp(70px,26%,min(118px,14vh))}}
+.stackmain .v2card .cchead{--pw:clamp(58px,36%,110px);grid-template-areas:'pic name' 'pic pers' 'pic line' 'tags tags';row-gap:2px}
+.v2card .ccinfo{display:contents}
+.v2card .portrait,.stackmain .v2card .portrait{grid-area:pic;width:var(--pw);margin:0;align-self:start}
+.v2card .pname{grid-area:name;align-self:end}.v2card .ccpers{grid-area:pers}.v2card .ccline{grid-area:line;flex-wrap:wrap;gap:0 12px}
+.v2card .ccinfo .ptags{grid-area:tags;align-self:start}
+.stackmain .v2card .ccinfo .ptags{margin-top:6px}
+.v2card #dd,.stackmain .v2card #dd{position:absolute;left:calc(var(--pw) - 14px);top:calc(var(--pw) - 22px);z-index:2;min-width:2.9em;padding:2px 7px 3px;border-radius:13px}
+.v2card .ddn{font-size:24px}.v2card .ddl{font-size:10px}.v2card .ddn.now{font-size:14px;padding:2px 0}
+.v2card .ptags .camlock,.v2card .ptags .expel{white-space:nowrap}
+
+.v2card #dd,.stackmain .v2card #dd{left:auto;right:auto;top:auto;inset:auto}
+.v2card #dd{left:calc(var(--pw) - 40px)!important;top:calc(var(--pw) - 30px)!important}
+@media (max-width:359px){
+  .stackmain .v2card .tprog{display:none}
+  .stackmain .v2card .ccinfo .ptags>*{min-height:22px;font-size:11px;padding:0 7px}
+  .stackmain .v2card .ccinfo .ptags{margin-top:3px}
+  .stackmain .v2card .pname{font-size:17px}
+}
+/* the cat's speech bubble floats over the top of the card instead of pushing the buttons down */
+.v2card{position:relative}
+.v2card .sayrow,.stackmain .v2card .sayrow{position:absolute;left:0;right:0;top:-4px;z-index:3;pointer-events:none}
+@media (min-width:700px) and (max-height:800px){
+  .v2card .pips li{width:clamp(22px,9%,30px)}
+  .v2card .advance,.v2card .treat{min-height:52px}
+  .v2card .tprog b{font-size:14px}
+  .v2card{gap:5px}
+}
+/* phones: the picture takes the room the old tall portrait had, so the cat's tail and ears stay easy to read */
+.stackmain .v2card .cchead{--pw:clamp(58px,min(44%,14dvh),130px)}
+.v2card .portrait,.stackmain .v2card .portrait{width:100%}
+.v2card .cchead{align-content:center}
+/* Z Fold inner screen: a tall card, so the picture grows */
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){.v2card .cchead{--pw:clamp(70px,46%,200px)}}
+.stackmain .v2card .ddn{font-size:26px}.stackmain .v2card .ddn.now{font-size:15px}
+/* the cat's speech bubble takes the Training Progress line's place while it talks */
+.v2card .sayrow,.stackmain .v2card .sayrow{position:static;margin:0;min-height:20px}
+.v2card .catsay{font-size:14px;padding:3px 12px}.v2card .catsay::after{display:none}
+.v2card .pname,.stackmain .v2card .pname{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.05}
+.ccpers{white-space:normal;overflow:visible}
+@media (max-width:699px){.v2card .advance::after{content:none!important}}

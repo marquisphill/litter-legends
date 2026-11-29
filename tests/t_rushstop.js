@@ -27,7 +27,7 @@ const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-
   // 2) stopSound really silences a playing sound (real audio engine)
   { const browser = await chromium.launch({ executablePath: CHROME, args: ['--autoplay-policy=no-user-gesture-required'] });
     const page = await (await browser.newContext()).newPage();
-    await page.goto('http://localhost:8765/index.html');
+    await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html'));
     await page.evaluate(() => { ESCAPE.idleSec = 1e9; startAudio(); });
     let ready = false; for (let k = 0; k < 60 && !ready; k++) { await page.waitForTimeout(250); ready = await page.evaluate(() => !!Audio_.buffers.rush); }
     await page.evaluate(() => playSound('rush')); await page.waitForTimeout(500);

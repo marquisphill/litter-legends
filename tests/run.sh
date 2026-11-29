@@ -2,6 +2,7 @@
 # Runs the Playwright checks against a local copy of the game (all of them take about 25 minutes).
 #   tests/run.sh               every suite
 #   tests/run.sh notif litter  just those suites (tests/t_notif.js, tests/t_litter.js)
+#   GAME_URL=http://localhost:8765/v2/index.html tests/run.sh   the same checks against V2
 # Needs Node with Playwright and a Chrome/Chromium (set CHROME=/path/to/chrome to choose one). Screenshots go to tests/shots/.
 cd "$(dirname "$0")/.." || exit 1
 if ! curl -s -o /dev/null http://localhost:8765/index.html; then python3 -m http.server 8765 >/dev/null 2>&1 & SERVER=$!; sleep 1; fi

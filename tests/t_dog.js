@@ -20,7 +20,7 @@ async function withDog(page, o = {}) {
     const { browser, page, errors } = await open(size);
     await withDog(page, { need: 2 });
     // in line: drawn as a dog in costume (subtle), on the street and the door card
-    const line = await page.evaluate(() => { const b = $('clients').children[1]; return { dogEars: b.innerHTML.includes('M-9.6 -41.5'), nose: b.innerHTML.includes('rx="2.7" ry="1.8"'), name: S.queue[1].name, others: [0, 2].map(k => $('clients').children[k].innerHTML.includes('M-9.6 -41.5')) }; });
+    const line = await page.evaluate(() => { const b = $('clients').children[1], isDog = h => h.includes('M-9.6 -41.5') || h.includes('rigc dog'); /* V1 drawing or V2's dog rig */ return { dogEars: isDog(b.innerHTML), nose: b.innerHTML.includes('rx="2.7" ry="1.8"') || b.innerHTML.includes('rigc dog'), name: S.queue[1].name, others: [0, 2].map(k => isDog($('clients').children[k].innerHTML)) }; });
     ok(line.dogEars && line.nose && !line.others.some(Boolean), 'the dog waits in line in its costume (floppy ears, dog nose); the others are cats');
     const s0 = await page.evaluate(() => ({ stages: S.slots.map(s => s.cat && s.cat.stage), slots: S.slots.filter(s => s.cat).length }));
     if (size === 'phone') await page.evaluate(() => { $('side').dataset.tab = 'door'; lastKey = ''; render(); });

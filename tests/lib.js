@@ -4,7 +4,7 @@ const OUT = require('path').join(__dirname, 'shots'); // screenshots land here (
 // Chrome to drive: $CHROME, else the system Chrome if there is one, else Playwright's own browser
 const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
 require('fs').mkdirSync(OUT, { recursive: true });
-const URL = 'http://localhost:8765/index.html';
+const URL = process.env.GAME_URL || 'http://localhost:8765/index.html';
 const SIZES = { desk: { width: 1366, height: 768 }, big: { width: 1920, height: 1080 }, phone: { width: 390, height: 844 } };
 
 async function open(size, opts = {}) {

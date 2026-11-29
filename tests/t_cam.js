@@ -13,7 +13,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
       window._starts = []; const st = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (when) { if (this.buffer && this.buffer.duration > 20) _starts.push({ when, dur: this.buffer.duration, sr: this.context.sampleRate }); return st.apply(this, arguments); };
     }, rate);
-    await page.goto('http://localhost:8765/index.html');
+    await page.goto((process.env.GAME_URL || 'http://localhost:8765/index.html'));
     await page.mouse.click(5, 5);
     await page.waitForTimeout(2500);
     const s = await page.evaluate(() => _starts);

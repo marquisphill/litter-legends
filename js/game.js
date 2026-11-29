@@ -49,6 +49,13 @@ function pickPers(){const st=stars(),opts=Object.entries(PERS).filter(([,p])=>st
 /* ===== IDENTICAL TWINS: same personality + same coat ===== */
 const lookOf=o=>o.pers+o.color+o.stripe+(o.dog?'dog':'');
 /* every client cat on screen: waiting in line, or enrolled (not the starter cats, not mid-ceremony) */
+/* line clients who started texting the player on their own (still in line) */
+const lineTalkers=()=>S.queue.filter(q=>q.lineTalk);
+/* may this line client text the player on their own right now? (one already chatting may go on; a new one waits its turn) */
+function lineMayTalk(o){if(!S.queue.includes(o))return true;if(S.day<LINE_TALK.fromDay)return false;if(o.lineTalk)return true;
+  return lineTalkers().length<LINE_TALK.max&&(S.lineTalkDay==null||S.day-S.lineTalkDay>=LINE_TALK.gapDays);}
+/* a line client sends their first message on their own: their chat counts toward the limit */
+function lineStart(o){if(S.queue.includes(o)&&!o.lineTalk){o.lineTalk=true;S.lineTalkDay=S.day;}}
 const clientCats=()=>S.queue.concat(S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating));
 function twinOf(o){if(!o||o.tutorial||o.reunited||o.dog)return null;const k=lookOf(o);return clientCats().find(x=>x!==o&&!x.reunited&&lookOf(x)===k)||null;}
 /* the reunite option opens only once the player has seen BOTH owners bring up the lost twin in their chats

@@ -35,10 +35,11 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     };
     const tap = sel => page.evaluate(s => { const b = [...document.querySelectorAll(s)].find(e => e.getBoundingClientRect().width); if (b) b.click(); return !!b; }, sel);
     const next = () => tap('#tut .tutnext');
-    const days = async n => { await page.waitForTimeout(700); return page.evaluate(n => { for (let k = 0; k < n; k++) nextDay(); lastKey = ''; render(); }, n); };
+    const days = async n => { await page.waitForTimeout(700); return page.evaluate(n => { for (const s of S.slots) if (s.cat && s.cat.due != null) s.cat.due += n; for (let k = 0; k < n; k++) nextDay(); lastKey = ''; render(); }, n); }; // deadlines move along so no client cat leaves mid-tutorial
     const stage = () => page.evaluate(() => S.tut.stage);
     const quiet = () => page.evaluate(() => !S.queue.some(o => o.french || o.dog || twinOf(o)) && !feast && !dogs.length && ![...walkers.values()].some(w => w.mode === 'escape'));
     await page.evaluate(() => { window._buzz = 0; new MutationObserver(() => { if ($('phone') && $('phone').classList.contains('show') && !S.tut.off && S.tut.stage <= 5) window._buzz++; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); });
+    await page.evaluate(() => { TUTORIAL.gapHours = 3; }); // a shorter breather between cards so the test runs faster (checked once below)
     // T1: basics only, nobody outside, no messages
     let r0, c = await card('hi');
     ok(c && c.at === 'advance', `T1 opens with "${c && c.title}", pointing at Advance`);
@@ -58,24 +59,25 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     c = await card('arrive', 15000);
     ok(c && await stage() === 2 && await page.evaluate(() => S.queue.length === 1), 'Corner graduates → T2: one client arrives, the card waits for Take or Cancel contract');
     await tap('#catdetail .doorstack .take:not([disabled]), #door .take:not([disabled])');
+    await page.waitForTimeout(1200); ok(await page.evaluate(() => !tutCur), 'a breather before the next card');
     c = await card('chat');
     ok(c && await page.evaluate(() => S.queue.length === 0), `the cat comes in ("${c && c.title}"), and nobody new lines up yet`); await next();
     await page.evaluate(() => { S.treats = 5; const c = S.slots.map(s => s.cat).find(x => x && !x.tutorial); const i = S.slots.findIndex(s => s.cat === c); treat(i); if (typeof startFeast === 'function') startFeast(c.id); });
     ok(await quiet(), 'no treat rush, escape, dog, French owner or twin before their tutorial');
     // T3: a day later, another client; the line outside, expel
-    await days(1); c = await card('line', 8000);
-    ok(c && await stage() === 3 && await page.evaluate(() => S.queue.length === 1), 'a day later → T3: another client comes; card about the line, haggling, advice, cancelling');
+    await days(await page.evaluate(() => TUTORIAL.days[0])); c = await card('line', 8000);
+    ok(c && await stage() === 3 && await page.evaluate(() => S.queue.length === 1), 'two days later → T3: another client comes; card about the line, haggling, advice, cancelling');
     await next(); c = await card('expel'); await next();
     ok(await quiet(), 'still no rush, escape, dog, French owner or twin in T3');
     // T4: escapes and treat rushes
-    await days(2); c = await card('rush', 8000);
-    ok(c && await stage() === 4 && await page.evaluate(() => document.querySelectorAll('#tut .tutpics figure').length === 2), 'two days later → T4: treat rush card with still pictures');
+    await days(await page.evaluate(() => TUTORIAL.days[1])); c = await card('rush', 8000);
+    ok(c && await stage() === 4 && await page.evaluate(() => document.querySelectorAll('#tut .tutpics figure').length === 2), 'three days later → T4: treat rush card with still pictures');
     await next(); c = await card('escape', 8000); await tap('.catchme:not(.shoo):not(.dogshoo)'); await page.waitForTimeout(600);
     ok(c && await page.evaluate(() => tutCur && tutCur.key === 'escape' && /Gotcha/.test(document.querySelector('#tut .tutafter').textContent)), 'an escape is set up; Catch! → "Gotcha" until Got it'); await next();
     ok(await page.evaluate(() => !S.queue.some(o => o.french || twinOf(o))), 'no French owners or twins before T5');
     // T5: French owners and twins, then done
-    await days(2); c = await card('french', 10000);
-    ok(c && await stage() === 5, 'two days later → T5: a French owner joins the line, with its card'); await next();
+    await days(await page.evaluate(() => TUTORIAL.days[2])); c = await card('french', 10000);
+    ok(c && await stage() === 5, 'three days later → T5: a French owner joins the line, with its card'); await next();
     c = await card('twins', 10000); ok(!!c, `a twin shows up: "${c && c.title}"`); await next();
     c = await card('done', 10000); await next();
     ok(await page.evaluate(() => S.tut.stage === 6 && !S.tut.off), 'tutorial done after T5');

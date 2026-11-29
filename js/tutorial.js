@@ -63,7 +63,8 @@ function tutShow(key,o={}){const d=TUTORIAL.cards[key];if(!d)return;tutCur={key,
   if(!o.quiet)playSound('tutorial'); // a card pops up (silent slot until Phill sends a file)
   const nb=el.querySelector('.tutnext');if(nb&&!stacked.matches)nb.focus({preventScroll:true});}
 function tutHide(){tutCur=null;const el=$('tut');if(el)el.hidden=true;document.body.classList.remove('tutup');}
-function tutClose(){if(!tutCur)return;const {key,d}=tutCur;tutMark(key);tutHide();tutLast=Date.now();
+const absHour=()=>S.day*24+(S.hour||0);
+function tutClose(){if(!tutCur)return;const {key,d}=tutCur;tutMark(key);tutHide();tutLast=Date.now();S.tut.lastHour=absHour(); // breathing room before the next card (TUTORIAL.gapHours)
   if(tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}
   if(stacked.matches&&d.tab&&d.tab!=='cats')$('side').dataset.tab='cats';
   if(d.at==='phone'&&key!=='text')setTimeout(()=>{if(!tutCur)hushOff();},TIP_SHOW*1000);
@@ -103,7 +104,7 @@ const selClientCat=()=>{const c=clientIn()[0];if(c&&selCat!==c.id){selCat=c.id;v
 /* each stage: its cards in order. show(): put the card up now; cue(): set the moment up once (its card comes from EVENTS); ready(): wait for this */
 const STEPS={
   1:[{k:'hi'},{k:'treat'},{k:'stars'}],
-  2:[{k:'arrive',ready:()=>S.queue.some(plain)},{k:'chat',ready:()=>!!selClientCat()}],
+  2:[{k:'arrive',ready:()=>{if(!S.queue.some(plain)&&!clientIn().length)tutClient();return S.queue.some(plain);}}, /* the first client walks up after the breather */{k:'chat',ready:()=>!!selClientCat()}],
   3:[{k:'line',ready:()=>S.queue.length>0},{k:'expel',ready:()=>!!selClientCat()}],
   4:[{k:'rush',show(){tutShow('rush');if(!feast&&tutCur){tutCur.d={...tutCur.d,at:null};tutPlace(true);}}}, /* explained with its pictures; the real thing comes later */ {k:'escape',ready:()=>!!idleClientW(),cue(){startEscape(idleClientW());}}],
   5:[{k:'french',cue(){let o=S.queue.find(q=>q.french&&!q.dog);
@@ -114,7 +115,8 @@ const STEPS={
       if(S.queue.length>=CFG.queueSize)S.queue[S.queue.length-1]=o;else S.queue.unshift(o);save();lastKey='';render();}}]};
 /* days of free play before the next stage starts (TUTORIAL.days: after T2, T3, T4) */
 function stageReady(st){if(st===2)return (S.tutGrads||0)>=1;const d=TUTORIAL.days[st-3];return S.tut.stageDay!=null&&S.day>=S.tut.stageDay+d;}
-function nextStage(){S.tut.stage++;S.tut.stageDay=null;S.tut.cued={};save();if(S.tut.stage===2||S.tut.stage===3)tutClient();}
+function nextStage(){S.tut.stage++;if(S.tut.stage===2)S.tut.lastHour=absHour(); // T2: the first client comes a little after the graduation
+  S.tut.stageDay=null;S.tut.cued={};save();if(S.tut.stage===3)tutClient();}
 /* when a card pops up: each test returns {name, id} (or true) when its moment is on screen; the number is the first stage it can show in (6 = after the tutorial) */
 const nameOf=o=>o&&{name:o.name,id:o.id};
 const EVENTS=[
@@ -155,12 +157,12 @@ function tutWatch(){if(!tutOn()){if(tutCur)tutHide();return;}const now=Date.now(
     tutPlace(++tutCur.placed<5);return;}
   if(now<tutGap||tutBusy())return;
   if(!$('chatsheet').hidden)return; // phones: an open chat fills the screen
-  const st=Math.min(6,S.tut.stage||1);
-  for(const[k,f,from]of EVENTS){if(from>st||tutSeen(k))continue;const r=f();if(r){tutShow(k,r===true?{}:r);return;}}
+  const st=Math.min(6,S.tut.stage||1),rest=st>=2&&S.tut.lastHour!=null&&absHour()<S.tut.lastHour+TUTORIAL.gapHours; // from T2: give the player a breather between cards
+  for(const[k,f,from]of EVENTS){if(from>st||tutSeen(k))continue;if(rest&&TUTORIAL.waitKeys.includes(k)&&!(S.tut.cued&&S.tut.cued[k]))continue;const r=f();if(r){tutShow(k,r===true?{}:r);return;}}
   if(st>=6)return;
   /* the stage's next card */
   const step=STEPS[st].find(s=>!tutSeen(s.k));
-  if(step){S.tut.cued=S.tut.cued||{};if(S.tut.cued[step.k]||(step.ready&&!step.ready()))return;
+  if(step){S.tut.cued=S.tut.cued||{};if(S.tut.cued[step.k]||rest||(step.ready&&!step.ready()))return;
     if(step.cue){if(now-tutLast<1500)return;S.tut.cued[step.k]=true;save();step.cue();return;} // its card comes up from EVENTS
     step.show?step.show():tutShow(step.k);return;}
   /* every card of this stage seen: free play, then the next stage */

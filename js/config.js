@@ -568,10 +568,15 @@ const CALM={quietSec:30, // no client message for this many seconds after a tuto
   days:5,                // positive-only messages for at most this many days after the tutorial ends
   cards:['dirty','mess'],// ...or until the player has seen these first-time cards (dirty litter, sweeping up)
   slow:2};               // and messages come this many times less often meanwhile
+/* who may text the player on their own (Phill, 2026-11-29). Owners of cats in the academy text as much as they like */
+const LINE_TALK={fromDay:20, // before this day, only owners of cats in the academy text on their own; line clients wait
+  max:2,                     // at most this many line clients have started a chat with you at once
+  gapDays:3};                // a second line client only starts texting this many days after the last one started (Claude's pick)
 const WALKOUT={everyHours:12,firstPairStars:.5,pairStars:1,backPerDay:1,
   log:'🚶 {name}\'s owner got tired of waiting with nobody being trained and walked away.',loss:'⭐ {n} clients walked away: you lost {s} star.',
   over:'Game over',overText:'Nobody is left in line and the academy is empty. Start over and give those cats the training they deserve!',again:'Start over'};
 const SWEEP_VOL=.3;      // broom sweep volume (the other sound effects play at .6)
+const WHISPER_MUSIC={fadeIn:2,fadeOut:1}; // seconds: while the Cat whisperer is on, the main theme crossfades to Phill's whisper version over fadeIn, and back over fadeOut when it runs out (Claude's picks)
 const SFX_DUCK=.3;       // while the star sound plays, other sound effects play at this share of their volume
 
 /* ===== TUTORIAL (js/tutorial.js). Practice run: on a new game the player just plays with Corner and Panela, and cards pop up
@@ -580,7 +585,9 @@ const SFX_DUCK=.3;       // while the star sound plays, other sound effects play
    at = what the card points at; tab = the phone tab it opens; Next-less cards wait for the player to do the thing.
    {cat} = the cat (or owner's cat) the card is about. The game clock waits while a card is up */
 const TUTORIAL={on:true,
-  days:[1,2,2], // game days of free play before T3, T4 and T5 start (Claude's picks); T2 starts when the first practice cat graduates
+  days:[2,3,3], // game days of free play before T3, T4 and T5 start (Phill: spread out; Claude's picks); T2 starts when the first practice cat graduates
+  gapHours:12,  // from T2 on: at least this many game hours between two tutorial cards (and after the first graduation before T2), so the player gets breathing room (Claude's pick)
+  waitKeys:['sulk','twins','reunite','missed','whisper','dirty','mess','lid','smell','back','prep','rushday','pros','french'], // first-time cards that wait for that gap too (the rest show the moment it happens: rush, escape, dog, nap, golden, gift)
   cards:{
     hi:{at:'advance',title:'Welcome to Chat le Tub! 🐾',text:"Meet **Corner** and **Panela**, your very own cats. Watch them: a cat that's ready **hangs by its stall**, **wags fast** and **stands tall**. When one looks ready, hit **Advance** to move it a stage closer to the toilet!"},
     advUp:{at:'pips',title:'Nailed it! 🎉',text:"{cat} moved up a stage! 7 stages and they're on the big-kid toilet. Heads up: every stage is a little harder than the last."},

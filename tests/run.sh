@@ -5,7 +5,7 @@
 # Needs Node with Playwright and a Chrome/Chromium (set CHROME=/path/to/chrome to choose one). Screenshots go to tests/shots/.
 cd "$(dirname "$0")/.." || exit 1
 if ! curl -s -o /dev/null http://localhost:8765/index.html; then python3 -m http.server 8765 >/dev/null 2>&1 & SERVER=$!; sleep 1; fi
-SUITES=${*:-"layout fold sheet cam fold7cam stack rush feast door star func ups got dog dogsound take reset notif chatdeal litter newsounds starhush rushstop click twinchat starbar tutorial tutwait daysleft textsound rules stallup chatpath levels whisper"}
+SUITES=${*:-"layout fold sheet cam fold7cam stack rush feast door star func ups got dog dogsound take reset notif chatdeal litter newsounds starhush whispermusic rushstop click twinchat starbar tutorial tutwait daysleft textsound rules stallup chatpath levels whisper linetalk"}
 pass=0; fail=0
 for s in $SUITES; do
   echo "##### $s"

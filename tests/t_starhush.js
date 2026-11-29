@@ -43,6 +43,10 @@ const CHROME = process.env.CHROME || (require('fs').existsSync('/usr/bin/google-
     return { n0, f: made.map(f => [f.type, Math.round(f.frequency.value), +f.gain.value.toFixed(1)]) }; });
   ok(eq.n0 === 0 && JSON.stringify(eq.f) === JSON.stringify([['peaking', 2500, 2], ['highshelf', 6000, 3]]), `star tone boost at playback: ${JSON.stringify(eq.f)} (treat: ${eq.n0} filters)`);
   await page.waitForTimeout(300);
+  // the graduation sound hushes it too (~3.2s)
+  await page.evaluate(() => playSound('graduate')); await page.waitForTimeout(600);
+  const gr1 = await gain(); await page.waitForTimeout(3600); const gr2 = await gain();
+  ok(gr1 < 0.01 && Math.abs(gr2 - g0) < 0.02, `a cat graduates: music ${gr1.toFixed(3)} while it plays, back to ${gr2.toFixed(2)} after`);
   // other sounds don't touch the music
   await page.evaluate(() => playSound('treat')); await page.waitForTimeout(300);
   ok(Math.abs((await gain()) - g0) < 0.02, 'a treat sound leaves the music alone');

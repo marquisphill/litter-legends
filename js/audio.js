@@ -4,7 +4,7 @@ const SOUNDS={
   purr:{file:'sounds/not_ready.wav',vol:.6},      // clicked Advance, cat wasn't ready and stays on its stage (little purr)
   up:{file:'sounds/advance_up.wav',vol:.6},        // cat moves to the next stage
   back:{file:'sounds/advance_back.mp3',vol:.6},     // cat slips back a stage
-  graduate:{file:'sounds/graduate.mp3',vol:.6},    // graduation ceremony (starts with the celebration, ~3.2s)
+  graduate:{file:'sounds/graduate.mp3',vol:.6,hushMusic:true}, // graduation ceremony (starts with the celebration, ~3.2s); the main theme goes silent until it ends (Phill, 2026-11-29)
   levelup:{file:'sounds/graduate.mp3',vol:.6},     // level up (same as graduation for now)
   flush:{file:'sounds/toilet_flush.wav',vol:.6},   // a new stall opens (plays together with levelup)
   talk:{file:'sounds/client_talk.mp3',vol:BUZZ_VOL},      // an owner texts and is UPSET (a complaint): one phone buzz (Phill, 2026-11-29: the buzz is only for upset messages)

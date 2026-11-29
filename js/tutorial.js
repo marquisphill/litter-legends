@@ -126,7 +126,7 @@ const EVENTS=[
   ['twins',()=>{const o=S.queue.find(q=>twinOf(q));return o&&{name:twinOf(o).name,id:o.id};},5],
   ['reunite',()=>tutFind(TUT_AT.reunite),5],
   ['missed',()=>(S.missed||0)>0,2],
-  ['whisper',()=>S.up.whisper>0&&tutFind(TUT_AT.odds),1],
+  ['whisper',()=>whisperOn()&&tutFind(TUT_AT.odds),1],
   ['dirty',()=>!!document.querySelector(TUT_AT.scrub),6],
   ['golden',()=>{const o=who(noteId());return o&&o.goldenOffer&&nameOf(o);},6],
   ['gift',()=>{const o=who(noteId());return o&&o.giftOffer&&nameOf(o);},6],

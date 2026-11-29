@@ -27,7 +27,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     // 2) spam again: it runs away, you lose a whole star
     r = await page.evaluate(() => { S.rep = 6; S.slots[0].cat.comfort = 1; return stars(); });
     await page.waitForTimeout(11000); // a fresh 10-second window
-    await spam(0);
+    { const sp = await spam(0); if (process.env.DBG) console.log('spam2', sp, await page.evaluate(() => S.slots[0].cat && [S.day, S.slots[0].cat.napUntil, S.slots[0].cat.spammed, S.slots[0].cat.stage, S.slots[0].cat.due])); }
     await page.waitForTimeout(300);
     r = await page.evaluate(() => ({ gone: !S.slots[0].cat, rep: S.rep, stars: stars(), leaving: [...walkers.values()].some(w => w.mode === 'leave') }));
     ok(r.gone && r.rep === 3 && r.stars === 2, `spam again: it runs away, 3 stars → ${r.stars} (6 grads → ${r.rep}: a whole star is the 3 grads the last star took)`);
@@ -70,6 +70,15 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => document.querySelector('#gameover [data-act="restart"]').click()); await page.waitForTimeout(600);
     ok(await page.evaluate(() => !S.over && !$('gameover') && S.day === 1), 'Start over begins a new game');
 
+    // 7) treats in a row give less; napping cats close their eyes
+    r = await page.evaluate(() => { const c = S.slots.map(s => s.cat).find(x => x && !napping(x) && !x.tutorial) || S.slots.find(s => s.cat).cat; c.napUntil = 0; c.treatT = 0; S.treats = 10; const g = []; for (let k = 0; k < 4; k++) { c.comfort = 0; treat(S.slots.findIndex(s => s.cat === c)); g.push(c.comfort); } return g; });
+    ok(r[0] === 30 && r[1] === 15 && r[2] === 7.5 && r[3] === 3.75, `treats in a row to one cat: ${r.join(' → ')} confidence`);
+    r = await page.evaluate(() => { const c = S.slots.find(s => s.cat).cat; c.due = S.day + 9; c.napUntil = S.day + 5; lastKey = ''; render(); return c.id; });
+    await page.waitForTimeout(700);
+    r = await page.evaluate(id => { const w = walkers.get(id).el, vis = s => { const e = w.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; }; return { eyes: vis('.eyes'), shut: vis('.shut') }; }, r);
+    ok(!r.eyes && r.shut, 'a napping cat has its eyes closed');
+    await page.screenshot({ path: `${OUT}/rules-${size}-sleepyeyes.png` });
+    await page.evaluate(() => { for (const s of S.slots) if (s.cat) s.cat.napUntil = 0; lastKey = ''; render(); });
     // 6) no client texts during big moments
     await page.waitForTimeout(2500); // the last walk-off finishes
     r = await page.evaluate(() => { const orig = sayOwner; let n = 0; sayOwner = () => { n++; return false; }; tutLast = 0; $('phone').classList.remove('show'); while (S.queue.length < 3) S.queue.push(newOffer());

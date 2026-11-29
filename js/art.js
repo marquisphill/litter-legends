@@ -6,6 +6,8 @@
    Every archetype keeps class="tail" and class="ear l"/"ear r" (a group holding the whole ear, inside included) so the readiness animations work.
    c.color = main coat, c.stripe = markings. */
 const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16&255)*.3+(n>>8&255)*.59+(n&255)*.11)/255;};
+/* closed eyes for a napping cat (shown instead of the open ones by CSS: .napping) */
+const shut=(c,y,dx=4,w=2.2)=>`<path class="shut" d="M${-dx-w} ${y} q${w} ${w*.8} ${w*2} 0 M${dx-w} ${y} q${w} ${w*.8} ${w*2} 0" stroke="${lum(c.color)<.35?'#efe6da':'#1b1b1b'}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
 const pupil=c=>lum(c.color)<.35?'#f6d365':'#1b1b1b';
 /* outline = the coat colour, darkened (lighter outline on very dark coats so it still shows) */
 const outline=c=>{const n=parseInt(c.color.slice(1),16),f=lum(c.color)<.25?1.6:.55,ch=v=>Math.max(0,Math.min(255,Math.round(v*f)));
@@ -23,8 +25,8 @@ const ARCH={
     <circle cx="0" cy="-36" r="11" fill="${c.color}"/>
     <path d="M-5 -45 l1 3 M0 -46 v3 M5 -45 l-1 3" stroke="${c.stripe}" stroke-width="1.6" stroke-linecap="round"/>
     <ellipse cx="0" cy="-31.5" rx="5.5" ry="3.6" fill="#fff" opacity=".3"/>
-    <circle cx="-4" cy="-37" r="2" fill="${e}"/><circle cx="4" cy="-37" r="2" fill="${e}"/>
-    <circle cx="-3.4" cy="-37.7" r=".6" fill="#fff"/><circle cx="4.6" cy="-37.7" r=".6" fill="#fff"/>
+    <g class="eyes"><circle cx="-4" cy="-37" r="2" fill="${e}"/><circle cx="4" cy="-37" r="2" fill="${e}"/>
+    <circle cx="-3.4" cy="-37.7" r=".6" fill="#fff"/><circle cx="4.6" cy="-37.7" r=".6" fill="#fff"/></g>${shut(c,-37)}
     <path d="M-1.6 -33 h3.2 l-1.6 2z" fill="#e58a9a"/>
     <path d="M-2.2 -30.4 q1.1 1.2 2.2 0 q1.1 1.2 2.2 0" stroke="#1b1b1b" stroke-width=".7" fill="none"/>`;},
 
@@ -41,8 +43,8 @@ const ARCH={
     <g class="ear r"><polygon points="9,-43 8.5,-57 2,-47" fill="${c.color}"/><path d="M8.5 -57 l1 -3" stroke="${c.color}" stroke-width="1.4" stroke-linecap="round"/><polygon points="7.5,-46 7.5,-53 4,-47" fill="#e8a0ae"/></g>
     <circle cx="0" cy="-38" r="10.5" fill="${c.color}"/>
     <polygon points="-10,-38 -15.5,-34 -10,-32" fill="${c.color}"/><polygon points="10,-38 15.5,-34 10,-32" fill="${c.color}"/>
-    <path d="M-7 -38.4 q2.5 -2 5 0 M2 -38.4 q2.5 -2 5 0" stroke="#1b1b1b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    <path d="M-7 -38.4 l-1.6 -1.4 M-6.2 -39.3 l-1 -1.8 M7 -38.4 l1.6 -1.4 M6.2 -39.3 l1 -1.8" stroke="#1b1b1b" stroke-width=".8" stroke-linecap="round"/>
+    <g class="eyes"><path d="M-7 -38.4 q2.5 -2 5 0 M2 -38.4 q2.5 -2 5 0" stroke="#1b1b1b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M-7 -38.4 l-1.6 -1.4 M-6.2 -39.3 l-1 -1.8 M7 -38.4 l1.6 -1.4 M6.2 -39.3 l1 -1.8" stroke="#1b1b1b" stroke-width=".8" stroke-linecap="round"/></g>${shut(c,-38.6,4.5,2.5)}
     <ellipse cx="-6" cy="-34.5" rx="2" ry="1.1" fill="#f2a3b5" opacity=".7"/><ellipse cx="6" cy="-34.5" rx="2" ry="1.1" fill="#f2a3b5" opacity=".7"/>
     <path d="M-1.3 -35 h2.6 l-1.3 1.6z" fill="#e58a9a"/>
     <path d="M-1.4 -32 q1.8 1 3.6 -.6" stroke="#1b1b1b" stroke-width=".8" fill="none" stroke-linecap="round"/>`,
@@ -56,9 +58,9 @@ const ARCH={
     <g class="ear l"><polygon points="-11,-40 -13,-58 -2,-45" fill="${c.color}"/><polygon points="-9.5,-43 -11,-54 -4,-45.5" fill="#e8a0ae"/></g>
     <g class="ear r"><polygon points="11,-40 13,-58 2,-45" fill="${c.color}"/><polygon points="9.5,-43 11,-54 4,-45.5" fill="#e8a0ae"/></g>
     <circle cx="0" cy="-36" r="11" fill="${c.color}"/>
-    <circle cx="-4.5" cy="-37" r="3.8" fill="#fff"/><circle cx="4.5" cy="-37" r="3.8" fill="#fff"/>
+    <g class="eyes"><circle cx="-4.5" cy="-37" r="3.8" fill="#fff"/><circle cx="4.5" cy="-37" r="3.8" fill="#fff"/>
     <circle cx="-4.2" cy="-36.6" r="2.6" fill="#1b1b1b"/><circle cx="4.2" cy="-36.6" r="2.6" fill="#1b1b1b"/>
-    <circle cx="-3.4" cy="-37.6" r=".9" fill="#fff"/><circle cx="5" cy="-37.6" r=".9" fill="#fff"/>
+    <circle cx="-3.4" cy="-37.6" r=".9" fill="#fff"/><circle cx="5" cy="-37.6" r=".9" fill="#fff"/></g>${shut(c,-36.8,4.5,2.8)}
     <path d="M-8 -42 L-3 -43.6 M8 -42 L3 -43.6" stroke="${light}" stroke-width="1.3" stroke-linecap="round"/>
     <path d="M-1.2 -32.4 h2.4 l-1.2 1.4z" fill="#e58a9a"/>
     <path d="M-2.4 -29.6 q.8 -.9 1.6 0 q.8 .9 1.6 0 q.8 -.9 1.6 0" stroke="${light}" stroke-width=".7" fill="none"/>`;},
@@ -76,8 +78,8 @@ const ARCH={
     <polygon points="-12,-37 -17.5,-34.5 -12,-32 -16,-30 -10,-29" fill="${c.color}"/><polygon points="12,-37 17.5,-34.5 12,-32 16,-30 10,-29" fill="${c.color}"/>
     <polygon points="-3,-47 -1,-52 0,-47.5 2,-51 3,-47" fill="${c.color}"/>
     <path d="M-7.5 -41.5 L-2 -39.6 M7.5 -41.5 L2 -39.6" stroke="#1b1b1b" stroke-width="1.6" stroke-linecap="round"/>
-    <circle cx="-4.5" cy="-36.6" r="2.7" fill="#fff"/><circle cx="-4.3" cy="-36.4" r="1.7" fill="${e==='#1b1b1b'?'#3a7d44':e}"/><circle cx="-4.3" cy="-36.4" r=".8" fill="#1b1b1b"/>
-    <path d="M2.5 -37 l4.5 -.4" stroke="#1b1b1b" stroke-width="1.5" stroke-linecap="round"/>
+    <g class="eyes"><circle cx="-4.5" cy="-36.6" r="2.7" fill="#fff"/><circle cx="-4.3" cy="-36.4" r="1.7" fill="${e==='#1b1b1b'?'#3a7d44':e}"/><circle cx="-4.3" cy="-36.4" r=".8" fill="#1b1b1b"/>
+    <path d="M2.5 -37 l4.5 -.4" stroke="#1b1b1b" stroke-width="1.5" stroke-linecap="round"/></g>${shut(c,-36.6,4.6,2.6)}
     <path d="M5 -34 l3 3.2" stroke="#e58a9a" stroke-width="1" stroke-linecap="round"/>
     <path d="M-1.8 -33.4 h3.6 l-1.8 2z" fill="#c9707f"/>
     <path d="M-3 -29.8 q3 2 6 0" stroke="#1b1b1b" stroke-width=".9" fill="none"/>

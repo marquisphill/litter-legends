@@ -37,8 +37,8 @@ const STALL_WAIT = 8200;
     console.log('   cards in order:', seen.map(t => t.slice(0, 40)).join(' → '));
     const lv = await page.evaluate(() => ({ l1: S.level1, alert: $('alerts').textContent, log: S.log.slice(0, 3).join(' / ') })); lv.card = seen;
     ok(lv.l1, 'Level 1 complete is recorded (day ' + lv.l1 + ')');
-    ok(lv.card.some(t => /Level 1 complete/.test(t) && /Level 2 is coming soon/.test(t)), 'center card: ' + lv.card.join(' || '));
-    ok(/Level 1 done/.test(lv.alert), 'the alert row says Level 1 done');
+    ok(lv.card.some(t => /Level 1 complete/.test(t) && /bonus toilet, so 5 open/.test(t) && /3 locked/.test(t)), 'center card: ' + lv.card.join(' || '));
+    ok(/Level 2/.test(lv.alert), 'the alert row says Level 2');
     await page.screenshot({ path: `${OUT}/level1-${size}.png` });
     ok(!errors.length, 'no page errors ' + errors.join(' | '));
     await browser.close();
@@ -100,7 +100,7 @@ const STALL_WAIT = 8200;
     ok(ripe, 'the selected cat\'s Advance button glows');
     ok(await page.evaluate(() => _sounds.includes('litterdone')), 'the litterdone sound slot is called (silent until the file exists)');
     // with the whisperer the percent shows
-    await page.evaluate(() => { S.up.whisper = 1; _floats = []; for (const w of walkers.values()) { w.wait = 0; newTarget(w, w.slot); } });
+    await page.evaluate(() => { S.up.whisper = 1; S.whisperUntil = S.day + 20; _floats = []; for (const w of walkers.values()) { w.wait = 0; newTarget(w, w.slot); } });
     let pct = null;
     for (let k = 0; k < 60 && !pct; k++) { await page.waitForTimeout(200); pct = await page.evaluate(() => _floats.find(t => /%/.test(t))); }
     ok(pct && /confidence · 🔮 \d+%/.test(pct), 'with the Cat whisperer it adds the real odds: ' + pct);

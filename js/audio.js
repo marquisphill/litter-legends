@@ -2,7 +2,7 @@
    Add a sound: drop the file in /sounds and list it in SOUNDS. (Optional per-sound 'wobble' adds random pitch; off by default.) */
 const SOUNDS={
   purr:{file:'sounds/not_ready.wav',vol:.6},      // clicked Advance, cat wasn't ready and stays on its stage (little purr)
-  up:{file:'sounds/advance_up.wav',vol:.6},        // cat moves to the next stage
+  up:{file:'sounds/next_stage_v2.wav',vol:.6},     // cat moves to the next stage ("Next stage (success)_v2.wav", byte-identical)
   back:{file:'sounds/advance_back.mp3',vol:.6},     // cat slips back a stage
   graduate:{file:'sounds/graduate.mp3',vol:.6,hushMusic:true}, // graduation ceremony (starts with the celebration, ~3.2s); the main theme goes silent until it ends (Phill, 2026-11-29)
   levelup:{file:'sounds/graduate.mp3',vol:.6},     // level up (same as graduation for now)
@@ -27,7 +27,8 @@ const SOUNDS={
   lid:{file:'sounds/lift_lid.wav',vol:.6},        // Lift the lid (someone left a stall's lid down)
   click:{file:'sounds/button_click.wav',vol:.6},  // a button press that has no sound of its own
   rush:{file:'sounds/treat_rush.wav',vol:.6},      // treat rush starts (the other cats come running)
-  // level:{file:'sounds/level_complete.mp3',vol:.6}, // Level 1 complete: four stalls and five stars (waiting for the file; silent until then)
+  // level:{file:'sounds/level_complete.mp3',vol:.6}, // a level is complete (Level 1: four stalls and five stars; the card for each new level) (waiting for the file; silent until then)
+  // sweepall:{file:'sounds/sweep_all.mp3',vol:.6}, // Sweep all bought in the Level 5 shop: the floor and every toilet clean at once (waiting for the file; silent until then)
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
   // woof:{file:'sounds/dog_woof.mp3',vol:.6},      // you took a dog in a cat costume and it runs in (waiting for the file; silent until then)
   // dogcatch:{file:'sounds/dog_catch.mp3',vol:.6}, // the dog catches a cat (waiting for the file; silent until then)

@@ -28,19 +28,20 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
   await page.click('#chatsheet .chatclose'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => $('chatsheet').hidden && !lineChat), 'the ✕ puts the phone away');
   // academy cat: Chat tab opens the sheet; Escape closes; swipe-down closes
-  await page.click('.seg.chat'); await page.waitForTimeout(400);
+  await page.evaluate(() => showView('chat', true)); await page.waitForTimeout(400);
   ok(await page.evaluate(() => !$('chatsheet').hidden && view === 'chat'), 'Chat tab on an academy cat opens its owner chat full screen');
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => $('chatsheet').hidden && view === 'cat'), 'Escape closes it');
-  await page.click('.seg.chat'); await page.waitForTimeout(400);
+  await page.evaluate(() => showView('chat', true)); await page.waitForTimeout(400);
+  await page.evaluate(() => $('phone').classList.remove('show')); // a client text sliding down would cover the top of the sheet
   const hb = await page.evaluate(() => { const r = document.querySelector('#chatsheet .chathead').getBoundingClientRect(); return { x: r.left + 120, y: r.top + 10 }; });
-  await page.mouse.move(hb.x, hb.y); await page.mouse.down(); await page.mouse.move(hb.x, hb.y + 60, { steps: 4 }); await page.mouse.move(hb.x, hb.y + 140, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(400);
+  await page.mouse.move(hb.x, hb.y); await page.mouse.down(); await page.mouse.move(hb.x, hb.y + 60, { steps: 4 }); await page.mouse.move(hb.x, hb.y + 140, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(800);
   ok(await page.evaluate(() => $('chatsheet').hidden), 'dragging the top down puts the phone away');
-  await page.click('.seg.chat'); await page.waitForTimeout(400);
+  await page.evaluate(() => showView('chat', true)); await page.waitForTimeout(400);
   await page.click('#chatsheet .homebtn'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => $('chatsheet').hidden), 'tapping the home bar closes it');
   // reunite from the sheet: the phone gets out of the way
-  await page.click('.seg.chat'); await page.waitForTimeout(400);
+  await page.evaluate(() => showView('chat', true)); await page.waitForTimeout(400);
   await page.evaluate(() => { document.querySelector('#chatsheet [data-act=reunite]').click(); });
   await page.waitForTimeout(500);
   ok(await page.evaluate(() => $('chatsheet').hidden && reuniting), 'Reunite from the chat closes the phone so the reunion shows');

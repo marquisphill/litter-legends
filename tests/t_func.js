@@ -161,27 +161,27 @@ const only = process.argv[2];
     ok(!errors.filter(e => !/404/.test(e)).length, 'no page errors ' + errors.join(' | '));
     await browser.close();
   }
-  // ---------- 8) a line client's chat stands alone; unread dots ----------
+  // ---------- 8) V2 demo layout: chats open as a sheet; unread badge on Chat ----------
   if (!only || only === 'panel') {
     console.log('== line chat + unread');
     const { browser, page, errors } = await open('desk');
     await setup(page);
-    await page.click('#clients .client:nth-child(2)'); await page.waitForTimeout(200);
-    const a = await page.evaluate(() => ({ solo: !!document.querySelector('#catdetail .solochat'), nav: !!document.querySelector('#catdetail .swipenav'), av: document.querySelector('.chatav').tagName, profile: !!document.querySelector('#catdetail .portrait') }));
-    ok(a.solo && !a.nav && a.av === 'SPAN' && !a.profile, 'clicking someone in line shows only their chat (no cat profile, avatar not a link)');
-    await page.evaluate(() => { const w = walkers.get(S.slots[0].cat.id); w.el.click(); }); await page.waitForTimeout(200);
-    const b = await page.evaluate(() => ({ nav: !!document.querySelector('#catdetail .swipenav'), profile: !!document.querySelector('#catdetail .portrait') }));
-    ok(b.nav && b.profile, 'tapping a cat in the academy brings back its profile + its owner chat');
-    // another owner texts: dot on their chip, no badge on this cat's Chat button
-    await page.evaluate(() => { const o = S.slots[1].cat; sayOwner(o, 'Hello?', false, 'reply'); o.chat.push({ from: 'owner', text: 'Hello?' }); lastKey = ''; render(); });
-    const c = await page.evaluate(() => ({ dot: !!document.querySelector(`.pick[data-id="${S.slots[1].cat.id}"] .udot`), badge: !!document.querySelector('.seg.chat .badge') }));
-    ok(c.dot && !c.badge, 'unread dot on the other cat\'s chip; this cat\'s Chat button stays clean');
-    await page.click(`.pick[data-id]:nth-child(2)`); await page.click('.seg.chat'); await page.waitForTimeout(500);
-    const d = await page.evaluate(() => ({ un: unread.has(S.slots[1].cat.id), dot: !!document.querySelector('.udot') }));
-    ok(!d.un, 'opening that chat clears it');
-    // starter cat: no chat tab
-    const e = await page.evaluate(() => { fresh(); for (const w of walkers.values()) w.el.remove(); walkers.clear(); lineChat = null; selCat = null; lastKey = ''; render(); return { nav: !!document.querySelector('#catdetail .swipenav'), profile: !!document.querySelector('.portrait') }; });
-    ok(!e.nav && e.profile, 'starter cats (no owner) show just the profile');
+    await page.click('#clients .client:nth-child(2)'); await page.waitForTimeout(400);
+    const a = await page.evaluate(() => ({ sheet: !$('chatsheet').hidden, line: !!lineChat, av: (document.querySelector('#chatsheet .chatav') || {}).tagName, profile: !!document.querySelector('#catdetail .portrait') }));
+    ok(a.sheet && a.line && a.av === 'SPAN' && a.profile, 'clicking someone in line opens their chat as a sheet (avatar not a link); the card stays behind it');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    await page.evaluate(() => { const w = walkers.get(S.slots[0].cat.id); w.el.click(); }); await page.waitForTimeout(300);
+    const b = await page.evaluate(() => ({ sheet: !$('chatsheet').hidden, profile: !!document.querySelector('#catdetail .portrait'), strip: !!document.querySelector('#catdetail .contract') }));
+    ok(!b.sheet && b.profile && b.strip, 'tapping a cat in the academy shows its contract strip and profile');
+    await page.evaluate(() => { const o = S.slots[1].cat; sayOwner(o, 'Hello?', false, 'reply'); o.chat.push({ from: 'owner', text: 'Hello?' }); lastKey = ''; render(); }); await page.waitForTimeout(300);
+    const c = await page.evaluate(() => ({ badge: !$('chatbadge').hidden && +$('chatbadge').textContent > 0 }));
+    ok(c.badge, 'another owner texts: a count on the Chat button');
+    await page.click('.tabs .chattab'); await page.waitForTimeout(500);
+    const d = await page.evaluate(() => ({ un: unread.has(S.slots[1].cat.id), sheet: !$('chatsheet').hidden, who: selCat === S.slots[1].cat.id }));
+    ok(!d.un && d.sheet && d.who, 'Chat opens that owner\'s chat and clears it');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    const e = await page.evaluate(() => { fresh(); for (const w of walkers.values()) w.el.remove(); walkers.clear(); lineChat = null; selCat = null; view = 'cat'; lastKey = ''; render(); const ct = document.querySelector('#catdetail .contract'); return { strip: ct && ct.textContent, profile: !!document.querySelector('.portrait') }; });
+    ok(e.profile && /Practice cat/.test(e.strip || ''), 'starter cats (no owner) show "Practice cat" on the strip and the profile');
     ok(!errors.filter(e => !/404/.test(e)).length, 'no page errors ' + errors.join(' | '));
     await browser.close();
   }

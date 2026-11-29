@@ -23,7 +23,7 @@ async function withDog(page, o = {}) {
     const line = await page.evaluate(() => { const b = $('clients').children[1], isDog = h => h.includes('M-9.6 -41.5') || h.includes('rigc dog'); /* V1 drawing or V2's dog rig */ return { dogEars: isDog(b.innerHTML), nose: b.innerHTML.includes('rx="2.7" ry="1.8"') || b.innerHTML.includes('rigc dog'), name: S.queue[1].name, others: [0, 2].map(k => isDog($('clients').children[k].innerHTML)) }; });
     ok(line.dogEars && line.nose && !line.others.some(Boolean), 'the dog waits in line in its costume (floppy ears, dog nose); the others are cats');
     const s0 = await page.evaluate(() => ({ stages: S.slots.map(s => s.cat && s.cat.stage), slots: S.slots.filter(s => s.cat).length }));
-    if (size === 'phone') await page.evaluate(() => { $('side').dataset.tab = 'door'; lastKey = ''; render(); });
+    await page.evaluate(() => { if (demoL() || stacked.matches) $('side').dataset.tab = 'door'; lastKey = ''; render(); });
     await page.waitForTimeout(300);
     const clip = await page.evaluate(() => { const r = $('clients').children[1].getBoundingClientRect(); return { x: Math.max(0, r.left - 20), y: Math.max(0, r.top - 10), width: r.width + 40, height: r.height + 20 }; });
     await page.screenshot({ path: `${OUT}/dog-line-${size}.png`, clip });

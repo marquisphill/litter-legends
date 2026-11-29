@@ -10,7 +10,7 @@ const cards = page => page.evaluate(() => [...document.querySelectorAll('.giftca
     // an enrolled cat's owner: their answer gives coins at graduation, treats and days
     const id = await page.evaluate(() => S.slots[0].cat.id);
     await page.evaluate(() => { window._reply = window.reply; window.reply = (id, kind) => { const o = who(id); o.fee += 20; S.treats = (S.treats || 0) + 3; o.due += 2; return { line: 'You are the best! Here, take these.' }; }; });
-    if (size === 'phone') { await page.click('.seg.chat'); await page.waitForTimeout(400); } else { await page.evaluate(() => showView('chat', false)); await page.waitForTimeout(300); }
+    if (size === 'phone') { await page.evaluate(() => showView('chat', true)); await page.waitForTimeout(400); } else { await page.evaluate(() => showView('chat', false)); await page.waitForTimeout(300); }
     await page.evaluate(id => sendReply(id, 'warm'), id);
     await page.waitForTimeout(1500);
     const m = await page.evaluate(id => { const o = who(id), last = o.chat[o.chat.length - 1]; return { got: last.got, from: last.from }; }, id);
@@ -36,11 +36,11 @@ const cards = page => page.evaluate(() => [...document.querySelectorAll('.giftca
     ok(pm && pm.some(g => g[0] === '🏋️'), 'home practice shows up as a gift: ' + JSON.stringify(pm));
     // French grand gift
     await page.evaluate(id => { const o = who(id); o.giftOffer = { fee: 50, treats: 2, days: 3 }; o.chat.push({ from: 'owner', text: 'Un cadeau pour vous!', gift: true }); selCat = id; lineChat = null; view = 'chat'; lastKey = ''; render(); }, id);
-    if (size === 'phone') { await page.evaluate(() => { $('side').dataset.tab = 'cats'; }); if (await page.evaluate(() => $('chatsheet').hidden)) await page.click('.seg.chat'); await page.waitForTimeout(400); } else { await page.evaluate(() => showView('chat', false)); }
+    if (size === 'phone') { await page.evaluate(() => { $('side').dataset.tab = 'cats'; }); if (await page.evaluate(() => $('chatsheet').hidden)) await page.evaluate(() => showView('chat', true)); await page.waitForTimeout(400); } else { await page.evaluate(() => showView('chat', false)); }
     await page.waitForTimeout(300);
     await page.evaluate(() => { const b = [...document.querySelectorAll('.acceptgift[data-act="acceptgift"]')].find(x => x.getBoundingClientRect().width > 0); b.click(); });
     await page.waitForTimeout(800);
-    if (size === 'phone') { await page.evaluate(() => { $('side').dataset.tab = 'cats'; }); if (await page.evaluate(() => $('chatsheet').hidden)) await page.click('.seg.chat'); await page.waitForTimeout(400); } else { await page.evaluate(() => showView('chat', false)); await page.waitForTimeout(300); }
+    if (size === 'phone') { await page.evaluate(() => { $('side').dataset.tab = 'cats'; }); if (await page.evaluate(() => $('chatsheet').hidden)) await page.evaluate(() => showView('chat', true)); await page.waitForTimeout(400); } else { await page.evaluate(() => showView('chat', false)); await page.waitForTimeout(300); }
     c = await cards(page);
     ok(c.some(t => /Grand gift/.test(t) && /\+50 coins at graduation/.test(t) && /\+2 treats/.test(t) && /\+3 days/.test(t)), 'the grand gift card: ' + c.filter(t => /Grand/.test(t)).join(''));
     ok(await page.evaluate(() => !document.querySelector('.giftcard.done')), 'no separate "Gift accepted" card (the gift card says it)');

@@ -16,7 +16,7 @@ const clientIn=()=>S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating
 const byId=k=>()=>tutCur&&tutCur.id?k.replace('ID',tutCur.id):null;
 const TUT_AT={pips:'#catdetail .pips',portrait:'#portrait',pers:'#catdetail .ccpers .tag',advance:'#catdetail .actions .advance',treat:'#dt',
   stall:'#stalls .stall:not(.locked)',scrub:'.scrub',phone:'#phone.show',quick:'#chatsheet .quick, #dualchat .quick, #catdetail .quick',
-  pile:'.pile',napbtn:'#catdetail .advance.nap',street:'#clients .client',expel:'#catdetail .expel',chatbtn:'#catdetail .seg.chat, #dualchat .quick, #catdetail .panel .quick',lid:'#catdetail .advance.lid',stars:'#stars',take:'#catdetail .doorstack .take:not([disabled]), #door .take:not([disabled])',
+  pile:'.pile',napbtn:'#catdetail .advance.nap',street:'#clients .client',expel:'#catdetail .expel',chatbtn:'.tabs .chattab, #catdetail .seg.chat, #dualchat .quick, #catdetail .panel .quick',lid:'#catdetail .advance.lid',stars:'#stars',take:'#catdetail .doorstack .take:not([disabled]), #door .take:not([disabled])',
   deadline:'#dd',shop:'#ups',shoo:'.catchme.shoo',catch:'.catchme:not(.shoo):not(.dogshoo)',dogshoo:'.catchme.dogshoo',
   reunite:'.reunitebtn, #phone .reunite, .giftcard.twin',prep:'.nums .num[title^="Home practice"]',odds:'#dc',rushbtn:'#catdetail .rush',
   cat:byId('.walker[data-id="ID"]'),twin:byId('#clients .client[data-id="ID"]'),smell:byId('#clients .client[data-id="ID"]'),frclient:byId('#clients .client[data-id="ID"]'),back:byId('#clients .client[data-id="ID"]')};
@@ -31,7 +31,7 @@ function tutFill(t){const c=selCatObj()||{};return t.replaceAll('{cat}',esc(tutC
 function tutEl(){let el=$('tut');if(!el){el=document.createElement('div');el.id='tut';el.innerHTML='<div class="tutspot"></div><div class="tutcard" role="dialog" aria-live="polite"></div>';document.body.appendChild(el);}return el;}
 /* the screen the card explains: phones open the right tab, the Fold inner screen opens the door page, the academy pans to the spot */
 function tutPrep(d){
-  if(stacked.matches&&d.tab)$('side').dataset.tab=d.tab;
+  if((stacked.matches||demoL())&&d.tab)$('side').dataset.tab=d.tab;
   if(d.tab==='cats'&&d.at!=='chatbtn'&&view!=='cat'){view='cat';lastKey='';render();} // the cat's profile, not its chat
   const wantDoor=d.tab==='door'&&squareQ.matches&&!book.matches;
   if(wantDoor&&!doorPage){doorPage=true;tutDoor=true;lineChat=null;lastKey='';render();}
@@ -66,7 +66,7 @@ function tutHide(){tutCur=null;const el=$('tut');if(el)el.hidden=true;document.b
 const absHour=()=>S.day*24+(S.hour||0);
 function tutClose(){if(!tutCur)return;const {key,d}=tutCur;tutMark(key);tutHide();tutLast=Date.now();S.tut.lastHour=absHour(); // breathing room before the next card (TUTORIAL.gapHours)
   if(tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}
-  if(stacked.matches&&d.tab&&d.tab!=='cats')$('side').dataset.tab='cats';
+  if((stacked.matches||demoL())&&d.tab&&d.tab!=='cats')$('side').dataset.tab='cats';
   if(d.at==='phone'&&key!=='text')setTimeout(()=>{if(!tutCur)hushOff();},TIP_SHOW*1000);
   if(key==='done'){S.tut.stage=6;S.tut.doneDay=S.day;S.tut.practiceDone=true;save();}}
 function tutSkip(){S.tut.off=true;S.tut.skipDay=S.day;save();lastKey='';render(); // everything is on now; the street starts empty and a client comes every CFG.skipArriveDays days (Phill)

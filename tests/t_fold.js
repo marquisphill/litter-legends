@@ -50,7 +50,7 @@ const pick = process.argv[2] ? process.argv[2].split(',') : null;
     const a1 = (await audit(page)).concat(await hingeCheck());
     await shoot(`${OUT}/${d.tag}.png`);
     // chat view
-    if (phone) await page.click('.seg.chat'); else await page.evaluate(() => showView('chat', false));
+    if (phone) await page.evaluate(() => showView('chat', true)); else await page.evaluate(() => showView('chat', false));
     await page.waitForTimeout(500);
     const a2 = (await audit(page)).concat(await hingeCheck());
     await shoot(`${OUT}/${d.tag}-chat.png`);

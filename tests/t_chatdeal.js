@@ -19,7 +19,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     const a = await page.evaluate(id => { const c = S.slots.map(s => s.cat).find(x => x && x.id !== id && x.name); const en = S.slots.map(s => s.cat).filter(Boolean); return { n: en.length, inQueue: S.queue.some(q => q.id === id), view, sel: selCat, line: lineChat, chatFor: (document.querySelector('.phoneframe .chatwho b') || {}).textContent, deal: !!document.querySelector('.phoneframe .chatdeal'), sheet: !$('chatsheet').hidden, phone: stacked.matches }; }, id);
     ok(a.n === 3 && !a.inQueue && a.view === 'chat' && !a.line && !a.deal, `Take: the cat checks in and the chat carries on with its owner (${a.chatFor && a.chatFor.trim()})${a.phone ? `, full-screen chat still open: ${a.sheet}` : ''}`);
     // academy now full: no Take, still Cancel contract
-    await page.evaluate(() => { if (stacked.matches) closeChat(); }); await page.waitForTimeout(300);
+    await page.evaluate(() => { if (stacked.matches || demoL()) closeChat(); }); await page.waitForTimeout(300);
     await openLine(0);
     t = await vis('.chatdeal .take'); p = await vis('.chatdeal .pass');
     ok(!t.length && p.length === 1, 'academy full: no Take button, Cancel contract is still there');

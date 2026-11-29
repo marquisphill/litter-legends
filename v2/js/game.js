@@ -241,6 +241,7 @@ function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0|
   /* the owner's chat (and mood) follows the cat into the academy */
   Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,who:o.who,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted,
     mood:o.mood||0,twinHeard:o.twinHeard,reunited:o.reunited});
+  c.no=S.contractNo=(S.contractNo||40)+1; // V2: contract number on the cat card's strip (the demo's "Contract #041")
   log(`${c.name} (${PERS[c.pers].name}) checked in. Due in ${o.days} days for ${o.fee} coins.`);
   /* the owner practiced at home: the cat starts ahead */
   const h=headStart(o);if(h.stages||h.comfort){c.stage=Math.min(5,h.stages);c.comfort=Math.min(100,c.comfort+h.comfort);updateCue(c);c.practiced=h;

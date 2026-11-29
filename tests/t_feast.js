@@ -13,7 +13,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     ok(r.hs.p > 0, `their mood is +${r.mood}: the cat will arrive ${r.hs.stages} stage(s) ahead with +${r.hs.comfort} confidence`);
     await page.evaluate(() => { selClient = S.queue[1].id; lineChat = S.queue[1].id; lastKey = ''; render(); });
     await page.waitForTimeout(250);
-    const chip = await page.evaluate(() => (document.querySelector('.solochat .chathead small') || {}).textContent);
+    const chip = await page.evaluate(() => (document.querySelector('#chatsheet .chathead small, .solochat .chathead small') || {}).textContent);
     ok(/🏋️/.test(chip), `chat header shows the practice meter: "${(chip || '').replace(/\s+/g, ' ').trim()}"`);
     await page.screenshot({ path: `${OUT}/prep-chat.png` });
     // a happy client's cat checks in ahead; the money/time rewards still work for owners in the academy

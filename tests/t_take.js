@@ -7,7 +7,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     const { browser, page, errors } = await open(size);
     await page.evaluate(() => { fresh(); S.day = 6; S.tutGrads = 2; S.tutorialReward = true; S.slots = [{ cat: null }, { cat: null }, { cat: null }, { cat: null }]; S.queue.forEach(q => { delete q.dog; }); selClient = S.queue[0].id; save(); lastKey = ''; render(); });
     // open the door screen the way a player would
-    const how = await page.evaluate(() => stacked.matches ? 'tab' : squareQ.matches ? 'page' : 'card');
+    const how = await page.evaluate(() => stacked.matches || demoL() ? 'tab' : squareQ.matches ? 'page' : 'card');
     if (how === 'tab') await page.click('.tabs [data-t="door"]');
     if (how === 'page') await page.click('#door [data-act]');
     await page.waitForTimeout(400);

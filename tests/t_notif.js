@@ -47,7 +47,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m); return c
     const sw = await page.evaluate(() => ({ pill: $('phone').classList.contains('show'), sheet: !$('chatsheet').hidden, view }));
     if (!ok(!sw.pill && !sw.sheet && sw.view === 'cat', 'swiping it up dismisses it (without opening the chat)')) bad++;
     // door: name + personality
-    await page.evaluate(() => { if (stacked.matches) $('side').dataset.tab = 'door'; else if (squareQ.matches) { doorPage = true; } selClient = S.queue[0].id; lastKey = ''; render(); }); await page.waitForTimeout(300);
+    await page.evaluate(() => { if (stacked.matches || demoL()) $('side').dataset.tab = 'door'; else if (squareQ.matches) { doorPage = true; } selClient = S.queue[0].id; lastKey = ''; render(); }); await page.waitForTimeout(300);
     const door = await page.evaluate(() => [...document.querySelectorAll('.door')].filter(e => e.getBoundingClientRect().width > 0).map(e => ({ name: (e.querySelector('.dname') || {}).textContent, tag: e.querySelector('.tag').textContent })));
     if (!ok(door.length && door.every(x => x.name && x.tag), 'door cards show the name and personality: ' + door.map(x => `${x.name} (${x.tag})`).join(', '))) bad++;
     console.log('   audit:', (await audit(page)).join(' | ') || 'clean');

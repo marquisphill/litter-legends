@@ -66,7 +66,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
   ok(tw.fit && tw.heard, 'a twin\'s owner always talks when you ask About');
   // 9) on screen: a real exchange on the phone, typing, the answer, then the next line; no page scroll, nothing clipped
   await page.evaluate(() => { const o = S.slots[0].cat; o.chat = []; o.mood = 0; selCat = o.id; lastKey = ''; render(); });
-  await page.click('.seg.chat'); await page.waitForTimeout(400);
+  await page.evaluate(() => showView('chat', true)); await page.waitForTimeout(400);
   await page.click('#chatsheet .qr[data-k=mid]'); await page.waitForTimeout(2300);
   const k = await page.evaluate(() => fitNow(S.slots[0].cat).find(k => k !== 'take'));
   await page.click(`#chatsheet .qr[data-k=${k}]`); await page.waitForTimeout(2300);

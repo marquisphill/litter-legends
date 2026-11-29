@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202611292205">
+<link rel="stylesheet" href="css/style.css?v=202611292339">
 </head>
 <body>
 <!-- shared SVG filters: chunky pixel look for characters -->
@@ -58,30 +58,34 @@
     <aside class="side" id="side" data-tab="cats">
       <section class="hud">
         <h1>Chat le Tub</h1>
-        <div class="hudrow">
+        <div class="ribbonrow">
           <div class="stat stars" id="stars" role="status" title="Academy rating"></div>
+          <div class="hudrow icons">
+            <button class="iconbtn" id="gradbtn" data-act="modal" data-m="wall" aria-label="Graduation wall">🎓 <b id="gradcount">0</b></button>
+            <button class="iconbtn" data-act="modal" data-m="log" aria-label="What happened">📜</button>
+            <button class="iconbtn" data-act="modal" data-m="help" aria-label="How to play">?</button>
+            <button class="iconbtn resetbtn" data-act="reset" aria-label="Reset game" title="Reset game (tap twice)">↺</button>
+          </div>
+        </div>
+        <div class="hudrow">
           <span class="stat day" title="Day"><span id="clock" class="sr">8 AM</span><i class="ce" aria-hidden="true">📅</i>Day <b id="day">1</b><i class="dayclock" aria-hidden="true"><i id="dayfill"></i></i></span>
           <span class="stat coins" title="Coins">🪙 <b id="coins">0</b></span>
           <span class="stat treats" id="treatstat" title="Treats">🐟 <b id="treatcount">0</b></span>
           <button class="stat mute" id="mutebtn" data-act="mute" aria-label="Mute sound">🔊</button>
         </div>
-        <div class="hudrow icons">
-          <button class="iconbtn" id="gradbtn" data-act="modal" data-m="wall" aria-label="Graduation wall">🎓 <b id="gradcount">0</b></button>
-          <button class="iconbtn" data-act="modal" data-m="log" aria-label="What happened">📜</button>
-          <button class="iconbtn" data-act="modal" data-m="help" aria-label="How to play">?</button>
-          <button class="iconbtn resetbtn" data-act="reset" aria-label="Reset game" title="Reset game (tap twice)">↺</button>
-        </div>
         <span id="ticker" class="sr"></span>
       </section>
       <nav class="tabs" aria-label="Panel">
-        <button data-act="tab" data-t="cats"><i class="ne" aria-hidden="true">🐱</i><span>Cats</span></button><button data-act="chattab" class="chattab"><i class="ne" aria-hidden="true">💬</i><span>Chat</span><em class="badge" id="chatbadge" hidden></em></button><button data-act="tab" data-t="door"><i class="ne" aria-hidden="true">🚪</i><span>Door</span></button><button data-act="tab" data-t="ups"><i class="ne" aria-hidden="true">🛒</i><span>Shop</span></button>
+        <button data-act="tab" data-t="catlist"><i class="ne" aria-hidden="true">🐱</i><span>Cats</span></button><button data-act="chattab" class="chattab"><i class="ne" aria-hidden="true">💬</i><span>Chat</span><em class="badge" id="chatbadge" hidden></em></button><button data-act="tab" data-t="door"><i class="ne" aria-hidden="true">📜</i><span>Contracts</span><em class="badge" id="linebadge" hidden></em></button><button data-act="tab" data-t="ups"><i class="ne" aria-hidden="true">🛒</i><span>Shop</span></button>
       </nav>
-      <section class="pane" data-p="door"><div id="door"></div></section>
+      <div class="sheetback" data-act="tab" data-t="cats" aria-hidden="true"></div>
+      <section class="pane" data-p="door"><div class="sh-head"><h2>📜 Contracts</h2><button class="x" data-act="tab" data-t="cats" aria-label="Close">✕</button></div><div id="door"></div></section>
+      <section class="pane" data-p="catlist"><div class="sh-head"><h2>🐱 Cats</h2><button class="x" data-act="tab" data-t="cats" aria-label="Close">✕</button></div><div id="catlist" class="catrows"></div><p class="note">Tap a cat to select it. Watch the tail, the ears and how often it visits its stall.</p></section>
       <section class="pane catpane" data-p="cats">
         <div id="catpick" aria-label="Choose a cat"></div>
         <div id="catdetail"></div>
       </section>
-      <section class="pane" data-p="ups"><div id="ups"></div><button class="resetlink" data-act="reset" aria-label="Reset game">↺ Reset game</button></section>
+      <section class="pane" data-p="ups"><div class="sh-head"><h2>🛒 Shop</h2><button class="x" data-act="tab" data-t="cats" aria-label="Close">✕</button></div><div id="ups"></div><p class="howto">Tap a cat, read its tail, ears and stall visits, then press <b>Advance</b> when it looks ready. Tap a client on the street to take their cat.</p><button class="resetlink" data-act="reset" aria-label="Reset game">↺ Reset game</button></section>
     </aside>
   </main>
 </div>
@@ -95,12 +99,12 @@
 </div>
   <!-- client messages: a heads-up notification at the top of the screen (tap it to open the chat) -->
   <div id="phone" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=202611292205"></script>
-<script src="js/rig.js?v=202611292205"></script>
-<script src="js/art.js?v=202611292205"></script>
-<script src="js/audio.js?v=202611292205"></script>
-<script src="js/game.js?v=202611292205"></script>
-<script src="js/render.js?v=202611292205"></script>
-<script src="js/tutorial.js?v=202611292205"></script>
+<script src="js/config.js?v=202611292339"></script>
+<script src="js/rig.js?v=202611292339"></script>
+<script src="js/art.js?v=202611292339"></script>
+<script src="js/audio.js?v=202611292339"></script>
+<script src="js/game.js?v=202611292339"></script>
+<script src="js/render.js?v=202611292339"></script>
+<script src="js/tutorial.js?v=202611292339"></script>
 </body>
 </html>

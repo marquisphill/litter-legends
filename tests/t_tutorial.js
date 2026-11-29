@@ -35,7 +35,7 @@ const SIZES = { phone: 'phone', fold: { width: 750, height: 730 }, cover: { widt
     };
     const tap = sel => page.evaluate(s => { const b = [...document.querySelectorAll(s)].find(e => e.getBoundingClientRect().width); if (b) b.click(); return !!b; }, sel);
     const next = () => tap('#tut .tutnext');
-    const days = async n => { await page.waitForTimeout(700); return page.evaluate(n => { for (let k = 0; k < n; k++) nextDay(); lastKey = ''; render(); }, n); };
+    const days = async n => { await page.waitForTimeout(700); return page.evaluate(n => { for (const s of S.slots) if (s.cat && s.cat.due != null) s.cat.due += n; for (let k = 0; k < n; k++) nextDay(); lastKey = ''; render(); }, n); }; // deadlines move along so no client cat leaves mid-tutorial
     const stage = () => page.evaluate(() => S.tut.stage);
     const quiet = () => page.evaluate(() => !S.queue.some(o => o.french || o.dog || twinOf(o)) && !feast && !dogs.length && ![...walkers.values()].some(w => w.mode === 'escape'));
     await page.evaluate(() => { window._buzz = 0; new MutationObserver(() => { if ($('phone') && $('phone').classList.contains('show') && !S.tut.off && S.tut.stage <= 5) window._buzz++; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); });

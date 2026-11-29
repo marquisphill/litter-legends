@@ -879,3 +879,15 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .client.twinglow{isolation:isolate}
 .client .glow{position:absolute;left:50%;top:76%;width:80%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:-1;pointer-events:none;
   background:radial-gradient(closest-side,rgba(255,110,120,.7),rgba(255,140,150,.35) 60%,transparent)}
+
+/* ===== GRADUATION: the celebrating cat fills the screen (same look as the star card) ===== */
+.gradup{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;cursor:default;touch-action:none;animation:fadein .3s ease-out;overflow:hidden;
+  background:radial-gradient(circle at 50% 45%,rgba(255,243,196,.94),rgba(255,226,240,.86) 50%,rgba(214,233,249,.8))}
+.gradup.out{opacity:0;transition:opacity .45s}
+.gradcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:min(440px,100%)}
+.gradrays{left:50%;top:44%;width:max(min(760px,170vw),110vh)}
+.gradup .gradcat{position:relative;z-index:1;width:clamp(120px,min(62vw,38vh),320px);aspect-ratio:56/64;left:auto;top:auto;transform:none;translate:none}
+.gradup .gradcat svg{width:100%;height:100%;display:block}
+.gradtitle{position:relative;z-index:1;font:700 clamp(26px,6vmin,44px) Fredoka,Nunito,sans-serif;color:var(--ink);text-shadow:0 2px 0 #fff,0 0 14px rgba(255,255,255,.9);animation:starpop .5s .4s both;max-width:16ch}
+@media (horizontal-viewport-segments:2){.gradup{padding-right:calc(100vw - env(viewport-segment-right 0 0) + 16px)}}
+@media (vertical-viewport-segments:2){.gradup{padding-bottom:calc(100vh - env(viewport-segment-bottom 0 0) + 16px)}}

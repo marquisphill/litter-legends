@@ -31,8 +31,10 @@ const pick = process.argv[2] ? process.argv[2].split(',') : null;
       ok(hinge.orientation === 'vertical' ? r.cx < hinge.offset : r.cy < hinge.offset, 'card sits on one screen, off the hinge'); }
     else await page.screenshot({ path: `${OUT}/stallup-${tag}.png` });
     if (tag === 'phone') ok(await page.evaluate(() => { const n = document.querySelectorAll('#phone.show').length; showTip(); return !document.querySelector('#phone.show') && n === 0; }), 'no client texts while the card is up');
-    await page.click('.stallup'); await page.waitForTimeout(600);
-    ok(await page.evaluate(() => !document.querySelector('.stallup') && !stallShow && !tutBusy()), 'a tap closes it');
+    await page.click('.stallup'); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => !!document.querySelector('.stallup:not(.out)')), 'a tap does nothing: it stays up');
+    await page.waitForTimeout(3600);
+    ok(await page.evaluate(() => !document.querySelector('.stallup') && !stallShow && !tutBusy()), 'then it closes on its own');
     if (tag === 'phone') {
       // a tutorial card up: the celebration waits for it
       await page.evaluate(() => { window._tp = true; window.tutPause = () => _tp; $('b-bath').click(); });

@@ -372,7 +372,7 @@ const BUZZ_VOL=.2;       // phone buzz for an upset owner's text (Phill, 2026-11
 const STAR_VOL=.8;       // 'the academy earns a star' volume (Phill, 2026-11-29: a little louder than the other sound effects at .6)
 const STALLUP={   // the big center-screen celebration when a new stall opens (Phill, 2026-11-29; timings are Claude's pick)
   delay:700,       // ms after the flush before it comes up (the stall pops on the floor first)
-  show:5000,       // ms it stays up (tap to close sooner)
+  show:5000,       // ms it stays up (taps do nothing; it closes on its own)
   showReduce:2600, // ms it stays up with reduced motion
   title:'New stall!',sub:'Room for one more cat 🐾',
   lvlTitle:'Level up! New stall',lvlSub:'Corner and Panela graduated. This stall is on the house!'};

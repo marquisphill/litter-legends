@@ -428,7 +428,7 @@ function placeDog(d){d.el.style.left=d.x+'%';d.el.style.top=d.y+'%';d.el.style.s
 /* cats it can still chase: client cats on the floor (never Corner and Panela), not graduating or slipping out, not caught by this dog yet */
 function dogPrey(d,w){const c=catOfW(w);return !!c&&!c.tutorial&&!c.graduating&&!d.hit.has(w.id)&&!celebrating.has(w.id)&&w.mode!=='escape'&&w.mode!=='leave'&&w.el.isConnected&&w.el.style.visibility!=='hidden';}
 function nearestPrey(d){let best=null,bd=1e9;const A=floorAspect();for(const w of walkers.values())if(dogPrey(d,w)){const k=Math.hypot(w.x-d.x,(w.y-d.y)/A);if(k<bd){bd=k;best=w;}}return best;}
-function dogCatch(d,w){const lost=dogScare(w.id);d.hit.add(w.id);d.scared++;d.target=null;d.path=[];d.wait=DOG.pauseSec;playSound('dogcatch');if(lost)playSound('back'); // it lost stages: the slip-back sound
+function dogCatch(d,w){const lost=dogScare(w.id);d.hit.add(w.id);d.scared++;d.target=null;d.path=[];d.wait=DOG.pauseSec;if(lost)playThen('dogcatch','back');else playSound('dogcatch'); // the dog's catch sound; if the cat lost stages, its slip-back sound plays when the dog's ends (Phill, 2026-11-29)
   floatAt(w.el,lost?`😱 −${lost} stage${lost>1?'s':''}`:'😱 Eek!',false);
   /* the cat bolts to the far side of the room */
   if(w.mode==='feast'||w.mode==='demand')clearDemand(w);endUse(w);w.wait=0;w.fast=true;w.toStall=false;
@@ -967,7 +967,7 @@ document.addEventListener('click',e=>{
     if(slot>=0){playSound('door');const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';if(selClient===id||!S.queue.some(q=>q.id===selClient))selClient=S.queue[0]&&S.queue[0].id;if(c.practiced)FX.push({slot,text:c.practiced.stages?`🏋️ Practiced! Stage ${c.stage+1}`:'🏋️ Practiced!'});panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;
       if(unread.has(id)){unread.set(c.id,unread.get(id));unread.delete(id);}
       if(b.dataset.from==='chat'){lineChat=null;selCat=c.id;view='chat';doorPage=false;lastKey='';render();showView('chat',false);return;}}}
-  else if(a==='pass'){const id=b.dataset.id;sendAway(id);if(lineChat===id)lineChat=null;unread.delete(id);}
+  else if(a==='pass'){const id=b.dataset.id;sendAway(id);playSound('pass');if(lineChat===id)lineChat=null;unread.delete(id);}
   else if(a==='sweep'){playSound('sweep');sweep(+b.dataset.k);}
   /* a dirty litter: every tap scrubs, the last one cleans that stall */
   else if(a==='scrub'){const i=+b.dataset.i,left=scrubLitter(i);if(left<0)return;

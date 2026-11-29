@@ -13,13 +13,13 @@ const SOUNDS={
   talk:{file:'sounds/client_talk.mp3',vol:BUZZ_VOL},      // an owner texts and is UPSET (a complaint): one phone buzz (Phill, 2026-11-29: the buzz is only for upset messages)
   happytext:{file:'sounds/happy_text.wav',vol:.6}, // an owner texts and is NOT upset (praise, advice, gifts, golden advice, twin talk, hellos, thanks): "soft chime phone message (positive).wav"
   treat:{file:'sounds/give_treat.wav',vol:.6},     // giving a treat (file used exactly as delivered)
-  // poof:{file:'sounds/poof.wav',vol:.6},         // a cat is expelled (waiting for the file)
+  poof:{file:'sounds/poof.wav',vol:.6},           // a cat is expelled (dust poof): "A cat is expelled (dust poof).wav", byte-identical (2026-11-29)
   notreats:{file:'sounds/no_treats.wav',vol:.6},   // clicked Give treat with no treats and not enough coins
   coins:{file:'sounds/client_coins.wav',vol:.6},   // an owner raises their price (agrees to pay more)
   bank:{file:'sounds/coins_in_bank.wav',vol:.6},  // coins land in your bank: any time your coins go up (client pays at graduation, reunion gifts)
   reunite:{file:'sounds/reunite_medley_v2.wav',vol:.6,hushMusic:true}, // twins reunited ("reunite medly_v2.wav")
   gifttreat:{file:'sounds/client_gives_treats.wav',vol:GIFTTREAT_VOL}, // an owner donates treats (also the reunion treat gift): "client gives treats to academy.wav"
-  // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (waiting for the file; silent until then)
+  gift:{file:'sounds/french_gift.wav',vol:.6},    // song when you accept a French grand gift: "French grand gift song.wav", byte-identical (2026-11-29)
   star:{file:'sounds/star.wav',vol:STAR_VOL,eq:STAR_EQ,hushMusic:true,duckSfx:true}, // the academy earns a star (center-screen star); the main theme goes silent until it ends
   sneak:{file:'sounds/escape_sneak.wav',vol:.6},   // a cat starts sneaking out (Catch! sign appears)
   caught:{file:'sounds/escape_caught.wav',vol:.6}, // you catch an escaping cat
@@ -33,9 +33,10 @@ const SOUNDS={
   // sweepall:{file:'sounds/sweep_all.mp3',vol:.6}, // Sweep all bought in the Level 5 shop: the floor and every toilet clean at once (waiting for the file; silent until then)
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
   // woof:{file:'sounds/dog_woof.mp3',vol:.6},      // you took a dog in a cat costume and it runs in (waiting for the file; silent until then)
-  // dogcatch:{file:'sounds/dog_catch.mp3',vol:.6}, // the dog catches a cat (waiting for the file; silent until then)
+  dogcatch:{file:'sounds/dog_catch.wav',vol:.6},  // the dog reaches a cat: "The dog catches a cat (it loses 2 stages).wav", byte-identical; the cat's slip-back sound ('back') plays when it ends (playThen; Phill, 2026-11-29)
   litterscrub:{file:'sounds/litter_scoop.wav',vol:.6}, // each tap on a dirty litter while cleaning it, the last (5th) tap too ("Litter scoop.wav")
-  // litterchange:{file:'sounds/litter_change.mp3',vol:.6}, // the last tap cleans a dirty litter: fresh litter in that stall (waiting for the file; silent until then)
+  litterchange:{file:'sounds/litter_change.wav',vol:.6}, // the last (5th) tap cleans a dirty litter: "The 5th tap cleans a dirty litter (fresh litter in that stall).wav", byte-identical (2026-11-29)
+  pass:{file:'sounds/pass_client.wav',vol:.6},     // pass on a client (✕ Send away at the door / ✕ Cancel contract in their chat): "Pass on a client.wav", byte-identical (2026-11-29)
   // nap:{file:'sounds/cat_nap.mp3',vol:.6},      // you spammed Advance: the cat lies down for a nap (waiting for the file; silent until then)
   // runaway:{file:'sounds/cat_runaway.mp3',vol:.6}, // you spammed Advance again: the cat runs away (waiting for the file; silent until then)
   // lineleave:{file:'sounds/line_leave.mp3',vol:.6}, // a line client stopped texting and starts walking slowly away (waiting for the file; silent until then)
@@ -132,5 +133,11 @@ function setVolume(kind,v){Audio_.settings[kind]=v;saveAudio();syncMusicVolume()
 addEventListener('pointerdown',startAudio,{once:true,capture:true});
 addEventListener('keydown',startAudio,{once:true,capture:true});
 
+/* play one sound, then another the moment the first ends (the dog's catch sound, then the cat's slip-back sound).
+   If the first can't play (muted, no file, or not loaded yet), the second plays right away. */
+function playThen(first,next){const before=(Audio_.playing[first]||[]).slice();playSound(first);
+  const p=(Audio_.playing[first]||[]).find(x=>!before.includes(x));
+  if(!p){playSound(next);return;}let done=false;const go=()=>{if(done)return;done=true;playSound(next);};
+  (p.src||p.a).addEventListener('ended',go);if(p.a)p.a.addEventListener('error',go);}
 /* the French gift song: plays your file once it's listed in SOUNDS as 'gift'; silent until then (no sounds are made in code) */
 function playGiftSong(){if(SOUNDS.gift)playSound('gift');}

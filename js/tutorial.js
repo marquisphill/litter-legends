@@ -16,7 +16,7 @@ const clientIn=()=>S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating
 const byId=k=>()=>tutCur&&tutCur.id?k.replace('ID',tutCur.id):null;
 const TUT_AT={pips:'#catdetail .pips',portrait:'#portrait',pers:'#catdetail .ptags .tag',advance:'#catdetail .actions .advance',treat:'#dt',
   stall:'#stalls .stall:not(.locked)',scrub:'.scrub',phone:'#phone.show',quick:'#chatsheet .quick, #dualchat .quick, #catdetail .quick',
-  pile:'.pile',lid:'#catdetail .advance.lid',stars:'#stars',take:'#catdetail .doorstack .take:not([disabled]), #door .take:not([disabled])',
+  pile:'.pile',street:'#clients .client',expel:'#catdetail .expel',chatbtn:'#catdetail .seg.chat, #dualchat .quick, #catdetail .panel .quick',lid:'#catdetail .advance.lid',stars:'#stars',take:'#catdetail .doorstack .take:not([disabled]), #door .take:not([disabled])',
   deadline:'#dd',shop:'#ups',shoo:'.catchme.shoo',catch:'.catchme:not(.shoo):not(.dogshoo)',dogshoo:'.catchme.dogshoo',
   reunite:'.reunitebtn, #phone .reunite, .giftcard.twin',prep:'.nums .num[title^="Home practice"]',odds:'#dc',rushbtn:'#catdetail .rush',
   cat:byId('.walker[data-id="ID"]'),twin:byId('#clients .client[data-id="ID"]'),smell:byId('#clients .client[data-id="ID"]'),back:byId('#clients .client[data-id="ID"]')};
@@ -37,7 +37,7 @@ function tutPrep(d){
   else if(!wantDoor&&tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}
   if(['stall','scrub','pile','cat','shoo','catch','dogshoo'].includes(d.at)){const sel=tutSel(d.at),t=sel&&(tutFind(sel)||document.querySelector(sel));if(t){const fr=$('floor').getBoundingClientRect(),r=t.getBoundingClientRect();
     if(fr.width)panTo((r.left+r.width/2-fr.left)/fr.width*100,(r.top+r.height/2-fr.top)/fr.height*100,true);}}
-  if(['twin','smell','back'].includes(d.at))panTo(45,-6,true);} // the street
+  if(['twin','smell','back','street'].includes(d.at))panTo(45,-6,true);} // the street
 /* ===== STILL PICTURES: the treat rush and the dog get explained with a snapshot before the action plays ===== */
 const tutCat=(c,x,y,k,flip)=>`<g transform="translate(${x} ${y}) scale(${flip?-k:k} ${k})">${catArt(0,0,c)}</g>`;
 const tutPill=(x,y,t,w)=>`<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-9" width="${w}" height="16" rx="8" fill="#ffd34d" stroke="#fff" stroke-width="2"/><text y="3.5" text-anchor="middle" class="tutpill">${t}</text></g>`;
@@ -66,10 +66,9 @@ function tutClose(){if(!tutCur)return;const {key,d}=tutCur;tutMark(key);tutHide(
   if(tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}
   if(stacked.matches&&d.tab&&d.tab!=='cats')$('side').dataset.tab='cats';
   if(d.at==='phone'&&key!=='text')setTimeout(()=>{if(!tutCur)hushOff();},TIP_SHOW*1000);
-  if(key==='advUp'||key==='advNo')tutPending={key:'pers'};
-  if(key==='text')tutPending={key:'reply'};
-  if(key==='done'){S.tut.practiceDone=true;save();}}
-function tutSkip(){S.tut.off=true;save();tutHide();tutPending=null;if(tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}}
+  if(key==='done'){S.tut.stage=6;S.tut.practiceDone=true;save();}}
+function tutSkip(){S.tut.off=true;while(S.queue.length<CFG.queueSize)S.queue.push(newOffer());save();lastKey='';render(); // everything is on now, and the line fills up
+  tutHide();tutPending=null;if(tutDoor){tutDoor=false;doorPage=false;lastKey='';render();}}
 /* where the card goes: next to what it points at, inside the screen half it's on (foldables open like a book or a laptop) */
 function tutArea(x,y){const W=innerWidth,H=innerHeight,v=window.viewport&&window.viewport.segments;
   if(v&&v.length>1){const sg=v.find(r=>x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height)||v[v.length-1];return{l:sg.x,t:sg.y,r:sg.x+sg.width,b:sg.y+sg.height};}
@@ -91,59 +90,57 @@ function tutPlace(card){if(!tutCur)return;const el=$('tut'),spot=el.querySelecto
       if(right>=cw+m*2){x=r.right+m;y=(r.top+r.bottom-ch)/2;}else if(left>=cw+m*2){x=r.left-m-cw;y=(r.top+r.bottom-ch)/2;}
       else y=below>=above?a.b-ch-m:a.t+m;}}
   cd.style.left=Math.round(Math.max(a.l+m,Math.min(a.r-cw-m,x)))+'px';cd.style.top=Math.round(Math.max(a.t+m,Math.min(a.b-ch-m,y)))+'px';}
-/* ===== THE PRACTICE RUN ===== */
-/* the player pressed Advance (out: 'up' | 'stay' | 'back' | 'grad'): the first time, a card says how it went */
-function tutAdvanced(out){if(!tutOn()||tutSeen('advUp')||tutSeen('advNo')||tutPending||!out||out==='grad')return;const c=selCatObj();
-  tutPending={key:out==='up'?'advUp':'advNo',name:c&&c.name};tutGap=Date.now()+(out==='up'?900:2000);} // let the stage-up (or the cat's "not yet") show first
-const pickClient=()=>S.queue.find(o=>!o.dog&&!o.french);
+/* ===== THE TUTORIAL, T1 TO T5 (Phill 2026-11-28) =====
+   T1 basics with Corner and Panela (nobody outside, no messages) → T2 the first client arrives, chatting with an owner → T3 the line outside,
+   haggling, advice, cancelling, expelling → T4 escapes and treat rushes → T5 French owners and twins. Nothing shows up before its tutorial. */
+function tutAdvanced(){} // (the Advance result cards are gone: T1 is just the basics)
+const plain=o=>o&&!o.dog&&!o.french&&!twinOf(o);
+function tutClient(){let o=newOffer();for(let n=0;n<30&&!plain(o);n++)o=newOffer();Object.assign(o,{dog:false,french:false});delete o.dog;S.queue.push(o);save();lastKey='';render();return o;}
 const anyCat=()=>S.slots.map(s=>s.cat).find(x=>x&&!x.graduating&&!x.blocked);
-/* moments set up on cue during practice, in this order, one at a time with free play in between */
-const CUES=[
-  {k:'text',ready:()=>!noteId()&&pickClient(),go(){const o=pickClient(),line=pick(PRAISE).replaceAll('{name}',o.name);
-    (o.chat=o.chat||[]).push({from:'owner',text:line,kind:'praise'});moodShift(o,MOOD.praise);save();sayOwner(o,line,true,'praise');lastKey='';render();}},
-  {k:'french',ready:()=>!noteId()&&S.queue.length,go(){let o=S.queue.find(q=>q.french&&!q.dog);
-    if(!o){const k=S.queue.length-1;o=newOffer();for(let n=0;n<20&&(o.dog||twinOf(o));n++)o=newOffer();
-      Object.assign(o,{french:true,name:pick(FRENCH.names),fee:Math.round(feeFor(o.pers,true))});S.queue[k]=o;}
-    const[a,b]=pick(FR_PRAISE),f=t=>t.replaceAll('{name}',o.name);o.frKind='praise';(o.chat=o.chat||[]).push({from:'owner',text:f(a),tr:f(b),kind:'praise'});save();
-    sayOwner(o,f(a),true,'praise');lastKey='';render();}},
-  {k:'treat',ready:anyCat,go(){const c=anyCat();selCat=c.id;view='cat';lineChat=null;if(!(S.treats>0)&&S.coins<CFG.treatCost)S.treats=1; // a treat on the house if you're broke
-    lastKey='';render();tutShow('treat',{name:c.name,id:c.id});}},
-  {k:'mess',ready:()=>!S.event,go(){S.event={type:'litter',spots:Array.from({length:CFG.litterPiles},()=>({x:rand(12,88),y:rand(22,58)}))};
-    log('🧹 Litter got tracked across the floor. No cat improves until you sweep up every pile.');save();lastKey='';render();}},
-  {k:'lid',ready:anyCat,go(){const c=anyCat();c.blocked=true;selCat=c.id;view='cat';lineChat=null;log(`🚽 Someone left the lid down. ${c.name} is stuck.`);save();lastKey='';render();}},
-  {k:'shop',ready:()=>tutSeen('grad'),go(){tutShow('shop');}}];
-/* ===== WHEN A CARD POPS UP: each test returns {name, id} (or true) when its moment is on screen ===== */
+const idleClientW=()=>[...walkers.values()].find(w=>{const c=catOfW(w);return c&&!c.tutorial&&!c.graduating&&!c.blocked&&!c.stayAsk&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
+const selClientCat=()=>{const c=clientIn()[0];if(c&&selCat!==c.id){selCat=c.id;view='cat';lineChat=null;lastKey='';render();}return c;};
+/* each stage: its cards in order. show(): put the card up now; cue(): set the moment up once (its card comes from EVENTS); ready(): wait for this */
+const STEPS={
+  1:[{k:'hi'},{k:'treat'},{k:'stars'}],
+  2:[{k:'arrive',ready:()=>S.queue.some(plain)},{k:'chat',ready:()=>!!selClientCat()}],
+  3:[{k:'line',ready:()=>S.queue.length>0},{k:'expel',ready:()=>!!selClientCat()}],
+  4:[{k:'rush',show(){tutShow('rush');if(!feast&&tutCur){tutCur.d={...tutCur.d,at:null};tutPlace(true);}}}, /* explained with its pictures; the real thing comes later */ {k:'escape',ready:()=>!!idleClientW()&&!noteId(),cue(){startEscape(idleClientW());}}],
+  5:[{k:'french',ready:()=>!noteId(),cue(){let o=S.queue.find(q=>q.french&&!q.dog);
+      if(!o){o=newOffer();for(let n=0;n<30&&(o.dog||twinOf(o));n++)o=newOffer();delete o.dog;Object.assign(o,{french:true,name:pick(FRENCH.names),fee:Math.round(feeFor(o.pers,true))});
+        if(S.queue.length>=CFG.queueSize)S.queue[S.queue.length-1]=o;else S.queue.push(o);}
+      const[a,b]=pick(FR_PRAISE),f=t=>t.replaceAll('{name}',o.name);o.frKind='praise';(o.chat=o.chat||[]).push({from:'owner',text:f(a),tr:f(b),kind:'praise'});save();
+      sayOwner(o,f(a),true,'praise');lastKey='';render();}},
+    {k:'twins',ready:()=>clientIn().some(c=>!c.reunited&&!twinOf(c))&&!noteId(),cue(){const t=clientIn().find(c=>!c.reunited&&!twinOf(c));let o=newOffer();for(let n=0;n<30&&o.dog;n++)o=newOffer();
+      delete o.dog;Object.assign(o,{french:false,pers:t.pers,color:t.color,stripe:t.stripe,name:pick(NAMES.filter(n=>n!==t.name)),fee:Math.round(feeFor(t.pers,false)*(1+TWIN.feeBonus))});
+      if(S.queue.length>=CFG.queueSize)S.queue[S.queue.length-1]=o;else S.queue.unshift(o);save();lastKey='';render();}}]};
+/* days of free play before the next stage starts (TUTORIAL.days: after T2, T3, T4) */
+function stageReady(st){if(st===2)return (S.tutGrads||0)>=1;const d=TUTORIAL.days[st-3];return S.tut.stageDay!=null&&S.day>=S.tut.stageDay+d;}
+function nextStage(){S.tut.stage++;S.tut.stageDay=null;S.tut.cued={};save();if(S.tut.stage===2||S.tut.stage===3)tutClient();}
+/* when a card pops up: each test returns {name, id} (or true) when its moment is on screen; the number is the first stage it can show in (6 = after the tutorial) */
 const nameOf=o=>o&&{name:o.name,id:o.id};
 const EVENTS=[
-  ['litter',()=>S.slots.some(s=>(s.uses||0)>0)],
-  ['dirty',()=>!!document.querySelector(TUT_AT.scrub)],
-  ['golden',()=>{const o=who(noteId());return o&&o.goldenOffer&&nameOf(o);}],
-  ['gift',()=>{const o=who(noteId());return o&&o.giftOffer&&nameOf(o);}],
-  ['text',()=>{const o=who(noteId());return o&&!o.french&&!o.goldenOffer&&nameOf(o);}],
-  ['french',()=>{const o=who(noteId());return o&&o.french&&!o.giftOffer&&nameOf(o);}],
-  ['mess',()=>!!S.event&&!!document.querySelector(TUT_AT.pile)],
-  ['lid',()=>{const c=S.slots.map(s=>s.cat).find(x=>x&&x.blocked);if(c&&selCat!==c.id){selCat=c.id;view='cat';lastKey='';render();}return nameOf(c);}],
-  ['grad',()=>(S.tutGrads||0)>=1&&{name:(S.grads.find(g=>STARTERS.some(t=>t.name===g.name))||{}).name}],
-  ['take',()=>tutSeen('grad')&&freeSlot()>=0&&!clientIn().length&&S.queue.some(o=>!o.dog)],
-  ['client',()=>nameOf(clientIn()[0])],
-  ['rush',()=>!!feast],
-  ['sulk',()=>nameOf(S.slots.map(s=>s.cat).find(x=>x&&x.sulkUntil>S.day))],
-  ['escape',()=>{const w=[...walkers.values()].find(x=>x.mode==='escape');return nameOf(w&&catOfW(w));}],
-  ['dog',()=>dogs.some(d=>d.mode==='chase')],
-  ['twins',()=>{const o=S.queue.find(q=>twinOf(q));return o&&{name:twinOf(o).name,id:o.id};}],
-  ['reunite',()=>tutFind(TUT_AT.reunite)],
-  ['smell',()=>nameOf(S.queue.find(q=>q.smelled))],
-  ['back',()=>nameOf(S.queue.find(q=>(q.visits||1)>1))],
-  ['prep',()=>tutFind(TUT_AT.prep)],
-  ['missed',()=>(S.missed||0)>0],
-  ['whisper',()=>S.up.whisper>0&&tutFind(TUT_AT.odds)],
-  ['rushday',()=>tutFind(TUT_AT.rushbtn)],
-  ['pros',()=>lateGame()&&S.lateShown]];
-/* a card with no Next button is done once the player has done the thing (or the moment is over).
-   text and take move straight on to their next card; the rest stay up with a closing line (TUTORIAL.after) until Got it */
-const DONE={text:()=>openChatId()===tutCur.id||(sheetChat()||{}).id===tutCur.id,treat:()=>tutCur.treated,
-  mess:()=>!S.event,lid:()=>!S.slots.some(s=>s.cat&&s.cat.blocked),take:()=>clientIn().length>0||freeSlot()<0,
-  escape:()=>![...walkers.values()].some(w=>w.mode==='escape')};
+  ['escape',()=>{const w=[...walkers.values()].find(x=>x.mode==='escape');return nameOf(w&&catOfW(w));},4],
+  ['rush',()=>!!feast,4],
+  ['sulk',()=>nameOf(S.slots.map(s=>s.cat).find(x=>x&&x.sulkUntil>S.day)),4],
+  ['french',()=>{const o=who(noteId());return o&&o.french&&!o.giftOffer&&nameOf(o);},5],
+  ['twins',()=>{const o=S.queue.find(q=>twinOf(q));return o&&{name:twinOf(o).name,id:o.id};},5],
+  ['reunite',()=>tutFind(TUT_AT.reunite),5],
+  ['missed',()=>(S.missed||0)>0,2],
+  ['whisper',()=>S.up.whisper>0&&tutFind(TUT_AT.odds),1],
+  ['dirty',()=>!!document.querySelector(TUT_AT.scrub),6],
+  ['golden',()=>{const o=who(noteId());return o&&o.goldenOffer&&nameOf(o);},6],
+  ['gift',()=>{const o=who(noteId());return o&&o.giftOffer&&nameOf(o);},6],
+  ['mess',()=>!!S.event&&!!document.querySelector(TUT_AT.pile),6],
+  ['lid',()=>{const c=S.slots.map(s=>s.cat).find(x=>x&&x.blocked);if(c&&selCat!==c.id){selCat=c.id;view='cat';lastKey='';render();}return nameOf(c);},6],
+  ['dog',()=>dogs.some(d=>d.mode==='chase'),6],
+  ['smell',()=>nameOf(S.queue.find(q=>q.smelled)),6],
+  ['back',()=>nameOf(S.queue.find(q=>(q.visits||1)>1)),6],
+  ['prep',()=>tutFind(TUT_AT.prep),3],
+  ['rushday',()=>tutFind(TUT_AT.rushbtn),6],
+  ['pros',()=>lateGame()&&S.lateShown,6]];
+/* a card with no Next button is done once the player has done the thing. arrive moves straight on; the rest stay up with a closing line (TUTORIAL.after) until Got it */
+const DONE={arrive:()=>clientIn().length>0||!S.queue.some(plain),
+  mess:()=>!S.event,lid:()=>!S.slots.some(s=>s.cat&&s.cat.blocked),escape:()=>![...walkers.values()].some(w=>w.mode==='escape')};
 /* the moment is over: say how it went and wait for Got it */
 function tutAfter(){const k=tutCur.key,A=TUTORIAL.after;let line=A[k];
   if(k==='escape'&&!S.slots.some(s=>s.cat&&s.cat.id===tutCur.id))line=A.escapeGone;
@@ -154,21 +151,23 @@ function tutAfter(){const k=tutCur.key,A=TUTORIAL.after;let line=A[k];
 const tutBusy=()=>celebrating.size||STARUP.length||document.querySelector('.starup')||levelUntil>Date.now()||openModal||reuniting;
 function tutWatch(){if(!tutOn()){if(tutCur)tutHide();return;}const now=Date.now();
   if(tutCur){if(tutCur.d.at==='phone')clearTimeout(noteTimer); // the message stays up while its card explains it
-    const k=tutCur.key;const f=!tutCur.done&&DONE[k];if(f&&f()){if(k==='text'||k==='take'){tutClose();return;}tutAfter();}
+    const k=tutCur.key;const f=!tutCur.done&&DONE[k];if(f&&f()){if(k==='arrive'){tutClose();return;}tutAfter();}
     tutPlace(++tutCur.placed<5);return;}
   if(now<tutGap||tutBusy())return;
-  const sheet=!$('chatsheet').hidden; // phones: an open chat fills the screen; only the reply card goes over it
-  if(tutPending){const p=tutPending;if(p.key==='reply'){tutPending=null;if(tutFind(TUT_AT.quick))tutShow('reply',{quiet:true});return;}
-    if(sheet)return;tutPending=null;tutShow(p.key,{name:p.name,quiet:true});return;}
-  if(sheet)return;
-  const practice=!S.tut.practiceDone;
-  if(practice&&!tutSeen('hi')){tutShow('hi');return;}
-  for(const[k,f]of EVENTS){if(tutSeen(k))continue;const r=f();if(r){tutShow(k,r===true?{}:r);return;}}
-  if(!practice)return;
-  /* practice: the next set-up moment, after some free play */
-  const cue=CUES.find(c=>!tutSeen(c.k));
-  if(cue){if(now-tutLast>TUTORIAL.gapSec*1000&&!feast&&!dogs.length&&cue.ready()){tutLast=now;cue.go();}return;}
-  if(!S.slots.some(s=>s.cat&&s.cat.tutorial)&&(S.tutGrads||0)>=STARTERS.length)tutShow('done');}
+  if(!$('chatsheet').hidden)return; // phones: an open chat fills the screen
+  const st=Math.min(6,S.tut.stage||1);
+  for(const[k,f,from]of EVENTS){if(from>st||tutSeen(k))continue;const r=f();if(r){tutShow(k,r===true?{}:r);return;}}
+  if(st>=6)return;
+  /* the stage's next card */
+  const step=STEPS[st].find(s=>!tutSeen(s.k));
+  if(step){S.tut.cued=S.tut.cued||{};if(S.tut.cued[step.k]||(step.ready&&!step.ready()))return;
+    if(step.cue){if(now-tutLast<1500)return;S.tut.cued[step.k]=true;save();step.cue();return;} // its card comes up from EVENTS
+    step.show?step.show():tutShow(step.k);return;}
+  /* every card of this stage seen: free play, then the next stage */
+  if(st===2&&!clientIn().length&&!S.queue.some(plain))tutClient(); // cancelled the only client: here's another
+  if(S.tut.stageDay==null){S.tut.stageDay=S.day;save();}
+  if(st===5){tutShow('done');return;}
+  if(stageReady(st+1))nextStage();}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='tutnext')tutClose();else if(a==='tutskip')tutSkip();
   else if(a==='treat'&&tutCur&&tutCur.key==='treat')tutCur.treated=true;});

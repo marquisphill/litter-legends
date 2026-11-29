@@ -7,7 +7,7 @@ const SOUNDS={
   graduate:{file:'sounds/graduate.mp3',vol:.6},    // graduation ceremony (starts with the celebration, ~3.2s)
   levelup:{file:'sounds/graduate.mp3',vol:.6},     // level up (same as graduation for now)
   flush:{file:'sounds/toilet_flush.wav',vol:.6},   // a new stall opens (plays together with levelup)
-  talk:{file:'sounds/client_talk.mp3',vol:.6},      // a client in line starts talking (one phone buzz)
+  talk:{file:'sounds/client_talk.mp3',vol:TALK_VOL},      // a client in line starts talking (one phone buzz)
   treat:{file:'sounds/give_treat.wav',vol:.6},     // giving a treat (file used exactly as delivered)
   // poof:{file:'sounds/poof.wav',vol:.6},         // a cat is expelled (waiting for the file)
   notreats:{file:'sounds/no_treats.wav',vol:.6},   // clicked Give treat with no treats and not enough coins
@@ -31,6 +31,10 @@ const SOUNDS={
   // dogcatch:{file:'sounds/dog_catch.mp3',vol:.6}, // the dog catches a cat (waiting for the file; silent until then)
   litterscrub:{file:'sounds/litter_scoop.wav',vol:.6}, // each tap on a dirty litter while cleaning it, the last (5th) tap too ("Litter scoop.wav")
   // litterchange:{file:'sounds/litter_change.mp3',vol:.6}, // the last tap cleans a dirty litter: fresh litter in that stall (waiting for the file; silent until then)
+  // nap:{file:'sounds/cat_nap.mp3',vol:.6},      // you spammed Advance: the cat lies down for a nap (waiting for the file; silent until then)
+  // runaway:{file:'sounds/cat_runaway.mp3',vol:.6}, // you spammed Advance again: the cat runs away (waiting for the file; silent until then)
+  // walkout:{file:'sounds/client_walkout.mp3',vol:.6}, // a client in line gives up and walks away (empty academy) (waiting for the file; silent until then)
+  // gameover:{file:'sounds/game_over.mp3',vol:.6}, // game over: no clients left and no cats in the academy (waiting for the file; silent until then)
   // tutorial:{file:'sounds/tutorial_card.mp3',vol:.6}, // a tutorial card pops up (practice moments, and the first time something new happens); Next/Skip presses play the button click (waiting for the file; silent until then)
 };
 /* background music: the composer's WAV exactly as delivered ("Main theme music_v4.wav": 16 bars at 90 BPM + a short quiet tail).

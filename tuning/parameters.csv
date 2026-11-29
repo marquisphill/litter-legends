@@ -201,6 +201,7 @@ TREAT_RUSH.sulkDays,Treat rush,Sulk lasts,3,,days,
 TREAT_RUSH.sulkGrow,Treat rush,Learning while sulking,0.6,,×,
 TREAT_RUSH.holdSec,Treat rush,Treated cat stays put up to,12,,real sec,
 GIFTTREAT_VOL,Sound,Owner gives treats volume,0.9,,0–1+,Other sound effects play at 0.6
+TALK_VOL,Sound,Phone buzz volume,0.15,,0–1,A client talks or texts; other sound effects play at 0.6
 SWEEP_VOL,Sound,Broom sweep volume,0.3,,0–1,Other sound effects play at 0.6
 SFX_DUCK,Sound,Other sound effects during the star sound,0.3,,× volume,Turned down while the star sound plays
 LATE.day,Late game,Cats become pros on day,100,,day,
@@ -218,4 +219,16 @@ ESCAPE.gap.1,Escapes,Between escape attempts (max),6,,real sec,
 ESCAPE.speed,Escapes,Escaping cats walk at,1.25,,× walk,
 ESCAPE.repLoss,Escapes,Star points lost per escape,1,,points,
 ESCAPE.reduceSec,Escapes,Reduced motion: seconds at the door,6,,real sec,
-TUTORIAL.gapSec,Tutorial,Free play between set-up moments in practice,10,,real sec,Claude's pick
+TUTORIAL.days.0,Tutorial,Free play before T3,1,,game days,Claude's pick; T2 starts at the first practice graduate
+TUTORIAL.days.1,Tutorial,Free play before T4,2,,game days,Claude's pick
+TUTORIAL.days.2,Tutorial,Free play before T5,2,,game days,Claude's pick
+SPAM.presses,Advance spam,Presses that count as spam,5,,presses,"On one cat, within the window (Claude's pick)"
+SPAM.windowSec,Advance spam,Spam window,10,,real sec,Claude's pick
+SPAM.napBeforeDays,Advance spam,Nap lasts until,2,,days before deadline,
+SPAM.hardMult,Advance spam,Odds after the nap,0.6,,×,Claude's pick
+SPAM.runStars,Advance spam,Stars lost when it runs away,1,,stars,
+SPAM.practiceNapDays,Advance spam,Corner & Panela nap,1,,days,Claude's pick
+WALKOUT.everyHours,Empty academy,A client walks away every,12,,game hours,Only while no cat is in the academy
+WALKOUT.firstPairStars,Empty academy,Stars lost: first 2 walk away,0.5,,stars,
+WALKOUT.pairStars,Empty academy,Stars lost: every 2 after that,1,,stars,Claude's pick
+WALKOUT.backPerDay,Empty academy,Clients coming back per day,1,,clients,Once cats are in again

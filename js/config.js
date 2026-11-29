@@ -231,6 +231,9 @@ const FR_COMPLAINTS=[["Ça sent bizarre ici, non?","It smells weird in here, no?
 const ADVICE_DAYS=2;     // taking an owner's advice buys this many extra days (once per owner)
 const UPSET_PENALTY=.3;  // haggle odds drop while an owner is upset (until you reply in chat)
 /* ===== OWNERS OF ENROLLED CATS: advice level-ups and golden advice ===== */
+const STAY_ASK={yes:'✓ Sure, they can stay',no:'✕ Sorry, no',meYes:'Of course! {name} can stay as long as you need.',meNo:"Sorry, we need the stall for a new student.",
+  ownerNo:["No problem! I'll come get {name} today 🐾","Totally fine, I'll pick {name} up this afternoon!","Okay! {name} and I will figure it out. Thanks for everything!"],
+  ownerNoFr:[["Pas de problème! Je viens chercher {name} aujourd'hui 🐾","No problem! I'll come get {name} today 🐾"]]};
 const GOLD={
   adviceLevelUp:.3,            // taking an enrolled cat's owner's advice: chance that cat jumps a stage
   minMsgs:6,maxNeg:.01,        // golden advice unlocks after this many of your texts with ≤1% negative (haggling)
@@ -364,6 +367,22 @@ const PICKUP={owner:["Time's up. I'm taking {name} home, finished or not 😤","
 const TIP_EVERY=[36,72]; // seconds between client messages (random in this range)
 const TIP_SHOW=4;        // seconds a tip stays up
 const GIFTTREAT_VOL=.9;  // 'client gives treats to academy' volume (the other sound effects play at .6)
+/* spamming Advance (Phill 2026-11-28): the first time, the cat naps until 2 days before its deadline (wakes only for a treat rush), then it's harder;
+   spam it again and it runs away and you lose a whole star. All numbers are Claude's picks */
+const SPAM={presses:5,windowSec:10, // this many Advance presses on one cat within this many seconds counts as spamming
+  napBeforeDays:2,                   // the nap lasts until this many days before the deadline
+  hardMult:.6,                       // after the nap (or if there was no time to nap): its odds are multiplied by this
+  runStars:1,                        // spam it again: it runs away and you lose this many stars
+  practiceNapDays:1,                 // Corner and Panela (no deadline) nap this many days instead, and never run away
+  nap:'😴 {name} is fed up with all that pushing and is taking a nap until day {day}.',noNap:"😾 {name} is fed up with all that pushing. No time to nap, but it's going to be harder now.",
+  run:'🏃 {name} had enough and ran away! You lost a star.',sayNap:'😴 Zzz… wake me when it matters.',sayGrumpy:'😾 Stop pushing me!',
+  napBtn:'💤 Napping · wakes day {day}'};
+/* nobody in the academy (Phill 2026-11-28): every half day a random client in line walks away; stars lost per pair; no clients and no cats = game over.
+   Once cats are in again, clients come back one a day up to a full line. Numbers are Claude's picks */
+const WALKOUT={everyHours:12,firstPairStars:.5,pairStars:1,backPerDay:1,
+  log:'🚶 {name}\'s owner got tired of waiting with nobody being trained and walked away.',loss:'⭐ {n} clients walked away: you lost {s} star.',
+  over:'Game over',overText:'Nobody is left in line and the academy is empty. Start over and give those cats the training they deserve!',again:'Start over'};
+const TALK_VOL=.15;     // phone buzz when a client talks/texts (Phill 2026-11-28: was .6, too intense)
 const SWEEP_VOL=.3;      // broom sweep volume (the other sound effects play at .6)
 const SFX_DUCK=.3;       // while the star sound plays, other sound effects play at this share of their volume
 
@@ -373,9 +392,9 @@ const SFX_DUCK=.3;       // while the star sound plays, other sound effects play
    at = what the card points at; tab = the phone tab it opens; Next-less cards wait for the player to do the thing.
    {cat} = the cat (or owner's cat) the card is about. The game clock waits while a card is up */
 const TUTORIAL={on:true,
-  gapSec:10, // seconds of free play between set-up moments during practice (Claude's pick)
+  days:[1,2,2], // game days of free play before T3, T4 and T5 start (Claude's picks); T2 starts when the first practice cat graduates
   cards:{
-    hi:{at:'advance',title:'Welcome to Chat le Tub! 🐾',text:"Meet Corner and Panela, your very own cats. No **deadline**, no stress, no slipping back. A cat that's ready **hangs by its stall**, **wags fast** and **stands tall**. When one looks ready, smash **Advance**!"},
+    hi:{at:'advance',title:'Welcome to Chat le Tub! 🐾',text:"Meet **Corner** and **Panela**, your very own cats. Watch them: a cat that's ready **hangs by its stall**, **wags fast** and **stands tall**. When one looks ready, hit **Advance** to move it a stage closer to the toilet!"},
     advUp:{at:'pips',title:'Nailed it! 🎉',text:"{cat} moved up a stage! 7 stages and they're on the big-kid toilet. Heads up: every stage is a little harder than the last."},
     advNo:{at:'portrait',title:'Ehh… not yet 😅',text:"{cat} wasn't feeling it. It loses a little **confidence**, and a client's cat might even slip back a stage (practice cats never do). Look before you leap!"},
     pers:{at:'pers',title:"Don't trust every face 🎭",text:"Corner is **Steady**: what you see is what you get. Panela is **Scaredy**: looks like a nervous wreck even when she's got it. Later you'll meet **Divas**, who fake it, and **Gremlins**, who are a total mystery."},
@@ -384,14 +403,19 @@ const TUTORIAL={on:true,
     text:{at:'phone',wait:true,title:"You've got a message 📱",text:'Owners text you! Tap the message to open the chat.'},
     reply:{at:'quick',title:'Talk it out 💬',text:"The **first reply** is always safe. **Be sweet** and owners pay a bonus and come back later, but their cat gets spoiled and **learns slower**. **Be grumpy** and the cat **learns faster**. Chat with someone still in line and they'll **practice at home**!"},
     french:{at:'phone',title:'Bonjour! 🇫🇷',text:"This owner only speaks **French**, and there's no translation. Read it and pick a reply that fits. Get it wrong and it's lost in translation: sometimes great, sometimes not. **French** owners might even surprise you with a **big gift** 🎁."},
-    treat:{at:'treat',tab:'cats',wait:true,title:'Treat time 🐟',text:"**Treats** give a cat a **confidence boost** right away. Free ones from owners go first, then they cost {treat} coins. Give {cat} one now!"},
+    treat:{at:'treat',tab:'cats',title:'Treats help 🐟',text:"A **treat** gives a cat a **confidence** boost, so it gets ready sooner."},
+    stars:{at:'stars',title:'Shoot for the stars ⭐',text:"Every cat you **graduate** fills up your **stars** up here. Get those cats on the toilet!"},
+    arrive:{at:'take',tab:'door',wait:true,title:'A customer! 🚪',text:"Someone wants you to train their cat. They show their pay 🪙 and their **deadline** ⏳. Hit **Take** to let the cat in, or **Cancel contract** to make room for a new client."},
+    chat:{at:'chatbtn',tab:'cats',title:'Chat with the owner 💬',text:"You can **message** {cat}'s owner. Be **sweet** and they pay a bonus and come back, but the cat **learns slower**. Be **grumpy** and it **learns faster**. Your call!"},
+    line:{at:'street',title:'The line outside 👥',text:"**Clients wait outside**, and you can **message** them too. **Haggle** for a better price or take their **advice**. Every choice has **rewards** and **consequences**. **Cancel contracts** to make room for someone else."},
+    expel:{at:'expel',tab:'cats',title:'Need room? 🚪',text:"You can also **Expel** a cat to free up its stall for a new client."},
     mess:{at:'pile',wait:true,title:'Who made this mess?! 🧹',text:'Litter all over the floor! No cat learns a thing until it\'s clean. Tap every pile to sweep it up. Sweeping is free.'},
     lid:{at:'lid',tab:'cats',wait:true,title:"Lid's down! 🚽",text:'Somebody left the lid down and {cat} is stuck. Hit **Lift lid**!'},
     grad:{at:'stars',title:'First graduate! 🎓',text:"{cat} made it to the toilet! That's coins and a **star point**. Graduates fill up your **stars** up here. Level 1 goal: **4 stalls and 5 stars**."},
     take:{at:'take',tab:'door',wait:true,title:'Business time 💼',text:'A stall just opened up! Every client shows their pay 🪙 and their **deadline** ⏳. Pick one and hit **Take**.'},
     client:{at:'deadline',tab:'cats',title:"Clock's ticking ⏳",text:"{cat} is a paying client. Graduate them before the **deadline** or the owner takes them home and you lose a **star point**. Every day early means a **tip**!"},
     shop:{at:'shop',tab:'ups',title:'Shopping spree 🛍️',text:"Spend your coins here: 🐟 **Treats**, 🚪 a **new stall** (up to 4), and 🔮 **Cat whisperer**, which shows each cat's **real odds**."},
-    done:{title:"You're a natural! 🏁",text:"Corner and Panela both graduated, and you scored a free extra stall. From here it's all you. Keep an eye out: when something new shows up, I'll pop in and explain it."},
+    done:{title:"You're a natural! 🏁",text:"That's the tutorial! From here it's all you. When something new shows up, I'll pop in and explain it."},
     /* first time the player meets these, any time */
     rush:{at:'shoo',title:'TREAT RUSH! 🏃',text:"The other cats smelled that treat and they're coming! When you close this, tap **Shoo!** before they reach the circle, or give a treat to the ones that get in. Ignore them and they **sulk**."},
     sulk:{at:'cat',title:'Somebody is sulking 😾',text:"{cat} didn't get a treat and is NOT happy: back a stage, and slower to train for a few days. Ouch."},

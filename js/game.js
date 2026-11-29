@@ -9,7 +9,13 @@ const GONE=[]; // cats whose owners just took them home (deadline passed): the r
 const STARUP=[]; // the academy just earned a star (the number): the renderer celebrates it in the middle of the screen
 
 const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
-const odds=c=>Math.min(CFG.maxOdds,c.comfort/100);
+/* tutorial stages T1–T5 (S.tut.stage): nothing shows up before its tutorial; 6 = done. Off, skipped or old saves: everything is on */
+const tutDone=()=>!TUTORIAL.on||!S.tut||!!S.tut.off||(S.tut.stage||0)>5;
+const tutAt=n=>tutDone()||(S.tut.stage||1)>=n;
+const napping=c=>c.napUntil!=null&&S.day<c.napUntil;
+const odds=c=>Math.min(CFG.maxOdds,c.comfort/100)*(c.spammed&&!napping(c)?SPAM.hardMult:1);
+/* lose stars (x can be .5): a whole star is the number of graduations your last star took */
+function loseStars(x){const n=CFG.starAt.filter(t=>S.rep>=t).length;if(!n)return 0;const hi=CFG.starAt[n-1],lo=n>1?CFG.starAt[n-2]:0,pts=Math.ceil((hi-lo)*x);S.rep=Math.max(0,S.rep-pts);return pts;}
 /* chat mood bends learning speed (grumpy owner = faster, smitten owner = slower); repeat academy cats learn much faster */
 const learnMult=c=>(1-MOOD.learn*(c.mood||0))*((c.visits||1)>1?MOOD.repeatGrow:1);
 const lateGame=()=>S.day>=LATE.day;
@@ -44,14 +50,14 @@ const canReunite=o=>{const t=twinOf(o);return !!t&&!!o.twinHeard&&!!t.twinHeard;
 function twinLine(o){if(o.french){const[a,b]=pick(TWIN.fr);return[fill(a,o),fill(b,o)];}return[fill(pick(TWIN.lines),o),null];}
 function newOffer(){
   /* a happy owner from before comes back with the same cat */
-  const k=(S.alumni||[]).findIndex(a=>a.at<=S.day);if(k>=0)return returningOffer(S.alumni.splice(k,1)[0]);
+  const k=tutDone()?(S.alumni||[]).findIndex(a=>a.at<=S.day):-1;if(k>=0)return returningOffer(S.alumni.splice(k,1)[0]);
   const st=stars(),[skin,shirt]=pick(PEOPLE),here=clientCats();let[color,stripe]=pick(COATS);
   /* a dog in a cat costume (never a twin) */
-  const practice=S.slots.some(s=>s.cat&&s.cat.tutorial);let pers=pickPers(),twin=null;const dog=!practice&&Math.random()<DOG.chance; // no dogs during practice: they start once Corner and Panela are done (Phill)
-  const lonely=S.day>=TWIN.fromDay&&!dog?here.filter(x=>!x.reunited&&!twinOf(x)):[];
+  const practice=S.slots.some(s=>s.cat&&s.cat.tutorial);let pers=pickPers(),twin=null;const dog=!practice&&tutDone()&&Math.random()<DOG.chance; // no dogs during practice: they start once Corner and Panela are done (Phill)
+  const lonely=S.day>=TWIN.fromDay&&!dog&&tutAt(5)?here.filter(x=>!x.reunited&&!twinOf(x)):[];
   if(lonely.length&&Math.random()<TWIN.chance){twin=pick(lonely);({color,stripe,pers}=twin);}
   else{const taken=new Set(here.map(lookOf));for(let n=0;n<20&&taken.has(pers+color+stripe);n++)[color,stripe]=pick(COATS);} // no look-alikes by accident
-  const french=Math.random()<FRENCH.chance,names=(french?FRENCH.names:NAMES).filter(n=>!twin||n!==twin.name);
+  const french=tutAt(5)&&Math.random()<FRENCH.chance,names=(french?FRENCH.names:NAMES).filter(n=>!twin||n!==twin.name);
   const o={id:uid(),name:pick(names),color,stripe,pers,days:daysFor(pers),skin,shirt,french,
     fee:Math.round(feeFor(pers,french)*(twin?1+TWIN.feeBonus:1)),...(dog?{dog:true}:{})};
   /* dirty litter: the more stalls need cleaning, the likelier a new client smells it and lowers their price (that's the only effect) */
@@ -72,28 +78,47 @@ function updateCue(c){c.jit=PERS[c.pers].noise?rand(-.25,.25):rand(-.05,.05);}
 const readiness=c=>{const shown=odds(c)+PERS[c.pers].bias*.2+(c.jit||0);return Math.max(0,Math.min(1,(shown-.15)/.75));};
 function fresh(){
   S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,whisper:0},ups4:true,grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
-    log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients are lining up outside.']};
+    log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients will start lining up soon.']};
   S.slots=STARTERS.map(t=>({cat:newCat(t,true)}));
-  for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer());
+  S.tut={seen:{},stage:1};if(!tutDone())S.queue=[];else for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer()); // T1: nobody waiting outside yet
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
-  S.tut={seen:{}}; // the tutorial: a practice run on a new game, then a card the first time each new thing shows up (js/tutorial.js)
   S.slots.forEach(sl=>updateCue(sl.cat));return S;}
 
 /* practice cats learn a little every hour, so the tutorial moves fast */
-function hourTick(){const mess=S.event&&S.event.type==='litter';S.slots.forEach(sl=>{const c=sl.cat;if(!c||!c.tutorial||c.graduating||c.blocked||mess)return;
-  c.comfort=Math.min(100,c.comfort+grow(c)/24);updateCue(c);});}
+function hourTick(){const mess=S.event&&S.event.type==='litter';S.slots.forEach(sl=>{const c=sl.cat;if(!c||!c.tutorial||c.graduating||c.blocked||mess||napping(c))return;
+  c.comfort=Math.min(100,c.comfort+grow(c)/24);updateCue(c);});return walkTick();}
+/* the tutorial is over (or skipped, or off): everything in the game is on */
+
+/* nobody in the academy: every half day a random client walks away; every pair costs stars; nobody left = game over */
+function walkTick(){if(!tutDone()||S.over)return null;
+  if(S.slots.some(s=>s.cat)){S.idleH=0;S.walked=0;return null;}
+  if(!S.queue.length){S.over=true;save();return{over:true};}
+  S.idleH=(S.idleH||0)+1;if(S.idleH<WALKOUT.everyHours)return null;S.idleH=0;
+  const o=S.queue.splice(Math.floor(Math.random()*S.queue.length),1)[0];S.walked=(S.walked||0)+1;log(WALKOUT.log.replaceAll('{name}',o.name));
+  let lost=0,st=0;if(S.walked%2===0){st=S.walked===2?WALKOUT.firstPairStars:WALKOUT.pairStars;lost=loseStars(st);
+    log(WALKOUT.loss.replace('{n}',S.walked).replace('{s}',st===.5?'half a':st===1?'a':st));}
+  if(!S.queue.length)S.over=true;save();return{o,lost,st,over:!!S.over};}
 function nextDay(){S.day++;
   const mess=S.event&&S.event.type==='litter';
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
-    if(!c.blocked&&!mess&&!c.tutorial)c.comfort=Math.min(100,c.comfort+grow(c));
+    if(!c.blocked&&!mess&&!c.tutorial&&!napping(c)&&!c.stayAsk)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
     if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
-  if(S.day>=S.nextEvt){if(!tutPractice())disaster(); // the practice tutorial sets up its own trouble
+  if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<CFG.queueSize;k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
+  if(S.day>=S.nextEvt){if(tutDone())disaster(); // the practice tutorial sets up its own trouble
     S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
   save();}
 
 /* returns what happened: 'up' | 'grad' | 'stay' (accident, same stage) | 'back' (accident, slipped a stage) */
-function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating)return null;
+const SPAM_LOG=new Map(); // Advance presses per cat (real time, not saved)
+function spamCheck(c){const now=Date.now(),a=(SPAM_LOG.get(c.id)||[]).filter(t=>now-t<SPAM.windowSec*1000);a.push(now);SPAM_LOG.set(c.id,a);
+  if(a.length<SPAM.presses)return null;SPAM_LOG.delete(c.id);const f=t=>t.replaceAll('{name}',c.name).replaceAll('{day}',c.napUntil);
+  if(c.tutorial){c.napUntil=S.day+SPAM.practiceNapDays;log(f(SPAM.nap));save();return 'nap';}
+  if(!c.spammed){c.spammed=true;const until=c.due-SPAM.napBeforeDays;if(until>S.day){c.napUntil=until;log(f(SPAM.nap));save();return 'nap';}log(f(SPAM.noNap));save();return 'grumpy';}
+  return 'runaway';}
+function runAway(i){const c=S.slots[i].cat;S.slots[i].cat=null;const pts=loseStars(SPAM.runStars);log(SPAM.run.replaceAll('{name}',c.name));FX.push({slot:i,text:'🏃 Ran away!',bad:true});save();return{runaway:true,c,pts};}
+function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating||c.stayAsk||napping(c))return null;
+  {const sp=spamCheck(c);if(sp==='runaway')return runAway(i);if(sp)return sp;}
   if(Math.random()<odds(c)){
     if(c.stage===6){graduate(i);return 'grad';}
     c.stage++;c.comfort=baseComfort(c);updateCue(c);log(`${c.name} nailed it. Now on: ${STAGES[c.stage].toLowerCase()}.`);
@@ -116,7 +141,7 @@ function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,b
   flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'+'+pay+' coins'});save();}
 /* returns 'levelup' when this release finishes the tutorial (both starter cats graduated): a free extra stall */
 function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl)return null;
-  if(sl.cat.staying)return reenroll(sl.cat);sl.cat=null;
+  if(sl.cat.staying)return askStay(sl.cat);sl.cat=null;
   if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward&&S.slots.length<CFG.maxStalls){S.tutorialReward=true;S.up.bath++;S.slots.push({cat:null});
     log('⬆ Level up! Corner and Panela both graduated. You earned a free extra stall.');save();return 'levelup';}
   save();return null;}
@@ -135,10 +160,17 @@ function treatTantrum(id){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===id);if
 /* golden graduation: the cat graduates now, then its owner asks you to keep it longer (as a fast-learning veteran) */
 function goldenGraduate(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id);if(i<0)return false;const c=S.slots[i].cat;
   c.staying=true;c.goldenOffer=false;graduate(i);return true;}
-function reenroll(c){const days=Math.round(rand(...GOLD.stayDays));Object.assign(c,{graduating:false,staying:false,glowing:false,stage:0,comfort:baseComfort(c),
-  start:S.day,due:S.day+days,fee:Math.round(c.fee*GOLD.feeKeep),veteran:true,stays:(c.stays||0)+1,pos:0,neg:0,golden:false});updateCue(c);
+/* after the ceremony the owner asks to leave the cat longer; you can say yes (it stays as a veteran) or no (the owner picks it up) */
+function askStay(c){const days=Math.round(rand(...GOLD.stayDays));Object.assign(c,{graduating:false,staying:false,glowing:false,stayAsk:days,due:null});
   const[en,tr]=c.french?pick(GOLD.stayFr):[pick(GOLD.stay),null];const f=t=>t&&t.replaceAll('{name}',c.name).replaceAll('{days}',days);
-  c.chat.push({from:'owner',text:f(en),tr:f(tr)});log(`🏠 ${c.name} is staying ${days} more days as a veteran (learns ${GOLD.veteranGrow}× faster).`);save();return{stay:true,line:f(en),tr:f(tr),days};}
+  (c.chat=c.chat||[]).push({from:'owner',text:f(en),tr:f(tr)});save();return{stay:true,line:f(en),tr:f(tr),days};}
+function stayYes(id){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===id);if(!c||!c.stayAsk)return null;c.chat.push({from:'me',text:STAY_ASK.meYes.replaceAll('{name}',c.name)});return reenroll(c,c.stayAsk);}
+function stayNo(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.stayAsk)return null;
+  const[en,tr]=c.french?pick(STAY_ASK.ownerNoFr):[pick(STAY_ASK.ownerNo),null];const f=t=>t&&t.replaceAll('{name}',c.name);
+  c.chat.push({from:'me',text:STAY_ASK.meNo},{from:'owner',text:f(en),tr:f(tr)});S.slots[i].cat=null;log(`👋 You said no. ${c.name}'s owner picked them up.`);save();return{c,line:f(en)};}
+function reenroll(c,d){const days=d||Math.round(rand(...GOLD.stayDays));Object.assign(c,{graduating:false,staying:false,glowing:false,stayAsk:null,stage:0,comfort:baseComfort(c),
+  start:S.day,due:S.day+days,fee:Math.round(c.fee*GOLD.feeKeep),veteran:true,stays:(c.stays||0)+1,pos:0,neg:0,golden:false});updateCue(c);
+  log(`🏠 ${c.name} is staying ${days} more days as a veteran (learns ${GOLD.veteranGrow}× faster).`);save();return{stay:true,days};}
 /* ⚡ Rush day: every 100 days a couple of cats (picked at random when the day starts) get one Rush each, for that day only.
    A Rush has a chance to push the cat several stages in rapid succession */
 const rushStart=()=>{const k=Math.floor(S.day/LATE.rushEvery)*LATE.rushEvery;return k>=LATE.rushEvery&&S.day-k<LATE.rushDays?k:null;}; // the day this Rush window opened, or null
@@ -158,7 +190,7 @@ function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating)return;
   c.comfort=Math.min(100,c.comfort+CFG.treatBoost);updateCue(c);log(`${c.name} got a treat and perked up.`);save();}
 const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
-  const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;S.queue.push(newOffer());
+  const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;if(tutAt(4))S.queue.push(newOffer()); // T2–T3 bring clients one at a time
   /* the owner's chat (and mood) follows the cat into the academy */
   Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted,
     mood:o.mood||0,twinHeard:o.twinHeard,reunited:o.reunited});
@@ -182,22 +214,22 @@ const who=id=>S.queue.find(q=>q.id===id)||S.slots.map(s=>s.cat).find(c=>c&&c.id=
 const enrolled=o=>!!(o&&o.due!=null);
 const daysOf=o=>enrolled(o)?o.due-S.day:o.days;
 /* golden advice unlocks after a long, friendly chat with an enrolled cat's owner */
-function maybeGolden(o){if(!enrolled(o)||o.golden||o.goldenOffer||o.graduating)return null;const pos=o.pos||0,neg=o.neg||0;
+function maybeGolden(o){if(!tutDone()||!enrolled(o)||o.golden||o.goldenOffer||o.graduating)return null;const pos=o.pos||0,neg=o.neg||0;
   if(pos+neg<GOLD.minMsgs||neg/(pos+neg)>GOLD.maxNeg||Math.random()>=GOLD.chance)return null;
   o.goldenOffer=true;save();const f=t=>t&&t.replaceAll('{name}',o.name);if(o.french){const[a,b]=pick(GOLD.fr);return{line:f(a),tr:f(b)};}return{line:f(pick(GOLD.lines))};}
-function maybeGift(o){if(!o.french||o.gifted||o.giftOffer||Math.random()>=FRENCH.giftChance)return null;
+function maybeGift(o){if(!tutDone()||!o.french||o.gifted||o.giftOffer||Math.random()>=FRENCH.giftChance)return null;
   o.giftOffer={fee:Math.round(o.fee*rand(...FRENCH.giftFeePct)),treats:Math.round(rand(...FRENCH.giftTreats)),days:Math.round(rand(...FRENCH.giftDays))};save();
   const[a,b]=pick(FR_LINES.gift);return{line:fill(a,o),tr:fill(b,o),gift:true,ch:null};}
 /* a cat finished in the litter: it really gains a little confidence; returns {real, shown}, where shown is the number the player
    sees, bent by personality (Diva bigger, Scaredy smaller, Gremlin random; never below 1) */
 function litterDone(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id),c=sl&&sl.cat;if(!c||c.graduating)return null;
   /* dirty litter (used LITTER.dirtyAfter times since it was changed) gives less */
-  const dirty=(sl.uses||0)>=LITTER.dirtyAfter,p=PERS[c.pers];sl.uses=(sl.uses||0)+1;
+  const dirty=(sl.uses||0)>=LITTER.dirtyAfter,p=PERS[c.pers];if(tutDone())sl.uses=(sl.uses||0)+1; // litter only gets dirty once the tutorial is done
   const real=Math.max(1,Math.round(rand(...LITTER.gain)*(dirty?LITTER.dirtyGain:1)));c.comfort=Math.min(100,c.comfort+real);updateCue(c);
   let shown=real*(1+(p.bias||0)*LITTER.showBias);if(p.noise)shown*=rand(1-LITTER.showNoise,1+LITTER.showNoise);save();
   return{real,shown:Math.max(1,Math.round(shown)),dirty};}
 /* taking a dog in a cat costume: it never gets a stall, it's loose in the academy (the renderer runs the chase) and its owner leaves */
-function acceptDog(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0||!S.queue[k].dog)return null;const o=S.queue.splice(k,1)[0];S.queue.push(newOffer());
+function acceptDog(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0||!S.queue[k].dog)return null;const o=S.queue.splice(k,1)[0];if(tutAt(4))S.queue.push(newOffer());
   log(`🐶 That was no cat! ${o.name} is a dog in a cat costume, and it's chasing your cats!`);save();return o;}
 /* the dog caught a cat: it loses DOG.stages stages (back to the start at worst). Returns how many it lost */
 function dogScare(id){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===id);if(!c||c.graduating)return null;const from=c.stage;
@@ -270,7 +302,7 @@ function reunite(id){const a=who(id),b=twinOf(a);if(!a||!b||!canReunite(a))retur
   S.coins+=coins;S.treats=(S.treats||0)+treats;
   log(`💞 ${a.name} and ${b.name} are reunited! Their owners gave ${coins} coins, ${treats} treats and ${TWIN.giftDays} extra days each.`);save();
   return{a,b,coins,treats,days:TWIN.giftDays};}
-function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;const o=S.queue.splice(k,1)[0];S.queue.push(newOffer());
+function sendAway(id){const k=S.queue.findIndex(o=>o.id===id);if(k<0)return;const o=S.queue.splice(k,1)[0];if(tutAt(4))S.queue.push(newOffer());
   log(`You passed on ${o.name}. Someone new got in line.`);save();}
 function liftLid(i){const c=S.slots[i]&&S.slots[i].cat;if(!c)return;c.blocked=false;log(`You lifted the lid. ${c.name} is back to business.`);save();}
 /* tapping a dirty litter: LITTER.cleanTaps taps clean it (free). Returns taps left (0 = clean now), or -1 if it wasn't dirty */
@@ -295,7 +327,7 @@ function checkLevel(){if(S.level1||!levelDone())return false;S.level1=S.day;
 /* load saved game or start fresh */
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S||!S.slots||!S.queue)fresh();
-S.slots.forEach(s=>{if(s.cat&&s.cat.graduating){if(s.cat.staying)reenroll(s.cat);else s.cat=null;}}); // finish any ceremony cut off by a reload (a golden cat that was staying stays)
+S.slots.forEach(s=>{if(s.cat&&s.cat.graduating){if(s.cat.staying)askStay(s.cat);else s.cat=null;}}); // finish any ceremony cut off by a reload (a golden cat that was staying stays)
 /* saves from before the four upgrades: Auto-flush, "Better litter" and stalls past four are gone, and their coins come back */
 if(!S.ups4){const was={flush:[120],litter:[80,200],bath:[150,350,600,900,1300,1800]},paid=(k,from)=>was[k].slice(from,S.up[k]||0).reduce((a,b)=>a+b,0);
   let back=paid('flush',0)+paid('litter',0);
@@ -308,4 +340,5 @@ if(!S.ups4){const was={flush:[120],litter:[80,200],bath:[150,350,600,900,1300,18
 if(!S.tut)S.tut={seen:{},off:true}; // saves from before the tutorial: no tutorial
 else if(S.tut.step!=null)S.tut={seen:{}}; // the first tutorial (one card after another) was in progress: start the new one
 else if(S.tut.done)S.tut={seen:{},practiceDone:true}; // finished or skipped the first tutorial: first-time cards from here on
+if(S.tut&&S.tut.stage==null)S.tut.stage=S.tut.practiceDone||S.tut.off?6:1; // saves from before T1–T5: finished practice = done
 checkLevel();

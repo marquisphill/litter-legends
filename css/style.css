@@ -897,3 +897,13 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .gradtitle{position:relative;z-index:1;font:700 clamp(26px,6vmin,44px) Fredoka,Nunito,sans-serif;color:var(--ink);text-shadow:0 2px 0 #fff,0 0 14px rgba(255,255,255,.9);animation:starpop .5s .4s both;max-width:16ch}
 @media (horizontal-viewport-segments:2){.gradup{padding-right:calc(100vw - env(viewport-segment-right 0 0) + 16px)}}
 @media (vertical-viewport-segments:2){.gradup{padding-bottom:calc(100vh - env(viewport-segment-bottom 0 0) + 16px)}}
+
+/* a line client who stopped texting walks slowly away down the street; tap to call them back (Phill, 2026-11-29) */
+.client.leaving{animation:leaveSlow var(--walk,12s) linear forwards;position:relative;z-index:6}
+.client.leaving.final{pointer-events:none}
+@keyframes leaveSlow{0%{transform:translateX(0);opacity:1}100%{transform:translateX(70vw);opacity:0}}
+.client .callbk{position:absolute;left:50%;top:-2px;z-index:7;transform:translateX(-50%);white-space:nowrap;font:600 12px/1 Fredoka,sans-serif;background:#fff;color:#2d6fd6;border:2px solid #9cc3ff;border-radius:999px;padding:4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.15);animation:callPulse 1s ease-in-out infinite}
+@keyframes callPulse{50%{transform:translateX(-50%) scale(1.08)}}
+.client .backtimer{position:absolute;left:50%;top:-4px;transform:translateX(-50%);white-space:nowrap;font:600 12px/1 Fredoka,sans-serif;background:#fff6d6;color:#9a6a00;border:2px solid #ffd76a;border-radius:999px;padding:3px 7px}
+.door .leavingtag{font:600 13px Fredoka,sans-serif;color:#7a8aa0}
+@media (prefers-reduced-motion:reduce){.client.leaving{animation:none;opacity:.6}.client .callbk{animation:none}}

@@ -571,7 +571,12 @@ const CALM={quietSec:30, // no client message for this many seconds after a tuto
 /* who may text the player on their own (Phill, 2026-11-29). Owners of cats in the academy text as much as they like */
 const LINE_TALK={fromDay:20, // before this day, only owners of cats in the academy text on their own; line clients wait
   max:2,                     // at most this many line clients have started a chat with you at once
-  gapDays:3};                // a second line client only starts texting this many days after the last one started (Claude's pick)
+  gapDays:3,                 // a second line client only starts texting this many days after the last one started (Claude's pick)
+  /* a line client who stops texting walks away slowly; tap them (or Call back) and they come back for a moment (Phill, 2026-11-29) */
+  quietHours:12,             // game hours with no texts either way before they give up and walk away (Claude's pick)
+  walkSec:12,                // how long the slow walk away takes (real seconds; Claude's pick). Call them back any time before they're gone
+  backSec:20,                // called back: they wait this many seconds (Phill). Text them and they stay; otherwise they leave for good
+  leaveLog:"🚶 {name}'s owner stopped texting and is walking away. Call them back!",goneLog:"👋 {name}'s owner left the line.",backLog:"📞 You called {name}'s owner back. Text them in the next {s} seconds or they'll go."};
 const WALKOUT={everyHours:12,firstPairStars:.5,pairStars:1,backPerDay:1,
   log:'🚶 {name}\'s owner got tired of waiting with nobody being trained and walked away.',loss:'⭐ {n} clients walked away: you lost {s} star.',
   over:'Game over',overText:'Nobody is left in line and the academy is empty. Start over and give those cats the training they deserve!',again:'Start over'};

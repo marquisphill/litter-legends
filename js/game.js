@@ -52,10 +52,24 @@ const lookOf=o=>o.pers+o.color+o.stripe+(o.dog?'dog':'');
 /* line clients who started texting the player on their own (still in line) */
 const lineTalkers=()=>S.queue.filter(q=>q.lineTalk);
 /* may this line client text the player on their own right now? (one already chatting may go on; a new one waits its turn) */
-function lineMayTalk(o){if(!S.queue.includes(o))return true;if(S.day<LINE_TALK.fromDay)return false;if(o.lineTalk)return true;
+function lineMayTalk(o){if(!S.queue.includes(o))return true;if(S.day<LINE_TALK.fromDay||o.leaveSec!=null||o.backSec!=null)return false;if(o.lineTalk)return true;
   return lineTalkers().length<LINE_TALK.max&&(S.lineTalkDay==null||S.day-S.lineTalkDay>=LINE_TALK.gapDays);}
+const nowH=()=>S.day*24+S.hour;
+/* a line client stopped texting (LINE_TALK.quietHours with nothing either way): they start walking away, which frees their spot */
+function lineQuietTick(){if(!tutDone())return;for(const q of S.queue)if(q.lineTalk&&q.leaveSec==null&&nowH()-(q.talkH??nowH())>=LINE_TALK.quietHours){
+  q.lineTalk=false;q.leaveSec=LINE_TALK.walkSec;log(LINE_TALK.leaveLog.replaceAll('{name}',q.name));}save();}
+/* every real second (while the game runs): walkers get further away; a called-back client waits. Returns the clients who left */
+function lineLeaveTick(){const gone=[];for(const q of[...S.queue]){
+  if(q.backSec!=null){q.backSec--;if(q.backSec<=0){delete q.backSec;q.leaveSec=LINE_TALK.walkSec;q.final=true;}}
+  else if(q.leaveSec!=null){q.leaveSec--;if(q.leaveSec<=0){S.queue.splice(S.queue.indexOf(q),1);gone.push(q);log(LINE_TALK.goneLog.replaceAll('{name}',q.name));}}}
+  if(gone.length||S.queue.some(q=>q.leaveSec!=null||q.backSec!=null))save();return gone;}
+/* call a walking-away client back (once): they wait LINE_TALK.backSec for a text */
+function callBack(id){const q=S.queue.find(x=>x.id===id);if(!q||q.leaveSec==null||q.final)return null;delete q.leaveSec;q.backSec=LINE_TALK.backSec;q.talkH=nowH();
+  log(LINE_TALK.backLog.replaceAll('{name}',q.name).replace('{s}',LINE_TALK.backSec));save();return q;}
+/* the player texted a line client: the quiet clock restarts, and a called-back client stays */
+function lineTexted(o){if(!S.queue.includes(o))return;o.talkH=nowH();delete o.backSec;}
 /* a line client sends their first message on their own: their chat counts toward the limit */
-function lineStart(o){if(S.queue.includes(o)&&!o.lineTalk){o.lineTalk=true;S.lineTalkDay=S.day;}}
+function lineStart(o){if(S.queue.includes(o)&&!o.lineTalk){o.lineTalk=true;S.lineTalkDay=S.day;o.talkH=nowH();}}
 const clientCats=()=>S.queue.concat(S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.graduating));
 function twinOf(o){if(!o||o.tutorial||o.reunited||o.dog)return null;const k=lookOf(o);return clientCats().find(x=>x!==o&&!x.reunited&&lookOf(x)===k)||null;}
 /* the reunite option opens only once the player has seen BOTH owners bring up the lost twin in their chats

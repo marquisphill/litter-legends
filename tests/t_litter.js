@@ -49,6 +49,21 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     ok(!errors.length, 'no page errors ' + errors.join(' | '));
     await browser.close();
   }
+  // a messy academy (dirty stall or litter to sweep) makes a failed Advance 40% likelier to slip a stage
+  {
+    console.log('== slip-back chance and mess');
+    const { browser, page, errors } = await open('desk');
+    await setup(page);
+    const r = await page.evaluate(() => { const rate = mess => { S.slots.forEach(s => { s.uses = mess === 'dirty' ? 2 : 0; }); S.event = mess === 'floor' ? { type: 'litter', spots: [{ x: 30, y: 40 }] } : null;
+        const i = S.slots.findIndex(s => s.cat && !s.cat.tutorial), c = S.slots[i].cat; let back = 0, fails = 0;
+        for (let k = 0; k < 4000; k++) { c.stage = 3; c.comfort = 0; c.blocked = false; c.napUntil = 0; SPAM_LOG.clear(); const o = advance(i); if (o === 'stay' || o === 'back') { fails++; if (o === 'back') back++; } }
+        return [slipChance(), back / fails, fails]; };
+      return { clean: rate('clean'), dirty: rate('dirty'), floor: rate('floor') }; });
+    ok(Math.abs(r.clean[0] - .35) < 1e-9 && Math.abs(r.dirty[0] - .49) < 1e-9 && Math.abs(r.floor[0] - .49) < 1e-9, `slip chance: clean ${r.clean[0]}, dirty stall ${r.dirty[0].toFixed(2)}, litter on the floor ${r.floor[0].toFixed(2)}`);
+    ok(r.clean[2] > 500 && Math.abs(r.clean[1] - .35) < .05 && Math.abs(r.dirty[1] - .49) < .05 && Math.abs(r.floor[1] - .49) < .05, `measured on failed Advances: ${[r.clean, r.dirty, r.floor].map(x => Math.round(x[1] * 100) + '%').join(' / ')} (fails ${r.clean[2]})`);
+    ok(!errors.length, 'no page errors ' + errors.join(' | '));
+    await browser.close();
+  }
   // the dog never catches Corner or Panela
   {
     console.log('== practice cats are safe from the dog');

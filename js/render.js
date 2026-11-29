@@ -142,10 +142,9 @@ function giftReveal(o,g){playGiftSong();camHold++;camOut();setTimeout(()=>{camHo
 function prepText(o){const h=headStart(o);return '🏋️ '+(h.stages?`+${h.stages} stage${h.stages>1?'s':''}`:Math.round(h.p*100)+'%');}
 function prepTitle(o){const h=headStart(o);return `Home practice: friendly chats make ${o.name}'s owner practice at home. ${h.stages||h.comfort?`${o.name} will arrive${h.stages?` ${h.stages} stage${h.stages>1?'s':''} ahead`:''} with +${h.comfort} confidence.`:'No head start yet.'}`;}
 /* friendly-chat streak toward golden advice (enrolled owners only) */
-function streakChip(o){if(!enrolled(o)||o.golden)return '';const p=o.pos||0,n=o.neg||0;
+function streakChip(o){if(!enrolled(o)||o.golden)return '';const p=o.pos||0;
   if(o.goldenOffer)return ' · <span class="streak gold" title="They have a secret for you">✨ secret!</span>';
-  if(n)return ' · <span class="streak off" title="Haggling broke the friendly streak">💔</span>';
-  return ` · <span class="streak" title="Friendly texts in a row (golden advice unlocks at ${GOLD.minMsgs})">💛 ${Math.min(p,GOLD.minMsgs)}/${GOLD.minMsgs}</span>`;}
+  return ` · <span class="streak" title="Replies in a row that fit what they said (golden advice unlocks at ${GOLD.minMsgs}). A reply that doesn't fit starts over.">💛 ${Math.min(p,GOLD.minMsgs)}/${GOLD.minMsgs}</span>`;}
 function goldenCard(o){return o.goldenOffer?`<div class="giftcard golden"><b>✨ Secret advice</b><button class="acceptgift" data-act="golden" data-id="${o.id}">Take advice</button></div>`:'';}
 /* what an owner gave you, shown in the thread right under the message it came with */
 function gotCard(m){return m.got&&m.got.length?`<div class="giftcard got"><b>🎁 ${esc(m.gotTitle||'You got')}</b>${m.got.map(([i,t])=>`<span>${i} ${esc(t)}</span>`).join('')}</div>`:'';}
@@ -220,7 +219,7 @@ function modalHTML(m){
   <p><b>Level 1 goal:</b> four stalls and a 5-star cat toilet-training academy.</p>
   <ul><li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
-  <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage). Too late and the deadline passes.</li>
+  <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage, ${Math.round((CFG.messyRegress-1)*100)}% more likely while a stall is dirty or there's litter to sweep). Too late and the deadline passes.</li>
   <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush, and it can't have treats), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
   <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
   <li><b>Staying longer:</b> after a golden graduation the owner asks if their cat can stay. Say yes and it stays as a fast-learning veteran; say no and the owner picks it up.</li>
@@ -228,6 +227,7 @@ function modalHTML(m){
   <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟.</li>
   <li><b>Day ${LATE.day}</b>: your cats are old pros and learn ${LATE.grow}× faster. Every ${LATE.rushEvery} days is <b>⚡ Rush day</b>: ${LATE.rushCats} cats get one Rush each, for that day only. A Rush tries to push the cat ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance).</li>
   <li><b>🎯 Follow</b> on a cat's profile (or tapping the cat in a chat) locks the camera onto it. Tap the 🎯 tag on the academy to let go.</li>
+  <li><b>Read the owner.</b> Every message from an owner decides which replies fit. A reply that fits works (a haggle gets you coins, asking for treats gets a donation) and they warm up; one that doesn't backfires and they cool off. The happier the owner, the fewer replies fit; the grumpier, the more. Right before a reward (secret advice, a repeat customer, home practice) they get trickier to read. ${GOLD.minMsgs} fitting replies in a row with an academy cat's owner can unlock secret advice ✨.</li>
   <li><b>The safe reply</b> (first chat button) always answers whatever the owner just said and changes nothing. On phones, close the chat with ✕ or by swiping it down.</li>
   <li><b>Home practice 🏋️:</b> friendly chats with someone still in line don't earn money or time. Their owner practices at home instead, so the cat checks in a stage or two ahead.</li>
   <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done it gains a little confidence and a 💪 number pops up. Read it like the other signs: Divas look like they gained more than they did, Scaredy cats less, Gremlins are hard to read. A good moment to try Advance, but don't rush it.</li>
@@ -621,7 +621,6 @@ function showTip(){scheduleTip();
   if(kind==='advice'){if(o.french){const[a,b]=pick((FR_TIPS[o.pers]||[]).concat(FR_TIPS.any));line=nm(a);tr=nm(b);}else line=nm(pick((TIPS[o.pers]||[]).concat(TIPS.any)));}
   else if(kind==='praise'){if(o.french){const[a,b]=pick(FR_PRAISE);line=nm(a);tr=nm(b);}else line=nm(pick(PRAISE));md=moodShift(o,MOOD.praise);}
   else{if(o.french){const[a,b]=pick(FR_COMPLAINTS);line=nm(a);tr=nm(b);}else line=nm(pick(COMPLAINTS));o.upset=true;md=moodShift(o,MOOD.complaint);}
-  if(o.french)o.frKind=kind;
   if(sayOwner(o,line,true,kind)){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,kind});popMood(o,md);save();lastKey='';render();}}
 /* an owner who loved the academy is back in line: they say hello */
 function greetReturners(){if(greetT||busyMoment()||sinceCard()<CALM.quietSec*1000)return;const o=S.queue.find(q=>q.greet);if(!o)return;
@@ -634,8 +633,7 @@ function whyFor(kind,r,field,delta){if(r.mix)return r.mix==='good'?'Lost in tran
   if(field==='treats')return '🐟 Donation!';if(field==='prep')return '🏋️ Practicing at home';if(kind==='take')return '👍 Took their advice';
   if(kind==='haggle')return delta>0?'💰 Haggle worked':'😤 Pushed too hard';if(kind==='warm')return '😻 They loved that';if(kind==='brag')return '⭐ Reputation bonus';return delta>0?'Nice!':'Ouch';}
 function sendReply(id,kind){const o=who(id);if(!o||typing)return;(o.chat=o.chat||[]);
-  if(GOLD.positive.includes(kind))o.pos=(o.pos||0)+1;else if(GOLD.negative.includes(kind))o.neg=(o.neg||0)+1;
-  o.chat.push({from:'me',text:kind==='mid'?midSay(o):fill(pick(PLAYER_LINES[kind]),o)});save();typing=true;render();
+  o.chat.push({from:'me',text:kind==='mid'?midSay(o):playerLine(o,kind)});save();typing=true;render();
   setTimeout(()=>{typing=false;const before={fee:o.fee,days:daysOf(o),treats:S.treats||0,prep:Math.round(headStart(o).p*100)};const r=reply(id,kind);if(!r||!who(id)){render();return;}
     const now={fee:o.fee,days:daysOf(o),treats:S.treats||0,prep:enrolled(o)?before.prep:Math.round(headStart(o).p*100)},field=['fee','days','treats'].find(f=>now[f]!==before[f])||(now.prep>before.prep?'prep':null);
     if(field==='fee'&&o.fee>before.fee)playSound('coins');else if(field==='treats')playSound('gifttreat');
@@ -648,10 +646,13 @@ function sendReply(id,kind){const o=who(id);if(!o||typing)return;(o.chat=o.chat|
     if(dt>0)got.push(['🐟',`+${plural(dt,'treat')}`]);
     if(now.prep>before.prep)got.push(['🏋️',`Practicing at home: ${prepText(o).replace('🏋️ ','')} head start`]);
     if(r.lvl)got.push(['💡',`${o.name} moved up to stage ${o.stage+1}`]);
-    o.chat.push({from:'owner',text:r.line,tr:r.tr,mix:r.mix,gift:r.gift,twin:r.twin,got:got.length?got:undefined});save();sayOwner(o,r.line,false,r.gift?'gift':r.twin?'twin':'reply');
+    o.chat.push({from:'owner',text:r.line,tr:r.tr,mix:r.mix,gift:r.gift,twin:r.twin,kind:r.kind,got:got.length?got:undefined});save();sayOwner(o,r.line,false,r.gift?'gift':r.twin?'twin':'reply');
     if(r.lvl){const i=S.slots.findIndex(s=>s.cat===o);playSound('up');flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'💡 Stage '+(o.stage+1)+'!'});lastKey='';}
-    /* a long, all-friendly chat can unlock golden advice */
-    if(GOLD.positive.includes(kind))setTimeout(()=>{const g=maybeGolden(o);if(g){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();sayOwner(o,g.line,true,'golden');lastKey='';render();}},1300);
+    /* a long run of fitting replies can unlock golden advice; otherwise the owner says something new to reply to */
+    const g=r.golden,nx=r.next;if(g||nx){typing=true;setTimeout(()=>{typing=false;if(!who(id)){render();return;}
+      if(g){o.chat.push({from:'owner',text:g.line,tr:g.tr,golden:true});save();sayOwner(o,g.line,true,'golden');}
+      else{o.chat.push({from:'owner',text:nx.line,tr:nx.tr,fit:nx.fit,mid:nx.mid});save();sayOwner(o,nx.line,false,'reply');}
+      lastKey='';render();},reduce?150:(g?1300:900));}
     if(r.ch==='mood'){lastKey='';}
     else if(field==='treats'){const ts=$('treatstat'),d=(S.treats||0)-before.treats;ts.classList.remove('gift');void ts.offsetWidth;ts.classList.add('gift');if(!reduce)confetti(ts);floatAt(ts,`+${d} 🐟 ${whyFor(kind,r,'treats',d)}`,true);}log(`${o.name}'s owner: "${r.tr||r.line}"${r.mix?(r.mix==='good'?' (lost in translation, in your favor!)':' (lost in translation…)'):''}`);render();},reduce?150:800);}
 scheduleTip();
@@ -676,11 +677,34 @@ function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{co
         const res=releaseGraduate(c.id);if(res==='levelup')levelUp();
         else if(res&&res.stay){const w2=walkers.get(c.id);if(w2){w2.el.classList.remove('celebrate','glow');w2.wait=0;}lastKey='';render();sayOwner(c,res.line,true,'reply');return;}
         render();},T.settle);});},T.glow);},T.celebrate);}
-function levelUp(){levelUntil=Date.now()+3500;newStall();setTimeout(render,3600);}
-/* a new stall opens: flush + celebration sound, the stall pops with confetti */
-function newStall(){playSound('flush'); // just the toilet flush (Phill: don't layer the level-up sound)
+function levelUp(){levelUntil=Date.now()+3500;newStall(true);setTimeout(render,3600);}
+/* a new stall opens: the toilet flush, the stall pops with confetti on the floor, then the big center-screen celebration (stallUp) */
+let stallShow=0; // a new-stall celebration is waiting or on screen (tutorial cards and the star wait for it)
+function newStall(lvl){playSound('flush'); // just the toilet flush (Phill: don't layer the level-up sound)
   const i=S.slots.length-1;
-  FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce){confetti(st,36);ripple(st);}}},50);}
+  FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce){confetti(st,36);ripple(st);}}},50);
+  stallShow++;setTimeout(()=>stallUp(lvl),reduce?200:STALLUP.delay);}
+
+/* ===== A NEW STALL: the new toilet bursts into the middle of the screen with rays, party poppers and confetti (Phill, 2026-11-29) =====
+   waits while a tutorial card or a star is up; its music (newstall, Phill's file to come) silences the main theme while it plays */
+function stallUp(lvl){if(tutPause()||document.querySelector('.starup')){setTimeout(()=>stallUp(lvl),400);return;}
+  const n=S.slots.length,max=CFG.maxStalls,box=document.createElement('div');
+  playSound('newstall');box.className='stallup';box.setAttribute('role','status');
+  box.innerHTML=`<div class="stallcard">${reduce?'':'<span class="rays stallrays"></span>'}<div class="stallbig">${stallArt(null,false)}<span class="stallbow" aria-hidden="true">${BOW_SVG}</span></div>
+    <div class="stalltitle">${lvl?STALLUP.lvlTitle:STALLUP.title}</div>
+    <div class="stallrow">${Array.from({length:Math.max(n,max)},(_,k)=>`<i class="${k<n-1?'on':k===n-1?'new':''}">${stallArt(null,k>=n)}</i>`).join('')}</div>
+    <div class="stallsub">${lvl?STALLUP.lvlSub:STALLUP.sub}</div></div>`;
+  document.body.appendChild(box);const big=box.querySelector('.stallbig');
+  if(!reduce){setTimeout(()=>{confetti(big,50);ripple(big);},450);setTimeout(()=>twinkles(big,1800),600);
+    setTimeout(()=>{popper(0,innerHeight,1);popper(innerWidth,innerHeight,-1);},700);setTimeout(()=>{popper(0,innerHeight*.55,1);popper(innerWidth,innerHeight*.55,-1);},1500);}
+  let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>{box.remove();stallShow=Math.max(0,stallShow-1);},450);};
+  setTimeout(close,reduce?STALLUP.showReduce:STALLUP.show);box.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();});} // taps do nothing: it closes on its own (Phill, 2026-11-29)
+const BOW_SVG='<svg viewBox="0 0 80 50"><path d="M40 25 C26 6 6 4 8 22 C10 38 28 36 40 25Z M40 25 C54 6 74 4 72 22 C70 38 52 36 40 25Z" class="bowloop"/><path d="M36 27 L26 48 L33 45 L37 50 L40 30Z M44 27 L54 48 L47 45 L43 50 L40 30Z" class="bowtail"/><circle cx="40" cy="25" r="7" class="bowknot"/></svg>';
+/* a party popper from a screen edge: a fan of confetti shooting up and inward (dir 1 = to the right) */
+function popper(x,y,dir){for(let k=0;k<26;k++){const d=document.createElement('span');d.className='confetti '+['dot','ribbon','star'][k%3];d.style.background=CER_COLORS[k%CER_COLORS.length];document.body.appendChild(d);
+  const a=rand(-80,-30)*Math.PI/180,sp=rand(.35,.75)*Math.min(innerWidth,innerHeight),x1=x+dir*Math.cos(a)*sp,y1=y+Math.sin(a)*sp;
+  d.animate([{transform:`translate(${x}px,${y}px) rotate(0) scale(.5)`,opacity:1},{transform:`translate(${x1}px,${y1}px) rotate(${rand(-360,360)}deg) scale(1.2)`,opacity:1,offset:.5},
+    {transform:`translate(${x1+dir*rand(10,50)}px,${y1+rand(80,160)}px) rotate(${rand(-720,720)}deg) scale(.9)`,opacity:0}],{duration:rand(1500,2300),easing:'cubic-bezier(.15,.8,.35,1)'}).onfinish=()=>d.remove();}}
 /* a short label that floats up from an element (e.g. "+5 🐟 Donation!") */
 function floatAt(el,text,good){const c=centerOf(el,0),d=document.createElement('span');d.className='floatlabel '+(good?'gain':'loss');d.textContent=text;document.body.appendChild(d);
   const hw=d.offsetWidth/2+8;c.x=Math.min(innerWidth-hw,Math.max(hw,c.x)); // keep it on screen
@@ -732,7 +756,7 @@ function flySprite(from,to,dur,done){if(!from||!to||!dur){done();return;}
 
 /* ===== A NEW STAR FOR THE ACADEMY: a big gold star bursts into the middle of the screen ===== */
 const STAR_SVG='<svg viewBox="0 0 100 96" aria-hidden="true"><path d="M50 4l13.6 28.2 30.9 4.2-22.6 21.6 5.6 30.8L50 74.1 22.5 88.8l5.6-30.8L5.5 36.4l30.9-4.2z"/></svg>';
-function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySelector('.starup')){STARUP.unshift(n);setTimeout(starUp,1500);return;}
+function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySelector('.starup')||stallShow){STARUP.unshift(n);setTimeout(starUp,1500);return;}
   const lvl=n==='level',legend=!lvl&&n>=5,box=document.createElement('div');playSound(lvl?'level':'star');box.className='starup'+(lvl?' levelup':'');box.setAttribute('role','status');
   box.innerHTML=`<div class="starcard">${reduce?'':'<span class="rays starrays"></span>'}<div class="starbig">${STAR_SVG}<b>${lvl?1:n}</b></div>
     <div class="startitle">${lvl?'🏁 Level 1 complete!':legend?'🏆 Litter Legend!':`${n}-star academy!`}</div>
@@ -742,7 +766,7 @@ function starUp(){const n=STARUP.shift();if(n==null)return;if(document.querySele
   if(!reduce){setTimeout(()=>{confetti(big,46);ripple(big);},450);setTimeout(()=>twinkles(big,1400),600);}
   const st=$('stars');st.classList.remove('gift');void st.offsetWidth;st.classList.add('gift');
   let gone=false;const close=()=>{if(gone)return;gone=true;box.classList.add('out');setTimeout(()=>{box.remove();if(STARUP.length)setTimeout(starUp,300);},450);}; // then the next one in line (e.g. Level 1 after the fifth star)
-  setTimeout(close,lvl?(reduce?4000:6500):reduce?2200:4200);box.addEventListener('click',close);}
+  setTimeout(close,lvl?(reduce?4000:6500):reduce?2200:4200);box.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();});} // taps do nothing: a stray tap can't end it early (Phill, 2026-11-29)
 
 /* ===== TWIN REUNION =====
    1) both cats leave their spots (floor or their owner's arms) and arc to the middle  2) they bump, a big heart pops,

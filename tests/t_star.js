@@ -19,8 +19,12 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => { STARUP.push(5); starUp(); }); await page.waitForTimeout(1200);
     ok(await page.evaluate(() => /Litter Legend/.test(document.querySelector('.startitle').textContent)), 'at five stars it says 🏆 Litter Legend!');
     await page.screenshot({ path: `${OUT}/star5-${sz}.png` });
-    await page.click('.starup'); await page.waitForTimeout(600);
-    ok(await page.evaluate(() => !document.querySelector('.starup')), 'a tap dismisses it');
+    await page.evaluate(() => { window._hit = 0; document.addEventListener('click', e => { if (e.target.closest('[data-act]')) _hit++; }, true); });
+    for (const [x, y] of [[20, 20], [200, 300], [100, 700]]) await page.mouse.click(Math.min(x, sz === 'phone' ? 380 : x), y);
+    await page.click('.starup'); await page.tap?.('.starup').catch(() => {}); await page.waitForTimeout(600);
+    ok(await page.evaluate(() => !!document.querySelector('.starup:not(.out)') && !_hit), 'taps anywhere do nothing: the card stays and nothing under it is pressed');
+    await page.waitForTimeout(4000);
+    ok(await page.evaluate(() => !document.querySelector('.starup')), 'then it closes on its own');
     // reset: asks twice
     if (sz === 'phone') await page.click('.tabs [data-t=ups]');
     const sel = sz === 'phone' ? '.resetlink' : '.hudrow .resetbtn';

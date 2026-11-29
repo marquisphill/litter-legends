@@ -33,7 +33,7 @@ CFG.tutorialPerDay,Training,Corner / Panela confidence per day,300,,points/day,T
 CFG.lidChance,Trouble,Chance trouble is a lid left down,0.55,,0–1,Otherwise litter gets tracked on the floor
 CFG.litterPiles,Trouble,Litter piles to sweep,5,,piles,No cat improves until they are all swept
 CFG.queueSize,Academy,Clients waiting outside,6,,clients,
-CFG.maxStalls,Academy,Most stalls in Level 1,4,,stalls,Four stalls + 5 stars = Level 1 complete. The floor has room for 4: keep it at 4 or lower
+CFG.maxStalls,Academy,Most stalls in Level 1,4,,stalls,Four stalls + 5 stars = Level 1 complete. Keep it equal to LEVELS.1.spots
 CFG.walkSpeed,Academy,Cat walking speed,7,,% floor/sec,
 CFG.mobileYard,Academy,Academy width on phones,680,,px,Bigger = bigger cats on phones (you swipe around it)
 CFG.camEase,Academy,Camera follow snappiness,5,,,Higher = the camera catches up faster
@@ -69,6 +69,8 @@ SIGNS.eagerAbove,Readiness signs,Hops eagerly above,0.7,,0–1,Readiness level
 UPS.bath.cost.0,Shop,New stall (3rd stall),150,,coins,The tutorial reward gives this one free if you have not bought it yet
 UPS.bath.cost.1,Shop,New stall (4th stall),350,,coins,
 UPS.whisper.cost.0,Shop,Cat whisperer,500,,coins,Shows each cat's chance of moving up a stage
+UPS.sweep.cost.0,Shop,"Sweep all, 1st (Level 5 shop)",500,,coins,"Cleans the floor litter and every dirty toilet at once (Phill, 2026-11-29)"
+UPS.sweep.cost.1,Shop,"Sweep all, 2nd (last)",500,,coins,Two uses in all (Phill)
 LITTER.hintSec,Shop,Advance glows after a litter visit,4,,real sec,Treats cost is CFG.treatCost
 LITTER.dirtyAfter,Shop,Visits before a litter is dirty,2,,visits,
 LITTER.dirtyGain,Shop,Dirty litter gives,0.5,,share of gain,0.5 = half the confidence (at least 1)
@@ -234,6 +236,17 @@ SPAM.napBeforeDays,Advance spam,Nap lasts until,2,,days before deadline,
 SPAM.hardMult,Advance spam,Odds after the nap,0.6,,×,Claude's pick
 SPAM.runStars,Advance spam,Stars lost when it runs away,1,,stars,
 SPAM.practiceNapDays,Advance spam,Corner & Panela nap,1,,days,Claude's pick
+LEVELS.1.spots,Levels,Level 1: most stalls,4,,stalls,Same as CFG.maxStalls
+LEVELS.2.spots,Levels,Level 2: toilets in all (open + locked),8,,toilets,"4 new (Phill, 2026-11-29)"
+LEVELS.2.open,Levels,Level 2: toilets open at the start,5,,toilets,Your 4 + 1 bonus (Phill)
+LEVELS.2.price,Levels,Level 2: unlocking a toilet costs,350,,coins,Claude's pick
+LEVELS.3.spots,Levels,Level 3: toilets in all,10,,toilets,"2 new, locked (Phill)"
+LEVELS.3.price,Levels,Level 3: unlocking a toilet costs,350,,coins,Claude's pick
+LEVELS.4.spots,Levels,Level 4: toilets in all,11,,toilets,"1 new, locked (Phill)"
+LEVELS.4.price,Levels,Level 4: unlocking a toilet costs,350,,coins,Claude's pick
+LEVELS.5.spots,Levels,Level 5: toilets in all,12,,toilets,"1 new, locked: Claude's pick"
+LEVELS.5.prices.whisper,Levels,Level 5: Cat whisperer price,100,,coins,Phill
+LEVELS.5.prices.bath,Levels,Level 5: stall price,50,,coins,Phill
 WALKOUT.everyHours,Empty academy,A client walks away every,12,,game hours,Only while no cat is in the academy
 WALKOUT.firstPairStars,Empty academy,Stars lost: first 2 walk away,0.5,,stars,
 WALKOUT.pairStars,Empty academy,Stars lost: every 2 after that,1,,stars,Claude's pick

@@ -54,7 +54,19 @@ const PERS={
 const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
   {id:'bath',name:'New stall',short:'One more cat',desc:'A new stall (toilet), so you can train one more cat at a time. Four stalls and a 5-star academy complete Level 1.',cost:[150,350]},
-  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance. Cheat mode!',cost:[500]}];
+  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance. Cheat mode!',cost:[500]},
+  {id:'sweep',name:'Sweep all',short:'Clean all mess',desc:'Removes all the mess at once: litter on the floor and every dirty toilet. You can buy it twice.',cost:[500,500],fromLevel:5}]; // only in the shop from Level 5; two uses in all (Phill, 2026-11-29)
+
+/* ===== LEVELS (Phill, 2026-11-29) — each level after the first brings new toilets that start LOCKED; buying a New stall
+   in the shop unlocks the next one, and unlocking them all takes you to the next level (through Level 5).
+   spots: toilets on the floor in that level (open + locked). open: toilets open (free) when the level starts.
+   price: what unlocking one costs in that level (Level 1 uses UPS.bath.cost). prices: shop prices from that level on ===== */
+const LEVELS=[null,
+  {spots:4},                              // Level 1: buy stalls up to 4; four stalls + a 5-star academy completes it
+  {spots:8,open:5,price:350},             // Level 2: 4 new toilets: 1 bonus (open, so 5 open) + 3 locked. price 350 is Claude's pick
+  {spots:10,price:350},                   // Level 3: 2 new locked toilets. price: Claude's pick
+  {spots:11,price:350},                   // Level 4: 1 new locked toilet. price: Claude's pick
+  {spots:12,prices:{whisper:100,bath:50}}]; // Level 5: cheaper Cat whisperer (100) and stall (50; replace the old prices), Sweep all appears. 1 locked toilet (12 in all) is Claude's pick // Level 5: cheaper Cat whisperer (100) and stall (50), and Sweep all appears. cap 10 is Claude's pick
 
 /* ===== DOGS IN CAT COSTUMES — now and then a client in line has a dog dressed up as a cat. It's subtle, but you can tell:
    floppy ears peek out under the costume ears, a wide black dog nose, a tongue out. Take it and it chases your cats:

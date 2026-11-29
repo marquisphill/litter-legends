@@ -314,15 +314,41 @@ function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&
     c.blocked=true;log(`🚽 Someone left the lid down. ${c.name} is stuck and losing days.`);}
   else if(!S.event){S.event={type:'litter',spots:Array.from({length:CFG.litterPiles},()=>({x:rand(12,88),y:rand(22,58)}))};
     log('🧹 Litter got tracked across the floor. No cat improves until you sweep up every pile.');}}
+/* ===== LEVELS (LEVELS in config.js) ===== */
+const LAST_LEVEL=LEVELS.length-1;
+const lvl=()=>S.level||1;
+const levelInfo=(n=lvl())=>LEVELS[Math.min(n,LAST_LEVEL)];
+const stallCap=()=>levelInfo().spots; // toilets on the floor right now, locked ones included
+/* the price of a shop item right now; null = sold out / already owned; undefined = not in the shop in this level */
+function upPrice(u){if(u.fromLevel&&lvl()<u.fromLevel)return undefined;
+  if(u.id==='bath'&&S.slots.length>=stallCap())return null;
+  const L=levelInfo(),cheap=(L.prices||{})[u.id];
+  if(cheap!=null)return u.id==='whisper'&&S.up.whisper?null:cheap; // Level 5 prices replace the old ones; the whisperer is still bought once
+  if(u.id==='bath'&&L.price!=null)return L.price; // unlocking a level's locked toilet
+  const l=u.repeat?0:S.up[u.id]||0;return l<u.cost.length?u.cost[l]:null;}
+/* anything for Sweep all to clean: litter on the floor or a dirty toilet */
+const messy=()=>!!S.event||S.slots.some(s=>(s.uses||0)>=LITTER.dirtyAfter);
+function sweepAll(){if(!messy())return false;S.event=null;S.slots.forEach(s=>{if((s.uses||0)>=LITTER.dirtyAfter){s.uses=0;s.scrub=0;}});
+  log('🧹 Swept all: the floor and every toilet are clean.');return true;}
 /* returns true if bought. Repeat items (treats) never sell out */
-function buy(id){const u=UPS.find(x=>x.id===id);if(!u)return false;const l=u.repeat?0:S.up[id]||0;if(u.soon||l>=u.cost.length||S.coins<u.cost[l])return false;
-  if(id==='bath'&&S.slots.length>=CFG.maxStalls)return false;
-  S.coins-=u.cost[l];if(id==='treats'){S.treats=(S.treats||0)+1;save();return true;}
-  S.up[id]=l+1;if(id==='bath')S.slots.push({cat:null});log(`Bought ${u.name}.`);checkLevel();save();return true;}
-/* Level 1 is done with four stalls and a 5-star academy. Level 2 isn't built yet: the game says so and play carries on */
-const levelDone=()=>S.slots.length>=CFG.maxStalls&&stars()>=5;
-function checkLevel(){if(S.level1||!levelDone())return false;S.level1=S.day;
-  log('🏁 Level 1 complete! Four stalls and a 5-star academy. Level 2 is coming soon.');STARUP.push('level');save();return true;}
+function buy(id){const u=UPS.find(x=>x.id===id);if(!u)return false;const price=upPrice(u);if(u.soon||price==null||S.coins<price)return false;
+  if(id==='sweep'&&!messy())return false;
+  S.coins-=price;if(id==='treats'){S.treats=(S.treats||0)+1;save();return true;}
+  S.up[id]=(S.up[id]||0)+1;
+  if(id==='sweep'){sweepAll();save();return true;}
+  if(id==='bath')S.slots.push({cat:null});log(id==='bath'&&lvl()>1?'🔓 You unlocked a toilet.':`Bought ${u.name}.`);checkLevel();save();return true;}
+/* Level 1 is done with four stalls and a 5-star academy; Levels 2 to 5 when every locked toilet is unlocked */
+const levelDone=()=>lvl()===1?S.slots.length>=CFG.maxStalls&&stars()>=5:lvl()<=LAST_LEVEL&&S.slots.length>=stallCap();
+function checkLevel(){if(lvl()>LAST_LEVEL||!(lvl()===1&&S.level1||levelDone()))return false;
+  if(lvl()===1&&!S.level1){S.level1=S.day;log('🏁 Level 1 complete! Four stalls and a 5-star academy.');}
+  if(lvl()>1)log(`🏁 Level ${lvl()} complete! Every toilet is unlocked.`);
+  startLevel(lvl()+1);return true;}
+/* a new level starts: its open toilets come in empty, the rest are locked; past the last level the game says more is coming */
+function startLevel(n){const from=S.slots.length;S.level=n;
+  if(n>LAST_LEVEL){log(`🏆 That was the last level for now. More levels are coming soon.`);STARUP.push({level:n,from,got:0});save();return;}
+  const L=levelInfo(n);while(S.slots.length<(L.open||0))S.slots.push({cat:null});const got=S.slots.length-from,locked=L.spots-S.slots.length;
+  log(`⬆ Welcome to Level ${n}!`+(got?` A bonus toilet: ${S.slots.length} open.`:'')+(locked?` ${locked} locked toilet${locked>1?'s':''} to unlock in the shop.`:'')+(L.prices?' New items in the shop.':''));
+  STARUP.push({level:n,from,got,locked,open:S.slots.length});save();}
 
 /* load saved game or start fresh */
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}

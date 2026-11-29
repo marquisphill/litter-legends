@@ -304,7 +304,7 @@ h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:700;line-height:1.05;
 .gradbanner{min-height:clamp(56px,7.4vh,80px);display:grid;place-items:center;border-radius:18px;font-size:32px;
   background:linear-gradient(90deg,#ffd6e6,#fff1b8,#d3f5ea,#d6e8ff,#ead9ff);background-size:200% 100%;animation:shimmer 1.6s linear infinite}
 /* 4. shop */
-#ups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}
+#ups{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px;padding:8px}
 .up{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;min-height:64px;background:var(--paper2);box-shadow:none;border-radius:14px}
 .up .ico{font-size:20px;line-height:1}.up .uname{font-size:12px;color:var(--soft);max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .up.nope{animation:shake .45s}

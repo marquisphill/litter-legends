@@ -7,13 +7,14 @@ const SOUNDS={
   graduate:{file:'sounds/graduate.mp3',vol:.6},    // graduation ceremony (starts with the celebration, ~3.2s)
   levelup:{file:'sounds/graduate.mp3',vol:.6},     // level up (same as graduation for now)
   flush:{file:'sounds/toilet_flush.wav',vol:.6},   // a new stall opens (plays together with levelup)
-  talk:{file:'sounds/client_talk.mp3',vol:TALK_VOL},      // a client in line starts talking (one phone buzz)
+  talk:{file:'sounds/client_talk.mp3',vol:TALK_VOL},      // an owner texts and is UPSET (a complaint): one phone buzz (Phill, 2026-11-29: the buzz is only for upset messages)
+  happytext:{file:'sounds/happy_text.wav',vol:.6}, // an owner texts and is NOT upset (praise, advice, gifts, golden advice, twin talk, hellos, thanks): "soft chime phone message (positive).wav"
   treat:{file:'sounds/give_treat.wav',vol:.6},     // giving a treat (file used exactly as delivered)
   // poof:{file:'sounds/poof.wav',vol:.6},         // a cat is expelled (waiting for the file)
   notreats:{file:'sounds/no_treats.wav',vol:.6},   // clicked Give treat with no treats and not enough coins
   coins:{file:'sounds/client_coins.wav',vol:.6},   // an owner raises their price (agrees to pay more)
   bank:{file:'sounds/coins_in_bank.wav',vol:.6},  // coins land in your bank: any time your coins go up (client pays at graduation, reunion gifts)
-  reunite:{file:'sounds/graduate.mp3',vol:.6},     // twins reunited (same as graduation until it gets its own file)
+  reunite:{file:'sounds/reunite_medley_v2.wav',vol:.6,hushMusic:true}, // twins reunited ("reunite medly_v2.wav")
   gifttreat:{file:'sounds/client_gives_treats.wav',vol:GIFTTREAT_VOL}, // an owner donates treats (also the reunion treat gift): "client gives treats to academy.wav"
   // gift:{file:'sounds/french_gift.mp3',vol:.6},  // little song when you accept a French grand gift (waiting for the file; silent until then)
   star:{file:'sounds/star.wav',vol:.6,hushMusic:true,duckSfx:true}, // the academy earns a star (center-screen star); the main theme goes silent until it ends
@@ -38,9 +39,9 @@ const SOUNDS={
   // tutorial:{file:'sounds/tutorial_card.mp3',vol:.6}, // a tutorial card pops up (practice moments, and the first time something new happens); Next/Skip presses play the button click (waiting for the file; silent until then)
 };
 /* background music: the composer's WAV exactly as delivered ("Main theme music_v4.wav": 16 bars at 90 BPM + a short quiet tail).
-   It loops by starting a fresh copy every `loopSamples` (16 bars less half a beat, per Phill's ear), while the previous copy's tail
+   It loops by starting a fresh copy every `loopSamples` (16 bars less a quarter beat, per Phill's ear), while the previous copy's tail
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
-const MUSIC={file:'music/main_theme.wav',loopSamples:1866900,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars (1,881,600) minus half a beat (14,700), because Phill heard a gap at the restart (2026-11-28)
+const MUSIC={file:'music/main_theme.wav',loopSamples:1874250,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars (1,881,600) minus a quarter beat (7,350); by Phill's ear: 16 bars left a gap, half a beat early came in too soon (2026-11-29)
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},music:null,musicGain:null,hush:0,duck:0,sfxBus:null,playing:{},settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}

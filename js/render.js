@@ -575,16 +575,18 @@ function noteActs(o,kind){
 /* is this client's chat on screen right now? */
 function chatShowing(o){if(stacked.matches)return sheetChat()===o;if(lineChat===o.id)return true;
   return selCat===o.id&&(view==='chat'||book.matches);}
+/* the phone buzz is only for an upset owner (a complaint); every other text gets the happy-text sound */
+const textSound=kind=>kind==='complaint'?'talk':'happytext';
 function notify(o,line,buzz,kind){const el=$('phone'),inLine=S.queue.includes(o);
   if(inLine){sayBtn=o.id;markTalker(o.id);if(panView.matches&&Date.now()-lastActive>4000)panTo(45,-6,true);} // swipeable academy: show who's talking
   else markTalker(null);
-  if(chatShowing(o)){clearTimeout(noteTimer);el.classList.remove('show');noteTimer=setTimeout(hushOff,TIP_SHOW*1000);if(buzz)playSound('talk');return true;}
+  if(chatShowing(o)){clearTimeout(noteTimer);el.classList.remove('show');noteTimer=setTimeout(hushOff,TIP_SHOW*1000);if(buzz)playSound(textSound(kind));return true;}
   clearTimeout(noteTimer);const acts=noteActs(o,kind);
   el.innerHTML=`<button class="noteopen" data-act="openchat" data-id="${o.id}" aria-label="Open the chat with ${esc(o.name)}'s owner"><span class="noteav">${walkerArt(o,false)}</span>
     <span class="notebody"><b><span>${esc(o.name)}'s owner</span><small>${inLine?'in line · ':''}now</small></b><span class="notetext"></span></span></button>${acts?`<div class="noteacts">${acts}</div>`:''}`;
   el.querySelector('.notetext').textContent=line;
   el.classList.toggle('complaint',kind==='complaint'&&!o.french);el.classList.toggle('goldnote',kind==='golden');el.classList.toggle('twinnote',kind==='twin');
-  el.style.transform='';el.classList.remove('show');void el.offsetWidth;el.classList.add('show');if(buzz)playSound('talk');
+  el.style.transform='';el.classList.remove('show');void el.offsetWidth;el.classList.add('show');if(buzz)playSound(textSound(kind));
   noteTimer=setTimeout(hushOff,(kind==='golden'?TIP_SHOW*2:TIP_SHOW)*1000);return true;}
 /* a client in line says something (k = their place in line) */
 function say(k,line,buzz,kind='praise'){const o=S.queue[k];return o?notify(o,line,buzz,kind):false;}

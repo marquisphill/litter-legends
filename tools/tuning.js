@@ -6,7 +6,7 @@
    Only numbers change; comments, text and layout of config.js stay as they are. */
 const fs = require('fs'), path = require('path');
 const CONFIG = path.join(__dirname, '..', 'js', 'config.js');
-const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'LEVELS'];
+const NAMES = ['CFG', 'PERS', 'UPS', 'LITTER', 'DOG', 'SIGNS', 'REPLY', 'FRENCH', 'MSG_MIX', 'ADVICE_DAYS', 'CHAT', 'GOLD', 'MOOD', 'PREP', 'TWIN', 'TREAT_RUSH', 'LATE', 'ESCAPE', 'TIP_EVERY', 'TIP_SHOW', 'SFX_DUCK', 'SWEEP_VOL', 'GIFTTREAT_VOL', 'BUZZ_VOL', 'STAR_VOL', 'STAR_EQ', 'STALLUP', 'CELEB_RUNWAY', 'TUTORIAL', 'SPAM', 'WALKOUT', 'CALM', 'LEVELS', 'TREAT_SPAM'];
 const load = src => new Function(src + '\nreturn {' + NAMES.join(',') + '};')();
 
 /* [key, group, setting, unit, what it does] */
@@ -242,8 +242,11 @@ add('Empty academy', [
   ['WALKOUT.firstPairStars', 'Stars lost: first 2 walk away', 'stars', ''], ['WALKOUT.pairStars', 'Stars lost: every 2 after that', 'stars', 'Claude\'s pick'],
   ['WALKOUT.backPerDay', 'Clients coming back per day', 'clients', 'Once cats are in again'],
   ['CFG.skipArriveDays', 'Skipped tutorial: a new client every', 'days', 'The street starts empty (Phill)'],
+  ['CFG.lineStart', 'Line size when you get started', 'clients', 'After the tutorial (or skip). Claude\'s pick'], ['CFG.lineGrowDays', 'Line grows by one client every', 'days', 'Up to the full line; until then taken clients aren\'t replaced right away. Claude\'s pick'],
   ['CALM.quietSec', 'No client message after a tutorial card for', 'seconds', 'Claude\'s pick'], ['CALM.days', 'Only nice client messages for up to', 'days after the tutorial', 'Or until the dirty litter and sweeping cards have shown. Claude\'s pick'],
   ['CALM.slow', 'Client messages that much rarer meanwhile', 'times', 'Claude\'s pick'],
+  ['TREAT_SPAM.windowSec', 'Treats in a row: counts as again within', 'seconds', 'Same cat. Claude\'s pick'], ['TREAT_SPAM.mult', 'Treats in a row: each gives this share of the last', 'share', 'Claude\'s pick'],
+  ['TREAT_SPAM.minShare', 'Treats in a row: never less than', 'share of a full treat', 'Claude\'s pick'],
 ]);
 
 const get = (obj, key) => key.split('.').reduce((o, k) => {

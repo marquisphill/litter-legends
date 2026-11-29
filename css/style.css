@@ -833,6 +833,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .tutpics .tutarrow{stroke:#c0392b;stroke-width:1.8;fill:none;stroke-linecap:round}
 @media (max-height:700px),(max-width:359px){.tutpics svg{max-height:64px}.tutpics figcaption{font-size:11.5px}}
 /* spammed Advance: the cat naps (💤) */
+.shut{display:none}.walker.napping .eyes,.portrait.napping .eyes{display:none}.walker.napping .shut,.portrait.napping .shut{display:inline} /* napping cats close their eyes; they open when it wakes for a treat rush */
 .walker.napping::after{content:'💤';position:absolute;left:62%;top:-4%;font-size:clamp(12px,1.4vw,18px);animation:zzz 2.4s ease-in-out infinite;pointer-events:none}
 .walker.napping svg{filter:saturate(.75) brightness(.97)}
 @keyframes zzz{0%{transform:translate(0,4px) scale(.8);opacity:0}30%{opacity:1}100%{transform:translate(8px,-14px) scale(1.1);opacity:0}}

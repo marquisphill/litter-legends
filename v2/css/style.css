@@ -347,7 +347,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .vol input{width:min(240px,55%);accent-color:var(--blue3);min-height:32px}
 
 /* ===== PHONES ===== */
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
   body{font-size:14px}
   /* phone layout: stats on top, the academy (drawn bigger, swipe around it), tabs + icon buttons in one row, then the active panel */
   .game{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);
@@ -569,7 +569,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 }
 /* nearly square screens (Galaxy Z Fold inner screen, either way up): two columns, full height.
    Left: stats, the academy (bigger cats, swipe around it), door and shop. Right: the cat and its chat, tall and vertical */
-@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+@media (min-width:99999px){
   .app{padding:10px}
   .game{grid-template-columns:minmax(0,1.15fr) minmax(280px,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
     grid-template-areas:'hud cats' 'stage cats' 'door cats' 'ups cats';gap:10px}
@@ -720,7 +720,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .iconbtn.resetbtn{color:var(--soft);font-size:17px}
 .iconbtn.resetbtn.armed,.resetlink.armed{background:var(--coral);color:#fff;box-shadow:0 3px 0 #d0657c}
 .resetlink{display:none}
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
   .hudrow.icons .resetbtn{display:none}
   .resetlink{display:block;margin:14px auto 0;min-height:38px;padding:4px 16px;border-radius:999px;background:transparent;box-shadow:none;border:1.5px solid #f3c4cf;color:#c2456a;font:800 13px Nunito,sans-serif}
 }
@@ -812,7 +812,7 @@ body.tutup .floatlabel{visibility:hidden} /* pop-up numbers would float over the
 @media (max-width:359px){.tutcard{font-size:14px;padding:12px 12px 10px}.tuttitle{font-size:17px}.tutfoot button{padding:0 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.tutspot,.tutcard{animation:none;transition:none}}
 /* phones: a slightly smaller ribbon so the academy keeps its room */
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){.hstar{width:22px;height:21px}.stat.stars{padding:4px 10px}}
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){.hstar{width:22px;height:21px}.stat.stars{padding:4px 10px}}
 @media (max-width:359px){.hstar{width:17px;height:16px}.stat.stars{padding:4px 6px}}
 /* a narrow stats box (e.g. 1024×700, cover screens): the ribbon says "grads" and its stars shrink to fit */
 #stars{container-type:inline-size}
@@ -990,7 +990,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .tabs .ne{font-style:normal;font-size:20px;line-height:1.1}
 .tabs .badge{position:absolute;top:2px;right:6px;min-width:18px;height:18px;border-radius:9px;background:var(--coral);color:#fff;font:700 12px Fredoka,Nunito,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 0 2px #fff}
 .tabs .badge[hidden]{display:none}
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
   /* V2 phones: the nav sits at the bottom of the screen, like the demo */
   .game{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:'stats stats' 'yard yard' 'pane pane' 'tabs icons'}
   .yardwrap{height:clamp(160px,calc(100dvh - 548px),44dvh)}
@@ -1056,7 +1056,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .v2card .portrait,.stackmain .v2card .portrait{width:100%}
 .v2card .cchead{align-content:center}
 /* Z Fold inner screen: a tall card, so the picture grows */
-@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){.v2card .cchead{--pw:clamp(70px,46%,200px)}}
+@media (min-width:99999px){.v2card .cchead{--pw:clamp(70px,46%,200px)}}
 .stackmain .v2card .ddn{font-size:26px}.stackmain .v2card .ddn.now{font-size:15px}
 /* the cat's speech bubble takes the Training Progress line's place while it talks */
 .v2card .sayrow,.stackmain .v2card .sayrow{position:static;margin:0;min-height:20px}
@@ -1081,20 +1081,20 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .v2card #dd,.stackmain .v2card #dd{position:relative;inset:auto!important;left:auto!important;top:auto!important;grid-area:pic;align-self:end;justify-self:end;margin:0 -10px -8px 0}
 .v2card .actions{margin-top:0}
 /* Fold inner (tall, narrow card column): picture on top filling the spare height, details under it */
-@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+@media (min-width:99999px){
   .v2card .cchead{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto auto;
     grid-template-areas:'pic pic' 'name name' 'pers pers' 'line tags';row-gap:3px;column-gap:8px}
   .v2card .portrait{width:100%;min-height:90px;max-height:100%;height:100%}
   .v2card .ptags{justify-content:flex-end}
 }
-@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+@media (min-width:99999px){
   .v2card #dd{margin:0 6px 6px 0}
 }
 /* narrow slabs (cover screens): the badge stays inside the picture so it never covers the name/fee */
 @media (max-width:340px){.stackmain .v2card #dd{margin:0 -2px -6px 0;padding:2px 5px 3px;min-width:2.6em}.stackmain .v2card .ddn{font-size:24px}.stackmain .v2card .ddl{font-size:9px}}
 @media (max-width:340px){.stackmain .v2card .cchead{flex-shrink:0;min-height:min-content}.stackmain .v2card .portrait{min-height:0;height:var(--pw);max-height:none}.stackmain .v2card .catsay{font-size:12px}}
 @media (max-width:340px){.stackmain .v2card .treat .tcost{font-size:10.5px;padding:2px 5px;white-space:nowrap}}
-@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+@media (min-width:99999px){
   .v2card .cchead{grid-template-columns:auto minmax(0,1fr)}
   .v2card .ptags{flex-wrap:wrap;row-gap:3px}
 }
@@ -1197,7 +1197,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 @keyframes upsflash{0%{box-shadow:0 0 0 0 var(--gold),var(--sh)}30%{box-shadow:0 0 0 6px var(--gold),var(--sh)}100%{box-shadow:0 0 0 0 transparent,var(--sh)}}
 
 /* ---- phones and portrait tablets ---- */
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){html.demo .app{padding:8px}html.demo .game{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){html.demo .app{padding:8px}html.demo .game{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;
     grid-template-areas:'stats' 'yard' 'pane' 'tabs'!important;gap:8px}html.demo .side{display:contents!important}html.demo .hud{display:grid!important;grid-area:stats;gap:6px;padding:6px 8px;background:var(--paper);border-radius:18px;box-shadow:var(--sh)}html.demo .hud h1{display:none}html.demo .hud .hudrow:not(.icons){grid-area:auto;background:none;box-shadow:none;padding:0}html.demo .ribbonrow .hudrow.icons{grid-area:auto}html.demo .ribbonrow .hudrow.icons .iconbtn{min-width:32px;min-height:32px;padding:2px 6px}html.demo .stage{grid-area:yard}html.demo .yardwrap{height:clamp(170px,calc(100dvh - 520px),48dvh)}html.demo .side>.tabs{grid-area:tabs;display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}html.demo .side>.tabs button{min-height:52px}html.demo .side>.pane{display:none}html.demo .side>.catpane{display:flex!important;flex-direction:column;grid-area:pane;min-height:0;background:var(--paper);border-radius:20px;box-shadow:var(--sh);padding:8px}html.demo .catpane #catdetail{display:flex;flex-direction:column;min-height:0;flex:1}html.demo .demomain{flex:1;min-height:0;display:flex;flex-direction:column}html.demo .demomain .swipe{flex:1;min-height:0}html.demo .side[data-tab=ups]>.sheetback{display:block;position:fixed;inset:0;z-index:440;background:rgba(28,42,64,.45)}html.demo .side[data-tab=ups]>[data-p=ups]{display:block!important;position:fixed;z-index:445;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,520px);max-height:82dvh;overflow-y:auto;
     background:var(--paper);border-radius:22px 22px 0 0;padding:12px 14px max(14px,env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(28,42,64,.25);animation:sheetin .28s cubic-bezier(.2,.9,.3,1);margin:0}html.demo .side[data-tab=ups]>[data-p=ups] .sh-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}html.demo .side[data-tab=ups] #ups{display:grid;box-shadow:none}html.demo .side[data-tab=ups]>[data-p=ups] .howto{display:block;font-size:13px;color:var(--soft);margin:10px 2px 0}html.demo .side[data-tab=catlist] [data-t=catlist],html.demo .side[data-tab=door] [data-t=door],html.demo .side[data-tab=ups] [data-t=ups]{background:linear-gradient(#fff3c4,#ffd23f);box-shadow:inset 0 0 0 2px var(--gold),0 3px 0 var(--gold)}html.demo .side[data-tab=cats] .tabs button:not(.chattab){background:linear-gradient(#fff,#f5faff)}html.demo .stackchat{display:none}
 }
@@ -1207,7 +1207,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 @media (min-width:700px) and (min-height:540px) and (max-height:760px) and (min-aspect-ratio:7/5){.side>.pane[data-p=ups] .howto{display:none}}
 .ribbonrow .stat.stars{container-type:inline-size}
 @container (max-width:260px){.snext .lw{display:none}.snext .sw{display:inline}}
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){html.demo .yardwrap{height:clamp(140px,calc(100dvh - 570px),44dvh)}html.demo .contract{min-height:46px;padding:4px 10px;margin-bottom:6px}html.demo .contract .av{width:36px;height:36px}html.demo .contract .t b{font-size:15px}html.demo .contract .t span{font-size:12.5px}html.demo .contract .medal{font-size:24px}
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){html.demo .yardwrap{height:clamp(140px,calc(100dvh - 570px),44dvh)}html.demo .contract{min-height:46px;padding:4px 10px;margin-bottom:6px}html.demo .contract .av{width:36px;height:36px}html.demo .contract .t b{font-size:15px}html.demo .contract .t span{font-size:12.5px}html.demo .contract .medal{font-size:24px}
 }
 .snext .tsw{display:none}
 @container (max-width:250px){.hstar{width:16px;height:15px}.hstars{gap:1px}.snext .ts{display:none}.snext .tsw{display:inline}}
@@ -1234,7 +1234,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 @media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000){html.demo .ribbonrow .resetbtn{display:inline-flex}}
 /* ---- phones (Phill 2026-11-29, like /cast): the academy takes the spare height and shows its whole height
    (clients, cats, stalls); it pans left/right only. The cat card is compact under it. ---- */
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
   html.demo .game{grid-template-rows:auto minmax(150px,1fr) auto auto!important}
   html.demo .stage{min-height:0;height:auto}
   html.demo .yardwrap{height:100%!important;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
@@ -1311,7 +1311,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .v2card .ccst b{font-weight:700}
 .v2card .ccst.late b,.v2card .ccst.late small{color:#e0607e}
 .ccleft{display:none;color:var(--soft);font-weight:600;font-size:.88em}
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
   html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(72px,24%) minmax(0,1fr) auto!important;grid-template-rows:1fr auto auto auto 1fr!important;
     grid-template-areas:'pic name tags' 'pic name tags' 'pic pers pers' 'pic line line' 'pic . .'!important;column-gap:10px;row-gap:1px}
   html.demo .stackmain .v2card .pname{grid-area:name;align-self:end;font-size:21px}
@@ -1342,13 +1342,13 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .street .client.sel>svg,.street .client.sel>.rigp{filter:drop-shadow(0 0 3px #ffd34d) drop-shadow(0 0 6px #ffd34d)}
 html.demo .stackmain .ccsub{display:inline}
 /* Z Fold inner screen: like the phone slab, the academy shows its full height (clients, cats, stalls) and pans left/right only */
-@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+@media (min-width:99999px){
   .yardwrap{overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
   .yard{height:100cqh;width:max(100cqw,calc(100cqh * 13 / 10));aspect-ratio:auto}
 }
 .v2card .ccline,.stackmain .v2card .ccline{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;white-space:nowrap}
 @media (max-width:340px){.v2card .pname .heart{display:none}}
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
   html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(78px,25%) minmax(0,1fr) auto!important}}
 @media (max-width:599px) and (max-height:760px),(max-width:699px) and (max-aspect-ratio:3/4) and (max-height:760px){
   html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(74px,23%) minmax(0,1fr) auto!important}}
@@ -1370,7 +1370,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
 .app{height:100%}
 /* ---- phones: more academy, the cat card is almost a bar (Phill OK'd the mock 2026-11-30): small picture with the info snug to
    its right, a thin row of stage steps, Advance + Give treat ---- */
-@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
   html.demo .contract{min-height:34px!important;padding:2px 8px!important;margin-bottom:4px!important}
   html.demo .contract .av{width:26px!important;height:26px!important}
   html.demo .contract b{font-size:14px}html.demo .contract small{font-size:11px}
@@ -1394,3 +1394,47 @@ body{position:fixed;inset:0;width:100%;height:100%}
 }
 @media (max-width:340px){html.demo .stackmain .v2card .ccline{flex-direction:column!important;gap:0!important}html.demo .stackmain .v2card .cchead{grid-template-columns:50px minmax(0,1fr) auto!important}html.demo .stackmain .v2card .portrait{width:50px!important;height:50px!important}}
 @media (max-width:300px){html.demo .stackmain .v2card .advance{font-size:17px!important}}
+/* ---- phones + unfolded fold: the row under the academy (Phill 2026-11-30) replaces the contract strip: 🐱 cat list + Follow / Reunite or mood / Expel ---- */
+.catrow{position:relative;display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.catrow .catsbtn{flex:none;width:68px;height:40px;border-radius:12px;padding:0;display:grid;place-items:center;font-size:22px;position:relative;
+  background:linear-gradient(#fff3c4,#ffe28a);box-shadow:inset 0 0 0 2px #f2c94c,0 2px 0 #d9ab2a}
+.catrow .catsbtn.on{background:linear-gradient(#ffe28a,#ffd24d)}
+.catrow .catsbtn b{position:absolute;right:-6px;top:-7px;min-width:18px;height:18px;border-radius:9px;background:#7b6cf6;color:#fff;font:700 11px/18px Fredoka,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+.catrow .rowacts{flex:1;display:flex;gap:6px;min-width:0}
+.catrow .rowbtn{flex:1 1 0;min-width:0;height:40px;min-height:0;padding:0 6px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:4px;
+  font:700 13px Fredoka,Nunito,sans-serif;color:var(--ink);white-space:nowrap;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 2px #d7e7f6,0 2px 0 #b7c9de}
+.catrow .rowbtn.reunitebtn{background:linear-gradient(#ffe3ee,#ffc9dd);box-shadow:inset 0 0 0 2px #f6a9c6,0 2px 0 #e58cae}
+.catrow .rowbtn.camlock.on{background:#fff3c4;box-shadow:inset 0 0 0 2px #f2c94c,0 2px 0 #d9ab2a}
+.catrow .rowbtn.expel.armed{background:var(--coral);color:#fff;box-shadow:0 2px 0 #c25a70}
+.catrow .rowbtn.mchip{cursor:default}
+.catstack{position:fixed;display:flex;flex-direction:column-reverse;gap:8px;z-index:450}
+.catface{position:relative;flex:none;width:54px;height:54px;padding:0;min-height:0;border-radius:14px;overflow:hidden;
+  background:linear-gradient(#f4f9ff,#dceafb);box-shadow:inset 0 0 0 2.5px #fff,0 0 0 1.5px #b9cde4,0 4px 10px rgba(80,40,100,.3)}
+.catface svg{position:absolute;inset:0;width:100%;height:100%}
+.catface i{position:absolute;left:0;right:0;bottom:0;font:700 9.5px/14px Fredoka,sans-serif;font-style:normal;color:var(--ink);background:rgba(255,255,255,.85);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.catface u{position:absolute;right:3px;top:2px;font-size:11px;text-decoration:none}
+.catface.dot::after{content:'';position:absolute;left:4px;top:4px;width:9px;height:9px;border-radius:50%;background:#ff5d7a;box-shadow:0 0 0 2px #fff}
+.catface.sel{box-shadow:inset 0 0 0 2.5px #fff,0 0 0 3px #f2c94c,0 4px 10px rgba(80,40,100,.25)}
+/* the fold: every cat's face in a row that scrolls sideways when there are more */
+.catrow.fold .catfaces{flex:0 1 auto;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:4px 3px 6px;scrollbar-width:none;max-width:52%;touch-action:pan-x}
+.catrow.fold .catfaces::-webkit-scrollbar{display:none}
+.catrow.fold .catface{width:50px;height:50px}
+.catrow .rowsep{flex:none;width:2px;align-self:stretch;margin:8px 0;background:#dbe6f3;border-radius:2px}
+.catrow.fold .rowbtn{height:44px}
+/* the profile card's own small buttons moved to the row */
+html.demo .stackmain .v2card .ptags{display:none!important}
+html.demo .stackmain .v2card .cchead{grid-template-areas:'pic name name' 'pic pers pers' 'pic line line'!important}
+/* the unfolded fold held wide: stars and the Day / coins / treats boxes share one row; the card splits into details | steps + buttons */
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5){
+  html.demo .hud{display:flex!important;flex-direction:row!important;gap:8px;align-items:center}
+  html.demo .hud .ribbonrow{flex:1.25;min-width:0;margin:0!important}html.demo .hud>.hudrow{flex:1;min-width:0;margin:0!important}
+  html.demo .stackmain .v2card{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;row-gap:6px;align-items:center}
+  html.demo .stackmain .v2card .cchead{grid-column:1;grid-row:1/3}
+  html.demo .stackmain .v2card .pips{grid-column:2;grid-row:1}
+  html.demo .stackmain .v2card .actions,html.demo .stackmain .v2card .sayrow,html.demo .stackmain .v2card .gradbanner,html.demo .stackmain .v2card>.advance,html.demo .stackmain .v2card>.rush{grid-column:2;grid-row:2}
+}
+.catrow .catsbtn b{right:3px;top:3px;min-width:16px;height:16px;line-height:16px;font-size:10px;box-shadow:none}
+.catrow .catsbtn{font-size:21px}
+@media (max-width:340px){.catrow .rl{display:none}.catrow .catsbtn{width:58px}.catrow .rowbtn{font-size:16px}}
+/* napping cat on phones: the long "💤 Napping · wakes day N" fits (it wraps to two lines if it must) */
+html.demo .stackmain .v2card .advance.nap{font-size:14px!important;line-height:1.1;white-space:normal;letter-spacing:0;text-transform:none;padding:2px 8px;overflow:visible}

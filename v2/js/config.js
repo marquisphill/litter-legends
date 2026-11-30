@@ -120,6 +120,8 @@ const SCENE={
 };
 /* furniture from Phill's scene pack: x = left edge in % of the width; top/h in shares of the academy height, measured from the
    wall base (negative = up against the wall); foot = the part cats walk around (same units) */
+/* where each character's face sits in its drawing (x, y as % of the image; head width %), for the face boxes in the cat list */
+const CAT_FACE={princess:[35.9,39.2,68.1],leek:[36.9,50,57.4],teal:[38.9,47,60.3],lavender:[35.8,50,57.9],gremlin:[36.3,44.2,69.5],scaredy:[53.4,30,82.2],cow:[41.8,30,83.2],dog:[46,30,60]};
 const ACADEMY=[
   {img:'cattree',x:80,top:-.22,h:.38,foot:{x:84,w:13,top:.07,h:.09}},
   {img:'rug',x:34,top:.06,h:.15},

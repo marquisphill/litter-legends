@@ -9,8 +9,12 @@ const tabletQ=matchMedia('(min-width: 700px) and (max-width: 1100px) and (max-as
 const sheetL=()=>stacked.matches||demoL(); // the chat opens as a sheet (phones, and the demo layout everywhere) // a foldable half-open like a book: two screens side by side
 /* layouts (same queries as style.css): stacked = phones; square = nearly square screens like an unfolded Galaxy Z Fold.
    panView = the academy is a bigger map you swipe around (both) */
-const PHONE_Q='(max-width: 599px), (max-width: 699px) and (max-aspect-ratio: 3/4), (max-height: 539px) and (max-width: 1100px)';
-const SQUARE_Q='(min-width: 600px) and (max-width: 1000px) and (min-height: 540px) and (min-aspect-ratio: 751/1000) and (max-aspect-ratio: 7/5)';
+/* the unfolded Z Fold uses the phone layout too (Phill 2026-11-30): FOLD_Q picks out its few differences (a row of cat faces,
+   one-row HUD and a two-column card when held wide); SQUARE_Q (the old fold-only layout) no longer matches anything */
+const FOLD_Q='(min-width: 600px) and (max-width: 1000px) and (min-height: 540px) and (min-aspect-ratio: 751/1000) and (max-aspect-ratio: 7/5)';
+const PHONE_Q='(max-width: 599px), (max-width: 699px) and (max-aspect-ratio: 3/4), (max-height: 539px) and (max-width: 1100px), '+FOLD_Q;
+const SQUARE_Q='(min-width: 99999px)';
+const foldQ=matchMedia(FOLD_Q);
 const narrow=matchMedia('(max-width: 600px)'),stacked=matchMedia(PHONE_Q),squareQ=matchMedia(SQUARE_Q),panView=matchMedia(PHONE_Q+', '+SQUARE_Q);
 /* small floors get wider stalls; a zoomed-in phone floor is big enough for the normal ones */
 const narrowFloor=()=>{const f=$('floor');return(f&&f.clientWidth||innerWidth)<480;};
@@ -25,6 +29,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
    view: 'cat' | 'chat' — the selected academy cat's profile, or its own owner's chat */
 let unread=new Map(),expelArm=null,lineChat=null,catSay=null,levelUntil=0,view='cat',typing=false,bump=null,moodPop=null,selCat=null,selClient=null,resetArm=0,lastKey='',tick=0;
 let lateUntil=0,lateText='',reuniting=false,lastCoins=null,coinHold=0,bankWhy='',greetT=null;
+let catsOpen=false; // phones: the floating stack of cat faces over the academy is open
 let camLock=null,camHold=0,rushing=null,doorPage=false; // doorPage: unfolded foldables show the door page in the right column // rushing: the cat mid-⚡ Rush (buttons wait) // camLock: the cat the camera follows (null = free). camHold: big overlays that need the camera zoomed out
 const cam={z:1,x:null,y:null};
 const walkers=new Map(),arriving=new Set(),celebrating=new Set(),lent=new Set(); // lent: clients whose held cat is off at a reunion
@@ -56,7 +61,7 @@ function render(){document.documentElement.classList.toggle('demo',demoL());
   {const t=$('camtag'),c=camLock&&S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock);t.hidden=!c;if(c){t.textContent=`🎯 Following ${c.name} ✕`;t.title=`The camera is following ${c.name}. Tap to stop`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
   const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)+':'+(o.leaveSec!=null?(o.final?'F':'L'):o.backSec!=null?'B':'')),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
-    clientCats().map(o=>(canReunite(o)?1:0)+(twinGlow(o)?2:0)).join(''),lent.size,stacked.matches,demoL(),book.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,whisperLeft(),lvl(),stallCap(),messy(),levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
+    clientCats().map(o=>(canReunite(o)?1:0)+(twinGlow(o)?2:0)).join(''),lent.size,stacked.matches,demoL(),book.matches,catsOpen,foldQ.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,whisperLeft(),lvl(),stallCap(),messy(),levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(lvl()>LAST_LEVEL?`<div class="alert win">🏁 Level ${lvl()} coming soon</div>`:lvl()>1?`<div class="alert win">🏁 Level ${lvl()}</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
     $('clients').innerHTML=S.queue.map(o=>o.leaveSec!=null?leaverBtn(o):`<button class="client ${o.backSec!=null?'calledback':''} ${o.id===selClient?'sel':''} ${o.upset&&!o.french?'upset':''} ${lent.has(o.id)?'lent':''} ${unread.has(o.id)?'unread':''} ${sayId?(o.id===sayId?'talking':'hush'):''} ${twinGlow(o)?'twinglow':''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}${o.upset?' (upset)':''}${unread.has(o.id)?' (new message)':''}">${twinGlow(o)?'<span class="glow" aria-hidden="true"></span>':''}${personArt(o)}${o.upset?'<span class="mood" aria-hidden="true">😤</span>':''}${canReunite(o)?'<span class="twinmark" aria-hidden="true">💗</span>':''}${o.backSec!=null?`<span class="backtimer" data-id="${o.id}" title="Text them before this runs out or they leave">⏳ ${o.backSec}s</span>`:''}</button>`).join('');
@@ -83,7 +88,8 @@ ${dirty?`<button class="scrub" data-act="scrub" data-i="${i}" style="left:${(at[
     }else if(demoL()){
       /* V2 demo layout: the contract strip, then the cat card; Chat, Cats, Contracts and Shop open from the nav */
       const sc=pick&&pick[0];
-      $('catdetail').innerHTML=contractStrip(sc)+`<div class="${phone||tabletQ.matches?'stackmain ':''}demomain"><div class="swipe" id="swipe"><section class="panel" aria-label="Cat profile">${sc?catDetail(sc,pick[1],fl):'<p class="empty">No cat selected. Tap a cat, or take a client from Contracts.</p>'}</section></div></div>`;
+      $('catdetail').innerHTML=(phone?catRow(sc,cats):contractStrip(sc))+`<div class="${phone||tabletQ.matches?'stackmain ':''}demomain"><div class="swipe" id="swipe"><section class="panel" aria-label="Cat profile">${sc?catDetail(sc,pick[1],fl):'<p class="empty">No cat selected. Tap a cat, or take a client from Contracts.</p>'}</section></div></div>`;
+      placeStack();
       $('catlist').innerHTML=cats.length?cats.map(([c])=>stackCard(c)).join(''):'<p class="note">No cats inside yet. Take a client from Contracts.</p>';
     }else{
       /* an academy cat: swipe (or tap 🐱 / 💬) between its profile and its own owner's chat. Starter cats have no owner */
@@ -118,6 +124,21 @@ function contractStrip(c){
   if(!c)return `<button class="contract" data-act="tab" data-t="door"><span class="av">📜</span><span class="t"><b>Contracts</b><span>${plural(S.queue.length,'client')} waiting outside</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;
   if(c.tutorial)return `<button class="contract" data-act="tab" data-t="door"><span class="av cat"><svg viewBox="-36 -66 72 72" aria-hidden="true">${catArt(0,0,c)}</svg></span><span class="t"><b>Practice cat</b><span>${esc(c.name)} is your own cat: no deadline</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;
   return `<button class="contract" data-act="tab" data-t="door"><span class="av">${ownerFace(c)}</span><span class="t"><b>Contract #${contractNo(c)}</b><span>${esc(c.name)}'s owner · ${esc(c.name)}</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;}
+/* ===== PHONES: THE ROW UNDER THE ACADEMY (Phill 2026-11-30) — a 🐱 button that opens floating face boxes of the other academy cats
+   (the unfolded fold shows every cat's face in a row instead, scrolling sideways), then Follow / Reunite or mood / Expel ===== */
+function faceHTML(c){const ch=rigOf(c),F=ch&&CAT_FACE[ch];let cx=0,cy=-40,sd=31;
+  if(F){const m=RIG[ch],W=(ch==='dog'?DOG_H:CAT_H)*m.w/m.h,H=ch==='dog'?DOG_H:CAT_H;cx=-W/2+W*F[0]/100;cy=-H+H*F[1]/100;sd=W*F[2]/100*1.3;}
+  return `<svg viewBox="${(cx-sd/2).toFixed(1)} ${(cy-sd/2).toFixed(1)} ${sd.toFixed(1)} ${sd.toFixed(1)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${catArt(0,0,c)}</svg>`;}
+function catFace(c){return `<button class="catface ${c.id===selCat?'sel':''} ${unread.has(c.id)?'dot':''}" data-act="catface" data-id="${c.id}" aria-label="${esc(c.name)}${unread.has(c.id)?' (new message)':''}">${faceHTML(c)}<i>${esc(c.name)}</i>${napping(c)?'<u aria-hidden="true">💤</u>':''}</button>`;}
+function catRow(sc,cats){const all=cats.map(x=>x[0]);
+  const acts=sc&&!sc.graduating?`${camAvail()?`<button class="rowbtn camlock ${camLock===sc.id?'on':''}" data-act="camlock" data-id="${sc.id}" aria-pressed="${camLock===sc.id}">🎯<span class="rl"> ${camLock===sc.id?'Following':'Follow'}</span></button>`:''}${canReunite(sc)?`<button class="rowbtn reunitebtn" data-act="reunite" data-id="${sc.id}" aria-label="Reunite the twins">💞<span class="rl"> Reunite</span></button>`:moodChip(sc).replace('class="mchip','class="rowbtn mchip')}${sc.tutorial?'':`<button class="rowbtn expel ${expelArm===sc.id?'armed':''}" data-act="expel" data-id="${sc.id}" title="Cancel the contract: ${esc(sc.name)} and their owner leave">${expelArm===sc.id?'Tap again':'🚪<span class="rl"> Expel</span>'}</button>`}`:'';
+  if(foldQ.matches)return `<div class="catrow fold"><div class="catfaces">${all.map(catFace).join('')}</div>${all.length?'<span class="rowsep"></span>':''}<div class="rowacts">${acts}</div></div>`;
+  const others=all.filter(c=>c.id!==selCat);
+  return `<div class="catrow"><button class="catsbtn ${catsOpen?'on':''}" data-act="catsopen" aria-expanded="${catsOpen}" aria-label="Cats in the academy" ${all.length?'':'disabled'}>🐱${all.length?`<b>${all.length}</b>`:''}</button><div class="rowacts">${acts}</div>
+    ${catsOpen&&others.length?`<div class="catstack">${others.map(catFace).join('')}</div>`:''}</div>`;}
+/* the face boxes float over the academy: fixed to the screen just above the 🐱 button */
+function placeStack(){document.querySelectorAll('body>.catstack').forEach(e=>e.remove());const st=document.querySelector('.catrow .catstack'),b=document.querySelector('.catrow .catsbtn');if(!st||!b)return;
+  const r=b.getBoundingClientRect();st.style.position='fixed';st.style.left=(r.left+(r.width-54)/2)+'px';st.style.bottom=(innerHeight-r.top+10)+'px';document.body.appendChild(st);}
 /* ===== PHONES: THE CAT STACK — every academy cat as a card down the side of the profile; tap one to switch, the camera locks on ===== */
 function stackCard(c){const w=walkers.get(c.id),run=w&&w.mode==='escape',st=c.graduating?'grad':run?'run':w&&w.mode==='demand'?'want':c.blocked?'lid':'';
   const badges=(canRush(c)?'⚡':'')+(c.veteran?'🏅':'')+((c.visits||1)>1?'🔁':'')+(c.reunited?'💞':'')+(canReunite(c)?'💗':'')+(camLock===c.id?'🎯':'');
@@ -955,6 +976,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(openModal)
   const end=e=>{if(y0==null)return;const dy=e.clientY-y0,f=frame();y0=null;if(dy>80)closeChat();else if(f)f.style.transform='';};
   cs.addEventListener('pointerup',end);cs.addEventListener('pointercancel',()=>{y0=null;const f=frame();if(f)f.style.transform='';});})();
 document.addEventListener('click',e=>{
+  if(catsOpen&&!e.target.closest('.catrow,.catstack')){catsOpen=false;lastKey='';setTimeout(render,0);} // a tap anywhere else closes the cat faces
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
   if(a==='restart'){const g=$('gameover');if(g)g.remove();resetArm=Date.now()+5000;const t=document.createElement('button');t.dataset.act='reset';t.hidden=true;document.body.appendChild(t);t.click();t.remove();return;}
   if(a==='stayyes'){if(stayYes(b.dataset.id))playSound('coins');lastKey='';render();return;}
@@ -983,6 +1005,8 @@ document.addEventListener('click',e=>{
       view='cat';render();showView('cat',false);celebrate(o,true);}else coinHold--;return;}
   else if(a==='view'){const c=selCatObj();if(b.dataset.v==='chat'&&!(c&&!c.tutorial))return;showView(b.dataset.v,true);return;}
   else if(a==='tocat'){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===b.dataset.id);if(c){lineChat=null;selCat=c.id;view='cat';if(camAvail())camLock=c.id;lastKey='';render();showView('cat',true);}return;}
+  else if(a==='catsopen'){catsOpen=!catsOpen;lastKey='';render();return;}
+  else if(a==='catface'){const id=b.dataset.id,w=walkers.get(id);selCat=id;catsOpen=false;lineChat=null;view='cat';if(camAvail())setCamLock(id);else if(w)panTo(w.x,w.y-5,true);lastKey='';render();return;}
   else if(a==='camlock'){setCamLock(camLock===b.dataset.id?null:b.dataset.id);return;}
   else if(a==='camoff'){setCamLock(null);return;}
   /* roster: open that cat's profile and lock the camera on it (an escaping cat is caught on the way) */

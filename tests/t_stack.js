@@ -8,8 +8,8 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await setup(page, { third: true });
     await page.evaluate(() => { $('side').dataset.tab = 'cats'; const o = S.slots[1].cat; sayOwner(o, 'Hello?', false, 'reply'); o.chat.push({ from: 'owner', text: 'Hello?' }); lastKey = ''; render(); });
     await page.waitForTimeout(300);
-    const c0 = await page.evaluate(() => { const ct = document.querySelector('#catdetail .contract'), p = document.querySelector('#catdetail .portrait'); return { strip: !!ct && /Contract #|Practice cat/.test(ct.textContent), profile: !!p }; });
-    ok(c0.strip && c0.profile, 'the contract strip sits over the selected cat\'s card');
+    const c0 = await page.evaluate(() => { const ct = document.querySelector('#catdetail .catrow'), p = document.querySelector('#catdetail .portrait'); return { strip: !!ct && !document.querySelector('#catdetail .contract'), profile: !!p }; });
+    ok(c0.strip && c0.profile, 'the cat row (🐱 + buttons) sits over the selected cat\'s card, no contract strip (Phill 2026-11-30)');
     await page.click('.tabs [data-t=catlist]'); await page.waitForTimeout(400);
     const a = await page.evaluate(() => { const sh = document.querySelector('[data-p=catlist]'), r = sh.getBoundingClientRect();
       return { open: getComputedStyle(sh).display !== 'none' && r.height > 60, cards: sh.querySelectorAll('.stackcard').length, cats: S.slots.filter(s => s.cat).length,

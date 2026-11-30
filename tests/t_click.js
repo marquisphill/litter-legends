@@ -10,7 +10,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     const help = await press('[data-act=modal][data-m=help]');
     ok(help === 'click', `How to play button: "${help}"`);
     await page.evaluate(() => closeModal()); await page.waitForTimeout(200);
-    if (sz === 'phone') { const t = await press('.tabs [data-t=ups]'); ok(t === 'click', `Shop tab: "${t}"`); await press('.tabs [data-t=cats]'); }
+    if (sz === 'phone') { const t = await press('.tabs [data-t=ups]'); ok(t === 'click', `Shop tab: "${t}"`); await press('[data-p=ups] .x'); }
     await page.evaluate(() => { $('side').dataset.tab = 'cats'; S.treats = 0; S.coins = 0; selCat = S.slots[1].cat.id; view = 'cat'; lastKey = ''; render(); }); await page.waitForTimeout(300);
     const tr = await press('.treat');
     ok(tr === 'notreats', `Give treat with nothing to pay with plays only its own sound: "${tr}"`);

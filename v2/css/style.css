@@ -1357,7 +1357,7 @@ html.demo .stackmain .v2card .portrait .walker{max-width:94%}
 @media (max-width:300px){html.demo .stackmain .v2card .pname{font-size:16px}html.demo .stackmain .v2card .ptags>*{width:26px;height:26px;font-size:12px!important}}
 @media (max-width:300px){html.demo .stackmain .v2card .ccleft{display:none}}
 /* litter tracked on the floor: big enough to spot and tap at the scene's size, drawn over the cats, with a broom badge */
-#mess .pile{width:calc(var(--catw,90px) * .62);min-width:44px;z-index:126}
+#mess .pile{width:calc(var(--catw,90px) * .62);min-width:44px;z-index:6}
 #mess .pile::after{content:"🧹";position:absolute;right:-10%;top:-55%;font-size:clamp(16px,calc(var(--catw,90px) * .26),34px);filter:drop-shadow(0 1px 1px rgba(60,30,70,.35))}
 /* wide desktops: the academy column is never wider than the picture, so the panel sits right beside it and the pair stays centered */
 @media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000){
@@ -1384,7 +1384,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
   html.demo .stackmain .v2card .ccpers{font-size:12px!important;line-height:1.1}
   html.demo .stackmain .v2card .ccline{flex-direction:row!important;gap:10px!important;font-size:12.5px!important}
   html.demo .stackmain .v2card .ptags>*{width:28px!important;height:28px!important;font-size:13px!important}
-  html.demo .stackmain .v2card .tprog,html.demo .stackmain .v2card .cue{display:none!important}
+  html.demo .stackmain .v2card .tprog{display:none!important}
   html.demo .stackmain .v2card .sayrow{position:absolute;left:70px;right:10px;top:-34px;z-index:5;margin:0!important}
   html.demo .stackmain .v2card .pips{margin:0!important;gap:4px}
   html.demo .stackmain .v2card .pips li{width:auto!important;flex:1;height:18px!important;border-radius:8px!important;font-size:11px!important}
@@ -1438,3 +1438,19 @@ html.demo .stackmain .v2card .cchead{grid-template-areas:'pic name name' 'pic pe
 @media (max-width:340px){.catrow .rl{display:none}.catrow .catsbtn{width:58px}.catrow .rowbtn{font-size:16px}}
 /* napping cat on phones: the long "💤 Napping · wakes day N" fits (it wraps to two lines if it must) */
 html.demo .stackmain .v2card .advance.nap{font-size:14px!important;line-height:1.1;white-space:normal;letter-spacing:0;text-transform:none;padding:2px 8px;overflow:visible}
+
+/* French grand gift card fits the academy box on every screen */
+.giftbox{max-width:calc(100% - 20px);box-sizing:border-box}.giftbox .gtitle{overflow-wrap:anywhere}.giftreveal .gitems{flex-wrap:wrap;justify-content:center}
+
+/* phones: the Cat whisperer's odds sit in the space right of the cat's name (Phill 2026-11-30) */
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+  html.demo .stackmain .v2card{position:relative}
+  html.demo .stackmain .v2card .cue{position:absolute!important;right:10px;top:6px;margin:0!important;display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:1px!important;white-space:nowrap;z-index:2;pointer-events:none}
+  html.demo .stackmain .v2card .cue:empty{display:none!important}
+  html.demo .stackmain .v2card .cue .odds{display:flex;flex-direction:column;align-items:flex-end;font-size:0;line-height:1}
+  html.demo .stackmain .v2card .cue .odds .wp{font:700 22px Fredoka,Nunito,sans-serif;color:#7a4fd6}
+  html.demo .stackmain .v2card .cue .odds .wd{font:700 11.5px Fredoka,Nunito,sans-serif;color:var(--blue3);margin-top:2px}
+  html.demo .stackmain .v2card .cue .rpill{display:none!important}
+  html.demo .stackmain .v2card .cue .odds .wp{font-size:20px}
+}
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5){html.demo .stackmain .v2card .cue{right:calc(50% + 12px)}}

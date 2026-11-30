@@ -17,7 +17,8 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => [...document.querySelectorAll('.chatdeal .take')].find(b => b.getBoundingClientRect().width > 0).click());
     await page.waitForTimeout(600);
     const a = await page.evaluate(id => { const c = S.slots.map(s => s.cat).find(x => x && x.id !== id && x.name); const en = S.slots.map(s => s.cat).filter(Boolean); return { n: en.length, inQueue: S.queue.some(q => q.id === id), view, sel: selCat, line: lineChat, chatFor: (document.querySelector('.phoneframe .chatwho b') || {}).textContent, deal: !!document.querySelector('.phoneframe .chatdeal'), sheet: !$('chatsheet').hidden, phone: stacked.matches }; }, id);
-    ok(a.n === 3 && !a.inQueue && a.view === 'chat' && !a.line && !a.deal, `Take: the cat checks in and the chat carries on with its owner (${a.chatFor && a.chatFor.trim()})${a.phone ? `, full-screen chat still open: ${a.sheet}` : ''}`);
+    await page.waitForTimeout(400); const cl = await page.evaluate(() => ({ view, line: lineChat, sheet: !$('chatsheet').hidden }));
+    ok(a.n === 3 && !a.inQueue && cl.view === 'cat' && !cl.line && !cl.sheet && a.sel !== null, `Take: the cat checks in and the chat closes (view ${cl.view}, sheet open ${cl.sheet})`);
     // academy now full: no Take, still Cancel contract
     await page.evaluate(() => { if (stacked.matches || demoL()) closeChat(); }); await page.waitForTimeout(300);
     await openLine(0);

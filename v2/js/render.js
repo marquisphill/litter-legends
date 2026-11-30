@@ -181,7 +181,9 @@ function giftCard(o){if(o.giftOffer)return `<div class="giftcard"><b>🎁 Cadeau
 /* accepting the French grand gift: the gifts are revealed one by one (with the gift song, once its file exists) */
 function giftReveal(o,g){playGiftSong();camHold++;camOut();setTimeout(()=>{camHold=Math.max(0,camHold-1);},reduce?1800:4100);const box=document.createElement('div');box.className='giftreveal';box.setAttribute('role','status');
   box.innerHTML=`<div class="giftbox"><div class="gtitle">🇫🇷 Merci, ${esc(o.name)}'s owner!</div><div class="gitems"><span>🪙 +${g.fee}</span><span>🐟 +${g.treats}</span><span>⏳ +${g.days}d</span></div></div>`;
-  $('floor').appendChild(box);const items=box.querySelectorAll('.gitems span');
+  /* pinned over the academy's visible box (the floor pans wider than the screen on phones) */
+  const yr=document.querySelector('.yardwrap').getBoundingClientRect();Object.assign(box.style,{position:'fixed',left:yr.left+'px',top:yr.top+'px',width:yr.width+'px',height:yr.height+'px'});
+  document.body.appendChild(box);const items=box.querySelectorAll('.gitems span');
   items.forEach((it,i)=>setTimeout(()=>{it.classList.add('on');if(!reduce)confetti(it,14);},reduce?0:350+i*330));
   const ts=$('treatstat');setTimeout(()=>{ts.classList.remove('gift');void ts.offsetWidth;ts.classList.add('gift');},1100);
   setTimeout(()=>{box.classList.add('out');setTimeout(()=>box.remove(),500);},reduce?1800:3600);box.addEventListener('click',()=>box.remove());}
@@ -327,7 +329,7 @@ function live(){for(const t of document.querySelectorAll('.backtimer')){const q=
   $('day').textContent=S.day;$('treatcount').textContent=S.treats||0;$('clock').textContent=clockLabel(S.hour);$('coins').textContent=coinHold?Math.min(S.coins,lastCoins):S.coins;
   starBar(st);if(shownGrads===null)shownGrads=S.grads.length;$('gradcount').textContent=shownGrads;
   const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
-  if(c){const ce=$('dc');if(ce){const h=c.blocked?'🚽 Lid down':whisperOn()?`${readyPill(c)} <span class="odds">🔮 ${Math.round(odds(c)*100)}% · ⏳ ${plural(whisperLeft(),'day')}</span>`:'';if(ce.innerHTML!==h)ce.innerHTML=h;}
+  if(c){const ce=$('dc');if(ce){const h=c.blocked?'🚽 Lid down':whisperOn()?`${readyPill(c)} <span class="odds"><span class="wp">🔮 ${Math.round(odds(c)*100)}%</span> · <span class="wd">⏳ ${plural(whisperLeft(),'day')}</span></span>`:'';if(ce.innerHTML!==h)ce.innerHTML=h;}
     const d=$('dd');if(d&&!c.tutorial){const h=ddHTML(c);if(d.innerHTML!==h)d.innerHTML=h;d.classList.toggle('late',daysLeft(c)<=5);}
     const t=$('dt');if(t){const st=S.treats||0,empty=!st&&S.coins<CFG.treatCost;const lb=$('dtl');lb.className='tcost '+(st?'free':empty?'out':'paid');lb.textContent=st?`FREE · ${st} left`:empty?'Out of treats':`Costs ${CFG.treatCost} 🪙`;
       t.classList.toggle('empty',empty);t.setAttribute('aria-label',empty?'Give treat: no treats left and not enough coins':'Give treat');}
@@ -1044,7 +1046,7 @@ document.addEventListener('click',e=>{
   else if(a==='accept'){const id=b.dataset.id,slot=accept(id);
     if(slot>=0){playSound('door');const c=S.slots[slot].cat;arriving.add(c.id);selCat=c.id;view='cat';if(selClient===id||!S.queue.some(q=>q.id===selClient))selClient=S.queue[0]&&S.queue[0].id;if(c.practiced)FX.push({slot,text:c.practiced.stages?`🏋️ Practiced! Stage ${c.stage+1}`:'🏋️ Practiced!'});panTo(ENTRY.x+20,ENTRY.y+22,true);if(lineChat===id)lineChat=null;
       if(unread.has(id)){unread.set(c.id,unread.get(id));unread.delete(id);}
-      if(b.dataset.from==='chat'){lineChat=null;selCat=c.id;view='chat';doorPage=false;lastKey='';render();showView('chat',false);return;}}}
+      if(b.dataset.from==='chat'){selCat=c.id;doorPage=false;closeChat();lastKey='';render();return;}}}
   else if(a==='pass'){const id=b.dataset.id;sendAway(id);playSound('pass');if(lineChat===id){lineChat=null;if(sheetL())view='cat';}unread.delete(id);}
   else if(a==='sweep'){playSound('sweep');sweep(+b.dataset.k);}
   /* a dirty litter: every tap scrubs, the last one cleans that stall */

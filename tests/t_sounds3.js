@@ -42,13 +42,16 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     S.hour = 23; tick = CFG.secPerHour - 1; });
   await page.waitForTimeout(1300);
   s = await page.evaluate(() => _sounds.join(','));
-  ok(/\bnewday\b/.test(s), `the day begins: "newday" plays (${s})`);
+  ok(/\bnewday[23]?\b/.test(s), `the day begins: a new-day sound plays (${s})`);
   ok(/\bdeadline\b/.test(s), `a cat drops to 5 days left at the new day: "deadline" plays (${s})`);
   ok(/\blittertrack\b/.test(s) && await page.evaluate(() => S.event && S.event.type === 'litter'), `litter gets tracked across the floor: "littertrack" plays (${s})`);
   await page.evaluate(() => { _sounds.length = 0; S.nextEvt = S.day + 99; S.hour = 23; tick = CFG.secPerHour - 1; });
   await page.waitForTimeout(1300);
   s = await page.evaluate(() => _sounds.join(','));
   ok(!/deadline|littertrack/.test(s), `next day (already red, litter still there): neither plays again (${s})`);
+  // three mornings in a row: first, second, third new-day sounds in turn
+  const seq = await page.evaluate(() => { const out = []; for (let k = 0; k < 4; k++) { _sounds.length = 0; const w = dayMarks(); nextDay(); daySounds(w); out.push(_sounds.find(n => /^newday/.test(n))); } return out; });
+  ok(new Set(seq.slice(0, 3)).size === 3 && seq[3] === seq[0], 'three mornings play the three new-day sounds in turn, then start over: ' + seq.join(','));
   // reset: the final tap plays "reset"
   await page.evaluate(() => { _sounds.length = 0; resetArm = Date.now() + 5000; const t = document.createElement('button'); t.dataset.act = 'reset'; document.body.appendChild(t); t.click(); t.remove(); });
   s = await page.evaluate(() => _sounds.join(','));

@@ -69,7 +69,7 @@ SIGNS.tenseBelow,Readiness signs,Crouches with flat ears below,0.35,,0–1,Readi
 SIGNS.eagerAbove,Readiness signs,Hops eagerly above,0.7,,0–1,Readiness level
 UPS.bath.cost.0,Shop,New stall (3rd stall),150,,coins,The tutorial reward gives this one free if you have not bought it yet
 UPS.bath.cost.1,Shop,New stall (4th stall),350,,coins,
-UPS.whisper.cost.0,Shop,Cat whisperer,500,,coins,Shows each cat's chance of moving up a stage
+UPS.whisper.cost.0,Shop,Cat whisperer,5,,coins,Shows each cat's chance of moving up a stage
 UPS.whisper.days,Shop,Cat whisperer lasts,20,,game days,"Then it wears off and can be bought again (Phill, 2026-11-29)"
 LEVELS.5.whisperDays,Shop,Level 5: the 100-coin whisperer lasts,5,,game days,Phill
 UPS.sweep.cost.0,Shop,"Sweep all, 1st (Level 5 shop)",500,,coins,"Cleans the floor litter and every dirty toilet at once (Phill, 2026-11-29)"
@@ -267,7 +267,7 @@ LEVELS.3.price,Levels,Level 3: unlocking a toilet costs,350,,coins,Claude's pick
 LEVELS.4.spots,Levels,Level 4: toilets in all,11,,toilets,"1 new, locked (Phill)"
 LEVELS.4.price,Levels,Level 4: unlocking a toilet costs,350,,coins,Claude's pick
 LEVELS.5.spots,Levels,Level 5: toilets in all,12,,toilets,"1 new, locked: Claude's pick"
-LEVELS.5.prices.whisper,Levels,Level 5: Cat whisperer price,100,,coins,Phill
+LEVELS.5.prices.whisper,Levels,Level 5: Cat whisperer price,5,,coins,Phill
 LEVELS.5.prices.bath,Levels,Level 5: stall price,50,,coins,Phill
 WALKOUT.everyHours,Empty academy,A client walks away every,12,,game hours,Only while no cat is in the academy
 WALKOUT.firstPairStars,Empty academy,Stars lost: first 2 walk away,0.5,,stars,

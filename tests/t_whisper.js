@@ -26,10 +26,10 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     await page.evaluate(() => { nextDay(); lastKey = ''; render(); $('side').dataset.tab = 'cats'; });
     await page.waitForTimeout(1300);
     const c = await page.evaluate(() => ({ on: whisperOn(), tile: $('b-whisper').textContent.replace(/\s+/g, ''), dis: $('b-whisper').disabled, dc: ($('dc') || {}).textContent || '', log: S.log.slice(0, 4).join(' / ') }));
-    ok(!c.on && /🪙500/.test(c.tile) && !c.dis, 'day 20: worn off, for sale again: ' + c.tile);
+    ok(!c.on && new RegExp('🪙' + (await page.evaluate(() => UPS.find(u => u.id === 'whisper').cost[0])) + '(?!\\d)').test(c.tile) && !c.dis, 'day 20: worn off, for sale again: ' + c.tile);
     ok(!/🔮/.test(c.dc), 'the profile no longer shows the odds');
     ok(/wore off/.test(c.log), 'the log says it wore off');
-    ok(await page.evaluate(() => { S.level = 5; return upPrice(UPS.find(u => u.id === 'whisper')) === 100 && buy('whisper') && whisperLeft() === 5; }), 'Level 5: 100 coins, lasts 5 days');
+    ok(await page.evaluate(() => { S.level = 5; return upPrice(UPS.find(u => u.id === 'whisper')) === LEVELS[5].prices.whisper && buy('whisper') && whisperLeft() === 5; }), 'Level 5: Level 5 price, lasts 5 days');
     ok(!errors.length, 'no page errors ' + errors.join(' | '));
     await browser.close();
   }

@@ -51,7 +51,11 @@ const lookOf=o=>o.pers+o.color+o.stripe+(o.dog?'dog':''); // V2: a character's c
 /* V2: Phill's characters in play (line + academy, practice cats too); a free one fits a new client by personality */
 const castInPlay=()=>new Set(S.queue.concat(S.slots.map(s=>s.cat).filter(Boolean)).map(o=>o.char).filter(Boolean));
 const freeCast=pers=>{const used=castInPlay();const f=Object.keys(CAST).filter(k=>CAST[k].pers===pers&&!used.has(k));return f.length?pick(f):null;};
-const freeClientArt=()=>{const used=new Set(S.queue.concat(S.slots.map(s=>s.cat).filter(Boolean)).map(o=>o.who).filter(Boolean));const f=CLIENT_ART.filter(k=>!used.has(k));return f.length?pick(f):null;};
+/* only Phill's characters (Phill 2026-11-30: no V1 drawings): a free character with this personality, else the one of them least in play right now */
+const inPlayCount=(k,f)=>S.queue.concat(S.slots.map(s=>s.cat).filter(Boolean)).filter(o=>o[f]===k).length;
+const leastUsed=(keys,f)=>{const n=keys.map(k=>inPlayCount(k,f)),m=Math.min(...n);return pick(keys.filter((k,i)=>n[i]===m));};
+const castFor=pers=>{const f=Object.keys(CAST).filter(k=>CAST[k].pers===pers);return leastUsed(f.length?f:Object.keys(CAST),'char');};
+const freeClientArt=()=>leastUsed(CLIENT_ART,'who'); // one of Phill's three clients: a free one, else the one least in line
 const castNames=()=>new Set(Object.values(CAST).map(c=>c.name)); // a character's name is only ever that character's: V1-drawn cats never borrow it
 /* every client cat on screen: waiting in line, or enrolled (not the starter cats, not mid-ceremony) */
 /* line clients who started texting the player on their own (still in line) */
@@ -89,14 +93,14 @@ function newOffer(){
   const st=stars(),[skin,shirt]=pick(PEOPLE),here=clientCats();let[color,stripe]=pick(COATS);
   /* a dog in a cat costume (never a twin) */
   const practice=S.slots.some(s=>s.cat&&s.cat.tutorial);let pers=pickPers(),twin=null;const dog=!practice&&tutDone()&&Math.random()<DOG.chance; // no dogs during practice: they start once Corner and Panela are done (Phill)
-  const lonely=S.day>=TWIN.fromDay&&!dog&&tutAt(5)?here.filter(x=>!x.reunited&&!twinOf(x)):[];
+  const lonely=S.day>=TWIN.fromDay&&!dog&&tutAt(5)?here.filter(x=>!x.dog&&!x.reunited&&!twinOf(x)):[];
   if(lonely.length&&Math.random()<TWIN.chance){twin=pick(lonely);({color,stripe,pers}=twin);}
   else{const taken=new Set(here.map(lookOf));for(let n=0;n<20&&taken.has(pers+color+stripe);n++)[color,stripe]=pick(COATS);} // no look-alikes by accident
   const french=tutAt(5)&&Math.random()<FRENCH.chance,taken=castNames(),names0=(french?FRENCH.names:NAMES).filter(n=>(!twin||n!==twin.name)&&!taken.has(n)),names=names0.length?names0:NAMES;
   /* V2: a free Phill character with this personality (twins copy their twin's look; French owners and dogs keep the V1 drawings) */
-  const char=twin?twin.char:(!french&&!dog?freeCast(pers):null),who=french?null:freeClientArt();
-  if(char&&!twin){color=CAST[char].dot;stripe=CAST[char].dot;}
-  const o={id:uid(),name:char&&!twin?CAST[char].name:pick(names),color,stripe,pers,days:daysFor(pers),skin,shirt,french,...(char?{char}:{}),...(who?{who}:{}),
+  const fresh1=twin||dog?null:freeCast(pers),char=twin?twin.char:dog?null:fresh1||castFor(pers),who=freeClientArt();
+  if(char&&!twin){color=CAST[char].dot;stripe=fresh1?CAST[char].dot:CAST[char].dot+'.'+uid();} // a second cat of the same character keeps its own look (never mistaken for a twin)
+  const o={id:uid(),name:fresh1&&!french?CAST[char].name:pick(names),color,stripe,pers,days:daysFor(pers),skin,shirt,french,...(char?{char}:{}),...(who?{who}:{}),
     fee:Math.round(feeFor(pers,french)*(twin?1+TWIN.feeBonus:1)),...(dog?{dog:true}:{})};
   /* dirty litter: the more stalls need cleaning, the likelier a new client smells it and lowers their price (that's the only effect) */
   const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smelled=true;o.fee=Math.max(10,Math.round(o.fee*(1-LITTER.smellFeeCut)));}
@@ -117,7 +121,7 @@ const readiness=c=>{const shown=odds(c)+PERS[c.pers].bias*.2+(c.jit||0);return M
 function fresh(){
   S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,whisper:0},ups4:true,grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients will start lining up soon.']};
-  S.slots=STARTERS.map(t=>({cat:newCat(t,true)}));
+  S.slots=[];STARTERS.forEach(t=>S.slots.push({cat:newCat({...t,char:castFor(t.pers)},true)}));
   S.tut={seen:{},stage:1};if(!tutDone())S.queue=[];else for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer()); // T1: nobody waiting outside yet
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
   S.slots.forEach(sl=>updateCue(sl.cat));return S;}
@@ -474,4 +478,8 @@ else if(S.tut.step!=null)S.tut={seen:{}}; // the first tutorial (one card after 
 else if(S.tut.done)S.tut={seen:{},practiceDone:true}; // finished or skipped the first tutorial: first-time cards from here on
 if(S.up&&S.up.whisper&&S.whisperUntil==null)S.whisperUntil=S.day+UPS.find(u=>u.id==='whisper').days; // saves from before the whisperer ran out: it lasts its full time from now
 if(S.tut&&S.tut.stage==null)S.tut.stage=S.tut.practiceDone||S.tut.off?6:1; // saves from before T1–T5: finished practice = done
+/* saves from before "only Phill's characters": every cat and client gets one (twins, by their shared look, get the same character) */
+{const by={},all=S.queue.concat(S.slots.map(s=>s.cat).filter(Boolean),S.alumni||[]);let ch=false;
+  all.forEach(o=>{if(!o.char&&!o.dog){const k=lookOf(o);o.char=by[k]||(by[k]=castFor(o.pers));ch=true;}});
+  S.queue.concat(S.alumni||[]).forEach(o=>{if(!o.who){o.who=freeClientArt();ch=true;}});if(ch)save();}
 checkLevel();

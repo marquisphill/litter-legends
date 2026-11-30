@@ -656,7 +656,7 @@ const PEOPLE=[['#8d5a3b','#3f7cc4'],['#e7b994','#e0607e'],['#5c3a24','#f2b134'],
 
 /* ===== V2: Phill's characters (art in v2/img, rig pivots in v2/img/parts.json → RIG below) =====
    Each cat is one character with its own name and personality. One of each can be in play at a time (twins copy the look);
-   when no free character fits a new client's personality, the cat uses the V1 drawing (Phill will send more art later).
+   when no free character fits a new client's personality, the one least in play repeats under another name (Phill 2026-11-30: no V1 drawings).
    dot = the cat's colour on its stall tag and the graduation wall. Names: Princess and Leek are Phill's; the rest are Claude's picks from NAMES.
    Tofu (cow) has no personality from Phill yet: Steady until he picks one. */
 const CAST={
@@ -667,5 +667,5 @@ const CAST={
   gremlin:{name:'Gizmo',pers:'gremlin',dot:'#8a8f98'},
   scaredy:{name:'Biscuit',pers:'scaredy',dot:'#7fa6e0'},
   cow:{name:'Tofu',pers:'steady',dot:'#3a3440'}};
-/* Phill's clients: each holds their own cat. One of each in line at a time; extra clients and French owners use the V1 drawing */
+/* Phill's clients: each holds their own cat. A free one first, else the one least in line (French owners too; no V1 drawings) */
 const CLIENT_ART=['dave','blueshirt','cardigan'];

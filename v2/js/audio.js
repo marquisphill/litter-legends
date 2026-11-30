@@ -55,10 +55,10 @@ const SOUNDS={
 /* background music: the composer's WAV exactly as delivered ("Main theme music_v4.wav": 16 bars at 90 BPM + a short quiet tail).
    It loops by starting a fresh copy every `loopSamples` (16 bars less a quarter beat, per Phill's ear), while the previous copy's tail
    is still ringing, so the ring-out overlaps the next downbeat like a continuous performance. Nothing is cut or mixed. */
-/* whisper version ("Main theme music_v4-WHISPER CLONE", Phill): the same track with a harmony melody. It starts with every copy of the
+/* whisper version ("Main theme music_v4-WHISPER CLONE_v2", Phill 2026-11-30; V1 keeps the first version): the same track with a harmony melody. It starts with every copy of the
    main theme on the same sample, muted; while the Cat whisperer is on the two crossfade (WHISPER_MUSIC in config.js), so the shared
    parts stay at one level and only the new melody comes in. Missing file: the main theme plays alone. */
-const MUSIC={file:'../music/main_theme.wav',whisper:'../music/main_theme_whisper.wav',loopSamples:1874250,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars (1,881,600) minus a quarter beat (7,350); by Phill's ear: 16 bars left a gap, half a beat early came in too soon (2026-11-29)
+const MUSIC={file:'../music/main_theme.wav',whisper:'../music/main_theme_whisper_v2.wav',loopSamples:1874250,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars (1,881,600) minus a quarter beat (7,350); by Phill's ear: 16 bars left a gap, half a beat early came in too soon (2026-11-29)
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},music:null,musicGain:null,mainGain:null,whisperGain:null,whisperOn:false,hush:0,duck:0,sfxBus:null,playing:{},settings:{muted:false,sfx:.8,music:.5}};
 try{Object.assign(Audio_.settings,JSON.parse(localStorage.getItem(AUDIO_KEY))||{})}catch(e){}

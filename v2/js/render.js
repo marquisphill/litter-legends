@@ -34,7 +34,7 @@ function openChatId(){if(lineChat&&S.queue.some(o=>o.id===lineChat))return lineC
 /* the chat on screen shows its owner talking about the lost twin: the player has now seen it. Reunite needs this for BOTH owners
    (a notification alone doesn't count; tapping it opens the chat, which does). Returns true when something new was heard */
 function hearTwin(){let got=false;const sh=sheetChat();for(const id of[openChatId(),sh&&sh.id]){const o=id&&who(id);
-  if(o&&!o.twinHeard&&twinOf(o)&&(o.chat||[]).some(m=>m.twin&&m.from==='owner')){o.twinHeard=true;got=true;}}if(got)save();return got;}
+  if(o&&!o.twinHeard&&twinOf(o)&&(o.chat||[]).some(m=>m.twin&&m.from==='owner')){o.twinHeard=true;got=true;if(canReunite(o))playSound('twins');}}if(got)save();return got;} // both owners heard: the Reunite button appears with Phill's "Twins spotted" sound
 function markUnread(o){if(openChatId()!==o.id)unread.set(o.id,(unread.get(o.id)||0)+1);}
 /* phones: the open chat fills the screen (null when there's none, or on bigger screens where it sits in the panel) */
 function sheetChat(){if(!stacked.matches&&!demoL())return null;const lc=lineChat&&S.queue.find(o=>o.id===lineChat);if(lc)return lc;const c=selCatObj();return view==='chat'&&c&&!c.tutorial?c:null;}
@@ -596,7 +596,7 @@ function arriveFeast(w){w.mode='demand';w.path=[];w.wait=0;w.el.classList.remove
 function clearDemand(w){if(w.dem){w.dem.remove();w.dem=null;}w.el.classList.remove('demanding','rushing');if(w.mode==='demand'||w.mode==='feast'){w.mode=null;w.wait=rand(.8,1.6);w.path=[];}}
 /* 👋 Shoo: everyone still running turns tail */
 function shoo(){if(!feast)return;for(const w of walkers.values())if(w.mode==='feast'){w.mode=null;w.el.classList.remove('rushing');w.wait=0;w.fast=true;
-  const p=randomFreePoint();w.path=findPath(w.x,w.y,p.x,p.y);floatAt(w.el,'💨',true);}stopSound('rush');endFeast();lastKey='';render();}
+  const p=randomFreePoint();w.path=findPath(w.x,w.y,p.x,p.y);floatAt(w.el,'💨',true);}stopSound('rush');playSound('shoo');endFeast();lastKey='';render();}
 function endFeast(){if(!feast)return;feast.zone.remove();if(feast.shoo)feast.shoo.remove();
   for(const w of walkers.values())if(w.mode==='feast'){w.mode=null;w.el.classList.remove('rushing');w.wait=0;w.path=[];}
   const h=walkers.get(feast.id);if(h&&!h.mode)h.wait=rand(.5,1.5);feast=null;}
@@ -610,7 +610,7 @@ function tantrum(w){const r=treatTantrum(w.id);clearDemand(w);if(!r)return;playS
   const i=S.slots.findIndex(s=>s.cat&&s.cat.id===w.id);if(i>=0){flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:r.back?'😾 −1 stage':'😾',bad:true});}lastKey='';setTimeout(render,0);}
 /* deadline pickups: the owner texts as they leave with the cat */
 function playGone(){while(GONE.length){const c=GONE.shift();if(lineChat===c.id)lineChat=null;unread.delete(c.id);
-  const[en]=c.french?pick(PICKUP.ownerFr):[pick(PICKUP.owner)];if(!calm())phoneNote(c,fill(en,{...c,days:c.due-c.start}),true,'complaint');}} // no texts during the tutorial
+  const[en]=c.french?pick(PICKUP.ownerFr):[pick(PICKUP.owner)];if(!calm())phoneNote(c,fill(en,{...c,days:c.due-c.start}),true,'complaint');else playSound('talk');}} // the phone vibrate plays every time (Phill, 2026-11-30); the text itself waits out the tutorial // no texts during the tutorial
 sceneLayout();renderDecor();
 
 /* ===== CLIENT TIPS (speech bubbles on the street) ===== */
@@ -693,7 +693,7 @@ function greetReturners(){if(greetT||busyMoment()||sinceCard()<CALM.quietSec*100
 function whyFor(kind,r,field,delta){if(r.mix)return r.mix==='good'?'Lost in translation 🍀':'Lost in translation 😬';
   if(field==='treats')return '🐟 Donation!';if(field==='prep')return '🏋️ Practicing at home';if(kind==='take')return '👍 Took their advice';
   if(kind==='haggle')return delta>0?'💰 Haggle worked':'😤 Pushed too hard';if(kind==='warm')return '😻 They loved that';if(kind==='brag')return '⭐ Reputation bonus';return delta>0?'Nice!':'Ouch';}
-function sendReply(id,kind){const o=who(id);if(!o||typing)return;(o.chat=o.chat||[]);lineTexted(o);
+function sendReply(id,kind){const o=who(id);if(!o||typing)return;playSound('chatsend');(o.chat=o.chat||[]);lineTexted(o);
   o.chat.push({from:'me',text:kind==='mid'?midSay(o):playerLine(o,kind)});save();typing=true;render();
   setTimeout(()=>{typing=false;const before={fee:o.fee,days:daysOf(o),treats:S.treats||0,prep:Math.round(headStart(o).p*100)};const r=reply(id,kind);if(!r||!who(id)){render();return;}
     const now={fee:o.fee,days:daysOf(o),treats:S.treats||0,prep:enrolled(o)?before.prep:Math.round(headStart(o).p*100)},field=['fee','days','treats'].find(f=>now[f]!==before[f])||(now.prep>before.prep?'prep':null);
@@ -1041,7 +1041,7 @@ document.addEventListener('click',e=>{
   else if(a==='modal'){showModal(b.dataset.m);return;}
   else if(a==='mute'){setMuted(!Audio_.settings.muted);syncMute();return;}
   else if(a==='close'){closeModal();return;}
-  else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;syncReset();selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';doorPage=false;rushing=null;lateUntil=0;
+  else if(a==='reset'){if(resetArm>Date.now()){playSound('reset');fresh();shownGrads=null;celebrating.clear();resetArm=0;syncReset();selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';doorPage=false;rushing=null;lateUntil=0;
       camLock=null;camOut();endFeast();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();if(w.dem)w.dem.remove();endUse(w);clearTimeout(w.escT);}walkers.clear();GONE.length=0;
       /* and everything else that floats over the academy: loose dogs, the speech bubble, an owner's text, queued celebrations */
       for(const d of [...dogs])dogGone(d);hushOff();tutHide();tutDoor=false;tutPending=null;tutLast=Date.now();STARUP.length=0;document.querySelectorAll('.starup,.floatlabel').forEach(e=>e.remove());save();closeModal();}
@@ -1054,7 +1054,13 @@ setInterval(()=>{if(document.hidden||tutPause()||S.over)return;maybeEscape(); //
   {const gone=lineLeaveTick();const was=S.queue.some(q=>q.final&&q.leaveSec===LINE_TALK.walkSec-1);if(gone.length){for(const q of gone){if(lineChat===q.id)lineChat=null;if(selClient===q.id)selClient=null;}lastKey='';render();}
     else if(was){playSound('lineleave');lastKey='';render();}else if(S.queue.some(q=>q.backSec!=null))live();}
   tick++;if(tick<CFG.secPerHour)return;tick=0;
-  S.hour++;{const wk=hourTick();if(wk)walkOff(wk);}{const n=S.queue.filter(q=>q.leaveSec!=null).length;lineQuietTick();if(S.queue.filter(q=>q.leaveSec!=null).length>n){playSound('lineleave');lastKey='';render();}}if(S.hour>=24){S.hour=0;nextDay();lateNews();render();}else{save();live();}},1000);
+  S.hour++;{const wk=hourTick();if(wk)walkOff(wk);}{const n=S.queue.filter(q=>q.leaveSec!=null).length;lineQuietTick();if(S.queue.filter(q=>q.leaveSec!=null).length>n){playSound('lineleave');lastKey='';render();}}if(S.hour>=24){S.hour=0;const was=dayMarks();nextDay();daySounds(was);lateNews();render();}else{save();live();}},1000);
+/* what the new day's sounds compare against: which academy cats still had more than 5 days left, and whether the floor was clean */
+const dayMarks=()=>({calm:S.slots.map(s=>s.cat).filter(c=>c&&!c.graduating&&daysLeft(c)!=null&&daysLeft(c)>5).map(c=>c.id),litter:!!(S.event&&S.event.type==='litter')});
+/* deadline almost up: a cat's days left just turned red (5 or fewer); litter just got tracked across the floor (Phill, 2026-11-30) */
+function daySounds(was){playSound('newday'); // every morning, right as the new day begins (Phill, 2026-11-30)
+  if(S.slots.some(s=>s.cat&&was.calm.includes(s.cat.id)&&daysLeft(s.cat)<=5))playSound('deadline');
+  if(!was.litter&&S.event&&S.event.type==='litter')playSound('littertrack');}
 /* day 100: the cats are old pros. Every 100 days: ⚡ Rush day for a couple of cats */
 function lateNews(){let news='';
   if(lateGame()&&!S.lateShown){S.lateShown=true;log(`🌟 Day ${LATE.day}! Your cats are old pros now: they learn ${LATE.grow}× faster.`);news=`🌟 Day ${S.day}: pros!`;}

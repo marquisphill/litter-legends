@@ -1016,7 +1016,7 @@ document.addEventListener('click',e=>{
   else if(a==='modal'){showModal(b.dataset.m);return;}
   else if(a==='mute'){setMuted(!Audio_.settings.muted);syncMute();return;}
   else if(a==='close'){closeModal();return;}
-  else if(a==='reset'){if(resetArm>Date.now()){fresh();shownGrads=null;celebrating.clear();resetArm=0;syncReset();selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';doorPage=false;rushing=null;lateUntil=0;
+  else if(a==='reset'){if(resetArm>Date.now()){playSound('reset');fresh();shownGrads=null;celebrating.clear();resetArm=0;syncReset();selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';doorPage=false;rushing=null;lateUntil=0;
       camLock=null;camOut();endFeast();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();if(w.dem)w.dem.remove();endUse(w);clearTimeout(w.escT);}walkers.clear();GONE.length=0;
       /* and everything else that floats over the academy: loose dogs, the speech bubble, an owner's text, queued celebrations */
       for(const d of [...dogs])dogGone(d);hushOff();tutHide();tutDoor=false;tutPending=null;tutLast=Date.now();STARUP.length=0;document.querySelectorAll('.starup,.floatlabel').forEach(e=>e.remove());save();closeModal();}
@@ -1029,7 +1029,12 @@ setInterval(()=>{if(document.hidden||tutPause()||S.over)return;maybeEscape(); //
   {const gone=lineLeaveTick();const was=S.queue.some(q=>q.final&&q.leaveSec===LINE_TALK.walkSec-1);if(gone.length){for(const q of gone){if(lineChat===q.id)lineChat=null;if(selClient===q.id)selClient=null;}lastKey='';render();}
     else if(was){playSound('lineleave');lastKey='';render();}else if(S.queue.some(q=>q.backSec!=null))live();}
   tick++;if(tick<CFG.secPerHour)return;tick=0;
-  S.hour++;{const wk=hourTick();if(wk)walkOff(wk);}{const n=S.queue.filter(q=>q.leaveSec!=null).length;lineQuietTick();if(S.queue.filter(q=>q.leaveSec!=null).length>n){playSound('lineleave');lastKey='';render();}}if(S.hour>=24){S.hour=0;nextDay();lateNews();render();}else{save();live();}},1000);
+  S.hour++;{const wk=hourTick();if(wk)walkOff(wk);}{const n=S.queue.filter(q=>q.leaveSec!=null).length;lineQuietTick();if(S.queue.filter(q=>q.leaveSec!=null).length>n){playSound('lineleave');lastKey='';render();}}if(S.hour>=24){S.hour=0;const was=dayMarks();nextDay();daySounds(was);lateNews();render();}else{save();live();}},1000);
+/* what the new day's sounds compare against: which academy cats still had more than 5 days left, and whether the floor was clean */
+const dayMarks=()=>({calm:S.slots.map(s=>s.cat).filter(c=>c&&!c.graduating&&daysLeft(c)!=null&&daysLeft(c)>5).map(c=>c.id),litter:!!(S.event&&S.event.type==='litter')});
+/* deadline almost up: a cat's days left just turned red (5 or fewer); litter just got tracked across the floor (Phill, 2026-11-30) */
+function daySounds(was){if(S.slots.some(s=>s.cat&&was.calm.includes(s.cat.id)&&daysLeft(s.cat)<=5))playSound('deadline');
+  if(!was.litter&&S.event&&S.event.type==='litter')playSound('littertrack');}
 /* day 100: the cats are old pros. Every 100 days: ⚡ Rush day for a couple of cats */
 function lateNews(){let news='';
   if(lateGame()&&!S.lateShown){S.lateShown=true;log(`🌟 Day ${LATE.day}! Your cats are old pros now: they learn ${LATE.grow}× faster.`);news=`🌟 Day ${S.day}: pros!`;}

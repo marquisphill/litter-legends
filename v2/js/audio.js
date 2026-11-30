@@ -14,7 +14,10 @@ const SOUNDS={
   happytext:{file:'../sounds/happy_text.wav',vol:.6}, // an owner texts and is NOT upset (praise, advice, gifts, golden advice, twin talk, hellos, thanks): "soft chime phone message (positive).wav"
   chatsend:{file:'../sounds/chat_send.wav',vol:.6}, // you send a chat reply (any reply chip or the safe reply): "You send a chat reply.wav", byte-identical (2026-11-30)
   twins:{file:'../sounds/twins_spotted.wav',vol:.6}, // twins spotted: the Reunite button appears (both owners have brought up the lost twin): "Twins spotted - Reunite button appears.wav", byte-identical (2026-11-30)
-  shoo:{file:'../sounds/shoo.wav',vol:.6}, // the treat rush's 👋 Shoo! button: "Shoo! button.wav", byte-identical (2026-11-30)
+  shoo:{file:'../sounds/shoo.wav',vol:.6},
+  deadline:{file:'../sounds/deadline_red.wav',vol:.6}, // deadline almost up: a cat's days left turn red (5 or fewer) at the start of a day: "Deadline almost up (days turn red).wav", byte-identical (2026-11-30)
+  littertrack:{file:'../sounds/litter_tracked.wav',vol:.6}, // trouble: litter gets tracked across the floor: "Trouble -  litter tracked across the floor.wav", byte-identical (2026-11-30)
+  reset:{file:'../sounds/reset_game.wav',vol:.6,restartMusic:true}, // the final Reset tap: the main theme stops at once, this plays, and when it ends the theme starts again from the top: "Reset game.wav", byte-identical (Phill, 2026-11-30) // the treat rush's 👋 Shoo! button: "Shoo! button.wav", byte-identical (2026-11-30)
   treat:{file:'../sounds/give_treat.wav',vol:.6},     // giving a treat (file used exactly as delivered)
   poof:{file:'../sounds/poof.wav',vol:.6},           // a cat is expelled (dust poof): "A cat is expelled (dust poof).wav", byte-identical (2026-11-29)
   notreats:{file:'../sounds/no_treats.wav',vol:.6},   // clicked Give treat with no treats and not enough coins
@@ -84,11 +87,17 @@ function startMusic(buf,fileRate,wbuf){if(Audio_.music)return;
   const ctx=Audio_.ctx,period=MUSIC.loopSamples/(fileRate||44100);let next=ctx.currentTime+.05;
   const bus=g=>{const n=ctx.createGain();n.gain.value=g;n.connect(Audio_.musicGain);return n;};
   Audio_.mainGain=bus(1);if(wbuf)Audio_.whisperGain=bus(0);
-  const play=(b,out)=>{const src=ctx.createBufferSource();src.buffer=b;src.connect(out);src.start(next);};
+  const srcs=new Set(),play=(b,out)=>{const src=ctx.createBufferSource();src.buffer=b;src.connect(out);src.start(next);srcs.add(src);src.onended=()=>srcs.delete(src);};
   const pump=()=>{syncWhisper();while(next<ctx.currentTime+1.5){play(buf,Audio_.mainGain);if(wbuf)play(wbuf,Audio_.whisperGain);next+=period;}};
-  pump();Audio_.music={buffer:buf,whisper:wbuf||null,period,timer:setInterval(pump,250)};
+  pump();Audio_.music={buffer:buf,whisper:wbuf||null,rate:fileRate,srcs,timer:setInterval(pump,250)};
 }
 /* crossfade main ↔ whisper version when the Cat whisperer starts or runs out (checked 4 times a second) */
+/* stop the theme now (every copy); returns what's needed to start it again from the top */
+function stopMusic(){const m=Audio_.music;if(!m)return null;clearInterval(m.timer);for(const s of m.srcs)try{s.stop();}catch(e){}
+  for(const g of[Audio_.mainGain,Audio_.whisperGain])if(g)g.disconnect();Audio_.music=null;Audio_.whisperGain=null;Audio_.whisperOn=false;return m;}
+/* a sound marked restartMusic (Reset game): the theme stops at once and starts over from the top when the sound ends */
+function restartMusic(player){const m=stopMusic();if(!m)return;let done=false;const go=()=>{if(done)return;done=true;startMusic(m.buffer,m.rate,m.whisper);};
+  if(!player)go();else{player.addEventListener('ended',go);player.addEventListener('error',go);}}
 function syncWhisper(){const w=Audio_.whisperGain;if(!w)return;
   const on=typeof whisperOn==='function'&&!!S&&whisperOn();if(on===Audio_.whisperOn)return;Audio_.whisperOn=on;
   const t=Audio_.ctx.currentTime,len=on?WHISPER_MUSIC.fadeIn:WHISPER_MUSIC.fadeOut;
@@ -99,16 +108,17 @@ function syncMusicVolume(){if(!Audio_.musicGain)return;const s=Audio_.settings;
 document.addEventListener('visibilitychange',()=>{const c=Audio_.ctx;if(!c)return;document.hidden?c.suspend():c.resume();});
 let SOUND_CALLS=0; // counts playSound calls, so a button press can tell whether it already made a sound
 function playSound(name){SOUND_CALLS++;
-  const s=SOUNDS[name];if(!s||Audio_.settings.muted)return;
-  const vol=s.vol*Audio_.settings.sfx;if(vol<=0)return;
+  const s=SOUNDS[name];if(!s)return;
+  const vol=s.vol*Audio_.settings.sfx;
+  if(Audio_.settings.muted||vol<=0){if(s.restartMusic)restartMusic(null);return;} // sound off: the theme still starts over from the top
   const ctx=Audio_.ctx,buf=Audio_.buffers[name];
   if(ctx&&buf){if(ctx.state==='suspended')ctx.resume();
     const src=ctx.createBufferSource(),g=ctx.createGain();
     src.buffer=buf;src.playbackRate.value=1+(Math.random()*2-1)*(s.wobble||0);g.gain.value=vol;
     let head=src;if(s.eq)for(const f of eqFilters(ctx,s.eq)){head.connect(f);head=f;} // tone boost at playback only
-    head.connect(g).connect(s.duckSfx||!Audio_.sfxBus?ctx.destination:Audio_.sfxBus);if(s.hushMusic)hushMusic(src);if(s.duckSfx)duckSfx(src);src.start();track(name,{src,g});return;}
+    head.connect(g).connect(s.duckSfx||!Audio_.sfxBus?ctx.destination:Audio_.sfxBus);if(s.hushMusic)hushMusic(src);if(s.restartMusic)restartMusic(src);if(s.duckSfx)duckSfx(src);src.start();track(name,{src,g});return;}
   {try{ // engine not ready yet (first press) or file couldn't be decoded
-    const a=new Audio(s.file);a.volume=Math.min(1,vol*(Audio_.duck>0&&!s.duckSfx?SFX_DUCK:1));const endD=s.duckSfx?duckSfx(a):()=>{},end=s.hushMusic?hushMusic(a):()=>{};a.play().catch(()=>{end();endD();});track(name,{a});}catch(e){}}
+    const a=new Audio(s.file);a.volume=Math.min(1,vol*(Audio_.duck>0&&!s.duckSfx?SFX_DUCK:1));const endD=s.duckSfx?duckSfx(a):()=>{},end=s.hushMusic?hushMusic(a):()=>{};if(s.restartMusic)restartMusic(a);a.play().catch(()=>{end();endD();});track(name,{a});}catch(e){}}
 }
 /* a playback tone boost (STAR_EQ): a peaking bump in the mids and a high shelf; the file itself is untouched */
 function eqFilters(ctx,e){const m=ctx.createBiquadFilter();m.type='peaking';m.frequency.value=e.midHz;m.gain.value=e.midDb;m.Q.value=e.midQ;

@@ -37,5 +37,26 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
   await page.waitForTimeout(600);
   s = await page.evaluate(() => _sounds.join(','));
   ok(/\btalk\b/.test(s), `during the tutorial (no text shown) the vibrate still plays (${s})`);
+  // a new day: a cat's days turn red → "deadline"; litter tracked across the floor → "littertrack"
+  await page.evaluate(() => { S.tut.stage = 6; const c = S.slots.find(x => x.cat && !x.cat.tutorial).cat; c.due = S.day + 6; S.event = null; S.nextEvt = S.day + 1; CFG.lidChance = 0; _sounds.length = 0;
+    S.hour = 23; tick = CFG.secPerHour - 1; });
+  await page.waitForTimeout(1300);
+  s = await page.evaluate(() => _sounds.join(','));
+  ok(/\bdeadline\b/.test(s), `a cat drops to 5 days left at the new day: "deadline" plays (${s})`);
+  ok(/\blittertrack\b/.test(s) && await page.evaluate(() => S.event && S.event.type === 'litter'), `litter gets tracked across the floor: "littertrack" plays (${s})`);
+  await page.evaluate(() => { _sounds.length = 0; S.nextEvt = S.day + 99; S.hour = 23; tick = CFG.secPerHour - 1; });
+  await page.waitForTimeout(1300);
+  s = await page.evaluate(() => _sounds.join(','));
+  ok(!/deadline|littertrack/.test(s), `next day (already red, litter still there): neither plays again (${s})`);
+  // reset: the final tap plays "reset"
+  await page.evaluate(() => { _sounds.length = 0; resetArm = Date.now() + 5000; const t = document.createElement('button'); t.dataset.act = 'reset'; document.body.appendChild(t); t.click(); t.remove(); });
+  s = await page.evaluate(() => _sounds.join(','));
+  ok(s === 'reset', `the final Reset tap plays "reset" (no click on top): ${s}`);
+  // the theme stops right away and starts over from the top when the reset sound ends (real audio engine)
+  const m = await page.evaluate(async () => { startAudio(); for (let k = 0; k < 60 && !Audio_.music; k++) await new Promise(r => setTimeout(r, 250));
+    if (!Audio_.music) return { started: false }; const old = Audio_.music, et = new EventTarget(); restartMusic(et);
+    const stopped = !Audio_.music && old.srcs.size >= 0; et.dispatchEvent(new Event('ended'));
+    return { started: true, stopped, again: !!Audio_.music && Audio_.music !== old, fresh: Audio_.music && Audio_.music.srcs.size > 0 }; });
+  ok(m.started && m.stopped && m.again && m.fresh, 'Reset: the theme stops at once and a fresh copy starts when the reset sound ends ' + JSON.stringify(m));
   ok(!errors.length, 'no page errors ' + errors.join(' | '));
   await browser.close(); } })();

@@ -1454,3 +1454,89 @@ html.demo .stackmain .v2card .advance.nap{font-size:14px!important;line-height:1
   html.demo .stackmain .v2card .cue .odds .wp{font-size:20px}
 }
 @media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5){html.demo .stackmain .v2card .cue{right:calc(50% + 12px)}}
+/* ===== UI SKIN (Phill 2026-11-30, approved mock): the ChatGPT style board look: plum outlines, cream/gold faces with a glossy top,
+   lavender label bands, notched gold star ribbon, awning shop tiles, lavender page. Layered over everything above. ===== */
+:root{--ol:#3c1a4f;--olw:2.5px;--ring:inset 0 0 0 var(--olw) var(--ol);--cream:#fff6ec;--cream2:#feebdb;--lav:#d1b6da;--lavdk:#a77cc0;--gold-f:#fec854;--gold-l:#ea911e;
+  --ink:#3c2448;--soft:#9a7fa8;--blue3:#8a4f9c;--blue:#c9a6dd;--blue2:#a77cc0;--paper:#fffaf3;--paper2:#fdf0e4;--line:#ead8ee;--sky:#e7dcef;--sky2:#d9cbe6;
+  --gloss:radial-gradient(closest-side,rgba(255,255,255,.85),rgba(255,255,255,.35) 60%,rgba(255,255,255,0)) no-repeat 50% 3px/calc(100% - 14px) 40%}
+html body{background:linear-gradient(#d3c7df,#c4b6d3)!important}
+.paperbg{display:none}
+/* panels */
+html body .hud,html body .pane,html body .catpane,html body #chatsheet,html body .sheetback>*{background:var(--cream)!important;border-color:var(--ol)!important;box-shadow:var(--ring),0 3px 0 rgba(60,26,79,.22)!important}
+html body .yardwrap{outline:3px solid var(--ol);outline-offset:-1px}
+/* stars ribbon: swallowtail 9-slice */
+html body #stars.stat.stars{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+  border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40' viewBox='0 0 120 40'%3E%3Cpath d='M2 3 H118 L108 20 L118 37 H2 L12 20 Z' fill='%23fdd075' stroke='%233c1a4f' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M14 7 H106' stroke='%23fff3c4' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M13 33 H107' stroke='%23e9a93a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 18 22 fill/14px 18px stretch!important;color:var(--ol)!important}
+html body .hstar>svg path{fill:#fff6e6;stroke:var(--ol);stroke-width:9}
+html body .hstar.on>svg path,html body .hfill svg path{fill:#ffc51c;stroke:var(--ol);stroke-width:9;filter:none}
+html body .snext b{color:var(--ol)}
+/* generic button recipe */
+html body .iconbtn,html body .hudrow:not(.icons) .stat,html body .tabs button,html body .up,html body .qr,html body .contract,html body .stackcard,html body .pick,html body .camlock,html body .expel,html body .treat,html body .advance,html body .seg,html body .doorbar{
+  border-color:var(--ol)!important;background:var(--gloss),var(--cream2)!important;box-shadow:var(--ring),inset 0 -3px 0 #f1cdb0,0 2px 0 rgba(60,26,79,.25)!important;color:var(--ink)!important}
+html body .iconbtn:active,html body .tabs button:active,html body .up:active,html body .qr:active,html body .treat:active{transform:translateY(2px);box-shadow:var(--ring),inset 0 -1px 0 #f1cdb0!important}
+/* chips */
+html body .hudrow:not(.icons) .stat{background:var(--gloss),#fee8d2!important}
+html body .dayclock{background:#f1d9c4!important}html body #dayfill{background:var(--gold-l)!important}
+/* tabs: cream with lavender label band */
+html body .tabs button{background:var(--gloss),linear-gradient(to top,var(--lav) 0 40%,var(--cream2) 40%)!important;box-shadow:var(--ring),0 2px 0 rgba(60,26,79,.25)!important}
+html body .tabs button[aria-pressed=true],html body .tabs button.on{box-shadow:inset 0 0 0 3px #fdc834,0 2px 0 rgba(60,26,79,.25)!important}
+html body .tabs button span{font-weight:700;color:var(--ol)}
+html body .badge,html body .tabs .badge{background:var(--coral)!important;box-shadow:0 0 0 2px var(--ol)!important;border:0}
+/* advance + treat */
+html body .advance{background:radial-gradient(closest-side,rgba(255,255,255,.9),rgba(255,255,255,.4) 60%,rgba(255,255,255,0)) no-repeat 50% 4px/calc(100% - 24px) 38%,linear-gradient(#ffd668,#fbbd45)!important;box-shadow:var(--ring),inset 0 -6px 0 var(--gold-l),0 3px 0 rgba(60,26,79,.28)!important;color:var(--ol)!important}
+html body .advance:active{transform:translateY(3px);box-shadow:var(--ring),inset 0 -3px 0 var(--gold-l)!important;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,0)) no-repeat 14px 4px/calc(100% - 28px) 30%,#f5b244!important}
+html body .advance.nap,html body .advance:disabled{background:var(--gloss),#e4dbe8!important;box-shadow:var(--ring),inset 0 -4px 0 #c6b6cf!important;color:#7d6a8a!important}
+html body .treat{background:var(--gloss),#fde5da!important;box-shadow:var(--ring),inset 0 -5px 0 #e7a9cf,0 3px 0 rgba(60,26,79,.25)!important;color:var(--blue3)!important}
+/* profile */
+html body .v2card .portrait,html body .portrait{background:linear-gradient(to top,#f3e6f7 0 22%,#e2c9ee 22%)!important;border-color:var(--ol)!important;box-shadow:var(--ring),0 2px 0 rgba(60,26,79,.22)!important}
+html body .tag{background:#efdff5!important;color:var(--blue3)!important;box-shadow:inset 0 0 0 1.5px var(--lavdk)}
+html body .v2card .pips li,html body .pips li{background:var(--cream)!important;box-shadow:inset 0 0 0 2px var(--ol)!important;color:#b9a5c4!important}
+html body .v2card .pips li.done,html body .pips li.done{background:#c9a6dd!important;color:#fff!important}
+html body .v2card .pips li.now,html body .pips li.now{background:linear-gradient(#ffd668,#fbbd45)!important;color:var(--ol)!important;box-shadow:inset 0 0 0 2px var(--ol),inset 0 -3px 0 var(--gold-l)!important}
+html body .camlock,html body .expel{background:var(--gloss),var(--cream)!important}
+html body .camlock.on{background:var(--gloss),#fdd075!important}
+html body #dd{background:var(--cream)!important;border-color:var(--ol)!important}
+html body .contract{background:var(--gloss),#fff1c9!important;box-shadow:var(--ring),inset 0 -3px 0 #f2c86a,0 2px 0 rgba(60,26,79,.25)!important}
+/* shop tile: awning stripes + lavender band */
+html body .up{background:repeating-linear-gradient(90deg,#e57fb3 0 12px,#fff4f8 12px 24px) top/100% 7px no-repeat,linear-gradient(to top,var(--lav) 0 30%,var(--cream2) 30%)!important}
+html body .up:disabled,html body .up.off{filter:saturate(.4) opacity(.75)}
+html body .stackcard.sel,html body .pick.sel,html body .seg.on{box-shadow:inset 0 0 0 3px #fdc834,0 2px 0 rgba(60,26,79,.25)!important}
+html body .seg.chat.on{background:var(--gloss),#8ec5f0!important}
+html body .qr.mid{background:var(--gloss),#e6f2fc!important}
+html body h2,html body .sheet h2{color:var(--ol)!important}
+/* contracts cards */
+html body .door{border-color:var(--ol)!important;background:var(--cream2)!important;box-shadow:var(--ring),inset 0 -3px 0 #f1cdb0,0 2px 0 rgba(60,26,79,.25)!important}
+html body .door.sel{box-shadow:inset 0 0 0 3px #fdc834,0 2px 0 rgba(60,26,79,.25)!important}
+html body .door .take{border-color:var(--ol)!important;background:var(--gloss),linear-gradient(#ffd668,#fbbd45)!important;box-shadow:var(--ring),inset 0 -3px 0 var(--gold-l)!important;color:var(--ol)!important}
+html body .door .take:disabled{background:var(--gloss),#e4dbe8!important;box-shadow:var(--ring),inset 0 -3px 0 #c6b6cf!important;color:#8d7a98!important}
+html body .door .talkbtn{border-color:var(--ol)!important;background:var(--gloss),#8ec5f0!important;box-shadow:var(--ring),inset 0 -3px 0 #5d9fd6!important}
+html body .pane,html body .catpane{border-radius:20px!important}html body .pane:has(>.doorbar){border:0!important;background:none!important;box-shadow:none!important}
+/* cat list row (🐱 button, Follow / Reunite / Expel, face boxes) */
+html body .catrow .catsbtn,html body .catrow .rowbtn{border-color:var(--ol)!important;background:var(--gloss),var(--cream2)!important;box-shadow:var(--ring),inset 0 -3px 0 #f1cdb0,0 2px 0 rgba(60,26,79,.25)!important;color:var(--ol)!important;font-weight:700}
+html body .catrow .catsbtn{background:var(--gloss),linear-gradient(#ffd668,#fbbd45)!important;box-shadow:var(--ring),inset 0 -3px 0 var(--gold-l),0 2px 0 rgba(60,26,79,.25)!important}
+html body .catrow .catsbtn b{font-size:11px;background:#8a4f9c!important;box-shadow:0 0 0 2px var(--ol)!important}
+html body .catrow .catsbtn.on{box-shadow:var(--ring),inset 0 2px 0 var(--gold-l)!important;transform:translateY(2px)}
+html body .catrow .rowbtn.reunitebtn{background:var(--gloss),#f9c6dc!important;box-shadow:var(--ring),inset 0 -3px 0 #e98fb8,0 2px 0 rgba(60,26,79,.25)!important}
+html body .catrow .rowbtn.camlock.on{background:var(--gloss),#fdd075!important;box-shadow:var(--ring),inset 0 -3px 0 var(--gold-l)!important}
+html body .catrow .rowbtn.expel.armed{background:var(--gloss),var(--coral)!important;color:#fff!important}
+html body .catrow .rowsep{background:var(--lav)!important}
+html body .catface{border-color:var(--ol)!important;background:#c58dd4!important;box-shadow:var(--ring),0 2px 0 rgba(60,26,79,.3)!important}
+html body .catface i{background:var(--cream)!important;color:var(--ol)!important;border-top:2px solid var(--ol)}
+html body .catface.sel{box-shadow:var(--ring),0 0 0 3px #fdc834,0 2px 0 rgba(60,26,79,.3)!important}
+html body .catface.dot::after{background:var(--coral)!important;box-shadow:0 0 0 2px var(--ol)!important}
+
+/* icons (icons.js swaps every emoji for one): the picture sits in the text line; the hidden emoji is for screen readers */
+i.eico{position:relative;display:inline-block;font-style:normal;line-height:0;vertical-align:-.28em}
+i.eico .emo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+i.eico img{height:1.25em;width:auto;display:block}
+html body .tabs .ne .eico img{height:26px}html body .tabs .ne .eico{vertical-align:0}
+html body .catrow .catsbtn .eico img{height:28px}
+html body .hudrow.icons .iconbtn .eico img{height:20px}
+html body .stat .eico img{height:22px}html body .stat .eico{vertical-align:-.3em}
+html body .up .ico .eico img{height:20px}html body .up .ico .eico{vertical-align:0}html body .up .cost .eico img{height:1.05em}html body .up .cost .eico{vertical-align:-.18em}
+html body #gradbtn .eico img{height:16px}html body #gradbtn .eico,html body .up .eico{vertical-align:0;margin-block:-.2em}
+html body .qr .eico img{height:22px}
+html body .catface u .eico img{height:13px}
+html body .rowbtn .eico img{height:20px}
+html body [data-m="help"]{font-size:0!important;background:var(--gloss),url(../img/ui/icons/icon_help@3x.png) center/22px no-repeat,var(--cream2)!important}
+html body .snext .eico img{height:.95em}html body .snext .eico{vertical-align:-.12em}html body .sh-head .eico img,html body h2 .eico img{height:1em}

@@ -1,7 +1,7 @@
 // the academy rating in the HUD: five drawn stars (no emoji), the next one filling up, and how many graduates the next star needs
 const { open, setup, audit, OUT } = require('./lib');
 const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
-const read = page => page.evaluate(() => ({ text: $('stars').textContent.replace(/\s+/g, ' ').trim(), visText: $('stars').innerText.replace(/\s+/g, ' ').trim(), on: document.querySelectorAll('#stars .hstar.on').length,
+const read = page => page.evaluate(() => ({ text: $('stars').textContent.replace(/\s+/g, ' ').trim(), visText: $('stars').innerText.replace(/\s+/g, ' ').replace(/★ /g, '★').trim(), on: document.querySelectorAll('#stars .hstar.on').length,
   svgs: document.querySelectorAll('#stars .hstar>svg').length, fill: (document.querySelector('#stars .hfill') || {}).style ? document.querySelector('#stars .hfill').style.clipPath : '', label: $('stars').getAttribute('aria-label') }));
 const set = (page, rep) => page.evaluate(r => { S.rep = r; live(); }, rep);
 (async () => {

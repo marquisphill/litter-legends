@@ -329,8 +329,8 @@ function live(){for(const t of document.querySelectorAll('.backtimer')){const q=
   $('day').textContent=S.day;$('treatcount').textContent=S.treats||0;$('clock').textContent=clockLabel(S.hour);$('coins').textContent=coinHold?Math.min(S.coins,lastCoins):S.coins;
   starBar(st);if(shownGrads===null)shownGrads=S.grads.length;$('gradcount').textContent=shownGrads;
   const sel=S.slots.find(s=>s.cat&&s.cat.id===selCat),c=sel&&sel.cat;
-  if(c){const ce=$('dc');if(ce){const h=c.blocked?'🚽 Lid down':whisperOn()?`${readyPill(c)} <span class="odds"><span class="wp">🔮 ${Math.round(odds(c)*100)}%</span> · <span class="wd">⏳ ${plural(whisperLeft(),'day')}</span></span>`:'';if(ce.innerHTML!==h)ce.innerHTML=h;}
-    const d=$('dd');if(d&&!c.tutorial){const h=ddHTML(c);if(d.innerHTML!==h)d.innerHTML=h;d.classList.toggle('late',daysLeft(c)<=5);}
+  if(c){const ce=$('dc');if(ce){const h=c.blocked?'🚽 Lid down':whisperOn()?`${readyPill(c)} <span class="odds"><span class="wp">🔮 ${Math.round(odds(c)*100)}%</span> · <span class="wd">⏳ ${plural(whisperLeft(),'day')}</span></span>`:'';if(ce.dataset.h!==h){ce.dataset.h=h;ce.innerHTML=h;}}
+    const d=$('dd');if(d&&!c.tutorial){const h=ddHTML(c);if(d.dataset.h!==h){d.dataset.h=h;d.innerHTML=h;}d.classList.toggle('late',daysLeft(c)<=5);}
     const t=$('dt');if(t){const st=S.treats||0,empty=!st&&S.coins<CFG.treatCost;const lb=$('dtl');lb.className='tcost '+(st?'free':empty?'out':'paid');lb.textContent=st?`FREE · ${st} left`:empty?'Out of treats':`Costs ${CFG.treatCost} 🪙`;
       t.classList.toggle('empty',empty);t.setAttribute('aria-label',empty?'Give treat: no treats left and not enough coins':'Give treat');}
     const pe=$('portrait');if(pe){const r=c.graduating?1:c.blocked?0:readiness(c);pe.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');

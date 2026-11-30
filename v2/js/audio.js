@@ -15,6 +15,7 @@ const SOUNDS={
   chatsend:{file:'../sounds/chat_send.wav',vol:.6}, // you send a chat reply (any reply chip or the safe reply): "You send a chat reply.wav", byte-identical (2026-11-30)
   twins:{file:'../sounds/twins_spotted.wav',vol:.6}, // twins spotted: the Reunite button appears (both owners have brought up the lost twin): "Twins spotted - Reunite button appears.wav", byte-identical (2026-11-30)
   shoo:{file:'../sounds/shoo.wav',vol:.6},
+  newday:{file:'../sounds/new_day.wav',vol:.6}, // every morning, right when a new day begins: "A new day starts.wav", byte-identical (Phill, 2026-11-30)
   deadline:{file:'../sounds/deadline_red.wav',vol:.6}, // deadline almost up: a cat's days left turn red (5 or fewer) at the start of a day: "Deadline almost up (days turn red).wav", byte-identical (2026-11-30)
   littertrack:{file:'../sounds/litter_tracked.wav',vol:.6}, // trouble: litter gets tracked across the floor: "Trouble -  litter tracked across the floor.wav", byte-identical (2026-11-30)
   reset:{file:'../sounds/reset_game.wav',vol:.6,restartMusic:true}, // the final Reset tap: the main theme stops at once, this plays, and when it ends the theme starts again from the top: "Reset game.wav", byte-identical (Phill, 2026-11-30) // the treat rush's 👋 Shoo! button: "Shoo! button.wav", byte-identical (2026-11-30)

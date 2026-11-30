@@ -59,7 +59,7 @@ Buy the Cat whisperer,-,-,-,No sound,,,,
 Sweep all (Level 5 shop: the floor and every dirty toilet clean at once),sweepall,(none yet: sounds/sweep_all.mp3),-,"No sound yet: slot ready, silent until your file arrives",New (2026-11-29),,,
 The 5th tap cleans a dirty litter (fresh litter in that stall),litterchange,sounds/litter_change.wav,You (byte-identical to what you delivered),Has its own sound,"None (""The 5th tap cleans a dirty litter (fresh litter in that stall).wav"", added 2026-11-29). The scoop plays with it",,,
 Each tap on a dirty litter while cleaning it (the 5th tap too),litterscrub,sounds/litter_scoop.wav,You (byte-identical to what you delivered),Has its own sound,"None (""Litter scoop.wav"")",,,
-A new day starts,-,-,-,No sound,,,,
+A new day starts,newday,sounds/new_day.wav,You (byte-identical to what you delivered),Has its own sound,"None (""A new day starts.wav"", added 2026-11-30). Plays every morning, right when the day counter turns (Phill, 2026-11-30)",,,
 Reset game (the final confirm tap),reset,sounds/reset_game.wav,You (byte-identical to what you delivered),Has its own sound,"None (""Reset game.wav"", added 2026-11-30). The main theme stops at once; when this ends the theme starts again from the top (Phill, 2026-11-30). Also on Start over after a game over",,,
 "A tutorial card pops up (practice moments, and the first time something new happens)",tutorial,(none yet: sounds/tutorial_card.mp3),-,"No sound yet: slot ready, silent until your file arrives",New,,,Next and Skip tutorial play the button click
 (removed) French gift jingle,gift (old),-,Claude (generated in code with tone oscillators),Removed,Deleted when you said only you make the game sounds,,,

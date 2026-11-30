@@ -13,7 +13,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
   await page.evaluate(() => { S.treats = 10; startFeast(S.slots[0].cat.id); _sounds.length = 0; }); await page.waitForTimeout(200);
   await page.evaluate(() => document.querySelector('.catchme.shoo').click()); await page.waitForTimeout(150);
   let s = await page.evaluate(() => _sounds.join(','));
-  ok(s === 'shoo', `👋 Shoo! plays "shoo" (no click on top): ${s}`);
+  ok(s.split(',').includes('shoo') && !s.includes('click'), `👋 Shoo! plays "shoo" (no click on top): ${s}`); // a cat may reach the circle first (purr)
   // send a chat reply
   await page.evaluate(() => { _sounds.length = 0; sendReply(S.slots[0].cat.id, 'mid'); });
   s = await page.evaluate(() => _sounds.join(','));
@@ -42,6 +42,7 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     S.hour = 23; tick = CFG.secPerHour - 1; });
   await page.waitForTimeout(1300);
   s = await page.evaluate(() => _sounds.join(','));
+  ok(/\bnewday\b/.test(s), `the day begins: "newday" plays (${s})`);
   ok(/\bdeadline\b/.test(s), `a cat drops to 5 days left at the new day: "deadline" plays (${s})`);
   ok(/\blittertrack\b/.test(s) && await page.evaluate(() => S.event && S.event.type === 'litter'), `litter gets tracked across the floor: "littertrack" plays (${s})`);
   await page.evaluate(() => { _sounds.length = 0; S.nextEvt = S.day + 99; S.hour = 23; tick = CFG.secPerHour - 1; });

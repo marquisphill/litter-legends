@@ -64,7 +64,7 @@ SIGNS.tailSlow,Readiness signs,Tail swing when nervous,3.2,,sec,How the hidden r
 SIGNS.tailFast,Readiness signs,Tail swing when ready,0.45,,sec,
 SIGNS.stallMin,Readiness signs,Visits own stall when nervous,0.08,,0–1,Chance the next walk is to its own stall
 SIGNS.stallMax,Readiness signs,Visits own stall when ready,0.8,,0–1,
-SIGNS.stallLinger,Readiness signs,Extra wait at its stall when ready,10,,sec,
+SIGNS.stallLinger,Readiness signs,Extra wait at its stall when ready,4,,sec,
 SIGNS.tenseBelow,Readiness signs,Crouches with flat ears below,0.35,,0–1,Readiness level
 SIGNS.eagerAbove,Readiness signs,Hops eagerly above,0.7,,0–1,Readiness level
 UPS.bath.cost.0,Shop,New stall (3rd stall),150,,coins,The tutorial reward gives this one free if you have not bought it yet

@@ -15,7 +15,7 @@ const narrow=matchMedia('(max-width: 600px)'),stacked=matchMedia(PHONE_Q),square
 /* small floors get wider stalls; a zoomed-in phone floor is big enough for the normal ones */
 const narrowFloor=()=>{const f=$('floor');return(f&&f.clientWidth||innerWidth)<480;};
 /* stall spots along the bottom wall: four keep their old places; more (later levels) share the wall evenly and get narrower */
-const geo=()=>{const n=S?stallCap():4;if(n<=4)return{left:[3,27,51,75],w:22}; // V2 scene: the stalls fill the fence row
+const geo=()=>{const n=S?stallCap():4;if(n<=4)return{left:[5.5,29.5,53.5,77.5],w:17}; // V2 scene: the stalls fill the fence row
   const gap=1.5,w=Math.min(22,(94-gap*(n-1))/n),x0=50-(n*w+(n-1)*gap)/2;
   return{left:Array.from({length:n},(_,i)=>+(x0+i*(w+gap)).toFixed(2)),w:+w.toFixed(2)};};
 document.documentElement.style.setProperty('--yardw',CFG.mobileYard+'px');
@@ -65,7 +65,7 @@ function render(){document.documentElement.classList.toggle('demo',demoL());
       const dirty=sl&&(sl.uses||0)>=LITTER.dirtyAfter,left=dirty?LITTER.cleanTaps-(sl.scrub||0):0,at=dirty&&(c&&c.blocked?[84,63]:litterSpot(c||null));
       return `<div class="stall ${locked?'locked':''} ${dirty?'dirty':''} ${fl&&fl.i===i?fl.type:''}" style="left:${geo().left[i]}%;width:${geo().w}%"${dirty?` title="Dirty litter: tap it ${LITTER.cleanTaps} times to clean it"`:''}>${stallArt(c||null,locked,sl,i)}
 ${dirty?`<button class="scrub" data-act="scrub" data-i="${i}" style="left:${(at[0]/1.2).toFixed(1)}%;top:${(at[1]/1.2).toFixed(1)}%" aria-label="Clean the dirty litter: ${plural(left,'tap')} left"><span class="sico" aria-hidden="true">🧽</span><b>${left}</b></button>`:''}</div>`}).join('');
-    $('mess').innerHTML=S.event?S.event.spots.map((p,k)=>`<button class="pile" data-act="sweep" data-k="${k}" style="left:${p.x}%;top:${p.y}%" aria-label="Sweep litter">${messArt()}</button>`).join(''):'';
+    $('mess').innerHTML=S.event?S.event.spots.map((p,k)=>`<button class="pile" data-act="sweep" data-k="${k}" style="left:${p.x}%;top:${messY(p.y).toFixed(1)}%" aria-label="Sweep litter">${messArt()}</button>`).join(''):'';
     $('door').innerHTML=stacked.matches||demoL()?doorStack():squareQ.matches?doorBar():doorCard();
     const cats=S.slots.map((s,i)=>[s.cat,i]).filter(x=>x[0]);
     const chips=cats.map(([c])=>`<button class="pick ${selCat===c.id?'sel':''}" data-act="select" data-id="${c.id}" aria-label="${esc(c.name)}${unread.has(c.id)?' (new message from the owner)':''}" title="${esc(c.name)}">${walkerArt(c,false)}${unread.has(c.id)?'<span class="udot" aria-hidden="true"></span>':''}${canRush(c)?'<span class="rushdot" title="Can rush today">⚡</span>':''}</button>`).join('');
@@ -343,7 +343,7 @@ function sceneLayout(){const m=sceneM(),y=document.querySelector('.yard'),cli=Ma
 function propBox(f,m){m=m||sceneM();const fy=v=>(m.base+v*m.H-m.top)/m.fh*100;return{x:f.x,y:fy(f.top),h:f.h*m.H/m.fh*100};}
 function renderDecor(){const m=sceneM(),f=$('floor'),sh=(f?f.clientWidth:m.W)*geo().w/100;
   $('decor').innerHTML=`<div class="fence" style="bottom:calc(1.5% + ${(sh*.08).toFixed(1)}px);height:${(sh*.70).toFixed(1)}px"></div>`+ACADEMY.map(f=>{const b=propBox(f,m);
-  return `<img class="furn" src="img/scene/${f.img}.webp" alt="" style="left:${b.x}%;top:${b.y}%;height:${b.h}%;z-index:${Math.round(b.y+b.h)+10}">`;}).join('');}
+  return `<img class="furn" src="img/scene/${f.img}.webp" alt="" style="left:${b.x}%;top:${b.y}%;height:${b.h}%;z-index:${2+Math.min(3,Math.round((b.y+b.h)/40))}">`;}).join('');}
 /* rebuild which grid cells cats can stand in (furniture, walls and the stall row are off limits). Cats walk right up to the fence
    (it hides their lower half there) and hop over it onto their litter box */
 function stallH(){return geo().w*floorAspect();} // stall square height, % of the floor
@@ -397,12 +397,16 @@ book.addEventListener('change',()=>{lastKey='';render();});
 stacked.addEventListener('change',()=>{placeOverlays();lastKey='';render();setTimeout(()=>panTo(40,-20,false),50);});
 panView.addEventListener('change',()=>{placeOverlays();lastKey='';render();setTimeout(()=>panTo(40,-20,false),50);});placeOverlays();
 
+/* floor litter spots (saved as 22–58) land on the open courtyard floor, between the wall base and the fence */
+const messY=y=>{const sh=stallH(),fence=100-1.5-sh+sh*.22;return 8+Math.min(1,Math.max(0,(y-22)/36))*Math.max(10,fence-18);};
 /* ===== WANDERING CATS ===== */
 /* ready cats choose their own stall more often and linger there; everyone walks around the furniture */
 function stallSpot(i){const g=geo();return{x:g.left[i]+g.w/2+rand(-2,2),y:walkMaxY-rand(.5,2.5)};}
-function newTarget(w,i,force){const g=geo(),r=w.r||0;
-  w.toStall=!!force||(Math.random()<SIGNS.stallMin+(SIGNS.stallMax-SIGNS.stallMin)*r&&g.left[i]!=null);
-  const t=w.toStall?stallSpot(i):randomFreePoint();w.path=findPath(w.x,w.y,t.x,t.y);}
+/* after a turn on its litter box a cat always takes a walk around the academy (somewhere well away) before it may go back */
+function wanderPoint(w){let best=null,bd=-1;for(let k=0;k<8;k++){const p=randomFreePoint(),d=Math.abs(p.x-w.x)+Math.abs(p.y-w.y)*.6;if(d>bd){bd=d;best=p;}if(d>30)break;}return best;}
+function newTarget(w,i,force){const g=geo(),r=w.r||0,wasBox=w.toStall&&!force;
+  w.toStall=!!force||(!wasBox&&Math.random()<SIGNS.stallMin+(SIGNS.stallMax-SIGNS.stallMin)*r&&g.left[i]!=null);
+  const t=w.toStall?stallSpot(i):wasBox?wanderPoint(w):randomFreePoint();w.path=findPath(w.x,w.y,t.x,t.y);}
 function mood(w){const c=S.slots[w.slot]&&S.slots[w.slot].cat;if(!c||c.id!==w.id)return;const r=c.graduating?1:c.blocked?0:readiness(c);w.r=r;
   w.el.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
   w.el.classList.toggle('tense',r<SIGNS.tenseBelow);w.el.classList.toggle('eager',r>SIGNS.eagerAbove);

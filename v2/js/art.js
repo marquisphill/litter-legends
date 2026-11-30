@@ -207,7 +207,9 @@ const FURN={
 function furnitureArt(f){return (FURN[f.t]||(()=>''))(f);}
 
 /* a pile of tracked litter on the floor */
-function messArt(){
-  return `<svg viewBox="0 0 40 20" aria-hidden="true"><ellipse cx="20" cy="13" rx="17" ry="6" fill="#e9dab4"/>
-  <circle cx="10" cy="11" r="2" fill="#cdb98a"/><circle cx="24" cy="9" r="2.4" fill="#cdb98a"/><circle cx="30" cy="14" r="1.8" fill="#cdb98a"/></svg>`;
+function messArt(){ /* V2: scattered litter with a dark outline so it reads on the pink courtyard floor */
+  return `<svg viewBox="0 0 40 20" aria-hidden="true"><ellipse cx="20" cy="17" rx="16" ry="2.6" fill="rgba(80,40,90,.22)"/>
+  <path d="M5 15 Q7 9 13 10 Q16 6 21 8 Q26 5 30 9 Q36 9 35 15 Q20 18 5 15Z" fill="#f2dfae" stroke="${OUTL}" stroke-width="1.3" stroke-linejoin="round"/>
+  <circle cx="12" cy="12.5" r="1.6" fill="#c9a96a"/><circle cx="21" cy="11" r="1.9" fill="#c9a96a"/><circle cx="28" cy="13" r="1.5" fill="#c9a96a"/><circle cx="17" cy="14.2" r="1.2" fill="#c9a96a"/>
+  <circle cx="3" cy="16" r="1.3" fill="#f2dfae" stroke="${OUTL}" stroke-width=".8"/><circle cx="37.5" cy="16.5" r="1.1" fill="#f2dfae" stroke="${OUTL}" stroke-width=".8"/></svg>`;
 }

@@ -41,7 +41,7 @@ const STAGES=['Box on the floor','Box raised halfway','Box at toilet height','Bo
 const SIGNS={
   tailSlow:3.2,tailFast:.45,   // seconds per tail swing at readiness 0 vs 1
   stallMin:.08,stallMax:.8,    // chance the cat's next walk is to its own stall
-  stallLinger:10,              // extra seconds a ready cat waits at its stall
+  stallLinger:4,               // extra seconds a ready cat sits on its litter box (V2: was 10; Claude's pick 2026-11-30 so cats get back to walking around)
   tenseBelow:.35,eagerAbove:.7 // crouch/flat ears below this; eager hop above this
 };
 
@@ -110,8 +110,8 @@ const LITTER={
    Phill's courtyard is the backdrop; the clients stand behind its wall (the wall hides their lower half); cats walk the floor
    and stand on the litter boxes / toilets in front of the paw fence. Sizes are shares of the academy's height. */
 const SCENE={
-  img:[1444,867],cap:242,base:530, // backdrop size, wall top row and wall base row (the wall was cut 15% shorter: Phill)
-  catW:.29,          // a walking cat's width (a bit wider than one fence pane: Phill)
+  img:[1410,840],cap:242,base:530, // backdrop size (picture frame trimmed off; floor continues with floorext.webp), wall top row and wall base row (the wall was cut 15% shorter: Phill)
+  catW:.25,          // a walking cat's width (Phill: a bit wider than a fence pane; then a tiny bit smaller for more floor room, .29 → .25, 2026-11-30)
   backSize:.85,      // at the back wall a cat is this big (slightly smaller than in the middle: Phill)
   boxSize:.62,       // standing on a litter box or toilet (smaller: Phill)
   clientH:.42,       // a client's full height (the wall hides the lower half; never taller than shows their head and half their cat)
@@ -121,7 +121,6 @@ const SCENE={
 /* furniture from Phill's scene pack: x = left edge in % of the width; top/h in shares of the academy height, measured from the
    wall base (negative = up against the wall); foot = the part cats walk around (same units) */
 const ACADEMY=[
-  {img:'desk',x:-1,top:-.16,h:.40,foot:{x:3,w:19,top:.13,h:.11}},
   {img:'cattree',x:80,top:-.22,h:.38,foot:{x:84,w:13,top:.07,h:.09}},
   {img:'rug',x:34,top:.06,h:.15},
   {img:'cushion',x:22,top:.035,h:.075,foot:{x:22.5,w:9,top:.04,h:.06}},

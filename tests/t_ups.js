@@ -10,7 +10,7 @@ const STALL_WAIT = 8200;
     const tiles = await page.evaluate(() => [...document.querySelectorAll('#ups .up')].map(b => ({ id: b.id, txt: b.textContent.replace(/\s+/g, ' ').trim(), dis: b.disabled })));
     ok(tiles.length === 3, 'three shop tiles: ' + tiles.map(t => t.txt).join(' | '));
     ok(tiles.map(t => t.id).join() === 'b-treats,b-bath,b-whisper', 'Treats, Stall, Whisper (no Change litter)');
-    ok(/500/.test(tiles[2].txt), 'Whisper costs 500');
+    const W1 = await page.evaluate(() => UPS.find(u => u.id === 'whisper').cost[0]); ok(new RegExp('🪙' + W1 + '(?!\\d)').test(tiles[2].txt), 'Whisper costs ' + W1);
     ok(await page.evaluate(() => { const c = S.coins; S.slots[0].uses = 3; const r = !buy('litter') && !buy('flush') && S.coins === c && S.slots[0].uses === 3; S.slots[0].uses = 0; return r; }), 'buying the old Change litter or Auto-flush does nothing');
     // buy both stalls
     await page.evaluate(() => { S.coins = 2000; lastKey = ''; render(); });

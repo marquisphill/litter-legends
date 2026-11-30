@@ -58,7 +58,7 @@ const PERS={
 const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
   {id:'bath',name:'New stall',short:'One more cat',desc:'A new stall (toilet), so you can train one more cat at a time. Four stalls and a 5-star academy complete Level 1.',cost:[150,350]},
-  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance, for 20 days (5 at the cheaper Level 5 price). Cheat mode!',cost:[500],days:20}, // days: how long it lasts after you buy it, then you can buy it again (Phill, 2026-11-29)
+  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance, for 20 days (5 at the cheaper Level 5 price). Cheat mode!',cost:[5],days:20}, // cost 5 for testing (Phill, 2026-11-30; was 500). days: how long it lasts after you buy it, then you can buy it again (Phill, 2026-11-29)
   {id:'sweep',name:'Sweep all',short:'Clean all mess',desc:'Removes all the mess at once: litter on the floor and every dirty toilet. You can buy it twice.',cost:[500,500],fromLevel:5}]; // only in the shop from Level 5; two uses in all (Phill, 2026-11-29)
 
 /* ===== LEVELS (Phill, 2026-11-29) — each level after the first brings new toilets that start LOCKED; buying a New stall
@@ -70,7 +70,7 @@ const LEVELS=[null,
   {spots:8,open:5,price:350},             // Level 2: 4 new toilets: 1 bonus (open, so 5 open) + 3 locked. price 350 is Claude's pick
   {spots:10,price:350},                   // Level 3: 2 new locked toilets. price: Claude's pick
   {spots:11,price:350},                   // Level 4: 1 new locked toilet. price: Claude's pick
-  {spots:12,prices:{whisper:100,bath:50},whisperDays:5}]; // Level 5: cheaper Cat whisperer (100) and stall (50; replace the old prices), Sweep all appears. The 100-coin whisperer lasts 5 days (Phill). 1 locked toilet (12 in all) is Claude's pick
+  {spots:12,prices:{whisper:5,bath:50},whisperDays:5}]; // whisper 5 for testing (Phill, 2026-11-30; was 100). Level 5: cheaper Cat whisperer (100) and stall (50; replace the old prices), Sweep all appears. The 100-coin whisperer lasts 5 days (Phill). 1 locked toilet (12 in all) is Claude's pick
 
 /* ===== DOGS IN CAT COSTUMES — now and then a client in line has a dog dressed up as a cat. It's subtle, but you can tell:
    floppy ears peek out under the costume ears, a wide black dog nose, a tongue out. Take it and it chases your cats:

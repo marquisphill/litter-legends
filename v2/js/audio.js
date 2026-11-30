@@ -12,6 +12,9 @@ const SOUNDS={
   // newstall:{file:'../sounds/new_stall.wav',vol:.6,hushMusic:true}, // the big center-screen new-stall celebration; the main theme goes silent until it ends (waiting for Phill's music; silent until then)
   talk:{file:'../sounds/client_talk.mp3',vol:BUZZ_VOL},      // an owner texts and is UPSET (a complaint): one phone buzz (Phill, 2026-11-29: the buzz is only for upset messages)
   happytext:{file:'../sounds/happy_text.wav',vol:.6}, // an owner texts and is NOT upset (praise, advice, gifts, golden advice, twin talk, hellos, thanks): "soft chime phone message (positive).wav"
+  chatsend:{file:'../sounds/chat_send.wav',vol:.6}, // you send a chat reply (any reply chip or the safe reply): "You send a chat reply.wav", byte-identical (2026-11-30)
+  twins:{file:'../sounds/twins_spotted.wav',vol:.6}, // twins spotted: the Reunite button appears (both owners have brought up the lost twin): "Twins spotted - Reunite button appears.wav", byte-identical (2026-11-30)
+  shoo:{file:'../sounds/shoo.wav',vol:.6}, // the treat rush's 👋 Shoo! button: "Shoo! button.wav", byte-identical (2026-11-30)
   treat:{file:'../sounds/give_treat.wav',vol:.6},     // giving a treat (file used exactly as delivered)
   poof:{file:'../sounds/poof.wav',vol:.6},           // a cat is expelled (dust poof): "A cat is expelled (dust poof).wav", byte-identical (2026-11-29)
   notreats:{file:'../sounds/no_treats.wav',vol:.6},   // clicked Give treat with no treats and not enough coins

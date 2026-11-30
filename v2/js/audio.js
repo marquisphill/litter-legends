@@ -16,6 +16,8 @@ const SOUNDS={
   twins:{file:'../sounds/twins_spotted.wav',vol:.6}, // twins spotted: the Reunite button appears (both owners have brought up the lost twin): "Twins spotted - Reunite button appears.wav", byte-identical (2026-11-30)
   shoo:{file:'../sounds/shoo.wav',vol:.6},
   newday:{file:'../sounds/new_day.wav',vol:.6}, // every morning, right when a new day begins: "A new day starts.wav", byte-identical (Phill, 2026-11-30)
+  newday2:{file:'../sounds/new_day_2.wav',vol:.6}, // the next morning: "A new day starts - second.wav", byte-identical (2026-11-30)
+  newday3:{file:'../sounds/new_day_3.wav',vol:.6}, // the morning after: "A new day starts - third.wav", byte-identical (2026-11-30)
   deadline:{file:'../sounds/deadline_red.wav',vol:.6}, // deadline almost up: a cat's days left turn red (5 or fewer) at the start of a day: "Deadline almost up (days turn red).wav", byte-identical (2026-11-30)
   littertrack:{file:'../sounds/litter_tracked.wav',vol:.6}, // trouble: litter gets tracked across the floor: "Trouble -  litter tracked across the floor.wav", byte-identical (2026-11-30)
   reset:{file:'../sounds/reset_game.wav',vol:.6,restartMusic:true}, // the final Reset tap: the main theme stops at once, this plays, and when it ends the theme starts again from the top: "Reset game.wav", byte-identical (Phill, 2026-11-30) // the treat rush's 👋 Shoo! button: "Shoo! button.wav", byte-identical (2026-11-30)
@@ -58,6 +60,7 @@ const SOUNDS={
 /* whisper version ("Main theme music_v4-WHISPER CLONE_v2", Phill 2026-11-30; V1 keeps the first version): the same track with a harmony melody. It starts with every copy of the
    main theme on the same sample, muted; while the Cat whisperer is on the two crossfade (WHISPER_MUSIC in config.js), so the shared
    parts stay at one level and only the new melody comes in. Missing file: the main theme plays alone. */
+const NEWDAY=['newday','newday2','newday3']; // the new-day sounds in turn: first, second, third, then first again (Phill, 2026-11-30)
 const MUSIC={file:'../music/main_theme.wav',whisper:'../music/main_theme_whisper_v2.wav',loopSamples:1874250,vol:.45}; // loopSamples counts samples at the file's own rate (44.1 kHz): 16 bars (1,881,600) minus a quarter beat (7,350); by Phill's ear: 16 bars left a gap, half a beat early came in too soon (2026-11-29)
 const AUDIO_KEY='litter-legends-audio';
 const Audio_={ctx:null,buffers:{},music:null,musicGain:null,mainGain:null,whisperGain:null,whisperOn:false,hush:0,duck:0,sfxBus:null,playing:{},settings:{muted:false,sfx:.8,music:.5}};

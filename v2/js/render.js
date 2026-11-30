@@ -1062,7 +1062,7 @@ setInterval(()=>{if(document.hidden||tutPause()||S.over)return;maybeEscape(); //
 /* what the new day's sounds compare against: which academy cats still had more than 5 days left, and whether the floor was clean */
 const dayMarks=()=>({calm:S.slots.map(s=>s.cat).filter(c=>c&&!c.graduating&&daysLeft(c)!=null&&daysLeft(c)>5).map(c=>c.id),litter:!!(S.event&&S.event.type==='litter')});
 /* deadline almost up: a cat's days left just turned red (5 or fewer); litter just got tracked across the floor (Phill, 2026-11-30) */
-function daySounds(was){playSound('newday'); // every morning, right as the new day begins (Phill, 2026-11-30)
+function daySounds(was){playSound(NEWDAY[((S.day-2)%3+3)%3]); // every morning, right as the new day begins; the three new-day sounds take turns, one per day (Phill, 2026-11-30)
   if(S.slots.some(s=>s.cat&&was.calm.includes(s.cat.id)&&daysLeft(s.cat)<=5))playSound('deadline');
   if(!was.litter&&S.event&&S.event.type==='litter')playSound('littertrack');}
 /* day 100: the cats are old pros. Every 100 days: ⚡ Rush day for a couple of cats */

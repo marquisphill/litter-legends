@@ -112,7 +112,8 @@ function rigLayers(ch,X,Y,W,H,held){const m=RIG[ch];
     return (L.n==='hands'&&held?held:'')+`<image class="${cls}" href="${RIG_IMG(ch,L.n==='body'?'body':L.n)}" x="${X.toFixed(2)}" y="${Y.toFixed(2)}" width="${W.toFixed(2)}" height="${H.toFixed(2)}"${org} preserveAspectRatio="xMidYMax meet"/>`;}).join('');}
 const CAT_H=60,DOG_H=62; // a character cat's height in the cat drawing's units (V1 cats reach about y=-55)
 /* which rig a cat uses: its character, or Phill's dog for a dog in a cat costume; null = the V1 drawing */
-const rigOf=c=>c.dog?'dog':c.char&&RIG[c.char]?c.char:null;
+/* Phill 2026-11-30: only his characters; anything without one (pictures, old data) draws the first character with its personality */
+const rigOf=c=>c.dog?'dog':c.char&&RIG[c.char]?c.char:(Object.keys(CAST).find(k=>CAST[k].pers===c.pers&&RIG[k])||Object.keys(CAST).find(k=>RIG[k])||null);
 function rigCat(x,y,ch,h){const m=RIG[ch],W=h*m.w/m.h;return `<g class="rigc ${ch}" transform="translate(${x} ${y})">${rigLayers(ch,-W/2,-h,W,h)}</g>`;}
 function catArt(x,y,c,confused){
   const ch=rigOf(c);if(ch)return rigCat(x,y,ch,ch==='dog'?DOG_H:CAT_H)+(confused?`<text x="${x+12}" y="${y-52}" class="q">?</text>`:'');
@@ -129,7 +130,8 @@ function walkerArt(c,pixel=false){
 /* a client waiting outside, holding their cat */
 function personArt(o){
   /* V2: one of Phill's clients holding their own cat (the hands are drawn over it) */
-  if(o.who&&RIG[o.who]){const m=RIG[o.who],H=100,W=H*m.w/m.h,X=32-W/2,Y=1,hb=m.hold;
+  const who=o.who&&RIG[o.who]?o.who:CLIENT_ART.find(k=>RIG[k]); // only Phill's clients (Phill 2026-11-30)
+  if(who){o={...o,who};const m=RIG[o.who],H=100,W=H*m.w/m.h,X=32-W/2,Y=1,hb=m.hold;
     const hh=hb.h/100*H,hbot=Y+hb.b/100*H,hx=X+hb.x/100*W,ch=rigOf(o);
     let held;if(ch){const cm=RIG[ch],cw=hh*cm.w/cm.h;held=`<g class="held"><g class="rigc ${ch}">${rigLayers(ch,hx-cw/2,hbot-hh,cw,hh)}</g></g>`;}
     else held=`<g class="held" transform="translate(${hx.toFixed(2)} ${(hbot+1).toFixed(2)}) scale(${(hh/58).toFixed(3)})">${catArt(0,0,o,false)}</g>`;

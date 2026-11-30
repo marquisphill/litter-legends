@@ -75,8 +75,8 @@ const ok = (c, m) => console.log((c ? '  ✓ ' : '  ✗ FAIL ') + m);
     ok(r[0] === 30 && r[1] === 15 && r[2] === 7.5 && r[3] === 3.75, `treats in a row to one cat: ${r.join(' → ')} confidence`);
     r = await page.evaluate(() => { const c = S.slots.find(s => s.cat).cat; c.due = S.day + 9; c.napUntil = S.day + 5; lastKey = ''; render(); return c.id; });
     await page.waitForTimeout(700);
-    r = await page.evaluate(id => { const w = walkers.get(id).el, vis = s => { const e = w.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; }; return { eyes: vis('.eyes'), shut: vis('.shut') }; }, r);
-    ok(!r.eyes && r.shut, 'a napping cat has its eyes closed');
+    r = await page.evaluate(id => { const w = walkers.get(id).el, vis = s => { const e = w.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; }; return { eyes: vis('.eyes'), shut: vis('.shut'), rig: !!w.querySelector('.rigc'), nap: w.classList.contains('napping'), op: getComputedStyle(w.querySelector('.rigc') || w).filter + getComputedStyle(w.querySelector('.rigc') || w).opacity }; }, r);
+    ok(r.rig ? r.nap : (!r.eyes && r.shut), `a napping cat has its eyes closed (V1 drawing) or dims (Phill's characters have no closed eyes) ${JSON.stringify(r)}`);
     await page.screenshot({ path: `${OUT}/rules-${size}-sleepyeyes.png` });
     await page.evaluate(() => { for (const s of S.slots) if (s.cat) s.cat.napUntil = 0; lastKey = ''; render(); });
     // 6) no client texts during big moments

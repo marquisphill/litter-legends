@@ -108,7 +108,7 @@ const STEPS={
   3:[{k:'line',ready:()=>S.queue.length>0},{k:'expel',ready:()=>!!selClientCat()}],
   4:[{k:'rush',show(){tutShow('rush');if(!feast&&tutCur){tutCur.d={...tutCur.d,at:null};tutPlace(true);}}}, /* explained with its pictures; the real thing comes later */ {k:'escape',ready:()=>!!idleClientW(),cue(){startEscape(idleClientW());}}],
   5:[{k:'french',cue(){let o=S.queue.find(q=>q.french&&!q.dog);
-      if(!o){o=newOffer();for(let n=0;n<30&&(o.dog||twinOf(o));n++)o=newOffer();delete o.dog;Object.assign(o,{french:true,char:null,who:null,name:pick(FRENCH.names),fee:Math.round(feeFor(o.pers,true))});
+      if(!o){o=newOffer();for(let n=0;n<30&&(o.dog||twinOf(o));n++)o=newOffer();delete o.dog;Object.assign(o,{french:true,name:pick(FRENCH.names),fee:Math.round(feeFor(o.pers,true))});
         if(S.queue.length>=CFG.queueSize)S.queue[S.queue.length-1]=o;else S.queue.unshift(o);}save();lastKey='';render();}}, /* a French client joins the line (no texts in the tutorial) */
     {k:'twins',ready:()=>clientIn().some(c=>!c.reunited&&!twinOf(c)),cue(){const t=clientIn().find(c=>!c.reunited&&!twinOf(c));let o=newOffer();for(let n=0;n<30&&o.dog;n++)o=newOffer();
       delete o.dog;Object.assign(o,{french:false,pers:t.pers,color:t.color,stripe:t.stripe,char:t.char,name:pick(NAMES.filter(n=>n!==t.name&&!castNames().has(n))),fee:Math.round(feeFor(t.pers,false)*(1+TWIN.feeBonus))});

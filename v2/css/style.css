@@ -1540,3 +1540,7 @@ html body .catface u .eico img{height:13px}
 html body .rowbtn .eico img{height:20px}
 html body [data-m="help"]{font-size:0!important;background:var(--gloss),url(../img/ui/icons/icon_help@3x.png) center/22px no-repeat,var(--cream2)!important}
 html body .snext .eico img{height:.95em}html body .snext .eico{vertical-align:-.12em}html body .sh-head .eico img,html body h2 .eico img{height:1em}
+/* Phill 2026-11-30: the cats button sits on the right of its row, and Advance on the right of Give treat */
+.catrow{flex-direction:row-reverse}
+.catrow.fold .rowsep{order:0}
+.actions{direction:rtl}.actions>*{direction:ltr}

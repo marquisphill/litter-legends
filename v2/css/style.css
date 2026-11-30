@@ -1283,3 +1283,76 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
   html.demo .side>.tabs button{min-height:40px}
   html.demo .side>.tabs button .ne{font-size:17px}
 }
+/* ===== ACADEMY SCENE (Phill 2026-11-29, every layout): Phill's courtyard behind, clients behind its wall, the paw fence and
+   litter boxes / toilets in front. Sizes come from sceneLayout() in render.js (--cap, --imgh, --floortop, --clih, --catw) ===== */
+.yard{border-radius:22px;overflow:hidden}
+.cam{background:url(../img/scene/back.webp) center top/100% auto no-repeat,linear-gradient(#f4c3d0,#f1bfcc)}
+.street{left:0!important;right:0!important;top:0!important;height:calc(6px + var(--clih,90px))!important;background:none!important;border-radius:0!important}
+#clients{left:var(--clients-left,31%)!important;top:6px!important;bottom:0!important;gap:.6%!important}
+.wallfront{position:absolute;left:0;right:0;top:var(--cap,24%);height:calc(var(--imgh,87%) - var(--cap,24%));
+  background:url(../img/scene/wallfront.webp) center top/100% auto no-repeat;pointer-events:none}
+.wallfront .bunting{position:absolute;left:30%;top:-3%;height:28%;width:auto}
+#floor{top:var(--floortop,52%)!important;background:none!important;box-shadow:none!important;border-radius:0!important;bottom:0!important}
+.entrance{opacity:0;pointer-events:none}
+#decor .furn{position:absolute;width:auto;display:block;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(90,50,100,.18))}
+/* the paw fence runs along the stall row; litter boxes and toilets stand in front of it */
+.fence{position:absolute;left:0;right:0;pointer-events:none;background:url(../img/scene/fence.webp) left bottom/auto 100% repeat-x;z-index:100}
+#stalls .stall{z-index:105;bottom:1.5%}
+#stalls .stall svg{filter:drop-shadow(0 3px 2px rgba(90,50,100,.2));overflow:visible}
+#stalls .stall.locked{opacity:1}
+#stalls .drop{fill:rgba(110,60,120,.16)}
+/* cats: a bit wider than one fence pane; smaller toward the back wall (--d) and on a litter box */
+#cats .walker{width:calc(var(--catw,90px) * var(--d,1))!important;min-width:0!important;transition:width .25s}
+#cats .walker.onbox{transition:width .2s}
+#cats .walker.hop{animation:hop .32s ease-out}
+@keyframes hop{0%{translate:0 0}45%{translate:0 -28%}100%{translate:0 0}}
+/* ---- the /demo-style cat card (Phill 2026-11-30): name + heart, personality line, Fee and Deadline lines, round icon buttons top right ---- */
+.v2card .pname .heart{font-style:normal;font-size:.7em;color:#c86b9a;font-weight:600}
+.v2card .ccst b{font-weight:700}
+.v2card .ccst.late b,.v2card .ccst.late small{color:#e0607e}
+.ccleft{display:none;color:var(--soft);font-weight:600;font-size:.88em}
+@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+  html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(72px,24%) minmax(0,1fr) auto!important;grid-template-rows:1fr auto auto auto 1fr!important;
+    grid-template-areas:'pic name tags' 'pic name tags' 'pic pers pers' 'pic line line' 'pic . .'!important;column-gap:10px;row-gap:1px}
+  html.demo .stackmain .v2card .pname{grid-area:name;align-self:end;font-size:21px}
+  html.demo .stackmain .v2card .ccpers{font-size:13px;color:var(--soft)}
+  html.demo .stackmain .v2card .ccpers .tag{background:none;box-shadow:none;padding:0;color:inherit;font:inherit}
+  html.demo .stackmain .v2card .ccline{display:flex;flex-direction:column;gap:0;font-size:14.5px;white-space:nowrap}
+  html.demo .stackmain .v2card .ccleft{display:inline}
+  html.demo .stackmain .v2card #dd{display:none!important}
+  html.demo .stackmain .v2card .ptags{grid-area:tags;align-self:start;justify-self:end;margin:0!important;gap:5px;flex-wrap:nowrap;justify-content:flex-end}
+  html.demo .stackmain .v2card .ptags>*{flex:none!important;width:32px;height:32px;min-height:0!important;padding:0!important;border-radius:50%!important;font-size:15px!important;display:grid!important;place-items:center;
+    background:#fff;box-shadow:inset 0 0 0 2px #d7e7f6,0 2px 0 #b7c9de;color:var(--ink);overflow:hidden}
+  html.demo .stackmain .v2card .ptags .reunitebtn{background:linear-gradient(#ffe3ee,#ffc9dd);box-shadow:inset 0 0 0 2px #f6a9c6,0 2px 0 #e58cae}
+  html.demo .stackmain .v2card .ptags .camlock.on{background:#fff3c4;box-shadow:inset 0 0 0 2px #f2c94c,0 2px 0 #d9ab2a}
+  html.demo .stackmain .v2card .ptags .blab,html.demo .stackmain .v2card .ptags .rlab{display:none}
+  html.demo .stackmain .v2card .ptags .mchip{font-size:0!important}
+  html.demo .stackmain .v2card .ptags .mchip::first-letter{font-size:15px}
+  html.demo .stackmain .v2card .ptags .expel.armed{width:auto;border-radius:999px!important;padding:0 8px!important;font-size:11px!important;background:var(--coral);color:#fff}
+}
+@media (max-width:599px) and (max-height:760px),(max-width:699px) and (max-aspect-ratio:3/4) and (max-height:760px){
+  html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(64px,21%) minmax(0,1fr) auto!important}
+  html.demo .stackmain .v2card .pname{font-size:19px}
+  html.demo .stackmain .v2card .ccline{font-size:13px}
+  html.demo .stackmain .v2card .ptags>*{width:28px;height:28px;font-size:13px!important}
+}
+/* clients stand behind the wall: the picked one glows instead of lifting (lifting cut their head off) */
+.street .client:hover,.street .client.sel{transform:none}
+.street .client.sel::after{display:none}
+.street .client.sel>svg,.street .client.sel>.rigp{filter:drop-shadow(0 0 3px #ffd34d) drop-shadow(0 0 6px #ffd34d)}
+html.demo .stackmain .ccsub{display:inline}
+/* Z Fold inner screen: like the phone slab, the academy shows its full height (clients, cats, stalls) and pans left/right only */
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5){
+  .yardwrap{overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
+  .yard{height:100cqh;width:max(100cqw,calc(100cqh * 16 / 11));aspect-ratio:auto}
+}
+.v2card .ccline,.stackmain .v2card .ccline{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;white-space:nowrap}
+@media (max-width:340px){.v2card .pname .heart{display:none}}
+@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+  html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(78px,25%) minmax(0,1fr) auto!important}}
+@media (max-width:599px) and (max-height:760px),(max-width:699px) and (max-aspect-ratio:3/4) and (max-height:760px){
+  html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(74px,23%) minmax(0,1fr) auto!important}}
+@media (max-width:339px){html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(80px,32%) minmax(0,1fr) auto!important}}
+html.demo .stackmain .v2card .portrait .walker{max-width:94%}
+@media (max-width:300px){html.demo .stackmain .v2card .pname{font-size:16px}html.demo .stackmain .v2card .ptags>*{width:26px;height:26px;font-size:12px!important}}
+@media (max-width:300px){html.demo .stackmain .v2card .ccleft{display:none}}

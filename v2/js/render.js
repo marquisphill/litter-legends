@@ -15,11 +15,11 @@ const narrow=matchMedia('(max-width: 600px)'),stacked=matchMedia(PHONE_Q),square
 /* small floors get wider stalls; a zoomed-in phone floor is big enough for the normal ones */
 const narrowFloor=()=>{const f=$('floor');return(f&&f.clientWidth||innerWidth)<480;};
 /* stall spots along the bottom wall: four keep their old places; more (later levels) share the wall evenly and get narrower */
-const geo=()=>{const n=S?stallCap():4,nf=narrowFloor();if(n<=4)return nf?{left:[3,27,51,75],w:22}:{left:[19,35,51,67],w:15};
-  const gap=nf?1.5:1,w=Math.min(nf?22:15,(94-gap*(n-1))/n),x0=50-(n*w+(n-1)*gap)/2;
+const geo=()=>{const n=S?stallCap():4;if(n<=4)return{left:[3,27,51,75],w:22}; // V2 scene: the stalls fill the fence row
+  const gap=1.5,w=Math.min(22,(94-gap*(n-1))/n),x0=50-(n*w+(n-1)*gap)/2;
   return{left:Array.from({length:n},(_,i)=>+(x0+i*(w+gap)).toFixed(2)),w:+w.toFixed(2)};};
 document.documentElement.style.setProperty('--yardw',CFG.mobileYard+'px');
-const ENTRY={x:9,y:6}; // the IN door, % of the floor
+const ENTRY={x:SCENE.door,y:2}; // the entrance door in the courtyard wall, % of the floor
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* unread: owner id → unread texts. lineChat: a client in line whose chat is open (their cat has no profile yet).
    view: 'cat' | 'chat' — the selected academy cat's profile, or its own owner's chat */
@@ -60,11 +60,11 @@ function render(){document.documentElement.classList.toggle('demo',demoL());
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(lvl()>LAST_LEVEL?`<div class="alert win">🏁 Level ${lvl()} coming soon</div>`:lvl()>1?`<div class="alert win">🏁 Level ${lvl()}</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
     $('clients').innerHTML=S.queue.map(o=>o.leaveSec!=null?leaverBtn(o):`<button class="client ${o.backSec!=null?'calledback':''} ${o.id===selClient?'sel':''} ${o.upset&&!o.french?'upset':''} ${lent.has(o.id)?'lent':''} ${unread.has(o.id)?'unread':''} ${sayId?(o.id===sayId?'talking':'hush'):''} ${twinGlow(o)?'twinglow':''}" data-act="client" data-id="${o.id}" aria-label="Client with ${esc(o.name)}${o.upset?' (upset)':''}${unread.has(o.id)?' (new message)':''}">${twinGlow(o)?'<span class="glow" aria-hidden="true"></span>':''}${personArt(o)}${o.upset?'<span class="mood" aria-hidden="true">😤</span>':''}${canReunite(o)?'<span class="twinmark" aria-hidden="true">💗</span>':''}${o.backSec!=null?`<span class="backtimer" data-id="${o.id}" title="Text them before this runs out or they leave">⏳ ${o.backSec}s</span>`:''}</button>`).join('');
-    if(stallCap()!==gridCap){gridCap=stallCap();buildGrid();}
+    if(stallCap()!==gridCap){gridCap=stallCap();renderDecor();buildGrid();}
     $('stalls').innerHTML=Array.from({length:stallCap()},(_,i)=>{const sl=S.slots[i],locked=!sl,c=sl&&sl.cat;
       const dirty=sl&&(sl.uses||0)>=LITTER.dirtyAfter,left=dirty?LITTER.cleanTaps-(sl.scrub||0):0,at=dirty&&(c&&c.blocked?[84,63]:litterSpot(c||null));
-      return `<div class="stall ${locked?'locked':''} ${dirty?'dirty':''} ${fl&&fl.i===i?fl.type:''}" style="left:${geo().left[i]}%;width:${geo().w}%"${dirty?` title="Dirty litter: tap it ${LITTER.cleanTaps} times to clean it"`:''}>${stallArt(c||null,locked,sl)}
-${dirty?`<button class="scrub" data-act="scrub" data-i="${i}" style="left:${(at[0]/1.2).toFixed(1)}%;top:${(at[1]/1.2+8).toFixed(1)}%" aria-label="Clean the dirty litter: ${plural(left,'tap')} left"><span class="sico" aria-hidden="true">🧽</span><b>${left}</b></button>`:''}</div>`}).join('');
+      return `<div class="stall ${locked?'locked':''} ${dirty?'dirty':''} ${fl&&fl.i===i?fl.type:''}" style="left:${geo().left[i]}%;width:${geo().w}%"${dirty?` title="Dirty litter: tap it ${LITTER.cleanTaps} times to clean it"`:''}>${stallArt(c||null,locked,sl,i)}
+${dirty?`<button class="scrub" data-act="scrub" data-i="${i}" style="left:${(at[0]/1.2).toFixed(1)}%;top:${(at[1]/1.2).toFixed(1)}%" aria-label="Clean the dirty litter: ${plural(left,'tap')} left"><span class="sico" aria-hidden="true">🧽</span><b>${left}</b></button>`:''}</div>`}).join('');
     $('mess').innerHTML=S.event?S.event.spots.map((p,k)=>`<button class="pile" data-act="sweep" data-k="${k}" style="left:${p.x}%;top:${p.y}%" aria-label="Sweep litter">${messArt()}</button>`).join(''):'';
     $('door').innerHTML=stacked.matches||demoL()?doorStack():squareQ.matches?doorBar():doorCard();
     const cats=S.slots.map((s,i)=>[s.cat,i]).filter(x=>x[0]);
@@ -224,10 +224,10 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
   return `<div class="detail v2card ${fl&&fl.i===i?fl.type:''}">
     <div class="cchead">
       <div class="portrait${napping(c)?' napping':''}">${c.graduating&&!reduce?'<span class="rays" style="left:50%;top:60%;width:220%"></span>':''}<div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div></div>
-      <div class="ccinfo"><b class="pname">${esc(c.name)}${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b>
+      <div class="ccinfo"><b class="pname">${esc(c.name)}<i class="heart" aria-hidden="true"> ♡</i>${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b>
         <span class="ccpers"><span class="tag" title="${p.hint}">${p.name}</span><span class="ccsub"> · ${c.tutorial?'Practice cat':'Client cat'}</span></span>
-        <span class="ccline"><span title="Pays">🪙 <b>${c.tutorial?CFG.tutorialPay:c.fee+'+'}</b></span><span title="${c.tutorial?'No deadline':'Deadline'}">📅 ${c.tutorial?'∞':`Day <b>${c.due}</b>`}</span></span>
-        <div class="ptags">${camAvail()?`<button class="camlock ${camLock===c.id?'on':''}" data-act="camlock" data-id="${c.id}" aria-pressed="${camLock===c.id}" title="${camLock===c.id?'Stop following':`Camera follows ${esc(c.name)}`}">🎯 ${camLock===c.id?'Following':'Follow'}</button>`:''}${canReunite(c)&&!c.graduating?`<button class="reunitebtn" data-act="reunite" data-id="${c.id}" title="${esc(c.name)} has a look-alike here. Reunite the twins!" aria-label="Reunite the twins">💞<span class="rlab"> Reunite</span></button>`:moodChip(c)}${c.tutorial||c.graduating?'':`<button class="expel ${expelArm===c.id?'armed':''}" data-act="expel" data-id="${c.id}" title="Cancel the contract: ${esc(c.name)} and their owner leave">${expelArm===c.id?'Tap again to expel':'🚪 Expel'}</button>`}</div></div>
+        <span class="ccline"><span class="ccst" title="Pays">🪙 Fee: <b>${c.tutorial?CFG.tutorialPay:c.fee+'+'}</b></span><span class="ccst${!c.tutorial&&daysLeft(c)!=null&&daysLeft(c)<=5?' late':''}" title="${c.tutorial?'No deadline':'Deadline'}">📅 Deadline: ${c.tutorial?'<b>none ∞</b>':`<b>Day ${c.due}</b><small class="ccleft"> (${daysLeft(c)<=0?'today':daysLeft(c)+' left'})</small>`}</span></span>
+        <div class="ptags">${camAvail()?`<button class="camlock ${camLock===c.id?'on':''}" data-act="camlock" data-id="${c.id}" aria-pressed="${camLock===c.id}" title="${camLock===c.id?'Stop following':`Camera follows ${esc(c.name)}`}" aria-label="${camLock===c.id?'Stop following':'Follow'}">🎯<span class="blab"> ${camLock===c.id?'Following':'Follow'}</span></button>`:''}${canReunite(c)&&!c.graduating?`<button class="reunitebtn" data-act="reunite" data-id="${c.id}" title="${esc(c.name)} has a look-alike here. Reunite the twins!" aria-label="Reunite the twins">💞<span class="rlab"> Reunite</span></button>`:moodChip(c)}${c.tutorial||c.graduating?'':`<button class="expel ${expelArm===c.id?'armed':''}" data-act="expel" data-id="${c.id}" title="Cancel the contract: ${esc(c.name)} and their owner leave">${expelArm===c.id?'Tap again to expel':'🚪<span class="blab"> Expel</span>'}</button>`}</div></div>
       <span id="dd" title="Days left before the owner's deadline">${ddHTML(c)}</span>
     </div>
     ${catSay&&catSay.id===c.id&&catSay.until>Date.now()?`<div class="sayrow"><div class="catsay" role="status">${esc(catSay.text)}</div></div>`:`<div class="tprog"><b>Training Progress</b><span>${STAGES[c.stage]}</span></div>`}
@@ -332,12 +332,26 @@ function playFX(){while(FX.length){const f=FX.shift(),el=document.createElement(
 /* ===== ACADEMY FLOOR: furniture + walkable grid ===== */
 const GRID={c:56,r:40};let blockedCells=null,walkMaxY=70,gridCap=null;
 function floorAspect(){const f=$('floor');return f&&f.clientHeight?f.clientWidth/f.clientHeight:1.75;}
-function renderDecor(){$('decor').innerHTML=ACADEMY.map(f=>`<div class="furn ${f.t}" style="left:${f.x}%;top:${f.y}%;width:${f.w}%;height:${f.h}%">${furnitureArt(f)}</div>`).join('');}
-/* rebuild which grid cells cats can stand in (furniture + walls + the stall row are off limits) */
-function buildGrid(){const g=geo(),stallTop=100-g.w*floorAspect()-1;walkMaxY=Math.max(40,stallTop-3);
-  const pad={x:1.6,y:2.6},obs=ACADEMY.filter(f=>f.block);blockedCells=new Uint8Array(GRID.c*GRID.r);
+/* the scene's measurements in px from the academy's size: backdrop height, wall top, wall base, where the floor starts */
+function sceneM(){const y=document.querySelector('.yard'),W=y.clientWidth||1,H=y.clientHeight||1,img=W*SCENE.img[1]/SCENE.img[0];
+  const cap=img*SCENE.cap/SCENE.img[1],base=img*SCENE.base/SCENE.img[1],top=base-H*.012;return{W,H,img,cap,base,top,fh:H-top};}
+/* lay the scene out: the floor starts at the wall base; clients stand behind the wall with their heads (and half their cat) showing */
+function sceneLayout(){const m=sceneM(),y=document.querySelector('.yard'),cli=Math.min(m.H*SCENE.clientH,(m.cap-6)/.64);
+  y.style.setProperty('--cap',m.cap+'px');y.style.setProperty('--imgh',m.img+'px');y.style.setProperty('--floortop',m.top+'px');
+  y.style.setProperty('--clih',Math.max(40,cli)+'px');y.style.setProperty('--catw',(m.H*SCENE.catW).toFixed(1)+'px');}
+/* furniture position in % of the floor from its scene units */
+function propBox(f,m){m=m||sceneM();const fy=v=>(m.base+v*m.H-m.top)/m.fh*100;return{x:f.x,y:fy(f.top),h:f.h*m.H/m.fh*100};}
+function renderDecor(){const m=sceneM(),f=$('floor'),sh=(f?f.clientWidth:m.W)*geo().w/100;
+  $('decor').innerHTML=`<div class="fence" style="bottom:calc(1.5% + ${(sh*.08).toFixed(1)}px);height:${(sh*.70).toFixed(1)}px"></div>`+ACADEMY.map(f=>{const b=propBox(f,m);
+  return `<img class="furn" src="img/scene/${f.img}.webp" alt="" style="left:${b.x}%;top:${b.y}%;height:${b.h}%;z-index:${Math.round(b.y+b.h)+10}">`;}).join('');}
+/* rebuild which grid cells cats can stand in (furniture, walls and the stall row are off limits). Cats walk right up to the fence
+   (it hides their lower half there) and hop over it onto their litter box */
+function stallH(){return geo().w*floorAspect();} // stall square height, % of the floor
+function buildGrid(){const sh=stallH(),stallTop=100-1.5-sh;walkMaxY=Math.max(30,stallTop+sh*.66);
+  const m=sceneM(),pad={x:1.2,y:1.6},obs=ACADEMY.filter(f=>f.foot).map(f=>{const fy=v=>(m.base+v*m.H-m.top)/m.fh*100;return{x:f.foot.x,w:f.foot.w,y:fy(f.foot.top),h:f.foot.h*m.H/m.fh*100};});
+  blockedCells=new Uint8Array(GRID.c*GRID.r);
   for(let j=0;j<GRID.r;j++)for(let i=0;i<GRID.c;i++){const x=(i+.5)*100/GRID.c,y=(j+.5)*100/GRID.r;
-    const edge=panView.matches?6:3;let b=x<edge||x>100-edge||y<5||y>walkMaxY;
+    let b=x<3||x>97||y<3||y>walkMaxY;
     if(!b)for(const f of obs)if(x>f.x-pad.x&&x<f.x+f.w+pad.x&&y>f.y-pad.y&&y<f.y+f.h+pad.y){b=true;break;}
     blockedCells[j*GRID.c+i]=b?1:0;}}
 const cellOf=(x,y)=>[Math.min(GRID.c-1,Math.max(0,Math.floor(x/100*GRID.c))),Math.min(GRID.r-1,Math.max(0,Math.floor(y/100*GRID.r)))];
@@ -367,8 +381,9 @@ function findPath(x0,y0,x1,y1){const A=floorAspect()>0?1/floorAspect()*1.75:1;
   while(idx<pts.length){let far=idx;for(let m=pts.length-1;m>idx;m--)if(lineFree(cur,pts[m])){far=m;break;}out.push(pts[far]);cur=pts[far];idx=far+1;}
   return out;}
 let lastNarrow=null;
+new ResizeObserver(()=>sceneLayout()).observe(document.querySelector('.yard'));
 new ResizeObserver(()=>{const nf=narrowFloor();if(nf!==lastNarrow){lastNarrow=nf;lastKey='';if(S)render();}
-  buildGrid();for(const w of walkers.values()){if(w.mode==='escape'||w.mode==='leave')w.path=exitPath(w);else if(w.mode==='feast'&&feast)w.path=findPath(w.x,w.y,feast.cx,feast.cy);
+  renderDecor();buildGrid();for(const w of walkers.values()){if(w.mode==='escape'||w.mode==='leave')w.path=exitPath(w);else if(w.mode==='feast'&&feast)w.path=findPath(w.x,w.y,feast.cx,feast.cy);
     else if(!w.mode&&!w.wait)newTarget(w,w.slot,w.blocked);}}).observe($('floor'));
 /* ===== PHONES: the academy is a bigger map you swipe around ===== */
 const yardWrap=()=>document.querySelector('.yardwrap');
@@ -406,7 +421,16 @@ function syncWalkers(){if(!blockedCells)buildGrid();const ids=new Set();
     /* the owner came for their cat: it walks out the door with them instead of vanishing */
     if((GONE.some(g=>g.id===id)||WALK_OUT.delete(id))&&!reduce&&el.style.visibility!=='hidden'){w.mode='leave';w.wait=0;w.path=exitPath(w);el.classList.remove('sel','twin');el.classList.add('going');continue;}
     walkers.delete(id);if(el.style.visibility==='hidden'){el.remove();continue;}el.classList.add('leave');setTimeout(()=>el.remove(),reduce?0:600);}}
-function place(w){w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';w.el.style.setProperty('--face',w.face);w.el.style.zIndex=Math.round(w.y)+10;}
+/* depth: a cat at the back wall is SCENE.backSize big, full size from the middle of the floor forward; on a litter box smaller */
+const depthOf=y=>SCENE.backSize+(1-SCENE.backSize)*Math.min(1,Math.max(0,y/(walkMaxY*.45)));
+function place(w){w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';w.el.style.setProperty('--face',w.face);
+  w.el.style.setProperty('--d',(w.onBox?SCENE.boxSize:depthOf(w.y)).toFixed(3));w.el.classList.toggle('onbox',!!w.onBox);w.el.style.zIndex=w.onBox?120:Math.round(w.y)+10;}
+/* hop over the fence onto its own litter box / toilet, and back down to the floor */
+function boxSpot(w){const g=geo(),i=w.slot,c=catOfW(w),at=c&&litterSpot(c);if(!at||g.left[i]==null)return null;const sh=stallH();
+  return{x:g.left[i]+g.w*at[0]/120,y:100-1.5-sh*(1-at[1]/120)};}
+function hopUp(w){const p=boxSpot(w);if(!p)return;w.spot={x:w.x,y:w.y};w.x=p.x;w.y=p.y;w.onBox=true;hopFx(w);place(w);}
+function hopDown(w){if(!w.onBox)return;w.onBox=false;if(w.spot){w.x=w.spot.x;w.y=w.spot.y;}w.spot=null;hopFx(w);place(w);}
+function hopFx(w){if(reduce)return;w.el.classList.remove('hop');void w.el.offsetWidth;w.el.classList.add('hop');}
 let last=performance.now();
 let frozenAt=0; // a tutorial card is up: everything on the floor holds still (the music keeps going)
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floorAspect();
@@ -420,13 +444,14 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
     {const c=catOfW(w),nap=!!c&&!w.mode&&(napping(c)||!!c.stayAsk);if(w.nap!==nap){w.nap=nap;w.el.classList.toggle('napping',nap&&napping(c));}if(nap){if(w.use)endUse(w);continue;}}
     if(w.wait>0){w.wait-=dt;if(w.use)useBar(w);continue;}
     if(w.use)useDone(w);
+    if(w.onBox)hopDown(w);
     const t=w.path&&w.path[0];
     if(!t){if(w.mode==='escape')escaped(w);else if(w.mode==='leave'){w.el.remove();walkers.delete(w.id);}else if(w.mode==='feast')arriveFeast(w);else if(!w.blocked)newTarget(w,w.slot);continue;}
     const dx=t.x-w.x,dy=(t.y-w.y)/A*1.75*0.57,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt*(w.mode==='escape'?(w.escSpeed||1):w.mode==='feast'||w.fast?TREAT_RUSH.speed:1);
     if(dist<=stepLen){w.x=t.x;w.y=t.y;w.path.shift();
       if(!w.path.length&&!w.mode){w.fast=false;const atStall=w.toStall||w.blocked;w.el.classList.toggle('atstall',atStall);
         w.wait=atStall?rand(1,2)+w.r*SIGNS.stallLinger:rand(1,3.5)*(1-.5*w.r);
-        if(w.toStall&&!w.blocked)startUse(w);
+        if(w.toStall&&!w.blocked){hopUp(w);startUse(w);}
         if(!w.blocked)newTarget(w,w.slot);}}
     else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');const f=stepLen/dist;w.x+=dx*f;w.y+=(t.y-w.y)*f;if(Math.abs(dx)>.3)w.face=dx<0?-1:1;}
     place(w);if(w.cta)placeCta(w);if(w.mode==='feast'&&inZone(w))arriveFeast(w);}
@@ -446,7 +471,7 @@ function letDogIn(o){const el=document.createElement('button');el.className='wal
     shoos:DOG.shooTaps,mode:'chase',repath:0,wait:.6,t0:Date.now()};
   dogs.push(d);dogBtn(d);placeDog(d);playSound('woof');setTimeout(()=>floatAt(el,'🐶 Woof!',false),150);panTo(ENTRY.x+20,ENTRY.y+22,true);render();if(typeof tutWatch==='function')tutWatch();}
 function dogBtn(d){if(!d.btn)return;d.btn.innerHTML=`👋 Shoo!<b>${d.shoos}</b>`;d.btn.setAttribute('aria-label',`Shoo ${d.o.name} the dog: ${d.shoos} more tap${d.shoos>1?'s':''}`);}
-function placeDog(d){d.el.style.left=d.x+'%';d.el.style.top=d.y+'%';d.el.style.setProperty('--face',d.face);d.el.style.zIndex=Math.round(d.y)+12;
+function placeDog(d){d.el.style.left=d.x+'%';d.el.style.top=d.y+'%';d.el.style.setProperty('--face',d.face);d.el.style.setProperty('--d',depthOf(d.y).toFixed(3));d.el.style.zIndex=Math.round(d.y)+12;
   if(d.btn){d.btn.style.left=d.x+'%';d.btn.style.top=d.y+'%';d.btn.style.setProperty('--lift',d.el.offsetHeight+'px');d.btn.style.zIndex=Math.max(132,Math.round(d.y)+62);}}
 /* cats it can still chase: client cats on the floor (never Corner and Panela), not graduating or slipping out, not caught by this dog yet */
 function dogPrey(d,w){const c=catOfW(w);return !!c&&!c.tutorial&&!c.graduating&&!d.hit.has(w.id)&&!celebrating.has(w.id)&&w.mode!=='escape'&&w.mode!=='leave'&&w.el.isConnected&&w.el.style.visibility!=='hidden';}
@@ -586,7 +611,7 @@ function tantrum(w){const r=treatTantrum(w.id);clearDemand(w);if(!r)return;playS
 /* deadline pickups: the owner texts as they leave with the cat */
 function playGone(){while(GONE.length){const c=GONE.shift();if(lineChat===c.id)lineChat=null;unread.delete(c.id);
   const[en]=c.french?pick(PICKUP.ownerFr):[pick(PICKUP.owner)];if(!calm())phoneNote(c,fill(en,{...c,days:c.due-c.start}),true,'complaint');}} // no texts during the tutorial
-renderDecor();
+sceneLayout();renderDecor();
 
 /* ===== CLIENT TIPS (speech bubbles on the street) ===== */
 let tipTimer=null;

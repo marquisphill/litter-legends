@@ -154,28 +154,36 @@ function litterBox(x,y,w,h,lift){const k=1+lift*.035,W=w*k,H=h*k,X=x-(W-w)/2-lif
 const stink=(x,y)=>`<g class="stink">${[-9,0,9].map((d,k)=>`<path d="M${x+d} ${y} q-3 -5 0 -10 q3 -5 0 -10" style="animation-delay:${k*.4}s"/>`).join('')}</g>`;
 /* sl = the stall's slot: sl.uses = cats that used its litter since it was changed */
 /* where the litter sits in a stall (120×120 drawing) for this cat's stage; the tap-to-clean button sits here too */
-const litterSpot=c=>{const st=c?c.stage:0;return st===0?[35,70]:st===1?[36,64]:st===2?[45,40]:[84,44];};
-function stallArt(c,locked,sl){
-  let s=`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="3" y="3" width="114" height="114" rx="20" class="tile"/><rect x="11" y="11" width="98" height="98" rx="14" class="tilein"/>`;
-  if(locked)return s+`<g class="lock"><rect x="48" y="58" width="24" height="20" rx="4"/><path d="M53 58 v-6 a7 7 0 0 1 14 0 v6" fill="none" stroke-width="3.5"/></g></svg>`;
-  const st=c?c.stage:0;
-  s+=`<rect x="67" y="15" width="34" height="17" rx="6" class="por"/><rect x="80" y="20" width="8" height="4" rx="2" class="flush"/>
-  <ellipse cx="84" cy="63" rx="19" ry="25" class="por"/>`;
-  if(c&&c.blocked)s+=`<ellipse cx="84" cy="63" rx="17" ry="23" class="lid"/><path d="M72 49 q12 -6 24 0" class="lidline"/>`;
-  else if(st<=2)s+=`<ellipse cx="84" cy="65" rx="12" ry="17" class="bowl"/>`;
-  if(st===0)s+=litterBox(17,70,36,28,0);
-  else if(st===1)s+=`<rect x="16" y="66" width="40" height="34" rx="5" class="stool"/>`+litterBox(18,66,36,28,3);
-  else if(st===2)s+=`<rect x="25" y="40" width="40" height="36" rx="5" class="stool"/>`+litterBox(27,42,36,28,7);
-  else if(st===3&&!(c&&c.blocked))s+=litterBox(66,46,36,34,9);
-  else if(st>=4&&!(c&&c.blocked)){const r=[0,5,10][st-4];
-    s+=`<ellipse cx="84" cy="64" rx="15" ry="20" class="trainer"/><ellipse cx="84" cy="64" rx="11" ry="15.5" class="litter"/>
-    <circle cx="79" cy="58" r="1.3" class="grain"/><circle cx="89" cy="70" r="1.3" class="grain"/>`;
-    if(r)s+=`<ellipse cx="84" cy="64" rx="${r}" ry="${(r*1.3).toFixed(1)}" class="bowl"/>`;}
-  if(c)s+=`<circle cx="22" cy="22" r="6.5" fill="${c.color}" class="tagdot"/>`;
+/* ===== STALLS (V2 scene, Phill 2026-11-29): Phill's litter box and toilet in front of the paw fence. viewBox 120×120 = the stall
+   square (bottom = the floor's bottom edge). The stage sets the fixture: 0 box on the floor, 1 box on a low stool, 2 box on a tall
+   stool next to the toilet, 3 box on top of the toilet, 4–6 training seat on the toilet (full of litter, small hole, big hole).
+   Stools, training seat, lid and padlock are drawn here in the same outlined style (Claude). litterSpot = where the litter is
+   (dirt, the 🧽 button and a cat standing on it) ===== */
+const SCN='img/scene/';
+const OUTL='#2c1f3b';
+const litterSpot=c=>{if(c&&c.blocked)return null;const st=c?c.stage:0;return st===0?[61,84]:st===1?[61,70]:st===2?[32,60]:st===3?[52,63]:[52,76];};
+function stool(x1,x2,top,base){const t=4;return `<g class="stool"><rect x="${x1+4}" y="${top+t}" width="4" height="${base-top-t}" rx="1.5" fill="#d79e5e" stroke="${OUTL}" stroke-width="1.4"/><rect x="${x2-8}" y="${top+t}" width="4" height="${base-top-t}" rx="1.5" fill="#d79e5e" stroke="${OUTL}" stroke-width="1.4"/>`+
+  (base-top>24?`<rect x="${x1+6}" y="${(top+base)/2}" width="${x2-x1-12}" height="3" rx="1.5" fill="#d79e5e" stroke="${OUTL}" stroke-width="1.2"/>`:'')+
+  `<rect x="${x1}" y="${top}" width="${x2-x1}" height="${t+2}" rx="3" fill="#f0c182" stroke="${OUTL}" stroke-width="1.6"/></g>`;}
+const boxImg=(x,y,w,f)=>`<image href="${SCN}${f||'box'}.webp" x="${x}" y="${y}" width="${w}" height="${(w*272/505).toFixed(1)}"/>`;
+const toiletImg=(x,y,w)=>`<image href="${SCN}toilet.webp" x="${x}" y="${y}" width="${w}" height="${(w*393/381).toFixed(1)}"/>`;
+function stallArt(c,locked,sl,i=0){
+  let s=`<svg viewBox="0 0 120 120" aria-hidden="true" overflow="visible"><ellipse cx="60" cy="112" rx="46" ry="5" class="drop"/>`;
+  if(locked)return s+`<g opacity=".55">${boxImg(22,71,76,'box2')}</g><g class="lock"><path d="M52 74 v-7 a8 8 0 0 1 16 0 v7" fill="none" stroke="${OUTL}" stroke-width="5"/><path d="M52 74 v-7 a8 8 0 0 1 16 0 v7" fill="none" stroke="#f3c85a" stroke-width="2.6"/><rect x="47" y="73" width="26" height="21" rx="5" fill="#f3c85a" stroke="${OUTL}" stroke-width="1.8"/><circle cx="60" cy="82" r="2.6" fill="${OUTL}"/><rect x="59" y="83" width="2" height="6" fill="${OUTL}"/></g></svg>`;
+  const st=c?c.stage:0,f=['box_paw','box','box2'][i%3];let top=71;
+  if(c&&c.blocked){s+=toiletImg(27,44,66)+`<ellipse cx="52" cy="75" rx="21" ry="7.5" fill="#fbf1ef" stroke="${OUTL}" stroke-width="1.6"/><path d="M38 73 q14 -6 28 0" fill="none" stroke="#d9c7d6" stroke-width="1.4"/>`;top=44;}
+  else if(st===0)s+=boxImg(22,71,76,f);
+  else if(st===1){s+=stool(20,100,98,112)+boxImg(22,58,76,f);top=58;}
+  else if(st===2){s+=toiletImg(60,54,58)+stool(6,58,80,112)+boxImg(3,49,58,f);top=49;}
+  else if(st===3){s+=toiletImg(27,44,66)+boxImg(26,52,52,f);top=44;}
+  else{const hole=[0,5,10][st-4];top=44;
+    s+=toiletImg(27,44,66)+`<ellipse cx="52" cy="75.6" rx="19" ry="5.4" fill="#c9a4e8" stroke="${OUTL}" stroke-width="1.5"/><ellipse cx="52" cy="75.4" rx="15.5" ry="3.9" fill="#f6d48d"/>
+    <circle cx="46" cy="75" r=".9" fill="#d9b468"/><circle cx="58" cy="76" r=".9" fill="#d9b468"/>`+(hole?`<ellipse cx="52" cy="75.6" rx="${hole}" ry="${(hole*.3).toFixed(1)}" fill="#8b5cc0" stroke="${OUTL}" stroke-width="1"/>`:'');}
+  if(c)s+=`<circle cx="${st===2?10:24}" cy="${top-3}" r="6" fill="${c.color}" class="tagdot"/>`;
   /* litter: a pip per visit since it was changed; dirty litter gets brown clumps and stink lines */
-  const uses=sl&&sl.uses||0,dirty=uses>=LITTER.dirtyAfter,at=c&&c.blocked?null:litterSpot(c);
-  if(dirty&&at)s+=`<circle cx="${at[0]-6}" cy="${at[1]+12}" r="2.6" class="clump"/><circle cx="${at[0]+5}" cy="${at[1]+17}" r="2.2" class="clump"/>`+stink(at[0],at[1]+2);
-  for(let k=0;k<LITTER.dirtyAfter;k++)s+=`<circle cx="${36+k*9}" cy="22" r="3.2" class="pip${k<uses?' on':''}${dirty?' dirty':''}"/>`;
+  const uses=sl&&sl.uses||0,dirty=uses>=LITTER.dirtyAfter,at=litterSpot(c);
+  if(dirty&&at)s+=`<circle cx="${at[0]-6}" cy="${at[1]+1}" r="2.6" class="clump"/><circle cx="${at[0]+5}" cy="${at[1]+2}" r="2.2" class="clump"/>`+stink(at[0],at[1]-8);
+  const px=st===2?28:58;for(let k=0;k<LITTER.dirtyAfter;k++)s+=`<circle cx="${px-(LITTER.dirtyAfter-1)*4.5+k*9}" cy="${top-5}" r="3.2" class="pip${k<uses?' on':''}${dirty?' dirty':''}"/>`;
   return s+'</svg>';
 }
 

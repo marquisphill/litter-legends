@@ -106,21 +106,28 @@ const LITTER={
   smellFeeCut:.15, // a client who smells it lowers their price by this share (Claude's pick: 15%)
 };
 
-/* ===== ACADEMY LAYOUT — furniture in % of the floor (x,y = top-left, w,h = size).
-   block:true = cats must walk around it. Keep blocking items above y≈62 so the stall row stays clear. ===== */
+/* ===== ACADEMY SCENE (V2, Phill 2026-11-29: like his reference picture) =====
+   Phill's courtyard is the backdrop; the clients stand behind its wall (the wall hides their lower half); cats walk the floor
+   and stand on the litter boxes / toilets in front of the paw fence. Sizes are shares of the academy's height. */
+const SCENE={
+  img:[1444,867],cap:242,base:530, // backdrop size, wall top row and wall base row (the wall was cut 15% shorter: Phill)
+  catW:.29,          // a walking cat's width (a bit wider than one fence pane: Phill)
+  backSize:.85,      // at the back wall a cat is this big (slightly smaller than in the middle: Phill)
+  boxSize:.62,       // standing on a litter box or toilet (smaller: Phill)
+  clientH:.42,       // a client's full height (the wall hides the lower half; never taller than shows their head and half their cat)
+  clientsLeft:31,    // where the line starts, % of the width (the entrance and sign are on the left)
+  door:14            // the entrance door, % of the width
+};
+/* furniture from Phill's scene pack: x = left edge in % of the width; top/h in shares of the academy height, measured from the
+   wall base (negative = up against the wall); foot = the part cats walk around (same units) */
 const ACADEMY=[
-  {t:'rug',x:29,y:19,w:36,h:36},
-  {t:'board',x:42,y:.6,w:30,h:6},
-  {t:'desk',x:63,y:10,w:15,h:14,block:true},
-  {t:'cushion',x:34,y:26,w:5,h:8,block:true,c:'#ffe08a'},{t:'cushion',x:44.5,y:26,w:5,h:8,block:true,c:'#b9dcf7'},{t:'cushion',x:55,y:26,w:5,h:8,block:true,c:'#ffc9d6'},
-  {t:'cushion',x:34,y:40,w:5,h:8,block:true,c:'#b9dcf7'},{t:'cushion',x:44.5,y:40,w:5,h:8,block:true,c:'#ffc9d6'},{t:'cushion',x:55,y:40,w:5,h:8,block:true,c:'#ffe08a'},
-  {t:'tree',x:4,y:22,w:10,h:22,block:true},
-  {t:'shelf',x:93,y:14,w:5,h:30,block:true},
-  {t:'plant',x:88.5,y:48,w:6,h:11,block:true},
-  {t:'bed',x:3.5,y:49,w:9,h:12,block:true},
-  {t:'bowls',x:19,y:6,w:7,h:5},
-  {t:'post',x:23,y:29,w:3.5,h:7,block:true},
-  {t:'yarn',x:71,y:38,w:3,h:5}
+  {img:'desk',x:-1,top:-.16,h:.40,foot:{x:3,w:19,top:.13,h:.11}},
+  {img:'cattree',x:80,top:-.22,h:.38,foot:{x:84,w:13,top:.07,h:.09}},
+  {img:'rug',x:34,top:.06,h:.15},
+  {img:'cushion',x:22,top:.035,h:.075,foot:{x:22.5,w:9,top:.04,h:.06}},
+  {img:'catbed',x:60,top:.07,h:.11,foot:{x:60.5,w:12,top:.08,h:.08}},
+  {img:'pot_flower',x:55.5,top:-.09,h:.12,foot:{x:56,w:4,top:-.01,h:.03}},
+  {img:'pot_leaf',x:71.5,top:-.085,h:.11,foot:{x:72,w:4,top:-.01,h:.03}}
 ];
 
 /* what a cat says (speech bubble in its portrait) when you push it before it's ready */

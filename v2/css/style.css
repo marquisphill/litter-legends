@@ -1232,3 +1232,54 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 }
 @container (max-width:170px){.snext.max{font-size:12px}}
 @media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000){html.demo .ribbonrow .resetbtn{display:inline-flex}}
+/* ---- phones (Phill 2026-11-29, like /cast): the academy takes the spare height and shows its whole height
+   (clients, cats, stalls); it pans left/right only. The cat card is compact under it. ---- */
+@media (max-width:599px),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+  html.demo .game{grid-template-rows:auto minmax(150px,1fr) auto auto!important}
+  html.demo .stage{min-height:0;height:auto}
+  html.demo .yardwrap{height:100%!important;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
+  html.demo .yard{height:100cqh;width:max(100cqw,calc(100cqh * 16 / 11));aspect-ratio:auto}
+  html.demo .side>.catpane{padding:6px 8px 8px}
+  html.demo .catpane #catdetail,html.demo .demomain,html.demo .demomain .swipe{flex:none}
+  html.demo .stackmain .v2card .cchead{display:grid;grid-template-columns:minmax(84px,27%) minmax(0,1fr) auto;grid-template-rows:1fr auto auto 1fr auto;
+    grid-template-areas:'pic . dd' 'pic name dd' 'pic pers dd' 'pic line dd' 'tags tags tags';column-gap:10px;row-gap:3px;align-items:center}
+  html.demo .stackmain .v2card .portrait{grid-area:pic;width:100%;height:auto;aspect-ratio:1;min-height:0;max-height:none}
+  html.demo .stackmain .v2card .portrait .walker{height:80%;bottom:7%}
+  html.demo .stackmain .v2card .ccinfo{display:contents}
+  html.demo .stackmain .v2card .pname{grid-area:name;font-size:22px;text-align:left;justify-self:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:0}
+  html.demo .stackmain .v2card .ccpers{grid-area:pers;justify-self:start;margin:0}
+  html.demo .stackmain .v2card .ccline{grid-area:line;justify-self:start;align-self:start;margin:0}
+  html.demo .stackmain .v2card #dd{grid-area:dd;align-self:center;justify-self:end;margin:0;position:static;transform:none}
+  html.demo .stackmain .v2card .ptags{grid-area:tags;display:flex;flex-wrap:nowrap;gap:6px;margin:4px 0 0;justify-content:stretch}
+  html.demo .stackmain .v2card .ptags>*{flex:1 1 0;min-width:0;min-height:32px;padding:2px 6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;justify-content:center}
+  html.demo .stackmain .v2card .tprog,html.demo .stackmain .v2card .sayrow{margin-top:6px}
+  html.demo .stackmain .v2card .pips li{width:34px;height:34px}
+  html.demo .stackmain .v2card .actions button{min-height:54px}
+  html.demo .side>.tabs button{min-height:48px}
+}
+@media (max-width:339px){
+  html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(76px,32%) minmax(0,1fr);grid-template-areas:'pic .' 'pic name' 'pic pers' 'pic line' 'tags tags'}
+  html.demo .stackmain .v2card #dd{grid-area:pic;align-self:end;justify-self:end;margin:0 2px 2px 0;transform:scale(.62);transform-origin:100% 100%}
+  html.demo .stackmain .v2card .pname{font-size:19px}
+}
+/* short phones (browser bars showing): tighter card so the academy keeps its room and nothing is cut off */
+@media (max-width:599px) and (max-height:760px),(max-width:699px) and (max-aspect-ratio:3/4) and (max-height:760px){
+  html.demo .game{gap:6px}
+  html.demo .contract{min-height:40px!important;padding:3px 8px!important;margin-bottom:4px!important}
+  html.demo .contract .av{width:30px!important;height:30px!important}
+  html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(70px,23%) minmax(0,1fr) auto}
+  html.demo .stackmain .v2card .pname{font-size:19px}
+  html.demo .stackmain .v2card .ptags>*{min-height:28px;font-size:12.5px}
+  html.demo .stackmain .v2card .tprog,html.demo .stackmain .v2card .sayrow{margin-top:3px;font-size:13px}
+  html.demo .stackmain .v2card .pips{margin:3px 0}
+  html.demo .stackmain .v2card .pips li{width:30px;height:30px}
+  html.demo .stackmain .v2card .actions button{min-height:46px}
+  html.demo .side>.tabs button{min-height:44px}
+}
+@media (max-width:599px) and (max-height:680px),(max-width:699px) and (max-aspect-ratio:3/4) and (max-height:680px){
+  html.demo .stackmain .v2card .tprog{display:none}
+  html.demo .stackmain .v2card .pips li{width:27px;height:27px;font-size:12px}
+  html.demo .stackmain .v2card .actions button{min-height:42px}
+  html.demo .side>.tabs button{min-height:40px}
+  html.demo .side>.tabs button .ne{font-size:17px}
+}

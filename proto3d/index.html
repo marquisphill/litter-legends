@@ -3,24 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chat le Tub 3D Cat</title>
+<title>Chat le Tub 3D Cats</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="proto3d.css">
+<link rel="stylesheet" href="proto3d.css?v=202611300619">
 </head>
 <body>
 <div id="app">
   <canvas id="c" aria-label="A 3D cat walking around a small academy room"></canvas>
   <header class="top">
-    <div class="badge"><b>Chat le Tub</b><span>3D cat test</span></div>
+    <div class="badge"><b>Chat le Tub</b><span>3D test · <em id="who">Steady</em></span></div>
     <div id="fps" aria-hidden="true"></div>
   </header>
   <p class="hint" id="hint">Drag to spin · Tap the floor, the box or the toilet · Tap the cat</p>
   <nav class="dock" aria-label="Cat controls">
-    <div class="row" role="group" aria-label="Cat">
-      <button type="button" class="chip" data-skin="leek" aria-pressed="true"><i style="--d:#3d4396;--f:#c8cde6"></i>Leek</button>
-      <button type="button" class="chip" data-skin="luna" aria-pressed="false"><i style="--d:#6b55b0;--f:#c3b0ea"></i>Luna</button>
-      <button type="button" class="chip" data-skin="mochi" aria-pressed="false"><i style="--d:#2f7f86;--f:#cfe7ec"></i>Mochi</button>
+    <div class="row" role="group" aria-label="Character">
+      <button type="button" class="chip" data-skin="steady" aria-pressed="true"><i style="--d:#6b93c4;--f:#cfe3f3"></i>Steady</button>
+      <button type="button" class="chip" data-skin="diva" aria-pressed="false"><i style="--d:#f2b400;--f:#eef3fb"></i>Diva</button>
+      <button type="button" class="chip" data-skin="scaredy" aria-pressed="false"><i style="--d:#8ea4d2;--f:#c7d6f1"></i>Scaredy</button>
+      <button type="button" class="chip" data-skin="gremlin" aria-pressed="false"><i style="--d:#6f7b9c;--f:#b8c2da"></i>Gremlin</button>
+      <button type="button" class="chip" data-skin="dog" aria-pressed="false"><i style="--d:#f6b7c5;--f:#fbf6ec"></i>Dog</button>
     </div>
     <div class="row" role="group" aria-label="What the cat does">
       <button type="button" class="act" id="wander" aria-pressed="true">Wander</button>
@@ -30,6 +32,6 @@
     </div>
   </nav>
 </div>
-<script type="module" src="cat3d.js"></script>
+<script type="module" src="cat3d.js?v=202611300619"></script>
 </body>
 </html>

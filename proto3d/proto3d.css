@@ -55,6 +55,12 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .chip[aria-pressed="true"], .act[aria-pressed="true"] { background: var(--lav); }
 .act.gold { background: var(--gold2); }
 
+.badge em { font-style: normal; color: var(--ink); }
+@media (max-width: 440px) {
+  .row { gap: 6px; }
+  .chip { padding: 7px 9px; font-size: 12.5px; }
+  .chip i { display: none; }
+}
 @media (max-width: 380px) {
   button { padding: 9px 10px; font-size: 13px; }
   .chip { padding: 7px 9px; }

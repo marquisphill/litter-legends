@@ -2,6 +2,7 @@
 // One cat built from simple shapes (spheres, capsules, cones) with three.js,
 // toon-shaded with plum outlines to match the V2 sticker look.
 import * as THREE from './vendor/three.module.min.js';
+import { CHARACTERS, CAT_SCALE, buildCharacter } from './characters3d.js?v=202611300619';
 
 // ---------- palette (from the V2 skin) ----------
 const PAL = {
@@ -9,13 +10,6 @@ const PAL = {
   lav: '#c9a6dd', lav2: '#a77cc0', gold: '#f2b400', gold2: '#ffd23f',
   coral: '#f0849a', mint: '#bfe3d6', box: '#8fb8e6', litter: '#f3e3b8',
   porcelain: '#ffffff', water: '#9fd3f2', rug: '#e4d3f0',
-};
-
-// Three of Phill's characters, as colors (names and personalities from v2/js/config.js).
-const SKINS = {
-  leek:  { name: 'Leek',  fur: '#c8cde6', belly: '#eef0fa', dark: '#3d4396', line: '#262a63', extra: null },
-  luna:  { name: 'Luna',  fur: '#c3b0ea', belly: '#f3edfc', dark: '#6b55b0', line: '#3a2a6e', extra: 'collar' },
-  mochi: { name: 'Mochi', fur: '#cfe7ec', belly: '#f3fbfc', dark: '#2f7f86', line: '#1f4b5a', extra: 'scarf' },
 };
 
 // ---------- renderer, scene, camera ----------
@@ -208,104 +202,9 @@ const FIXTURES = {
   toilet: { near: new THREE.Vector3(1.35, 0, -0.4), seat: new THREE.Vector3(1.35, 0.5, -1.2), face: 0 },
 };
 
-// ---------- the cat ----------
-const CAT_SCALE = 0.48;
-
-function buildCat(skin) {
-  const S = SKINS[skin];
-  const L = S.line;
-  const root = new THREE.Group();          // position + facing on the floor
-  const body = group(root);                 // bob / hop / lean
-  body.scale.setScalar(CAT_SCALE);
-  const r = { root, body, skin };
-
-  // torso and fluffy chest
-  r.torso = part(body, G.sph(0.36), S.fur, { pos: [0, 0.62, 0], scale: [1, 1.15, 0.95], line: L });
-  part(r.torso, G.sph(0.27, 16, 12), S.belly, { pos: [0, -0.03, 0.2], scale: [1, 1.05, 0.55] });
-  for (const [x, y] of [[-0.09, 0.05], [0.09, 0.05], [0, -0.06]]) {
-    part(r.torso, G.cone(0.035, 0.08, 6), S.dark, { pos: [x, y, 0.35], rot: [Math.PI, 0, 0], basic: true });
-  }
-
-  // legs (pivot at the hip)
-  r.legs = [-1, 1].map((sx) => {
-    const hip = group(body, [0.15 * sx, 0.36, 0]);
-    part(hip, G.cap(0.1, 0.16), S.fur, { pos: [0, -0.16, 0], line: L });
-    part(hip, G.sph(0.12, 14, 10), S.belly, { pos: [0, -0.29, 0.05], scale: [1, 0.65, 1.25], line: L });
-    return hip;
-  });
-  // arms (pivot at the shoulder)
-  r.arms = [-1, 1].map((sx) => {
-    const sh = group(body, [0.28 * sx, 0.82, 0.04], [0, 0, 0.18 * sx]);
-    part(sh, G.cap(0.075, 0.15), S.fur, { pos: [0, -0.13, 0], line: L });
-    part(sh, G.sph(0.09, 12, 10), S.belly, { pos: [0, -0.25, 0.01], line: L });
-    return sh;
-  });
-
-  // tail: a chain of fluffy beads, fur at the base and dark toward the tip
-  r.tail = [];
-  let parent = group(body, [0, 0.42, -0.3]);
-  r.tailBase = parent;
-  const radii = [0.07, 0.09, 0.115, 0.135, 0.14, 0.12, 0.075];
-  radii.forEach((rad, i) => {
-    const seg = group(parent, [0, i === 0 ? 0 : 0.13, 0]);
-    part(seg, G.sph(rad, 12, 10), i < 3 ? S.fur : S.dark, { pos: [0, 0.07, 0], scale: [1, 1.5, 0.8], line: L });
-    r.tail.push(seg);
-    parent = seg;
-  });
-  part(r.tail[r.tail.length - 1], G.cone(0.06, 0.16, 8), S.dark, { pos: [0, 0.2, 0], line: L });
-
-  // head
-  const neck = group(body, [0, 0.98, 0.02]);
-  r.neck = neck;
-  r.head = part(neck, G.sph(0.5, 24, 16), S.fur, { pos: [0, 0.32, 0], scale: [1.12, 0.9, 0.95], line: L });
-  // cheek fluff, two points per side
-  for (const sx of [-1, 1]) {
-    for (const [y, a, s] of [[0.2, 0.35, 1], [0.08, 0.8, 0.8]]) {
-      part(neck, G.cone(0.12 * s, 0.24 * s, 10), S.fur, { pos: [0.52 * sx, y, 0.04], rot: [0, 0, -sx * (Math.PI / 2 + a)], line: L });
-    }
-  }
-  // ears with tufts like antlers
-  r.ears = [-1, 1].map((sx) => {
-    const base = group(neck, [0.3 * sx, 0.64, -0.03], [0, 0, -0.28 * sx]);
-    part(base, G.cone(0.17, 0.52, 14), S.fur, { pos: [0, 0.24, 0], line: L });
-    part(base, G.cone(0.1, 0.34, 12), S.belly, { pos: [0, 0.18, 0.07], scale: [1, 1, 0.5] });
-    const tip = group(base, [0, 0.47, 0]);
-    part(tip, G.cap(0.022, 0.2), S.dark, { pos: [0, 0.1, 0], line: L, lw: 0.0012 });
-    for (const t of [-1, 1]) {
-      part(tip, G.cap(0.018, 0.12), S.dark, { pos: [0.05 * t, 0.17, 0], rot: [0, 0, -0.75 * t], line: L, lw: 0.0012 });
-    }
-    return base;
-  });
-  // eyes (big and dark, with a shine)
-  r.eyes = [-1, 1].map((sx) => {
-    const eg = group(neck, [0.18 * sx, 0.3, 0.43], [0, 0.36 * sx, 0]);
-    part(eg, G.sph(0.1, 16, 12), S.line, { scale: [0.85, 1.15, 0.5], basic: true });
-    part(eg, G.sph(0.032, 8, 6), '#ffffff', { pos: [0.025 * sx, 0.05, 0.05], basic: true });
-    part(eg, G.sph(0.016, 6, 5), '#ffffff', { pos: [-0.03 * sx, -0.04, 0.05], basic: true });
-    return eg;
-  });
-  // nose and "w" mouth
-  part(neck, G.sph(0.045, 10, 8), S.line, { pos: [0, 0.2, 0.47], scale: [1.3, 0.8, 0.8], basic: true });
-  for (const sx of [-1, 1]) {
-    part(neck, new THREE.TorusGeometry(0.048, 0.011, 6, 12, Math.PI), S.line, { pos: [0.048 * sx, 0.14, 0.455], rot: [0, 0, Math.PI], basic: true });
-  }
-  // a blush on each cheek
-  for (const sx of [-1, 1]) {
-    part(neck, G.sph(0.06, 10, 8), PAL.coral, { pos: [0.33 * sx, 0.15, 0.37], rot: [0, 0.6 * sx, 0], scale: [1, 0.55, 0.3], basic: true });
-  }
-  // extras that tell the characters apart
-  if (S.extra === 'collar') {
-    part(neck, new THREE.TorusGeometry(0.26, 0.035, 8, 24), S.line, { pos: [0, -0.02, 0], rot: [Math.PI / 2 - 0.1, 0, 0] });
-    part(neck, new THREE.SphereGeometry(0.055, 10, 8), PAL.gold, { pos: [0, -0.07, 0.27], scale: [1, 1.2, 0.5], line: L, lw: 0.0017 });
-  }
-  if (S.extra === 'scarf') {
-    part(neck, new THREE.TorusGeometry(0.25, 0.04, 8, 24), S.dark, { pos: [0, -0.02, 0], rot: [Math.PI / 2 - 0.1, 0, 0], line: L, lw: 0.0017 });
-    part(neck, G.cone(0.14, 0.22, 3), S.dark, { pos: [0.06, -0.14, 0.24], rot: [Math.PI, 0, 0.3], scale: [1, 1, 0.4], line: L, lw: 0.0017 });
-    part(neck, G.cone(0.025, 0.07, 8), S.dark, { pos: [0, 0.62, 0.38], rot: [-0.4, 0, 0], basic: true });
-  }
-
-  root.traverse((m) => { if (m.isMesh) m.userData.cat = true; });
-  return r;
+// ---------- the characters (built in characters3d.js) ----------
+function buildCat(id) {
+  return buildCharacter(id, { part, group, G, PAL });
 }
 
 // soft round shadow under the cat
@@ -365,9 +264,13 @@ const C = {
   script: 0, wander: true, seat: null,
 };
 
-function setSkin(skin) {
-  if (cat) scene.remove(cat.root);
-  cat = buildCat(skin);
+function setSkin(id) {
+  C.skin = id;
+  document.querySelectorAll('[data-skin]').forEach((o) => o.setAttribute('aria-pressed', o.dataset.skin === id ? 'true' : 'false'));
+  const lab = document.querySelector('#who');
+  if (lab) lab.textContent = CHARACTERS[id].label;
+  if (cat) { scene.remove(cat.root); cat.root.traverse((m) => { if (m.isMesh) m.geometry.dispose(); }); }
+  cat = buildCat(id);
   scene.add(cat.root);
 }
 
@@ -540,20 +443,22 @@ function updateCat(dt) {
   cat.arms[1].rotation.z = 0.18 + 0.5 * wave * Math.sin(t * 14) * 0.3 + 0.3 * wave;
 
   // head: small nods and looks around at rest
-  cat.neck.rotation.x = Math.sin(t * 1.3) * 0.04 * (1 - w) + sinP * 0.03 * w;
+  const A = cat.anim;
+  cat.neck.rotation.x = A.chin + Math.sin(t * 1.3) * 0.04 * (1 - w) + sinP * 0.03 * w;
   cat.neck.rotation.y = Math.sin(t * 0.55) * 0.28 * (1 - w) * (1 - u) ;
   cat.neck.rotation.z = Math.sin(t * 0.8 + 1) * 0.06 * (1 - w) + Math.sin(t * 9) * 0.05 * u;
 
   // tail: a wave that runs down the chain; faster while walking, curled when sitting
-  const tailSpeed = 2.2 + 4 * w + 3 * u;
+  const tailSpeed = (2.2 + 4 * w + 3 * u) * A.wag;
   C.tailClock = (C.tailClock || 0) + dt * tailSpeed;
   const amp = 0.22 + 0.15 * w + 0.15 * u - 0.12 * s;
-  cat.tailBase.rotation.x = -0.75 - 0.75 * s + 0.4 * u;
-  cat.tailBase.rotation.y = 0.9 * s;
+  const tucked = A.tailX < -1.5; // Scaredy's tail stays down whatever it does
+  cat.tailBase.rotation.x = A.tailX + (tucked ? 0.1 * w : -0.75 * s + 0.4 * u);
+  cat.tailBase.rotation.y = A.tailY + (tucked ? 0 : 0.9 * s);
   cat.tail.forEach((seg, i) => {
     if (i === 0) return;
-    seg.rotation.x = 0.12 - 0.16 * s - 0.05 * u;
-    seg.rotation.z = Math.sin(C.tailClock - i * 0.6) * amp * (0.5 + i * 0.15);
+    seg.rotation.x = seg.userData.kx + A.tailSeg - (tucked ? 0 : 0.16 * s + 0.05 * u);
+    seg.rotation.z = seg.userData.kz + Math.sin(C.tailClock - i * 0.6) * amp * (0.5 + i * 0.15) * (tucked ? 0.35 : 1);
   });
 
   // ears: a twitch every few seconds, back a little while using the box
@@ -562,9 +467,16 @@ function updateCat(dt) {
   if (C.earT >= 0) { C.earT += dt / 0.25; twitch = C.earT < 1 ? Math.sin(C.earT * Math.PI) : 0; if (C.earT >= 1) C.earT = -1; }
   cat.ears.forEach((e, i) => {
     const sx = i ? 1 : -1;
-    e.rotation.z = -0.28 * sx - (C.earSide === i ? twitch * 0.35 * sx : 0) - 0.25 * u * sx;
-    e.rotation.x = -0.15 * u;
+    e.rotation.z = e.userData.rz - (C.earSide === i ? twitch * 0.35 * sx : 0) - 0.25 * u * sx;
+    e.rotation.x = e.userData.rx + A.earX - 0.15 * u;
   });
+  // the dog's floppy ears swing with each step; its tongue pants
+  if (cat.flops) cat.flops.forEach((f) => {
+    const sx = f.userData.sx;
+    f.rotation.z = sx * (0.12 + 0.05 * Math.sin(t * 2)) + Math.sin(ph + sx) * 0.22 * w + Math.sin(t * 9) * 0.06 * u;
+    f.rotation.x = -0.15 * w - Math.abs(Math.sin(ph)) * 0.1 * w;
+  });
+  if (cat.tongue) cat.tongue.scale.y = 1 + Math.sin(t * 7) * 0.12;
 
   // blink
   if (clock > C.blinkAt) { C.blinkT = 0; C.blinkAt = clock + 2.5 + Math.random() * 3; }
@@ -685,8 +597,9 @@ $('#sit').addEventListener('click', () => {
 $('#litter').addEventListener('click', () => { setWander(false); command((alive) => useFixture('litter', alive)); });
 $('#toilet').addEventListener('click', () => { setWander(false); command((alive) => useFixture('toilet', alive)); });
 document.querySelectorAll('[data-skin]').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('[data-skin]').forEach((o) => o.setAttribute('aria-pressed', o === b ? 'true' : 'false'));
   setSkin(b.dataset.skin);
+  const u = new URL(location.href); u.searchParams.set('cat', b.dataset.skin); u.searchParams.delete('skin');
+  history.replaceState(null, '', u);
   C.happyT = 0;
 }));
 let hintHidden = false;
@@ -698,7 +611,9 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   // center the room in the space above the buttons, not behind them
-  const dock = document.querySelector('.dock').offsetHeight * 0.85;
+  const dockH = document.querySelector('.dock').offsetHeight;
+  const dock = dockH * 0.85;
+  document.querySelector('#hint').style.bottom = (dockH + 8) + 'px';
   camera.setViewOffset(w, h + dock, 0, dock, w, h);
   camera.updateProjectionMatrix();
 }
@@ -749,11 +664,11 @@ function tick(now) {
 
 // ---------- start ----------
 buildStage();
-setSkin('leek');
+const params = new URLSearchParams(location.search);
+const pick = params.get('cat') || params.get('skin');
+setSkin(CHARACTERS[pick] ? pick : 'steady');
 resize();
 const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const params = new URLSearchParams(location.search);
-if (params.get('skin') && SKINS[params.get('skin')]) document.querySelector(`[data-skin="${params.get('skin')}"]`).click();
 if (reduce || params.has('still')) setWander(false); else command((alive) => wanderLoop(alive));
-window.__proto = { C, cam, SKINS, command, useFixture, setWander, get cat() { return cat; } };
+window.__proto = { renderer, C, cam, CHARACTERS, setSkin, command, useFixture, setWander, get cat() { return cat; } };
 requestAnimationFrame(tick);

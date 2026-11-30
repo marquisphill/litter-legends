@@ -6,4 +6,7 @@ sed -i -E "s#(\"demo/demo\.(css|js))[^\"]*\"#\1?v=$V\"#g" demo.html
 sed -i -E "s#(\"cast/cast\.(css|js))[^\"]*\"#\1?v=$V\"#g" cast.html
 # V2 (the reskinned copy of the game in v2/)
 sed -i -E "s#(href=\"css/style\.css)[^\"]*\"#\1?v=$V\"#; s#(src=\"js/[a-z]+\.js)[^\"]*\"#\1?v=$V\"#g" v2/index.html
+# 3D characters prototype (proto3d/): the page's CSS/JS and the module it imports
+sed -i -E "s#(\"(proto3d\.css|cat3d\.js))[^\"]*\"#\1?v=$V\"#g" proto3d/index.html
+sed -i -E "s#('\./characters3d\.js)[^']*'#\1?v=$V'#" proto3d/cat3d.js
 echo "Stamped version $V"

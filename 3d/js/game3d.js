@@ -978,6 +978,23 @@ function updateTreatRing(t) {
 /* ================= views: the yard map, or one stage room (Phill 2026-12-01) ================= */
 // view.mode 'map' | 'room'; in a room: its stage (0..6) and the cat to center on
 const view = { mode: 'map', stage: 0, focusCat: null };
+// Follow into the rooms: when the followed cat goes into its house, its room opens; a moment after it comes out, the map comes back.
+// ◀ Map while it's inside keeps the map until it comes out (skipRoom)
+let autoRoom = null, autoOut = 0, skipRoom = null;
+const isInside = (id) => { const a = id && agents.get(id); return !!(a && (a.inside || (a.w && a.w.onBox))); };
+function followRoom(t) {
+  if (autoRoom) {
+    if (view.mode !== 'room' || view.focusCat !== autoRoom) autoRoom = null;
+    else if (isInside(autoRoom)) autoOut = 0;
+    else if (!autoOut) autoOut = t;
+    else if (t - autoOut > 0.9) { autoRoom = null; autoOut = 0; setView('map'); }
+  }
+  const id = typeof camLock !== 'undefined' ? camLock : null;
+  if (skipRoom && !isInside(skipRoom)) skipRoom = null;
+  if (!id || skipRoom === id || !isInside(id)) return;
+  const a = agents.get(id);
+  if (view.mode !== 'room' || view.stage !== a.house - 1 || view.focusCat !== id) { setView('room', a.house - 1, id); autoRoom = id; autoOut = 0; }
+}
 const html = document.documentElement;
 function setView(mode, stage, catId) {
   view.mode = mode;
@@ -1084,9 +1101,11 @@ function tapYard(x, y) {
 }
 // the panel's cat taps (face list, fold row, Cats sheet): a cat that's inside its house opens its room
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-act="rosterpick"], [data-act="pick"], .stackcard[data-id], #catpick [data-id]');
+  const b = e.target.closest('[data-act="rosterpick"], [data-act="pick"], [data-act="catface"], [data-act="select"], [data-act="camlock"], .stackcard[data-id], #catpick [data-id], .portrait');
   if (!b) return;
-  const id = b.dataset.id; if (!id) return;
+  const id = b.dataset.id || (b.classList.contains('portrait') && typeof selCat !== 'undefined' ? selCat : null); if (!id) return;
+  if (b.dataset.act === 'camlock' && typeof camLock !== 'undefined' && camLock === id) return; // turning Follow off
+  if (skipRoom === id) skipRoom = null;
   setTimeout(() => { const a = agents.get(id); if (a && (a.inside || (a.w && a.w.onBox))) openCatRoom(id); }, 0);
 }, true);
 
@@ -1104,7 +1123,7 @@ const roomBar = document.createElement('div');
 roomBar.className = 'roombar3d'; roomBar.hidden = true;
 roomBar.innerHTML = '<button type="button" class="back3d" aria-label="Back to the academy map">◀ Map</button><span class="rn3d"><b></b><small></small></span>';
 const roomTitle = roomBar.querySelector('b'), roomSub = roomBar.querySelector('small');
-roomBar.querySelector('.back3d').addEventListener('click', (e) => { e.stopPropagation(); setView('map'); });
+roomBar.querySelector('.back3d').addEventListener('click', (e) => { e.stopPropagation(); if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); });
 hole.appendChild(roomBar);
 // add a stall to this room (Phill: bought inside the room view)
 const addBtn = document.createElement('button');
@@ -1217,6 +1236,7 @@ function loop(now) {
     updateClients(dt, t);
     updatePiles();
     updateTreatRing(t);
+    followRoom(t);
     if (view.mode === 'room') {
       syncRoom(dt, t);
       Room.OUTLINE_K && (Room.OUTLINE_K.value = Room.OUTLINE_K.value);

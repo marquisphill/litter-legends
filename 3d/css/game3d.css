@@ -78,3 +78,4 @@ html.g3d .add3d { order: 5; margin-left: auto; min-height: 38px; padding: 4px 14
 html.g3d .add3d small { font-size: 13px; margin-left: 4px; }
 html.g3d .add3d:active { transform: translateY(3px); box-shadow: none; }
 html.g3d .add3d:disabled { opacity: .55; cursor: default; }
+html.g3d.g3room #camtag { top: auto !important; bottom: 12px !important; left: 8px !important; right: auto !important; } /* in a room the follow tag moves down so it never covers the room bar */

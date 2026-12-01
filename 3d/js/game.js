@@ -559,11 +559,13 @@ function attendantPass(id){const a=(S.attendants||[]).find(x=>x.id===id);if(!a||
 function attendantDay(){(S.attendants||[]).forEach(a=>{if(a.focus!=null&&S.day===a.until)log(`🧹 ${a.name}'s ${ATTEND.focusDays} days in Room ${a.focus+1} are up. Pick their next room.`);});}
 function kittenDay(){dropCheck();growKittens();releasedTick();attendantDay();giantDay();}
 /* giants (GIANT, Phill 2026-12-01): cats that missed their deadline wait in S.giantPool; every GIANT.everyDays days one may come */
-function giantWaits(c){if(!S.giantPool)S.giantPool=[];const{chat,...g}=c;S.giantPool.push(JSON.parse(JSON.stringify(g)));}
+function giantWaits(c){if(!S.giantPool)S.giantPool=[];const{chat,...g}=c;const gc=JSON.parse(JSON.stringify(g));gc.backDay=S.day+GIANT.backDays;S.giantPool.push(gc);}
 const giantChance=()=>{const n=(S.giantPool||[]).length;return n?Math.min(1,GIANT.chance+GIANT.perExtra*(n-1)):0;};
-function giantDay(){if(S.giantNext==null)S.giantNext=S.day+GIANT.everyDays;if(S.day<S.giantNext)return false;S.giantNext=S.day+GIANT.everyDays;
-  if(S.giant||!(S.giantPool||[]).length||Math.random()>=giantChance())return false;
-  const c=S.giantPool.splice(Math.floor(Math.random()*S.giantPool.length),1)[0];
+function giantDay(){if(S.giantNext==null)S.giantNext=S.day+GIANT.everyDays;if(S.giant||!(S.giantPool||[]).length)return false;
+  /* a cat that missed its deadline comes back GIANT.backDays later for sure; the others roll every GIANT.everyDays days */
+  let k=S.giantPool.findIndex(c=>c.backDay!=null&&S.day>=c.backDay);
+  if(k<0){if(S.day<S.giantNext)return false;S.giantNext=S.day+GIANT.everyDays;if(Math.random()>=giantChance())return false;k=Math.floor(Math.random()*S.giantPool.length);}
+  const c=S.giantPool.splice(k,1)[0];delete c.backDay;
   S.giant={gid:uid(),cat:c,target:Math.floor(Math.random()*ROOMS.count),hit:false,taps:0};log(`👣 ${c.name} came back as a giant! It's heading for Room ${S.giant.target+1}. Tap it ${GIANT.shooTaps} times to shoo it.`);save();return true;}
 /* the giant touched its house: every stall in it goes */
 function giantHit(){const g=S.giant;if(!g||g.hit)return false;g.hit=true;const n=S.rooms[g.target]||0;S.rooms[g.target]=0;

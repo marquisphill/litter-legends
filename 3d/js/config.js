@@ -72,7 +72,8 @@ const DING={max:3,waitSec:1.2};
    everyDays days one may come (chance, plus perExtra for each more giant waiting); it walks in through the front gate at half a cat's
    speed to a random house, and touching it takes every stall in that house away; then it walks off. Tap it shooTaps times and it goes poof */
 const GIANT={
-  everyDays:15,    // how often a giant may come (Phill)
+  everyDays:3,     // how often a giant may come (Phill 2026-12-01: was 15)
+  backDays:1,      // a cat that just missed its deadline comes back as a giant this many days later, for sure (Phill)
   chance:.4,       // chance one comes then, with one giant waiting (Phill)
   perExtra:.1,     // added chance for each more giant waiting (Claude's pick: 2 waiting = 50%, 3 = 60%…)
   slow:2,          // walks this many times slower than a cat (Phill)

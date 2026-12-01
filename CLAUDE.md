@@ -98,6 +98,10 @@ Same files and load order as V1 plus `v2/js/rig.js` (loaded after config.js) and
 - **Readiness pill** (`readyPill` in render.js): only while the Cat whisperer is on, beside the odds (Phill, 2026-11-29).
 - **Tests:** every suite runs against V2 with `GAME_URL=http://localhost:8765/v2/index.html tests/run.sh`.
 
+## Android app (`app/`, merged into main 2026-12-01 on Phill's "Merge")
+
+Capacitor wrapper; setup and install steps in `app/ANDROID.md`. `.github/workflows/android.yml` builds two test APKs on every push to `main` that touches `v2/`, `3d/`, `sounds/`, `music/` or `app/`: **Chat le Tub** (V2, `com.marquisphill.chatletub`) and **Chat le Tub 3D** (`3d/`, `com.marquisphill.chatletub.threed`). Download them from the run's Artifacts on GitHub (signed in). The signed Play .aab only builds once Phill adds the upload-key secrets. Don't change `app/` for game changes; it copies the game fresh each build.
+
 ## Demo pages (not the game)
 
 - **`ink/`** — a playable one-scene demo in the style of Phill's ink-wash art canvas (2026-11-29): snowy academy (cropped from the canvas), five cats from the canvas walking around, the seven stage fixtures, a cat card with Advance / Treat and the stage line, owner chat with fitting replies, and the canvas's visual states (success, thinking, needs attention, resting). Self-contained (`ink/index.html`, art in `ink/art/`, cut out of the canvas PNG); it reuses the game's sound files from `sounds/` by path. Live at `/ink/`. It doesn't touch the game.

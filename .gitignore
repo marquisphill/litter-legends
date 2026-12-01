@@ -1,2 +1,4 @@
 tests/shots/
 node_modules/
+app/www/
+app/out/

@@ -40,7 +40,8 @@ const cache = new Map();
 const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const toon = (c) => memo('t' + c, () => new THREE.MeshToonMaterial({ color: c, gradientMap: ramp }));
 const flat = (c) => memo('f' + c, () => new THREE.MeshBasicMaterial({ color: c }));
-const OUTK = { value: 0.55 }; // outlines are thinner on the yard map, where the cats are small
+const OUTK = { value: 0.55 };
+const OUT_MINF = 0.4; // the thinnest the yard's character outlines get, all the way zoomed out (share of the zoomed-in width; Claude's pick) // outlines are thinner on the yard map, where the cats are small
 function outline(color, w = 0.0022) {
   return memo('o' + color + w, () => new THREE.ShaderMaterial({
     uniforms: { c: { value: new THREE.Color(color) }, w: { value: w }, k: OUTK },
@@ -842,6 +843,16 @@ function rushSlot(id) {
   if (!rushSlots.has(id)) rushSlots.set(id, rushSlots.size);
   return rushSlots.get(id);
 }
+// cats' spots on the path, kept in this browser so a refresh puts them back where they were (Phill 2026-12-01)
+const POS_KEY = 'chat-le-tub-3d-pos';
+let savedPos = {}; try { savedPos = JSON.parse(localStorage.getItem(POS_KEY) || '{}') || {}; } catch (e) { savedPos = {}; }
+let posSavedAt = 0;
+function savePositions(t) {
+  if (t - posSavedAt < 1) return; posSavedAt = t;
+  const out = {}; for (const [id, a] of agents) if (a.seen) out[id] = [+a.s.toFixed(4), +a.o.toFixed(3), a.inH >= 0.98 ? 1 : 0, +a.yaw.toFixed(2)];
+  try { localStorage.setItem(POS_KEY, JSON.stringify(out)); } catch (e) {}
+}
+addEventListener('pagehide', () => { posSavedAt = -9; savePositions(0); });
 function updateAgents(dt, t) {
   const seen = new Set();
   for (const w of walkers.values()) {
@@ -858,7 +869,11 @@ function updateAgents(dt, t) {
     // it walks to its house's door when V2 sends it to its stall, goes in once it's on a stall, and waits at the door when the room is full
     const atDoor = !!(w.onBox || w.denied || (w.toStall && !w.blocked)), wantIn = !!w.onBox;
     const leaving = w.mode === 'escape' || w.mode === 'leave';
-    if (!a.seen) { a.s = 0; a.o = 0; a.inH = 0; a.outT = 0; a.seen = true; a.yaw = Math.PI; const [x0, z0] = pathXZ(0, 0); a.prev = toLocal(x0, z0); }
+    if (!a.seen) { // where it was before a refresh (Phill), else its own spot laid on the path, never all at Room 1
+      const sv = savedPos[w.id], q = sv ? null : v2ToPath(w.x, w.y);
+      a.s = sv ? sv[0] : q.s; a.o = sv ? sv[1] : q.o; a.inH = sv && sv[2] ? 1 : 0; a.outT = 0; a.seen = true; a.yaw = sv ? sv[3] : Math.PI;
+      const [x0, z0] = pathXZ(a.s, a.o); a.prev = toLocal(x0, z0);
+    }
     a.house = house;
     let ts, to, sp = WALK * (w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1);
     if (atDoor) { ts = HOUSE_S[house]; to = 1; }
@@ -922,6 +937,7 @@ function updateAgents(dt, t) {
     a.zzz.position.set(a.pos.x + 0.25, a.pos.y + 1.15 + Math.sin(t * 1.5) * 0.06, a.pos.z);
   }
   for (const [id, a] of agents) if (!seen.has(id)) { dropAgent(a); agents.delete(id); }
+  savePositions(t);
 }
 
 function updateDogs(dt, t) {
@@ -1621,7 +1637,7 @@ function loop(now) {
     followRoom(t);
     if (view.mode === 'room') {
       syncRoom(dt, t);
-      Room.OUTLINE_K && (Room.OUTLINE_K.value = Room.OUTLINE_K.value);
+      Room.OUTLINE_K && (Room.OUTLINE_K.value = Room.OUTLINE_K.value); Kit.KIT_OUTK.value = Room.OUTLINE_K.value; // orphans in a room: the room's own thinning
       renderer.render(Room.roomScene, Room.roomCamera);
     } else {
       Yard.updateYard(dt);
@@ -1634,7 +1650,9 @@ function loop(now) {
         const p = lockA.rig.root.position; YC.target.x = damp(YC.target.x, p.x * K, followZoom ? 1.0 : 1.6, dt); YC.target.z = damp(YC.target.z, p.z * K, followZoom ? 1.0 : 1.6, dt);
         if (followZoom) { YC.zoom = damp(YC.zoom, ZOOM_MIN, 0.6, dt); if (YC.zoom - ZOOM_MIN < 0.004) followZoom = false; }
       }
-      Room.OUTLINE_K.value = 0.6;
+      // outlines (Phill): as now when zoomed all the way in, thinner as the camera pulls back (screen-space lines would look thick on small far cats)
+      const of = THREE.MathUtils.clamp(ZOOM_MIN / Math.max(0.05, YC.zoom), OUT_MINF, 1);
+      Room.OUTLINE_K.value = 0.6 * of; OUTK.value = 0.55 * of; Kit.KIT_OUTK.value = of;
       if (Yard.takeShadowDirty()) renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, Yard.yardCamera);
     }

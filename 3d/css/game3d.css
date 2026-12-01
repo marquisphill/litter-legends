@@ -120,9 +120,8 @@ html body .rowbtn.nofollow.on { background: #3c2448 !important; color: #fffaf3 !
 .listpop .lplist { overflow-y: auto; overscroll-behavior: contain; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .listpop .lrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px 6px 6px; border-radius: 14px; border: 2px solid #e2d4ee; background: #fff; text-align: left; cursor: pointer; font-family: Fredoka, sans-serif; color: #3c2448; }
 .listpop .lrow.sel { border-color: #f2b400; }
-.listpop .lface { flex: none; width: 48px; height: 48px; border-radius: 12px; overflow: hidden; background: #c9a6dd; display: block; }
-.listpop .lface svg { width: 100%; height: 100%; display: block; }
-.listpop .lface.owner { background: #e9dcf7; }
+/* the same square as the HUD's face row (Phill): .catface does the look; it just doesn't shrink here */
+.listpop .lface { flex: none; display: block; }
 .listpop .lt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .listpop .lt b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .listpop .lt small, .listpop .lr small { font-size: 12px; font-weight: 600; color: #6b55b0; }

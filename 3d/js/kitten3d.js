@@ -56,13 +56,14 @@ const cache = new Map();
 const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const toon = (c) => memo('t' + c, () => new THREE.MeshToonMaterial({ color: c, gradientMap: ramp }));
 const flat = (c) => memo('f' + c, () => new THREE.MeshBasicMaterial({ color: c }));
-// ink outline: the back faces pushed out along the normals
+// ink outline: the back faces pushed out along the normals (k: the game thins it as the camera pulls back; 1 = the mock's width)
+const KIT_OUTK = { value: 1 };
 function outline(color, w = 0.0022) {
   return memo('o' + color + w, () => new THREE.ShaderMaterial({
-    uniforms: { c: { value: new THREE.Color(color) }, w: { value: w } },
+    uniforms: { c: { value: new THREE.Color(color) }, w: { value: w }, k: KIT_OUTK },
     side: THREE.BackSide,
-    vertexShader: `uniform float w; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix*normal);
-      mv.xyz += n * w * (-mv.z); gl_Position = projectionMatrix * mv; }`,
+    vertexShader: `uniform float w; uniform float k; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix*normal);
+      mv.xyz += n * w * k * (-mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 c; void main(){ gl_FragColor = vec4(c,1.0);
       #include <colorspace_fragment>
       }`,
@@ -337,5 +338,5 @@ function dropPose(person, kitten, d, dt, t, toLocal, fwd) { // fwd: the way the 
     if (T + dt >= 1.35) kitten.hopT = 0; // a happy hop on landing
   } else { kr.position.copy(d.to); kitten.wSitGoal = 0; }
 }
-export { KITTEN_PRESETS, PERSON_PRESETS, KITTEN_COLORS, PERSON_LOOK, KITTEN_SLOTS, PERSON_SLOTS, KITTEN_SCALE, HELD_SCALE,
+export { KIT_OUTK, KITTEN_PRESETS, PERSON_PRESETS, KITTEN_COLORS, PERSON_LOOK, KITTEN_SLOTS, PERSON_SLOTS, KITTEN_SCALE, HELD_SCALE,
   buildKitten, kittenState, poseKitten, buildPerson, personState, ARM, setArm, dropPose };

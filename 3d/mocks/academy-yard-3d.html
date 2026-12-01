@@ -1,0 +1,1278 @@
+<title>Chat le Tub Academy Yard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Chat le Tub, academy yard 3D mock. One full screen scene with the game's sticker-style UI on top. */
+:root {
+  --ink: #3c2448; --soft: #7d6889; --cream: #fffaf3; --lav: #c9a6dd; --gold: #f2b400; --gold2: #ffd23f;
+  --ground: #e7dcef;
+  --face: 'Fredoka', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+html, body { height: 100%; margin: 0; }
+body { background: var(--ground); color: var(--ink); font-family: var(--face); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#app { position: fixed; inset: 0; }
+#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#c:active { cursor: grabbing; }
+
+.top {
+  position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.badge {
+  display: flex; flex-direction: column; line-height: 1.05; padding: 8px 14px 9px;
+  background: var(--cream); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 0 3px 0 var(--ink);
+}
+.badge b { font-weight: 700; font-size: 17px; }
+.badge span { font-weight: 500; font-size: 12px; color: var(--soft); letter-spacing: .04em; }
+#fps { font: 600 11px/1 var(--face); color: var(--soft); padding: 6px 8px; background: rgba(255,250,243,.75); border-radius: 10px; font-variant-numeric: tabular-nums; }
+
+.hint {
+  position: absolute; left: 50%; transform: translateX(-50%); margin: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); width: max-content; max-width: calc(100% - 32px);
+  font: 500 13px/1.3 var(--face); text-align: center; color: var(--ink);
+  background: rgba(255,250,243,.88); padding: 6px 12px; border-radius: 999px; pointer-events: none;
+  transition: opacity .5s;
+}
+.hint.gone { opacity: 0; }
+.toast {
+  position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 78px); transform: translate(-50%, -6px);
+  font: 700 16px/1 var(--face); color: var(--ink); background: var(--gold2);
+  border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); padding: 9px 14px;
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: nowrap;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+.dock {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 14px) max(16px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+button {
+  font: 600 14px/1 var(--face); color: var(--ink); background: var(--cream); cursor: pointer;
+  border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink);
+  padding: 10px 14px; min-height: 42px; transition: transform .08s, box-shadow .08s;
+}
+button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--lav); }
+@media (max-width: 380px) { button { padding: 9px 10px; font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { button, .hint, .toast { transition: none; } }
+</style>
+
+<div id="app">
+  <canvas id="c" aria-label="A 3D yard with seven numbered cat houses around a horseshoe path, with cats playing on the lawn"></canvas>
+  <header class="top">
+    <div class="badge"><b>Chat le Tub</b><span>Academy yard · 3D mock</span></div>
+    <div id="fps" aria-hidden="true"></div>
+  </header>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <p class="hint" id="hint">Drag to turn · Pinch or scroll to zoom · Two fingers to pan · Tap a gate to open it</p>
+  <nav class="dock" aria-label="View controls">
+    <div class="row">
+      <button type="button" id="reset">Reset view</button>
+      <button type="button" id="topview" aria-pressed="false">Top view</button>
+      <button type="button" id="spin" aria-pressed="false">Spin</button>
+    </div>
+  </nav>
+</div>
+
+<script type="module">
+// =====================================================================
+// Chat le Tub: academy yard, 3D mock (three.js r170).
+// Layout follows Phill's reference picture: a fenced yard, seven numbered
+// cat houses around a horseshoe cobble path, a main gate at the front,
+// a paw gate by house 1, an arrow gate by house 7, and play props + cats
+// on the center lawn.
+//
+// How it's organized (so it can be lifted into the game):
+//   PAL / LAYOUT ........ colors and every position in one place
+//   add() / bake() ...... builders: each object is drawn from simple shapes,
+//                         then merged into 1 to 3 meshes (lit, glow, sign)
+//                         so the whole yard is only a few dozen draw calls
+//   build*() ............ ground, path, fence, gates, houses, props, trees
+//   makeCat() / Cat ..... the three lawn cats and their little routines
+//   camera / taps / loop
+// World units: 1 unit is about a cat's length. Front of the yard is +z.
+// =====================================================================
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+
+// ---------- palette ----------
+const PAL = { // from the 2D game (v2 skin): cream faces, plum lines, lavender bands, gold glow, leaf greens
+  grass: '#93cf88', grassDark: '#7dbd78', grassLight: '#ace0a2',
+  wall: '#fff6ec', trim: '#e6d3ec', base: '#d1b6da',
+  roof: '#cc6a40', roofDark: '#a64a2b', roofLight: '#e38b5d', // red clay barrel tiles (Phill's ask, not a v2 color)
+  doorIn: '#3a2340', glow: '#ffd27a', lampFrame: '#3c2448',
+  fence: '#fff6ec', fenceDark: '#d1b6da',
+  curb: '#ead8ee', stone: '#d9cbe6', metal: '#9a8aae',
+  rock: '#c3b4cf', rockDark: '#ab9bba',
+  bush: '#5ea86a', bushLight: '#8fcf8a', leaf: '#5ea86a', leafLight: '#8fcf8a', trunk: '#a07050',
+  tube: '#c9a6dd', tubeRim: '#a77cc0', wood: '#f0c182', woodDk: '#d79e5e',
+  doorWood: '#a8694f', doorWood2: '#9a5f4c', doorWood3: '#b4775a', doorBrace: '#7c4636', gold: '#f2b400', // door wood from v2's doors
+  pink: '#f2a8d4', ink: '#3c2448',
+};
+
+// ---------- layout: every position used by the scene ----------
+const LAYOUT = {
+  fence: [ // yard outline, front-left going clockwise round the back
+    [-9.1, 5.5], [-9.1, -4.4], [-8.6, -6.4], [-7.3, -8.2], [-5.3, -9.3],
+    [5.3, -9.3], [7.3, -8.2], [8.6, -6.4], [9.1, -4.4], [9.1, 5.5],
+  ],
+  frontZ: 5.5,
+  mainGate: { x: 0, half: 1.95 },        // opening between the pillars
+  pawGate: { x: -7.4, half: 0.62 },     // small door in front of house 1
+  arrowGate: { x: 7.4, half: 0.62 },    // open arch in front of house 7
+  path: { r: 4.2, cz: -1, half: 0.9, curb: 0.25 }, // horseshoe: arms at x = ±r, arc centered at z = cz
+  houses: [ // n, style, x, z, yaw (radians, 0 faces the front)
+    { n: 1, style: 'pitch',  x: -7.05, z: 3.2,  yaw: 1.1 },  // 1, 2, 6, 7 turn their doors to the path
+    { n: 2, style: 'barrel', x: -7.1,  z: -2.6, yaw: 1.2 },
+    { n: 3, style: 'pitch',  x: -4.25, z: -6.4, yaw: 0.45 },
+    { n: 4, style: 'ears',   x: 0,     z: -7.6, yaw: 0, w: 3.0 },
+    { n: 5, style: 'pitch',  x: 4.25,  z: -6.4, yaw: -0.45 },
+    { n: 6, style: 'barrel', x: 7.1,   z: -2.6, yaw: -1.2 },
+    { n: 7, style: 'pitch',  x: 7.05,  z: 3.2,  yaw: -1.1 },
+  ],
+  props: {
+    tunnel: { x: -1.75, z: 0.7, yaw: 0.45 },
+    cube: { x: 1.65, z: 0.35, yaw: 0.3 },
+    bridge: { x: 0.15, z: 2.35, yaw: 0.18 },
+    bushes: [[-1.0, -2.5, 0.9], [-2.35, 1.95, 0.85], [2.5, 1.9, 0.95], [-2.9, 6.35, 1.15], [2.9, 6.35, 1.15]],
+    rocks: [[1.4, -2.2, 0.32], [1.95, -1.75, 0.24], [-2.3, 4.05, 0.3], [-1.75, 4.35, 0.24],
+            [-10.3, -3.6, 0.5], [-10.0, -2.7, 0.35], [10.7, -4.8, 0.55], [9.6, 7.3, 0.55], [9.1, 7.9, 0.35], [-3.6, -10.6, 0.45]],
+  },
+  trees: [[-10.6, -6.6, 1.15], [-11.6, 1.2, 1.0], [10.9, -7.6, 1.2], [11.6, -0.4, 0.95], [-10.3, 7.9, 1.1], [10.5, 8.4, 1.05],
+          [-6.8, -11.6, 1.0], [6.4, -11.9, 1.1], [-13.5, -3.5, 0.9], [13.2, 4.0, 0.95]],
+  cats: [
+    { kind: 'white', x: 1.7, z: 3.7, ball: [1.05, 3.9] },
+  ],
+};
+
+// ---------- renderer, scene, lights ----------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(pixelRatio);
+const BG = new THREE.Color('#e7dcef'); // the game's lavender page
+renderer.setClearColor(BG);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // the yard doesn't move, so draw its shadows once
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(BG, 40, 90);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 400);
+
+scene.add(new THREE.HemisphereLight('#fff6ee', '#d6c8dc', 1.3));
+const sun = new THREE.DirectionalLight('#fff0d8', 1.9);
+sun.position.set(-9, 16, 8);
+sun.target.position.set(0, 0, -1.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 50 });
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+
+// ---------- materials (everything shares a handful) ----------
+const MATS = {
+  lit: new THREE.MeshLambertMaterial({ vertexColors: true }),
+  glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
+  sign: null, // set once the sign atlas exists
+};
+
+// ---------- geometry building blocks ----------
+const GEO = {
+  box: new THREE.BoxGeometry(1, 1, 1),
+  sph: new THREE.SphereGeometry(1, 14, 10),
+  sphLo: new THREE.IcosahedronGeometry(1, 1),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 14),
+  cyl8: new THREE.CylinderGeometry(1, 1, 1, 8),
+  cone: new THREE.ConeGeometry(1, 1, 10),
+  cone4: new THREE.ConeGeometry(1, 1, 4),
+  rock: new THREE.DodecahedronGeometry(1, 0),
+  plane: new THREE.PlaneGeometry(1, 1),
+};
+const _v = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+const IDENT = new THREE.Matrix4();
+
+// A local frame: parent matrix, then move to (x, y, z) and turn by yaw.
+function frame(F, x = 0, y = 0, z = 0, yaw = 0) {
+  return F.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z));
+}
+
+// add(): put one shape into the object being built.
+//   o.p position, o.r rotation (x, y, z), o.s scale, o.b bucket ('lit', 'glow', 'sign')
+let BK = null;
+function add(F, geo, color, o = {}) {
+  const m = new THREE.Matrix4().compose(
+    _v.set(...(o.p || [0, 0, 0])),
+    _q.setFromEuler(_e.set(...(o.r || [0, 0, 0]))),
+    _s.set(...(o.s || [1, 1, 1])));
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  g.applyMatrix4(F.clone().multiply(m));
+  const bucket = o.b || 'lit';
+  if (bucket !== 'sign' && g.attributes.uv) g.deleteAttribute('uv');
+  const c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  BK[bucket].push(g);
+}
+
+function mergeList(list, withUV) {
+  let n = 0;
+  for (const g of list) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const uv = withUV ? new Float32Array(n * 2) : null;
+  let o = 0;
+  for (const g of list) {
+    pos.set(g.attributes.position.array, o * 3);
+    nor.set(g.attributes.normal.array, o * 3);
+    col.set(g.attributes.color.array, o * 3);
+    if (uv) uv.set(g.attributes.uv.array, o * 2);
+    o += g.attributes.position.count;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (uv) out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.computeBoundingSphere();
+  return out;
+}
+
+// bake(): run a build function and merge what it drew into one group
+// (one mesh per material). The group is placed at (x, z) facing yaw.
+function bakeGroup(name, build, opts = {}) {
+  BK = { lit: [], glow: [], sign: [] };
+  build(IDENT);
+  const g = new THREE.Group();
+  g.name = name;
+  for (const k of ['lit', 'glow', 'sign']) {
+    if (!BK[k].length) continue;
+    const mesh = new THREE.Mesh(mergeList(BK[k], k === 'sign'), MATS[k]);
+    if (k === 'lit') { mesh.castShadow = opts.cast !== false; mesh.receiveShadow = true; }
+    g.add(mesh);
+  }
+  return g;
+}
+function bake(name, build, at = {}, opts = {}) {
+  BK = { lit: [], glow: [], sign: [] };
+  build(IDENT);
+  const g = new THREE.Group();
+  g.name = name;
+  for (const k of ['lit', 'glow', 'sign']) {
+    if (!BK[k].length) continue;
+    const mesh = new THREE.Mesh(mergeList(BK[k], k === 'sign'), MATS[k]);
+    if (k === 'lit') { mesh.castShadow = opts.cast !== false; mesh.receiveShadow = true; }
+    g.add(mesh);
+  }
+  g.position.set(at.x || 0, 0, at.z || 0);
+  g.rotation.y = at.yaw || 0;
+  scene.add(g);
+  return g;
+}
+
+// ---------- 2D shapes (for arches, extruded) ----------
+function arch(w, hs) { // door-shaped: flat bottom, straight sides of height hs, round top
+  const r = w / 2, s = new THREE.Shape();
+  s.moveTo(-r, 0); s.lineTo(-r, hs); s.absarc(0, hs, r, Math.PI, 0, true); s.lineTo(r, 0); s.closePath();
+  return s;
+}
+function archFrame(w, hs, t) { // an upside-down U of thickness t around an arch opening of width w
+  const R = w / 2 + t, r = w / 2, s = new THREE.Shape();
+  s.moveTo(-R, 0); s.lineTo(-R, hs); s.absarc(0, hs, R, Math.PI, 0, true); s.lineTo(R, 0);
+  s.lineTo(r, 0); s.lineTo(r, hs); s.absarc(0, hs, r, 0, Math.PI, false); s.lineTo(-r, 0); s.closePath();
+  return s;
+}
+const extrude = (shape, depth, segs = 16) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: segs });
+
+// ---------- canvas textures ----------
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); }
+  return t;
+}
+function rand(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+function grassTexture() {
+  return canvasTex(256, 256, (x) => {
+    x.fillStyle = PAL.grass; x.fillRect(0, 0, 256, 256);
+    const r = rand(7);
+    for (let i = 0; i < 900; i++) {
+      x.fillStyle = r() < 0.55 ? PAL.grassDark : PAL.grassLight;
+      x.globalAlpha = 0.35 + r() * 0.35;
+      const px = r() * 256, py = r() * 256;
+      x.fillRect(px, py, 2, 4 + r() * 4);
+    }
+    x.globalAlpha = 1;
+  });
+}
+
+function cobbleTexture() {
+  return canvasTex(512, 512, (x) => {
+    x.fillStyle = '#b9a4c9'; x.fillRect(0, 0, 512, 512);
+    const r = rand(11), cell = 64, tones = ['#e3d6ec', '#ddcfe8', '#d5c5e2', '#e9ddf0'];
+    for (let gy = 0; gy < 8; gy++) for (let gx = 0; gx < 8; gx++) {
+      const off = gy % 2 ? 0 : 0; // straight rows keep it tileable
+      const w = 50 + r() * 8, h = 48 + r() * 8;
+      const cx = gx * cell + cell / 2 + off + (r() - 0.5) * 6, cy = gy * cell + cell / 2 + (r() - 0.5) * 6;
+      const rr = 14 + r() * 6;
+      x.fillStyle = tones[(r() * tones.length) | 0];
+      x.beginPath(); x.roundRect(cx - w / 2, cy - h / 2, w, h, rr); x.fill();
+      x.fillStyle = 'rgba(255,255,255,0.3)';
+      x.beginPath(); x.roundRect(cx - w / 2 + 5, cy - h / 2 + 4, w - 14, h * 0.4, rr * 0.7); x.fill();
+    }
+  });
+}
+
+// Sign atlas: 4 x 3 cells. 0-6 cat heads numbered 1-7, 7 cat head with a paw,
+// 8 round paw plaque, 9 arrow board, 10 blank cat head (back of a sign).
+const ATLAS = { cols: 4, rows: 3, cell: 256 };
+let atlasTex;
+function drawAtlas(x) {
+  const S = ATLAS.cell;
+  x.clearRect(0, 0, S * ATLAS.cols, S * ATLAS.rows);
+  const fill = '#fff6ec', line = '#3c1a4f', dark = '#3c2448', pawC = '#a77cc0'; // cream face, plum outline
+  const catHead = (ox, oy) => {
+    x.lineWidth = 9; x.lineJoin = 'round'; x.fillStyle = fill; x.strokeStyle = line;
+    for (const sx of [-1, 1]) {
+      x.beginPath();
+      x.moveTo(ox + 128 + sx * 88, oy + 120); x.lineTo(ox + 128 + sx * 82, oy + 22); x.lineTo(ox + 128 + sx * 22, oy + 74);
+      x.closePath(); x.fill(); x.stroke();
+    }
+    x.beginPath(); x.ellipse(ox + 128, oy + 148, 106, 88, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  };
+  const paw = (cx, cy, k) => {
+    x.fillStyle = pawC;
+    x.beginPath(); x.ellipse(cx, cy + 20 * k, 34 * k, 27 * k, 0, 0, Math.PI * 2); x.fill();
+    for (const [dx, dy] of [[-46, -22], [-18, -50], [18, -50], [46, -22]]) {
+      x.beginPath(); x.ellipse(cx + dx * k, cy + dy * k, 14 * k, 17 * k, 0, 0, Math.PI * 2); x.fill();
+    }
+  };
+  for (let i = 0; i < 11; i++) {
+    const ox = (i % ATLAS.cols) * S, oy = Math.floor(i / ATLAS.cols) * S;
+    if (i <= 7 || i === 10) catHead(ox, oy);
+    if (i <= 6) {
+      x.fillStyle = dark; x.font = '700 122px Fredoka, Nunito, system-ui, sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(String(i + 1), ox + 128, oy + 158);
+    }
+    if (i === 7) paw(ox + 128, oy + 150, 1);
+    if (i === 8) {
+      x.lineWidth = 9; x.fillStyle = fill; x.strokeStyle = line;
+      x.beginPath(); x.arc(ox + 128, oy + 128, 108, 0, Math.PI * 2); x.fill(); x.stroke();
+      paw(ox + 128, oy + 136, 1.05);
+    }
+    if (i === 9) {
+      x.lineWidth = 9; x.fillStyle = fill; x.strokeStyle = line;
+      x.beginPath(); x.roundRect(ox + 14, oy + 58, 228, 140, 22); x.fill(); x.stroke();
+      x.strokeStyle = dark; x.lineWidth = 16; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(ox + 62, oy + 128); x.lineTo(ox + 186, oy + 128);
+      x.moveTo(ox + 150, oy + 94); x.lineTo(ox + 190, oy + 128); x.lineTo(ox + 150, oy + 162); x.stroke();
+      x.lineCap = 'butt';
+    }
+  }
+}
+function makeAtlas() {
+  const c = document.createElement('canvas');
+  c.width = ATLAS.cell * ATLAS.cols; c.height = ATLAS.cell * ATLAS.rows;
+  const x = c.getContext('2d');
+  drawAtlas(x);
+  atlasTex = new THREE.CanvasTexture(c);
+  atlasTex.colorSpace = THREE.SRGBColorSpace;
+  atlasTex.anisotropy = 4;
+  MATS.sign = new THREE.MeshLambertMaterial({ map: atlasTex, alphaTest: 0.5 });
+  // redraw once the rounded font is in, so the numbers match the game's lettering
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('700 122px Fredoka').then(() => { drawAtlas(x); atlasTex.needsUpdate = true; }).catch(() => {});
+  }
+}
+// A flat sign that shows one atlas cell, size w x h, facing +z in its frame.
+function sign(F, cellIndex, w, h, o = {}) {
+  const g = GEO.plane.clone();
+  const col = cellIndex % ATLAS.cols, row = Math.floor(cellIndex / ATLAS.cols);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, (col + uv.getX(i)) / ATLAS.cols, 1 - (row + 1 - uv.getY(i)) / ATLAS.rows);
+  }
+  add(F, g, '#ffffff', { ...o, s: [w, h, 1], b: 'sign' });
+}
+
+// ---------- ground ----------
+function buildGround() {
+  const tex = grassTexture();
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(220 / 5, 220 / 5);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshLambertMaterial({ map: tex }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+}
+
+// ---------- horseshoe cobble path ----------
+// A band between two offsets from the path's centerline (negative = lawn side).
+function bandShape(o0, o1, zEnd) {
+  const { r: R, cz } = LAYOUT.path;
+  const edge = (o) => {
+    const r = R + o, pts = [[-r, zEnd], [-r, cz]];
+    for (let i = 1; i < 32; i++) { const th = Math.PI + (Math.PI * i) / 32; pts.push([r * Math.cos(th), cz + r * Math.sin(th)]); }
+    pts.push([r, cz], [r, zEnd]);
+    return pts;
+  };
+  const pts = [...edge(o1), ...edge(o0).reverse()];
+  const s = new THREE.Shape();
+  pts.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); // shape y is world -z
+  s.closePath();
+  return s;
+}
+function buildPath() {
+  const { half, curb } = LAYOUT.path, zEnd = LAYOUT.frontZ - 0.05;
+  const cobble = cobbleTexture();
+  cobble.wrapS = cobble.wrapT = THREE.RepeatWrapping;
+  cobble.repeat.set(0.55, 0.55); // about 1.8 units per tile
+  const g = extrude(bandShape(-half, half, zEnd), 0.06);
+  g.rotateX(-Math.PI / 2);
+  const path = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: cobble }));
+  path.receiveShadow = true;
+  path.name = 'path';
+  scene.add(path);
+  // raised curbs on both edges, and the stepping stones outside the main gate
+  bake('pathEdges', (F) => {
+    for (const [a, b] of [[-half - curb, -half], [half, half + curb]]) {
+      add(F, extrude(bandShape(a, b, zEnd), 0.14), PAL.curb, { r: [-Math.PI / 2, 0, 0] });
+    }
+    add(F, GEO.box, PAL.stone, { p: [0, 0.04, LAYOUT.frontZ + 0.75], s: [3.4, 0.08, 1.2] });
+    const stones = [[-0.3, 7.25, 1.25], [0.35, 8.35, 1.15], [-0.25, 9.45, 1.1], [0.3, 10.55, 1.0], [-0.1, 11.6, 0.95]];
+    for (const [x, z, k] of stones) add(F, GEO.cyl8, PAL.stone, { p: [x, 0.04, z], s: [0.62 * k, 0.08, 0.45 * k] });
+  });
+}
+
+// ---------- fence ----------
+function fencePost(F, x, z, h = 1.0) {
+  add(F, GEO.box, PAL.fence, { p: [x, h / 2, z], s: [0.3, h, 0.3] });
+  add(F, GEO.box, PAL.fenceDark, { p: [x, h + 0.05, z], s: [0.38, 0.1, 0.38] });
+}
+// One straight run of fence from A to B. Spans of about 1.6 units: posts,
+// a top and bottom rail, and three short balusters in each span.
+function fenceRun(F, A, B, { post0 = true, post1 = true } = {}) {
+  const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz);
+  const n = Math.max(1, Math.round(L / 1.6)), yaw = Math.atan2(-dz / L, dx / L);
+  for (let i = 0; i <= n; i++) {
+    if ((i === 0 && !post0) || (i === n && !post1)) continue;
+    fencePost(F, A[0] + (dx * i) / n, A[1] + (dz * i) / n);
+  }
+  const span = L / n;
+  for (let i = 0; i < n; i++) {
+    const S = frame(F, A[0] + (dx * (i + 0.5)) / n, 0, A[1] + (dz * (i + 0.5)) / n, yaw);
+    add(S, GEO.box, PAL.fence, { p: [0, 0.82, 0], s: [span, 0.12, 0.14] });
+    add(S, GEO.box, PAL.fence, { p: [0, 0.22, 0], s: [span, 0.1, 0.14] });
+    for (const t of [-0.25, 0, 0.25]) add(S, GEO.box, PAL.fence, { p: [t * span, 0.52, 0], s: [0.09, 0.52, 0.09] });
+  }
+}
+function buildFence() {
+  bake('fence', (F) => {
+    const P = LAYOUT.fence;
+    for (let i = 0; i < P.length - 1; i++) fenceRun(F, P[i], P[i + 1], { post1: i === P.length - 2 });
+    // front edge, broken by the three gates (each gate brings its own posts)
+    const z = LAYOUT.frontZ, pg = LAYOUT.pawGate, mg = LAYOUT.mainGate, ag = LAYOUT.arrowGate;
+    const gp = 0.2; // half a gate post
+    fenceRun(F, [-9.1, z], [pg.x - pg.half - gp, z], { post0: false, post1: false });
+    fenceRun(F, [pg.x + pg.half + gp, z], [-mg.half - 0.75, z], { post0: false, post1: false });
+    fenceRun(F, [mg.half + 0.75, z], [ag.x - ag.half - gp, z], { post0: false, post1: false });
+    fenceRun(F, [ag.x + ag.half + gp, z], [9.1, z], { post0: false, post1: false });
+  });
+}
+
+// ---------- gates ----------
+function lantern(F, x, y, z, k = 1) {
+  add(F, GEO.box, PAL.lampFrame, { p: [x, y, z], s: [0.28 * k, 0.36 * k, 0.14 * k] });
+  add(F, GEO.box, PAL.glow, { p: [x, y, z + 0.04 * k], s: [0.2 * k, 0.27 * k, 0.1 * k], b: 'glow' });
+  add(F, GEO.box, PAL.lampFrame, { p: [x, y + 0.21 * k, z], s: [0.34 * k, 0.06 * k, 0.18 * k] });
+}
+// Gates open and close: each moving leaf is baked on its own into a pivot group
+// whose origin is the hinge, so turning the pivot swings the leaf into the yard.
+const GATES = []; // { name, label, group, leaves: [{ pivot, open }], t, goal }
+function hinged(parent, name, hingeX, build) {
+  const pivot = bakeGroup(name, build);
+  pivot.position.x = hingeX;
+  parent.add(pivot);
+  return pivot;
+}
+function addGate(name, label, group, leaves) {
+  group.userData = { kind: 'gate', gate: GATES.length };
+  GATES.push({ name, label, group, leaves, t: 0, goal: 0 });
+}
+function buildMainGate() {
+  const { x, half } = LAYOUT.mainGate, z = LAYOUT.frontZ;
+  const g = bake('mainGate', (F) => {
+    for (const sx of [-1, 1]) { // stone pillars with a lantern on the front
+      const px = sx * (half + 0.38);
+      add(F, GEO.box, PAL.base, { p: [px, 0.15, 0], s: [0.95, 0.3, 0.95] });
+      add(F, GEO.box, PAL.fence, { p: [px, 1.2, 0], s: [0.76, 2.0, 0.76] });
+      add(F, GEO.box, PAL.fenceDark, { p: [px, 2.28, 0], s: [0.95, 0.18, 0.95] });
+      add(F, GEO.box, PAL.fence, { p: [px, 2.43, 0], s: [0.66, 0.14, 0.66] });
+      lantern(F, px, 1.45, 0.42);
+    }
+    // cat-head paw sign over the middle, on a little iron arch that does not move
+    add(F, GEO.box, PAL.metal, { p: [0, 2.08, -0.02], s: [0.08, 0.3, 0.06] });
+    add(F, GEO.box, PAL.metal, { p: [0, 1.95, -0.02], s: [half * 2 + 0.1, 0.07, 0.07] });
+    sign(F, 7, 1.05, 1.05, { p: [0, 2.55, 0.03] });
+    sign(F, 10, 1.05, 1.05, { p: [0, 2.55, -0.01], r: [0, Math.PI, 0] });
+  }, { x, z });
+  // two iron leaves, hinged at the pillars, with bars and an arched top rail
+  const leafW = half - 0.04, leaves = [];
+  for (const sx of [-1, 1]) {
+    const pivot = hinged(g, 'mainGateLeaf', sx * half, (F) => {
+      const L = frame(F, -sx * (leafW / 2), 0, 0.02); // leaf center, measured from the hinge
+      add(L, GEO.box, PAL.metal, { p: [0, 0.18, 0], s: [leafW, 0.1, 0.09] });
+      add(L, GEO.box, PAL.metal, { p: [0, 0.75, 0], s: [leafW, 0.08, 0.09] });
+      const bars = 6, topAt = (gx) => 1.55 + 0.38 * Math.cos((Math.abs(gx) / half) * (Math.PI / 2));
+      for (let i = 0; i <= bars; i++) {
+        const bx = -leafW / 2 + (leafW * i) / bars, gx = sx * (half - leafW / 2) + bx; // gx: from the gate's center
+        const top = topAt(gx);
+        add(L, GEO.box, PAL.metal, { p: [bx, (0.12 + top) / 2, 0], s: [0.07, top - 0.12, 0.07] });
+        if (i < bars) {
+          const bx2 = -leafW / 2 + (leafW * (i + 1)) / bars, top2 = topAt(sx * (half - leafW / 2) + bx2);
+          const len = Math.hypot(bx2 - bx, top2 - top);
+          add(L, GEO.box, PAL.metal, { p: [(bx + bx2) / 2, (top + top2) / 2, 0], s: [len + 0.04, 0.09, 0.1], r: [0, 0, Math.atan2(top2 - top, bx2 - bx)] });
+        }
+      }
+      for (const y of [0.4, 1.3]) add(F, GEO.cyl8, PAL.ink, { p: [0, y, 0.02], s: [0.07, 0.16, 0.07] }); // hinge knuckles
+      add(L, GEO.sph, PAL.gold, { p: [-sx * (leafW / 2 - 0.12), 0.95, 0.07], s: [0.06, 0.06, 0.06] }); // handle
+    });
+    leaves.push({ pivot, open: -sx * 1.65 }); // both swing into the yard
+  }
+  addGate('main', 'Main gate', g, leaves);
+  return g;
+}
+// A plank door in v2's door wood, arched on top, braced with a Z, black iron straps.
+// Built from its hinge (x = 0) out to x = w, or out to x = -w when flip is set.
+function woodDoor(F, w, hs, plaque, flip) {
+  const m = flip ? -1 : 1, X = (u) => m * u;
+  const planks = 4, pw = w / planks, tones = [PAL.doorWood, PAL.doorWood2, PAL.doorWood, PAL.doorWood3];
+  add(F, extrude(arch(w, hs), 0.1, 14), PAL.doorWood, { p: [X(w / 2), 0.06, -0.05] });
+  for (let i = 0; i < planks; i++) { // plank faces, with dark grooves showing between them
+    const h = hs + (i === 0 || i === planks - 1 ? w * 0.14 : w * 0.38);
+    add(F, GEO.box, tones[i], { p: [X(pw * (i + 0.5)), 0.06 + h / 2, 0.055], s: [pw - 0.035, h, 0.012] });
+  }
+  for (const y of [0.22, hs - 0.02]) add(F, GEO.box, PAL.doorBrace, { p: [X(w / 2), y, 0.07], s: [w - 0.1, 0.09, 0.03] });
+  const dy = hs - 0.24, dl = Math.hypot(w - 0.2, dy);
+  add(F, GEO.box, PAL.doorBrace, { p: [X(w / 2), 0.22 + dy / 2, 0.07], s: [dl, 0.07, 0.025], r: [0, 0, m * Math.atan2(dy, w - 0.2)] });
+  for (const y of [0.22, hs - 0.02]) add(F, GEO.box, PAL.ink, { p: [X(0.16), y, 0.09], s: [0.3, 0.05, 0.02] }); // iron straps at the hinge
+  add(F, GEO.sph, PAL.ink, { p: [X(w - 0.1), 0.5, 0.11], s: [0.045, 0.045, 0.045] }); // latch knob
+  if (plaque) sign(F, 8, 0.4, 0.4, { p: [X(w / 2), hs + 0.08, 0.075] });
+}
+function smallGate(F, half, isEntrance) {
+  for (const sx of [-1, 1]) {
+    const px = sx * (half + 0.2);
+    add(F, GEO.box, PAL.fence, { p: [px, 0.62, 0], s: [0.4, 1.24, 0.4] });
+    add(F, GEO.box, PAL.fenceDark, { p: [px, 1.29, 0], s: [0.5, 0.1, 0.5] });
+    lantern(F, px, 1.0, 0.24, 0.6);
+  }
+  if (!isEntrance) { // exit: arrow board across the top
+    add(F, GEO.box, PAL.fence, { p: [0, 1.18, 0], s: [half * 2 + 0.4, 0.12, 0.14] });
+    add(F, GEO.box, PAL.fenceDark, { p: [0, 1.48, 0.02], s: [0.95, 0.5, 0.08] });
+    sign(F, 9, 0.9, 0.9, { p: [0, 1.48, 0.065] });
+  }
+}
+function buildSmallGates() {
+  const z = LAYOUT.frontZ;
+  for (const [key, label, isEntrance] of [['pawGate', 'Entrance', true], ['arrowGate', 'Exit', false]]) {
+    const { x, half } = LAYOUT[key], w = half * 2 - 0.08;
+    const g = bake(key, (F) => smallGate(F, half, isEntrance), { x, z });
+    // entrance hinges on its left post, exit on its right, so both open away from the main gate path
+    const side = isEntrance ? -1 : 1;
+    const pivot = hinged(g, key + 'Door', side * (w / 2), (F) => woodDoor(F, w, isEntrance ? 0.72 : 0.6, isEntrance, side > 0));
+    addGate(key, label, g, [{ pivot, open: -side * 1.75 }]);
+  }
+}
+
+// ---------- cat houses ----------
+const HOUSE = { W: 2.6, D: 2.4, H: 1.7, plinth: 0.2 };
+function houseWindow(F, x, y, z, yaw = 0) {
+  const W = frame(F, x, y, z, yaw);
+  add(W, GEO.box, PAL.trim, { p: [0, 0, 0.01], s: [0.4, 0.48, 0.06] });
+  add(W, GEO.box, PAL.glow, { p: [0, 0, 0.04], s: [0.28, 0.36, 0.04], b: 'glow' });
+  add(W, GEO.box, PAL.trim, { p: [0, -0.27, 0.06], s: [0.46, 0.06, 0.1] });
+}
+function houseDoor(F, z) {
+  const w = 0.92, hs = 0.62;
+  add(F, extrude(arch(w, hs), 0.04), PAL.doorIn, { p: [0, HOUSE.plinth, z] });
+  add(F, extrude(archFrame(w, hs, 0.14), 0.12), PAL.trim, { p: [0, HOUSE.plinth, z] });
+  add(F, GEO.box, PAL.base, { p: [0, 0.07, z + 0.25], s: [w + 0.5, 0.14, 0.5] }); // doorstep
+}
+// Red clay barrel tiles (Spanish tile, as on Florida houses): rows of half-round tiles
+// running down each slope, with a darker seam where each course overlaps the next.
+function pitchedRoof(F, W, D, top) {
+  const a = W / 2, rh = 1.05, th = Math.atan2(rh, a), L = Math.hypot(a, rh), depth = D + 0.32, len = L + 0.42;
+  const tri = new THREE.Shape(); tri.moveTo(-a, 0); tri.lineTo(a, 0); tri.lineTo(0, rh); tri.closePath();
+  add(F, extrude(tri, D), PAL.wall, { p: [0, top, -D / 2] }); // gable walls
+  for (const sx of [-1, 1]) {
+    const ang = -sx * th, ny = Math.cos(th) * 0.09;
+    const cx = (sx * a) / 2 + sx * Math.cos(th) * 0.16 + sx * Math.sin(th) * 0.09, cy = top + rh / 2 - Math.sin(th) * 0.16 + ny;
+    const S = F.clone().multiply(new THREE.Matrix4().compose(_v.set(cx, cy, 0), _q.setFromEuler(_e.set(0, 0, ang)), _s.set(1, 1, 1)));
+    add(S, GEO.box, PAL.roofDark, { s: [len, 0.14, depth] });
+    const cols = Math.round(depth / 0.2);
+    for (let i = 0; i < cols; i++) { // tile rows run down the slope (along the slab's x)
+      const z = -depth / 2 + (depth * (i + 0.5)) / cols;
+      add(S, GEO.cyl8, i % 3 === 1 ? PAL.roofLight : PAL.roof, { p: [0, 0.07, z], r: [0, 0, Math.PI / 2], s: [0.092, len, 0.092] });
+    }
+    for (let k = 1; k < 4; k++) { // course seams
+      add(S, GEO.box, PAL.roofDark, { p: [-len / 2 + (len * k) / 4, 0.1, 0], s: [0.035, 0.1, depth] });
+    }
+    for (let i = 0; i < cols; i++) { // round tile ends along the eave
+      const z = -depth / 2 + (depth * (i + 0.5)) / cols;
+      add(S, GEO.sph, PAL.roofDark, { p: [sx * len / 2, 0.07, z], s: [0.03, 0.095, 0.095] });
+    }
+  }
+  add(F, GEO.cyl, PAL.roofDark, { p: [0, top + rh + 0.11, 0], r: [Math.PI / 2, 0, 0], s: [0.14, depth + 0.06, 0.14] }); // ridge
+  return top + rh * 0.46; // sign height
+}
+function barrelRoof(F, W, D, top, ears) {
+  const r = W / 2, k = 0.8; // k flattens the barrel a little
+  const half = new THREE.Shape(); half.moveTo(-r, 0); half.absarc(0, 0, r, Math.PI, 0, true); half.closePath();
+  add(F, extrude(half, D, 18), PAL.wall, { p: [0, top, -D / 2] , s: [1, k, 1] }); // rounded gable
+  const R = r + 0.08, len = D + 0.34;
+  add(F, extrude(archFrame(R * 2, 0, 0.12), len, 20), PAL.roofDark, { p: [0, top - 0.04, -len / 2], s: [1, k, 1] });
+  // tile rows follow the curve, one half-round arc every 0.19 units along the roof
+  const rows = Math.round(len / 0.19);
+  for (let i = 0; i < rows; i++) {
+    const z = -len / 2 + (len * (i + 0.5)) / rows;
+    add(F, new THREE.TorusGeometry(R + 0.13, 0.085, 6, 22, Math.PI), i % 3 === 1 ? PAL.roofLight : PAL.roof, { p: [0, top - 0.04, z], s: [1, k, 1] });
+  }
+  for (const z of [-len / 2 - 0.02, len / 2 + 0.02]) { // end caps over the tile ends
+    add(F, new THREE.TorusGeometry(R + 0.13, 0.06, 6, 22, Math.PI), PAL.roofDark, { p: [0, top - 0.04, z], s: [1, k, 1] });
+  }
+  if (ears) { // house 4: cat ears and a little knob on top
+    for (const sx of [-1, 1]) {
+      add(F, GEO.cone4, PAL.roof, { p: [sx * 0.78, top + (R + 0.2) * k * 0.86 + 0.3, 0.15], r: [0, Math.PI / 4, -sx * 0.36], s: [0.48, 0.75, 0.36] });
+      add(F, GEO.cone4, PAL.roofLight, { p: [sx * 0.77, top + (R + 0.2) * k * 0.86 + 0.27, 0.32], r: [0, Math.PI / 4, -sx * 0.36], s: [0.26, 0.48, 0.12] });
+    }
+    add(F, GEO.sph, PAL.roofDark, { p: [0, top + (R + 0.24) * k + 0.1, 0], s: [0.24, 0.2, 0.24] });
+  }
+  return top + r * k * 0.5;
+}
+// One house, built around its own origin with the door facing +z.
+function buildHouse(F, n, style, W = HOUSE.W) {
+  const { D, H, plinth } = HOUSE;
+  add(F, GEO.box, PAL.base, { p: [0, plinth / 2, 0], s: [W + 0.26, plinth, D + 0.26] });
+  add(F, GEO.box, PAL.wall, { p: [0, plinth + H / 2, 0], s: [W, H, D] });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    add(F, GEO.box, PAL.trim, { p: [sx * W / 2, plinth + H / 2, sz * D / 2], s: [0.16, H, 0.16] });
+  }
+  add(F, GEO.box, PAL.trim, { p: [0, plinth + H + 0.04, 0], s: [W + 0.14, 0.1, D + 0.14] });
+  const top = plinth + H + 0.09;
+  houseDoor(F, D / 2);
+  const wx = W / 2 - 0.4;
+  houseWindow(F, -wx, plinth + 0.95, D / 2);
+  houseWindow(F, wx, plinth + 0.95, D / 2);
+  houseWindow(F, -W / 2, plinth + 0.95, 0, -Math.PI / 2);
+  houseWindow(F, W / 2, plinth + 0.95, 0, Math.PI / 2);
+  const signY = style === 'pitch' ? pitchedRoof(F, W, D, top) : barrelRoof(F, W, D, top, style === 'ears');
+  const front = style === 'pitch' ? D / 2 + 0.19 : D / 2 + 0.04; // pitched signs hang just in front of the roof edge
+  sign(F, n - 1, 1.2, 1.2, { p: [0, signY, front] });
+}
+const houses = [];
+function buildHouses() {
+  for (const h of LAYOUT.houses) {
+    const g = bake('house' + h.n, (F) => buildHouse(F, h.n, h.style, h.w), h);
+    g.userData = { kind: 'house', n: h.n, bounce: -1 };
+    houses.push(g);
+  }
+}
+
+// ---------- props on the lawn ----------
+function bush(F, x, z, k) {
+  const puffs = [[0, 0.32, 0, 0.42], [0.32, 0.26, 0.1, 0.32], [-0.3, 0.24, 0.08, 0.3], [0.05, 0.22, 0.32, 0.3], [0.02, 0.5, -0.05, 0.3]];
+  for (const [px, py, pz, r] of puffs) {
+    add(F, GEO.sphLo, (px + pz) > 0.2 ? PAL.bushLight : PAL.bush, { p: [x + px * k, py * k, z + pz * k], s: [r * k, r * k * 0.9, r * k] });
+  }
+}
+function rock(F, x, z, k, i) {
+  add(F, GEO.rock, i % 2 ? PAL.rock : PAL.rockDark, { p: [x, k * 0.35, z], r: [0.3 * i, i * 1.7, 0.2], s: [k * 1.25, k * 0.8, k] });
+}
+function tuft(F, x, z, r) {
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + r() * 0.5;
+    add(F, GEO.cone4, i ? PAL.grassDark : PAL.grassLight, { p: [x + Math.cos(a) * 0.06, 0.1, z + Math.sin(a) * 0.06], r: [Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35], s: [0.035, 0.22 + r() * 0.08, 0.035] });
+  }
+}
+const OBSTACLES = []; // circles the cats and the ball keep out of: [x, z, radius]
+function buildProps() {
+  const P = LAYOUT.props;
+  bake('props', (F) => {
+    // tunnel tube (a ring, extruded)
+    const t = P.tunnel, T = frame(F, t.x, 0, t.z, t.yaw);
+    const ring = new THREE.Shape(); ring.absarc(0, 0, 0.42, 0, Math.PI * 2, false);
+    const hole = new THREE.Path(); hole.absarc(0, 0, 0.3, 0, Math.PI * 2, true); ring.holes.push(hole);
+    add(T, extrude(ring, 1.5, 18), PAL.tube, { p: [-0.75, 0.42, 0], r: [0, Math.PI / 2, 0] });
+    for (const e of [-0.75, 0.69]) add(T, extrude(ring, 0.06, 18), PAL.tubeRim, { p: [e, 0.42, 0], r: [0, Math.PI / 2, 0], s: [1.05, 1.05, 1] });
+    OBSTACLES.push([t.x, t.z, 0.95]);
+    // cube with round holes
+    const c = P.cube, C = frame(F, c.x, 0, c.z, c.yaw);
+    add(C, GEO.box, PAL.fence, { p: [0, 0.45, 0], s: [0.9, 0.9, 0.9] });
+    for (const [rx, ry, px, pz] of [[0, 0, 0, 0.452], [0, Math.PI, 0, -0.452], [0, Math.PI / 2, 0.452, 0], [0, -Math.PI / 2, -0.452, 0]]) {
+      add(C, new THREE.CircleGeometry(0.18, 16), PAL.doorIn, { p: [px, 0.45, pz], r: [rx, ry, 0] });
+    }
+    add(C, new THREE.CircleGeometry(0.16, 16), PAL.doorIn, { p: [0, 0.902, 0], r: [-Math.PI / 2, 0, 0] });
+    OBSTACLES.push([c.x, c.z, 0.75]);
+    // little arched bridge
+    const b = P.bridge, B = frame(F, b.x, 0, b.z, b.yaw);
+    add(B, extrude(archFrame(1.1, 0, 0.26), 0.8, 16), PAL.wood, { p: [0, 0, -0.4] });
+    for (const sz of [-1, 1]) add(B, extrude(archFrame(1.1, 0, 0.3), 0.06, 16), PAL.woodDk, { p: [0, 0, sz * 0.4 - (sz > 0 ? 0 : 0.06)] });
+    OBSTACLES.push([b.x, b.z, 1.0]);
+    // bushes, rocks, grass tufts
+    for (const [x, z, k] of P.bushes) { bush(F, x, z, k); OBSTACLES.push([x, z, 0.55 * k + 0.1]); }
+    P.rocks.forEach(([x, z, k], i) => { rock(F, x, z, k, i); OBSTACLES.push([x, z, k + 0.12]); });
+    const r = rand(5);
+    for (let i = 0; i < 70; i++) {
+      const x = (r() - 0.5) * 22, z = -10 + r() * 22;
+      if (onPath(x, z, 0.4) || Math.abs(x) > 12) continue;
+      tuft(F, x, z, r);
+    }
+  });
+}
+function onPath(x, z, m = 0) {
+  const { r, cz, half, curb } = LAYOUT.path, w = half + curb + m;
+  if (z >= cz) return Math.abs(Math.abs(x) - r) < w && z < LAYOUT.frontZ + m;
+  return Math.abs(Math.hypot(x, z - cz) - r) < w;
+}
+
+// ---------- trees outside the fence ----------
+function buildTrees() {
+  bake('trees', (F) => {
+    LAYOUT.trees.forEach(([x, z, k], i) => {
+      const T = frame(F, x, 0, z, i * 1.3);
+      add(T, GEO.cyl8, PAL.trunk, { p: [0, 0.55 * k, 0], s: [0.2 * k, 1.1 * k, 0.2 * k] });
+      const crowns = [[0, 1.75, 0, 0.95], [0.6, 1.5, 0.2, 0.7], [-0.55, 1.55, 0.15, 0.72], [0.1, 1.45, 0.6, 0.68], [-0.1, 1.5, -0.55, 0.7], [0.15, 2.35, 0.05, 0.62]];
+      for (const [px, py, pz, r] of crowns) add(T, GEO.sphLo, py > 2 || px > 0.4 ? PAL.leafLight : PAL.leaf, { p: [px * k, py * k, pz * k], s: [r * k, r * k * 0.92, r * k] });
+    });
+  });
+}
+
+// ---------- soft round shadows (for things that move) ----------
+const blobTex = canvasTex(64, 64, (x) => {
+  const g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+  g.addColorStop(0, 'rgba(60,36,72,0.36)'); g.addColorStop(1, 'rgba(60,36,72,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+});
+const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false });
+function blob(size) {
+  const m = new THREE.Mesh(GEO.plane, blobMat);
+  m.rotation.x = -Math.PI / 2; m.scale.set(size, size, 1); m.renderOrder = 1;
+  scene.add(m);
+  return m;
+}
+
+// ---------- the lawn cats ----------
+const CAT_SKINS = {
+  orange: { fur: '#eb9a4e', dark: '#c66e2c', belly: '#fff2e2', muzzle: '#fff2e2', paw: '#fff2e2', ear: '#f2a7b4', stripes: true },
+  tux:    { fur: '#38323d', dark: '#38323d', belly: '#f7f4ef', muzzle: '#f7f4ef', paw: '#f7f4ef', ear: '#d98a9a', stripes: false },
+  white:  { fur: '#f7f3ee', dark: '#e6ddd6', belly: '#ffffff', muzzle: '#ffffff', paw: '#ffffff', ear: '#f2a7b4', stripes: false },
+};
+const CAT_SCALE = 0.72;
+
+function partMesh(build) {
+  BK = { lit: [], glow: [], sign: [] };
+  build(IDENT);
+  const m = new THREE.Mesh(mergeList(BK.lit, false), MATS.lit);
+  return m;
+}
+// A small four-legged cat. Groups: root (floor spot) > body (bob, sit) > neck, legs, tail.
+function makeCat(kind) {
+  const P = CAT_SKINS[kind];
+  const root = new THREE.Group(); root.scale.setScalar(CAT_SCALE);
+  const body = new THREE.Group(); root.add(body);
+  body.add(partMesh((F) => {
+    add(F, GEO.sph, P.fur, { p: [0, 0.44, 0], s: [0.27, 0.25, 0.46] });
+    add(F, GEO.sph, P.belly, { p: [0, 0.37, 0.14], s: [0.21, 0.19, 0.33] });
+    if (P.stripes) for (const z of [-0.26, -0.08, 0.1]) add(F, GEO.sph, P.dark, { p: [0, 0.47, z], s: [0.274, 0.235, 0.045] });
+  }));
+  const neck = new THREE.Group(); neck.position.set(0, 0.6, 0.36); body.add(neck);
+  neck.add(partMesh((F) => {
+    add(F, GEO.sph, P.fur, { p: [0, 0.1, 0.06], s: [0.25, 0.22, 0.22] });
+    for (const sx of [-1, 1]) {
+      add(F, GEO.cone, P.fur, { p: [sx * 0.14, 0.31, 0.04], r: [0, 0, -sx * 0.28], s: [0.095, 0.2, 0.08] });
+      add(F, GEO.cone, P.ear, { p: [sx * 0.135, 0.3, 0.075], r: [0, 0, -sx * 0.28], s: [0.055, 0.13, 0.03] });
+      add(F, GEO.sph, '#2a2430', { p: [sx * 0.09, 0.13, 0.245], s: [0.036, 0.046, 0.02] });
+      add(F, GEO.sph, '#ffffff', { p: [sx * 0.082, 0.145, 0.262], s: [0.012, 0.012, 0.006] });
+    }
+    add(F, GEO.sph, P.muzzle, { p: [0, 0.04, 0.24], s: [0.11, 0.075, 0.065] });
+    add(F, GEO.sph, '#e58a9b', { p: [0, 0.085, 0.296], s: [0.026, 0.018, 0.014] });
+    if (P.stripes) for (const x of [-0.06, 0, 0.06]) add(F, GEO.box, P.dark, { p: [x, 0.3, 0.1], r: [0.4, 0, 0], s: [0.025, 0.012, 0.09] });
+  }));
+  const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {
+    const hip = new THREE.Group(); hip.position.set(sx * 0.13, 0.32, sz * 0.23); body.add(hip);
+    hip.add(partMesh((F) => {
+      add(F, GEO.cyl8, P.fur, { p: [0, -0.12, 0], s: [0.062, 0.26, 0.062] });
+      add(F, GEO.sph, P.paw, { p: [0, -0.27, 0.02], s: [0.074, 0.05, 0.09] });
+    }));
+    return hip;
+  });
+  const tail = new THREE.Group(); tail.position.set(0, 0.5, -0.42); body.add(tail);
+  tail.add(partMesh((F) => {
+    add(F, GEO.cyl8, P.fur, { p: [0, 0.15, 0], s: [0.048, 0.3, 0.048] });
+    add(F, GEO.sph, P.fur, { p: [0, 0.3, 0], s: [0.05, 0.05, 0.05] });
+  }));
+  const tip = new THREE.Group(); tip.position.set(0, 0.3, 0); tail.add(tip);
+  tip.add(partMesh((F) => {
+    add(F, GEO.cyl8, P.fur, { p: [0, 0.12, 0], s: [0.044, 0.24, 0.044] });
+    add(F, GEO.sph, P.stripes ? P.dark : P.fur, { p: [0, 0.25, 0], s: [0.052, 0.07, 0.052] });
+  }));
+  root.traverse((m) => { if (m.isMesh) m.userData.cat = true; });
+  scene.add(root);
+  return { root, body, neck, legs, tail, tip };
+}
+
+// Where cats may walk: the center lawn, inside the path.
+function inLawn(x, z, m = 0.35) {
+  const { r, cz, half } = LAYOUT.path, inner = r - half - m;
+  if (z >= cz) return Math.abs(x) < inner && z < LAYOUT.frontZ - 0.5;
+  return Math.hypot(x, z - cz) < inner;
+}
+function blocked(x, z, m = 0.25) {
+  return OBSTACLES.some(([ox, oz, r]) => Math.hypot(x - ox, z - oz) < r + m);
+}
+function clearLine(ax, az, bx, bz) {
+  for (let t = 0.1; t <= 1; t += 0.1) if (blocked(ax + (bx - ax) * t, az + (bz - az) * t, 0.15)) return false;
+  return true;
+}
+const rnd = Math.random;
+function lawnPoint(from) {
+  for (let i = 0; i < 40; i++) {
+    const x = (rnd() - 0.5) * 6, z = -4 + rnd() * 9;
+    if (inLawn(x, z) && !blocked(x, z) && (!from || clearLine(from.x, from.z, x, z))) return new THREE.Vector3(x, 0, z);
+  }
+  return from ? from.clone() : new THREE.Vector3(0, 0, 1);
+}
+
+const damp = (cur, tgt, rate, dt) => cur + (tgt - cur) * (1 - Math.exp(-rate * dt));
+function angleTo(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
+
+const ball = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), mesh: null, shadow: null };
+function buildBall(x, z) {
+  ball.mesh = partMesh((F) => add(F, GEO.sph, PAL.pink, { s: [0.12, 0.12, 0.12] }));
+  ball.mesh.userData.ball = true;
+  scene.add(ball.mesh);
+  ball.pos.set(x, 0.12, z);
+  ball.shadow = blob(0.42);
+}
+function updateBall(dt) {
+  const v = ball.vel, p = ball.pos, sp = Math.hypot(v.x, v.z);
+  if (sp > 0.001) {
+    const nx = p.x + v.x * dt, nz = p.z + v.z * dt;
+    if (!inLawn(nx, nz, 0.15)) { // bounce back toward the middle of the lawn
+      const cx = 0, cz = 1.2, dx = cx - p.x, dz = cz - p.z, d = Math.hypot(dx, dz) || 1;
+      v.x = (dx / d) * sp * 0.6; v.z = (dz / d) * sp * 0.6;
+    } else {
+      const hit = OBSTACLES.find(([ox, oz, r]) => Math.hypot(nx - ox, nz - oz) < r);
+      if (hit) {
+        const nX = nx - hit[0], nZ = nz - hit[1], d = Math.hypot(nX, nZ) || 1, ux = nX / d, uz = nZ / d;
+        const dot = v.x * ux + v.z * uz;
+        v.x = (v.x - 2 * dot * ux) * 0.6; v.z = (v.z - 2 * dot * uz) * 0.6;
+      } else { p.x = nx; p.z = nz; }
+    }
+    const f = Math.exp(-1.6 * dt); v.x *= f; v.z *= f;
+    // roll: turn around the axis across the direction of travel
+    const axis = _v.set(v.z, 0, -v.x).normalize();
+    ball.mesh.quaternion.premultiply(_q.setFromAxisAngle(axis, (sp * dt) / 0.12));
+    if (sp < 0.03) v.set(0, 0, 0);
+  }
+  ball.mesh.position.copy(p);
+  ball.shadow.position.set(p.x, 0.015, p.z);
+}
+
+// Cat behavior: wander and sit (orange, tux), or chase the ball (white).
+class Cat {
+  constructor(spec) {
+    this.kind = spec.kind;
+    this.r = makeCat(spec.kind);
+    this.pos = new THREE.Vector3(spec.x, 0, spec.z);
+    this.yaw = rnd() * 6.28;
+    this.target = null; this.speed = 0.75;
+    this.state = 'idle'; this.timer = 1 + rnd() * 2;
+    this.wWalk = 0; this.wSit = 0; this.wCrouch = 0;
+    this.phase = 0; this.hop = 0; this.happy = -1; this.swipe = -1;
+    this.lookAt = 0; this.blinkAt = 0;
+    this.shadow = blob(0.75);
+    this.plays = !!spec.ball;
+  }
+  goTo(p, speed = 0.75) { this.target = p; this.speed = speed; this.state = 'walk'; }
+  think() {
+    if (this.plays) return this.thinkPlay();
+    if (rnd() < 0.45) { this.state = 'sit'; this.timer = 3 + rnd() * 4; }
+    else this.goTo(lawnPoint(this.pos));
+  }
+  thinkPlay() {
+    const b = ball.pos, dx = b.x - this.pos.x, dz = b.z - this.pos.z, d = Math.hypot(dx, dz);
+    if (Math.hypot(ball.vel.x, ball.vel.z) > 0.05) { this.state = 'watch'; this.timer = 0.4; return; }
+    if (d > 0.62) { // walk to just behind the ball
+      const ux = dx / (d || 1), uz = dz / (d || 1);
+      const spot = new THREE.Vector3(b.x - ux * 0.5, 0, b.z - uz * 0.5);
+      if (!inLawn(spot.x, spot.z, 0.2) || blocked(spot.x, spot.z, 0.05)) { spot.set(b.x + 0.4, 0, b.z); }
+      this.goTo(spot, 0.9);
+      return;
+    }
+    this.state = 'crouch'; this.timer = 1.1 + rnd() * 0.8;
+  }
+  pounce() {
+    this.hop = 0.0001; this.swipe = 0;
+    const toward = Math.atan2(1.0 - ball.pos.x, 1.5 - ball.pos.z); // aim back toward the middle a bit
+    const a = this.yaw * 0.6 + toward * 0.4 + (rnd() - 0.5) * 1.2;
+    const s = 1.4 + rnd() * 0.8;
+    ball.vel.set(Math.sin(a) * s, 0, Math.cos(a) * s);
+    this.state = 'watch'; this.timer = 0.9;
+  }
+  tap() { this.happy = 0; }
+  update(dt, t) {
+    const r = this.r;
+    let moving = false;
+    // brain
+    if (this.state === 'walk') {
+      const dx = this.target.x - this.pos.x, dz = this.target.z - this.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.06) { this.state = 'idle'; this.timer = 0.6 + rnd() * 1.6; }
+      else {
+        const want = Math.atan2(dx, dz), turn = angleTo(this.yaw, want);
+        this.yaw += turn * (1 - Math.exp(-8 * dt));
+        const step = Math.min(d, this.speed * dt * Math.max(0.2, Math.cos(turn)));
+        this.pos.x += Math.sin(this.yaw) * step; this.pos.z += Math.cos(this.yaw) * step;
+        moving = true;
+      }
+    } else if (this.state === 'crouch') {
+      const want = Math.atan2(ball.pos.x - this.pos.x, ball.pos.z - this.pos.z);
+      this.yaw += angleTo(this.yaw, want) * (1 - Math.exp(-6 * dt));
+      this.timer -= dt;
+      if (this.timer <= 0) this.pounce();
+    } else {
+      if (this.state === 'watch') {
+        const want = Math.atan2(ball.pos.x - this.pos.x, ball.pos.z - this.pos.z);
+        this.yaw += angleTo(this.yaw, want) * (1 - Math.exp(-5 * dt));
+      }
+      this.timer -= dt;
+      if (this.timer <= 0) this.think();
+    }
+    // keep out of props and away from the other cats
+    for (const [ox, oz, rr] of OBSTACLES) {
+      const dx = this.pos.x - ox, dz = this.pos.z - oz, d = Math.hypot(dx, dz), min = rr + 0.18;
+      if (d < min && d > 0.001) { this.pos.x = ox + (dx / d) * min; this.pos.z = oz + (dz / d) * min; }
+    }
+    for (const o of cats) if (o !== this) {
+      const dx = this.pos.x - o.pos.x, dz = this.pos.z - o.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.55 && d > 0.001) { this.pos.x += (dx / d) * (0.55 - d) * 0.5; this.pos.z += (dz / d) * (0.55 - d) * 0.5; }
+    }
+
+    // pose weights
+    this.wWalk = damp(this.wWalk, moving ? 1 : 0, 10, dt);
+    this.wSit = damp(this.wSit, this.state === 'sit' ? 1 : 0, 5, dt);
+    this.wCrouch = damp(this.wCrouch, this.state === 'crouch' ? 1 : 0, 8, dt);
+    if (moving) this.phase += dt * this.speed * 11;
+    const w = this.wWalk, s = this.wSit, c = this.wCrouch, sp = Math.sin(this.phase);
+
+    let lift = 0;
+    if (this.hop > 0) { this.hop += dt / 0.32; lift += Math.sin(Math.PI * Math.min(this.hop, 1)) * 0.12; if (this.hop >= 1) this.hop = 0; }
+    if (this.happy >= 0) { this.happy += dt / 0.45; lift += Math.sin(Math.PI * Math.min(this.happy, 1)) * 0.28; if (this.happy >= 1) this.happy = -1; }
+
+    r.root.position.set(this.pos.x, lift, this.pos.z);
+    r.root.rotation.y = this.yaw;
+    r.body.rotation.x = -0.42 * s + 0.14 * c;
+    r.body.position.y = Math.abs(sp) * 0.04 * w - 0.03 * s - 0.09 * c;
+    r.body.rotation.z = Math.sin(t * 14) * 0.05 * c; // rear wiggle before a pounce
+    // legs: diagonal pairs swing together
+    const [fl, fr, bl, br] = r.legs;
+    fl.rotation.x = sp * 0.65 * w + 0.42 * s - 0.25 * c;
+    br.rotation.x = sp * 0.65 * w - 1.25 * s + 0.35 * c;
+    fr.rotation.x = -sp * 0.65 * w + 0.42 * s - 0.25 * c;
+    bl.rotation.x = -sp * 0.65 * w - 1.25 * s + 0.35 * c;
+    if (this.swipe >= 0) { this.swipe += dt / 0.35; fr.rotation.x -= Math.sin(Math.PI * Math.min(this.swipe, 1)) * 1.4; if (this.swipe >= 1) this.swipe = -1; }
+    // head: looks around at rest, counter-tilts when sitting
+    if (t > this.lookAt) { this.look = (rnd() - 0.5) * 1.2; this.lookAt = t + 1.5 + rnd() * 3; }
+    r.neck.rotation.y = damp(r.neck.rotation.y, (this.look || 0) * (1 - w) * (1 - c), 3, dt);
+    r.neck.rotation.x = 0.36 * s - 0.1 * c + Math.sin(t * 1.4) * 0.03;
+    // tail: sways, faster when walking, curls up when happy
+    const tw = 2 + 4 * w + 6 * c;
+    this.tc = (this.tc || 0) + dt * tw;
+    r.tail.rotation.x = -0.65 - 0.5 * s + 0.3 * c;
+    r.tail.rotation.z = Math.sin(this.tc) * (0.25 + 0.15 * w);
+    r.tip.rotation.x = 0.35 + 0.35 * s;
+    r.tip.rotation.z = Math.sin(this.tc - 1) * 0.35;
+
+    this.shadow.position.set(this.pos.x, 0.012, this.pos.z);
+    const sh = 1 - Math.min(0.5, lift * 2);
+    this.shadow.scale.set(0.75 * sh, 0.75 * sh, 1);
+  }
+}
+const cats = [];
+
+// ---------- hearts and sparkles ----------
+function iconTexture(draw) { return canvasTex(64, 64, (x) => draw(x)); }
+const heartTex = iconTexture((x) => {
+  x.translate(32, 34); x.beginPath();
+  x.moveTo(0, 18); x.bezierCurveTo(-30, -2, -18, -26, 0, -10); x.bezierCurveTo(18, -26, 30, -2, 0, 18);
+  x.fillStyle = '#f0849a'; x.fill(); x.lineWidth = 4; x.strokeStyle = PAL.ink; x.stroke();
+});
+const starTex = iconTexture((x) => {
+  x.translate(32, 32); x.beginPath();
+  for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, rr = i % 2 ? 11 : 26; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  x.closePath(); x.fillStyle = '#ffd23f'; x.fill(); x.lineWidth = 4; x.strokeStyle = PAL.ink; x.stroke();
+});
+const pops = [];
+let clock = 0;
+function pop(tex, at, n = 3, size = 0.45) {
+  for (let i = 0; i < n; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    s.position.copy(at).add(new THREE.Vector3((rnd() - 0.5) * 0.6, 0.12 * i, (rnd() - 0.5) * 0.3));
+    s.userData = { born: clock, life: 1.2 + i * 0.15, vx: (rnd() - 0.5) * 0.4, size };
+    scene.add(s); pops.push(s);
+  }
+}
+
+// ---------- camera: drag to turn, pinch or wheel to zoom, two fingers to pan ----------
+const VIEW = { yaw: 0, pitch: 0.8, zoom: 1, target: new THREE.Vector3(0, 0, -1.4) };
+const cam = { yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: VIEW.zoom, target: VIEW.target.clone(), vYaw: 0, spin: false, goal: null };
+function fitDistance() {
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanH = tanV * camera.aspect;
+  const dW = (camera.aspect < 1 ? 10.4 : 9.9) / tanH;                                          // fit the yard's width
+  const dH = (7.9 * Math.sin(cam.pitch) + 2.2 * Math.cos(cam.pitch) + 0.6) / tanV; // and its depth
+  return Math.max(dW, dH);
+}
+function placeCamera() {
+  const d = fitDistance() * cam.zoom;
+  camera.position.set(
+    cam.target.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * d,
+    cam.target.y + Math.sin(cam.pitch) * d,
+    cam.target.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * d);
+  camera.lookAt(cam.target);
+  scene.fog.near = d + 8; scene.fog.far = d + 55;
+}
+function clampTarget() {
+  cam.target.x = THREE.MathUtils.clamp(cam.target.x, -10, 10);
+  cam.target.z = THREE.MathUtils.clamp(cam.target.z, -11, 9);
+}
+function panBy(dxPx, dyPx) {
+  const d = fitDistance() * cam.zoom, k = (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / canvas.clientHeight;
+  const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);   // screen right on the ground
+  const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);  // screen up on the ground
+  const up = k / Math.max(0.35, Math.sin(cam.pitch));
+  cam.target.x -= rx * dxPx * k - fx * dyPx * up;
+  cam.target.z -= rz * dxPx * k - fz * dyPx * up;
+  clampTarget();
+}
+
+const pointers = new Map();
+let drag = null, pinch = null;
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  cam.goal = null;
+  if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, pan: e.button === 2 || e.shiftKey };
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom: cam.zoom, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+    if (drag) drag.moved = true;
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2 && pinch) {
+    const [a, b] = [...pointers.values()];
+    cam.zoom = THREE.MathUtils.clamp(pinch.zoom * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0.3, 1.4);
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    panBy(mx - pinch.mx, my - pinch.my);
+    pinch.mx = mx; pinch.my = my;
+    hideHint();
+    return;
+  }
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
+  if (drag.moved) {
+    if (drag.pan) panBy(dx, dy);
+    else {
+      cam.yaw -= dx * 0.007; cam.vYaw = -dx * 0.007;
+      cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.005, 0.35, 1.45);
+    }
+    hideHint();
+  }
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch = null;
+  if (drag && pointers.size === 0) { if (!drag.moved) onTap(e.clientX, e.clientY); drag = null; }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault(); cam.goal = null;
+  cam.zoom = THREE.MathUtils.clamp(cam.zoom * (1 + Math.sign(e.deltaY) * 0.08), 0.3, 1.4);
+  hideHint();
+}, { passive: false });
+
+// ---------- taps ----------
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const $ = (s) => document.querySelector(s);
+let toastTimer = 0;
+function toast(text) {
+  const el = $('#toast'); el.textContent = text; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 1400);
+}
+function onTap(x, y) {
+  const rect = canvas.getBoundingClientRect();
+  ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  hideHint();
+  for (const c of cats) {
+    if (ray.intersectObject(c.r.root, true).length) {
+      c.tap(); pop(heartTex, c.r.root.position.clone().add(new THREE.Vector3(0, 0.75, 0)), 3, 0.42);
+      return;
+    }
+  }
+  if (ray.intersectObject(ball.mesh, false).length) {
+    const a = Math.atan2(1 - ball.pos.x, 1.5 - ball.pos.z) + (rnd() - 0.5);
+    ball.vel.set(Math.sin(a) * 1.8, 0, Math.cos(a) * 1.8);
+    return;
+  }
+  const gh = ray.intersectObjects(GATES.map((g) => g.group), true);
+  const hh = ray.intersectObjects(houses, true);
+  if (gh.length && (!hh.length || gh[0].distance < hh[0].distance)) {
+    let o = gh[0].object; while (o && !(o.userData && o.userData.kind === 'gate')) o = o.parent;
+    if (o) { const G = GATES[o.userData.gate]; G.goal = G.goal ? 0 : 1; toast(G.label + (G.goal ? ' open' : ' closed')); return; }
+  }
+  const hits = hh;
+  if (hits.length) {
+    let g = hits[0].object; while (g && g.userData.kind !== 'house') g = g.parent;
+    if (g) {
+      g.userData.bounce = 0;
+      toast('House ' + g.userData.n);
+      pop(starTex, g.position.clone().add(new THREE.Vector3(0, 3.6, 0)), 3, 0.6);
+    }
+  }
+}
+
+// ---------- buttons ----------
+function goView(pitch, zoom) {
+  cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch, zoom, target: VIEW.target.clone() };
+}
+$('#reset').addEventListener('click', () => {
+  $('#topview').setAttribute('aria-pressed', 'false');
+  goView(VIEW.pitch, 1);
+});
+$('#topview').addEventListener('click', (e) => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
+  goView(on ? 1.45 : VIEW.pitch, 1);
+});
+$('#spin').addEventListener('click', (e) => {
+  cam.spin = !cam.spin;
+  e.currentTarget.setAttribute('aria-pressed', cam.spin ? 'true' : 'false');
+});
+let hintHidden = false;
+function hideHint() { if (!hintHidden) { hintHidden = true; $('#hint').classList.add('gone'); } }
+
+// ---------- size + loop ----------
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  // center the yard in the space between the badge and the buttons
+  const dock = document.querySelector('.dock').offsetHeight * 0.6;
+  camera.setViewOffset(w, h + dock, 0, dock, w, h);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+const fpsEl = $('#fps');
+let frames = 0, fpsClock = 0, slow = 0, last = performance.now();
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now; clock += dt;
+
+  for (const c of cats) c.update(dt, clock);
+  updateBall(dt);
+
+  // house bounce after a tap
+  let bouncing = false;
+  for (const h of houses) {
+    const u = h.userData;
+    if (u.bounce < 0) continue;
+    u.bounce += dt / 0.5; bouncing = true;
+    const k = Math.sin(Math.PI * Math.min(u.bounce, 1));
+    h.scale.set(1 - k * 0.04, 1 + k * 0.08, 1 - k * 0.04);
+    if (u.bounce >= 1) { u.bounce = -1; h.scale.set(1, 1, 1); }
+  }
+  // gates swing toward open (1) or closed (0), easing in and out
+  for (const G of GATES) {
+    if (G.t === G.goal) continue;
+    G.t = G.goal > G.t ? Math.min(1, G.t + dt / 0.7) : Math.max(0, G.t - dt / 0.7);
+    const e = G.t * G.t * (3 - 2 * G.t);
+    for (const l of G.leaves) l.pivot.rotation.y = l.open * e;
+    bouncing = true;
+  }
+  if (bouncing) renderer.shadowMap.needsUpdate = true;
+
+  // camera: glide to a preset, drift after a flick, slow spin
+  if (cam.goal) {
+    const g = cam.goal;
+    cam.yaw = damp(cam.yaw, g.yaw, 5, dt); cam.pitch = damp(cam.pitch, g.pitch, 5, dt); cam.zoom = damp(cam.zoom, g.zoom, 5, dt);
+    cam.target.lerp(g.target, 1 - Math.exp(-5 * dt));
+    if (Math.abs(cam.yaw - g.yaw) + Math.abs(cam.pitch - g.pitch) + Math.abs(cam.zoom - g.zoom) < 0.002) cam.goal = null;
+  } else if (!drag) {
+    cam.yaw += cam.vYaw; cam.vYaw *= Math.exp(-6 * dt);
+    if (cam.spin && !reduce) cam.yaw += dt * 0.12;
+  }
+  placeCamera();
+
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const s = pops[i], age = (clock - s.userData.born) / s.userData.life;
+    if (age >= 1) { scene.remove(s); s.material.dispose(); pops.splice(i, 1); continue; }
+    s.position.y += dt * 0.7; s.position.x += dt * s.userData.vx;
+    s.material.opacity = 1 - age * age;
+    s.scale.setScalar(s.userData.size * (0.6 + 0.4 * Math.min(1, age * 5)));
+  }
+
+  renderer.render(scene, camera);
+
+  frames++; fpsClock += dt;
+  if (fpsClock >= 1) {
+    const fps = Math.round(frames / fpsClock);
+    fpsEl.textContent = fps + ' fps';
+    // on slow phones, drop the resolution a step at a time
+    if (fps < 40 && pixelRatio > 1) { if (++slow >= 2) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); resize(); slow = 0; } } else slow = 0;
+    frames = 0; fpsClock = 0;
+  }
+  requestAnimationFrame(tick);
+}
+
+// ---------- start ----------
+makeAtlas();
+buildGround();
+buildPath();
+buildFence();
+buildMainGate();
+buildSmallGates();
+buildHouses();
+buildProps();
+buildTrees();
+for (const spec of LAYOUT.cats) cats.push(new Cat(spec));
+const wb = LAYOUT.cats.find((c) => c.ball).ball;
+buildBall(wb[0], wb[1]);
+renderer.shadowMap.needsUpdate = true;
+resize();
+requestAnimationFrame(tick);
+// handy for whoever plugs this into the game, and for testing
+window.academyYard = { LAYOUT, PAL, scene, camera, cam, houses, cats, ball, renderer, GATES,
+  setGate(name, open) { const G = GATES.find((g) => g.name === name); if (G) G.goal = open ? 1 : 0; } };
+</script>

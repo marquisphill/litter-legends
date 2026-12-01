@@ -707,7 +707,7 @@ const roomCats = new Map();
 function roomCat(c) {
   let a = roomCats.get(c.id);
   if (!a) {
-    const rig = buildCat(LOOKS[c.look] || LOOKS.leek);
+    const rig = c.build ? c.build() : buildCat(LOOKS[c.look] || LOOKS.leek); // c.build: an orphan, drawn as Phill's kitten grown up (game3d.js)
     rig.root.userData.catId = c.id;
     scene.add(rig.root);
     a = { id: c.id, rig, wWalk: 0, wSit: 0, wUse: 0, wTense: 0, wSleep: 0, walkPhase: 0, tailClock: 0, blinkAt: 1 + Math.random() * 2, blinkT: -1,

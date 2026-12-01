@@ -48,7 +48,9 @@ html.g3d.demo .yardwrap { container-type: normal !important; overflow: visible !
 html.g3d.demo .yardwrap::before, html.g3d.demo .yardwrap::after, html.g3d.demo .stage::before, html.g3d.demo .stage::after { display: none !important; }
 html.g3d.demo .yard { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; z-index: 0 !important; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; }
 /* everything else floats above the scene */
-html.g3d.demo .side > *, html.g3d.demo .hud, html.g3d.demo .tabs, html.g3d.demo .catpane, html.g3d.demo .stage > :not(.yardwrap) { position: relative; z-index: 3; }
+html.g3d.demo .side > :not(.sheetback), html.g3d.demo .hud, html.g3d.demo .tabs, html.g3d.demo .catpane, html.g3d.demo .stage > :not(.yardwrap) { position: relative; z-index: 3; }
+/* the Contracts / Cats / Shop sheets open over their dark backdrop (z 440), as in V2; z 3 above trapped them under it (Phill's bug, 2026-12-01) */
+html.g3d.demo .side > .pane, html.g3d.demo .side > [data-p] { z-index: 445; }
 html.g3d.demo .side > .sheetback { position: fixed; z-index: 440; }
 /* the hole: the open middle of the screen; the View button, alerts and the follow tag sit in it */
 html.g3d.demo .hole3d { position: absolute; z-index: 4; pointer-events: none; }
@@ -79,3 +81,11 @@ html.g3d .add3d small { font-size: 13px; margin-left: 4px; }
 html.g3d .add3d:active { transform: translateY(3px); box-shadow: none; }
 html.g3d .add3d:disabled { opacity: .55; cursor: default; }
 html.g3d.g3room #camtag { top: auto !important; bottom: 12px !important; left: 8px !important; right: auto !important; } /* in a room the follow tag moves down so it never covers the room bar */
+html.g3d .att3d { order: 6; min-height: 38px; padding: 4px 14px; border-radius: 999px; font: 700 15px Fredoka, sans-serif; color: #3c2448; background: #bfe6d2; border: 2px solid #3c2448; box-shadow: 0 3px 0 #3c2448; cursor: pointer; }
+html.g3d .att3d small { font-size: 12px; margin-left: 4px; }
+html.g3d .att3d[hidden] { display: none; }
+/* the kitten dropper's "Turn away" tag floats over their head on the map */
+.drop3d { position: fixed; z-index: 60; transform: translate(-50%, -100%); padding: 4px 12px; border-radius: 999px; font: 700 14px Fredoka, sans-serif; color: #3c2448; background: #fffaf3; border: 2px solid #3c2448; box-shadow: 0 3px 0 #3c2448; white-space: nowrap; cursor: pointer; }
+.drop3d small { display: block; font-size: 11px; font-weight: 600; color: #6b55b0; line-height: 1; }
+.drop3d[hidden] { display: none; }
+.drop3d:disabled { opacity: .8; cursor: default; }

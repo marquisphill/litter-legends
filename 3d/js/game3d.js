@@ -5,6 +5,7 @@
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
 import * as Yard from './yard3d.js';
+import * as Kit from './kitten3d.js';
 import * as Room from './room3d.js';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
@@ -537,7 +538,7 @@ function lookOf(c) {
   const fur = c.color || '#e9b872', dark = c.stripe || '#c98a3e';
   return { fur, belly: lighten(fur, 0.55), dark, line: '#3a2a3a', ears: 'point', eyes: PERS_EYES[c.pers] || 'big', stripes: true, tail: 'striped', key: fur + dark + c.pers };
 }
-const lookKey = (c) => { if (!c) return 'none'; if (c.dog) return 'dog'; const ch = typeof rigOf === 'function' ? rigOf(c) : c.char; return ch && LOOKS[ch] ? ch : 'v1' + c.color + c.stripe + c.pers; };
+const lookKey = (c) => { if (!c) return 'none'; if (c.dog) return 'dog'; if (c.human) return 'human' + c.who; if (c.orphan) return 'orphan' + c.coat; const ch = typeof rigOf === 'function' ? rigOf(c) : c.char; return ch && LOOKS[ch] ? ch : 'v1' + c.color + c.stripe + c.pers; };
 
 const CAT_SCALE = 0.78;
 function buildCat(L) {
@@ -839,7 +840,7 @@ function updateAgents(dt, t) {
     const key = c ? lookKey(c) : (agents.get(w.id) || {}).key;
     seen.add(w.id);
     let a = agents.get(w.id);
-    if (!a || (c && a.key !== key)) { if (a) dropAgent(a); a = newAgent(c ? lookOf(c) : LOOKS.leek, key); agents.set(w.id, a); }
+    if (!a || (c && a.key !== key)) { if (a) dropAgent(a); a = c && c.orphan ? agentFromRig(orphanRig(c.coat), key) : newAgent(c ? lookOf(c) : LOOKS.leek, key); if (c && c.human) humanize(a, c.who); agents.set(w.id, a); }
     a.w = w;
     const cls = w.el.classList, hidden = !w.el.isConnected || w.el.style.visibility === 'hidden';
     // where the 3D cat goes: V2's spot laid on the path; to its stage's house when V2 sends it to its stall
@@ -928,6 +929,185 @@ function updateDogs(dt, t) {
   for (const [id, a] of dogAgents) if (!seen.has(id)) { dropAgent(a); dogAgents.delete(id); }
 }
 
+
+/* ================= 3D: kittens on the lawn, the kitten dropper, attendants (Phill, 2026-12-01; stand-in art until Claude duet's characters) ================= */
+const ATT_SCALE = 1.08;
+const kitAgents = new Map(), attAgents = new Map();
+const coatOf = (name) => Kit.KITTEN_PRESETS[name] || Kit.KITTEN_COLORS;
+const personOf = (name) => Kit.PERSON_PRESETS[name] || Kit.PERSON_LOOK;
+function lawnPoint() {
+  for (let n = 0; n < 40; n++) {
+    const x = rnd(-2.9, 2.9), z = rnd(-3.9, 4.6);
+    if (z < PATH.cz && Math.hypot(x, z - PATH.cz) > PATH.r - PATH.half - 0.35) continue;
+    if (Yard.OBSTACLES.some(([ox, oz, r]) => Math.hypot(x - ox, z - oz) < r + 0.25)) continue;
+    return { x, z };
+  }
+  return { x: 0, z: 3 };
+}
+// a kitten on the lawn: Phill's kitten (kitten3d.js) in its coat, posed by the mock's poseKitten; walking adds a little trot
+function newKitAgent(k, at) {
+  const a = Kit.kittenState(Kit.buildKitten(coatOf(k.coat)));
+  world.add(a.rig.root);
+  a.shadow = makeShadow(0.6);
+  a.x = at.x; a.z = at.z; a.yaw = Math.PI; a.tgt = lawnPoint(); a.wait = rnd(0.5, 2); a.trot = 0; a.walk = 0;
+  return a;
+}
+let dropLanded = null; // where the drop-off kitten landed (yard units), so the lawn kitten starts there
+function updateKittens(dt, t) {
+  const seen = new Set();
+  (S.kittens || []).forEach((k) => {
+    seen.add(k.id);
+    let a = kitAgents.get(k.id);
+    if (!a) {
+      const at = k.from === 'drop' && dropLanded ? dropLanded : k.from === 'drop' ? { x: 0, z: Yard.LAYOUT.frontZ - 0.6 } : lawnPoint();
+      a = newKitAgent(k, at); kitAgents.set(k.id, a);
+      if (k.from === 'drop' && dropLanded) { a.tgt = { x: rnd(-1, 1), z: Yard.LAYOUT.frontZ - 1.6 }; a.wait = 0.4; dropLanded = null; }
+      else if (k.from !== 'drop') Yard.pop(Yard.heartTex, new THREE.Vector3(a.x, 0.6, a.z), 3, 0.35);
+    }
+    let moving = false;
+    if (a.wait > 0) a.wait -= dt;
+    else { const dx = a.tgt.x - a.x, dz = a.tgt.z - a.z, d = Math.hypot(dx, dz), st = 0.7 * dt;
+      if (d <= st) { a.x = a.tgt.x; a.z = a.tgt.z; a.tgt = lawnPoint(); a.wait = rnd(1.5, 5); a.wSitGoal = Math.random() < 0.5 ? 1 : 0; }
+      else { a.x += dx / d * st; a.z += dz / d * st; moving = true; a.wSitGoal = 0; a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); } }
+    a.rig.root.position.copy(toLocal(a.x, a.z)); a.rig.root.rotation.y = a.yaw;
+    a.shadow.position.set(a.rig.root.position.x, 0.01, a.rig.root.position.z);
+    Kit.poseKitten(a, dt, t);
+    a.walk = damp(a.walk, moving ? 1 : 0, 10, dt);
+    if (a.walk > 0.02) { a.trot += dt * 13; const sp = Math.sin(a.trot); a.rig.body.position.y += Math.abs(sp) * 0.05 * a.walk; a.rig.legs.forEach((l, i) => { l.rotation.x += (i ? -sp : sp) * 0.7 * a.walk; }); a.rig.arms.forEach((m, i) => { m.rotation.x += (i ? sp : -sp) * 0.6 * a.walk; }); }
+  });
+  for (const [id, a] of kitAgents) if (!seen.has(id)) { world.remove(a.rig.root); world.remove(a.shadow); kitAgents.delete(id); }
+}
+// the drop-off: one of Phill's drop-off people (PERSON_PRESETS) walks in from the street on the right to the front gate with the kitten
+// in their arms, then plays the mock's drop-off (bend down, set the kitten down, straighten up, wave) and walks away.
+// Tap them before they reach the gate to turn them away
+let dropP = null; // { id, person, kitten, x, z, yaw, phase: 'in' | 'drop' | 'out', d, walk }
+const DROP_Z = Yard.LAYOUT.frontZ + 2.1, GATE_Z = Yard.LAYOUT.frontZ + 0.55, DROP_X0 = 12;
+const dropBtn = document.createElement('button');
+dropBtn.type = 'button'; dropBtn.className = 'drop3d'; dropBtn.hidden = true;
+document.body.appendChild(dropBtn);
+dropBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (typeof dropTurnAway !== 'function' || !dropTurnAway()) { if (typeof playSound === 'function') playSound('notreats'); return; }
+  if (typeof playSound === 'function') playSound('pass');
+  if (dropP) dropP.phase = 'out';
+});
+function dropPos(u) { // u 0..1 along: street → in front of the gate → up to the gate
+  const a = 0.8;
+  if (u < a) return { x: DROP_X0 * (1 - u / a), z: DROP_Z };
+  return { x: 0, z: DROP_Z + (GATE_Z - DROP_Z) * ((u - a) / (1 - a)) };
+}
+const _wl = new THREE.Vector3(), FWD_IN = new THREE.Vector3(0, 0, -1);
+const toWorldLocal = (v) => world.worldToLocal(v);
+function freeDropper() { if (!dropP) return; world.remove(dropP.person.rig.root); world.remove(dropP.shadow); if (dropP.kitten && !dropP.kitten.handed) world.remove(dropP.kitten.rig.root); dropP = null; dropBtn.hidden = true; }
+function updateDropper(dt, t) {
+  const d = S.dropper;
+  if (d && (!dropP || dropP.id !== d.id)) {
+    freeDropper();
+    const person = Kit.personState(Kit.buildPerson(personOf(d.look)));
+    const kitten = Kit.kittenState(Kit.buildKitten(coatOf(d.kit.coat)));
+    kitten.rig.root.scale.setScalar(Kit.HELD_SCALE); kitten.wSitGoal = 1;
+    world.add(person.rig.root, kitten.rig.root);
+    dropP = { id: d.id, person, kitten, x: DROP_X0, z: DROP_Z, yaw: -Math.PI / 2, phase: 'in', d: { phase: 'hold', t: 0, from: new THREE.Vector3(), to: new THREE.Vector3() }, walk: 0, step: 0, shadow: makeShadow(0.9) };
+  }
+  if (!dropP) { dropBtn.hidden = true; return; }
+  const P = dropP; let moving = false;
+  if (P.phase === 'in' && d && d.id === P.id) {
+    d.t = Math.min(1, (d.t || 0) + dt / KITTEN.walkSec);
+    const q = dropPos(d.t); if (Math.hypot(q.x - P.x, q.z - P.z) > 1e-4) { P.yaw = Math.atan2(q.x - P.x, q.z - P.z); moving = true; } P.x = q.x; P.z = q.z;
+    if (d.t >= 0.95) Yard.openGate('main', 6);
+    if (d.t >= 1) { P.phase = 'drop'; P.yaw = Math.PI; P.d.phase = 'drop'; P.d.t = 0; }
+  } else if (P.phase === 'drop') {
+    if (P.d.t >= 1.35 && !P.kitten.handed) { // the kitten is on the ground: it's the academy's now
+      _wl.copy(P.kitten.rig.root.position); dropLanded = { x: _wl.x * K, z: _wl.z * K };
+      world.remove(P.kitten.rig.root); P.kitten.handed = true;
+      if (typeof dropArrive === 'function') dropArrive();
+      Yard.pop(Yard.heartTex, new THREE.Vector3(dropLanded.x, 0.7, dropLanded.z), 4, 0.4);
+    }
+    if (P.d.phase === 'done') P.phase = 'out';
+  } else {
+    P.phase = 'out';
+    const st = 2.2 * dt; moving = true;
+    if (P.z < DROP_Z - 0.05) { P.z = Math.min(DROP_Z, P.z + st); P.yaw = 0; }
+    else { P.x += st; P.yaw = Math.PI / 2; }
+    if (P.x > DROP_X0 + 1) { freeDropper(); return; }
+  }
+  const root = P.person.rig.root;
+  root.position.set(P.x / K, 0, P.z / K); root.rotation.y = P.yaw;
+  P.shadow.position.set(P.x / K, 0.01, P.z / K);
+  Kit.dropPose(P.person, P.kitten.handed ? null : P.kitten, P.d, dt, t, toWorldLocal, FWD_IN);
+  if (!P.kitten.handed) { P.kitten.rig.root.rotation.y = P.yaw; Kit.poseKitten(P.kitten, dt, t); }
+  // walking: the mock's person stands still, so swing the legs a little while they walk (Claude's addition)
+  P.walk = damp(P.walk, moving ? 1 : 0, 10, dt);
+  if (P.walk > 0.02) { P.step += dt * 9; const sp = Math.sin(P.step); P.person.rig.legs.forEach((l, i) => { l.rotation.x += (i ? -sp : sp) * 0.55 * P.walk; }); P.person.rig.body.position.y += Math.abs(sp) * 0.04 * P.walk; }
+}
+function placeDropBtn() {
+  if (!dropP || dropP.phase !== 'in' || view.mode !== 'map') { dropBtn.hidden = true; return; }
+  const a = screenOf(new THREE.Vector3(dropP.x / K, 2.7, dropP.z / K));
+  const left = turnsLeft(), k = left + '|' + !!left;
+  if (dropBtn.dataset.k !== k) { dropBtn.dataset.k = k; dropBtn.innerHTML = left ? 'Turn away <small>' + left + ' left</small>' : 'Kitten coming <small>no turn-aways left</small>'; dropBtn.disabled = !left; dropBtn.setAttribute('aria-label', left ? 'Turn the kitten dropper away (' + left + ' left)' : 'A kitten is coming (no turn-aways left)'); }
+  dropBtn.hidden = false;
+  dropBtn.style.left = a.x.toFixed(1) + 'px'; dropBtn.style.top = a.y.toFixed(1) + 'px';
+}
+// a grown orphan: the kitten drawn bigger (KITTEN.orphanSize), wrapped so the cat walk/pose code can drive it
+function orphanRig(coat) {
+  const k = Kit.buildKitten(coatOf(coat)), root = new THREE.Group();
+  k.root.scale.setScalar(KITTEN.orphanSize); root.add(k.root);
+  return { root, body: k.body, neck: k.neck, legs: k.legs, arms: k.arms, ears: k.ears, eyes: k.eyes, tailBase: k.tailBase, tail: k.tail, look: {} };
+}
+function agentFromRig(rig, key) {
+  world.add(rig.root);
+  const a = { rig, key, pos: new THREE.Vector3(), y: 0, yaw: 0, wWalk: 0, wSit: 0, wUse: 0, wTense: 0, wSleep: 0, walkPhase: 0, tailClock: 0,
+    blinkAt: rnd(1, 4), blinkT: -1, earAt: rnd(2, 5), earT: -1, hop: null, onBox: false, seen: false, prev: null, spin: 0, shake: 0 };
+  a.shadow = makeShadow(0.95);
+  a.sel = new THREE.Mesh(G.tor(0.42, 0.035, Math.PI * 2, 32), selRingMat); a.sel.rotation.x = -Math.PI / 2; a.sel.visible = false; world.add(a.sel);
+  a.twin = new THREE.Mesh(gm('disc', () => new THREE.CircleGeometry(0.55, 28)), twinRingMat); a.twin.rotation.x = -Math.PI / 2; a.twin.visible = false; world.add(a.twin);
+  a.zzz = makeZzz(); a.zzz.visible = false; world.add(a.zzz);
+  return a;
+}
+// attendants walk the cobblestones; they head to their focus room more often than they wander, and may boost a cat there
+function updateAttendants(dt, t) {
+  const seen = new Set();
+  (S.attendants || []).forEach((m) => {
+    seen.add(m.id);
+    let a = attAgents.get(m.id);
+    if (!a) { a = m.coat ? agentFromRig(orphanRig(m.coat), 'att' + m.coat) : newAgent(lookOf({ char: m.char, pers: 'steady' }), 'att' + m.char); a.s = 0; a.o = 0; a.goal = null; a.wait = 0; a.ring = new THREE.Mesh(G.tor(0.46, 0.05, Math.PI * 2, 28), attRingMat); a.ring.rotation.x = -Math.PI / 2; world.add(a.ring); attAgents.set(m.id, a); }
+    const free = m.focus == null || S.day >= m.until;
+    if (!a.goal) { const toRoom = !free && Math.random() < ATTEND.lingerChance; a.goal = toRoom ? { s: HOUSE_S[m.focus + 1], o: 0.8, room: true } : { s: Math.random(), o: rnd(-0.7, 0.7) }; }
+    let moving = false;
+    if (a.wait > 0) a.wait -= dt;
+    else {
+      moving = stepPath(a, a.goal.s, a.goal.o, WALK * 0.9, dt);
+      if (!moving && Math.abs(a.s - a.goal.s) * PLEN < 0.15) {
+        if (a.goal.room) { a.wait = rnd(3, 5); const r = attendantPass(m.id); if (r) { const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 1, z), 5, 0.4); if (typeof playSound === 'function') playSound('up'); if (typeof render === 'function') { lastKey = ''; render(); } } }
+        else a.wait = rnd(1, 3);
+        a.goal = null;
+      }
+    }
+    const [px, pz] = pathXZ(a.s, a.o), pos = toLocal(px, pz);
+    if (a.prev) { const dx = pos.x - a.prev.x, dz = pos.z - a.prev.z; if (Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
+    a.prev = pos.clone();
+    a.wWalk = damp(a.wWalk, moving ? 1 : 0, 8, dt); a.wSit = damp(a.wSit, moving ? 0 : 0.6, 4, dt);
+    a.rig.root.position.copy(pos); a.rig.root.rotation.y = a.yaw; a.rig.root.scale.setScalar(ATT_SCALE);
+    a.shadow.position.set(pos.x, 0.01, pos.z); a.ring.position.set(pos.x, 0.03, pos.z);
+    poseCat(a, dt, t, { speed: 0.9, tailPeriod: 2 });
+  });
+  for (const [id, a] of attAgents) if (!seen.has(id)) { world.remove(a.ring); dropAgent(a); attAgents.delete(id); }
+}
+const attRingMat = new THREE.MeshBasicMaterial({ color: '#7fc8a9', transparent: true, opacity: 0.9, depthWrite: false });
+// a released orphan in line: the cat, big, holding their little human
+function buildOwnerCat(coat, P) {
+  const cat = orphanRig(coat), root = new THREE.Group();
+  cat.root.scale.setScalar(1.15); root.add(cat.root);
+  const kid = buildPerson(P, null); kid.root.scale.setScalar(0.32); kid.root.position.set(0, 0.55, 0.42); root.add(kid.root);
+  return { root, head: cat.neck, held: null, cat };
+}
+// a little human training like a cat: a cat rig (for the walk/pose code) with its parts hidden and a small person on it
+function humanize(a, who) {
+  a.rig.body.children.forEach((ch) => { ch.visible = false; });
+  const kid = buildPerson(personLook({ who }), null); kid.root.scale.setScalar(0.42 / CAT_SCALE); kid.root.position.y = -0.05; a.rig.body.add(kid.root);
+  a.human = kid;
+}
+
 // clients wait in line outside the small door by house 1, along the front fence (Phill 2026-12-01)
 const LINE_Z = Yard.LAYOUT.frontZ + 0.95;
 function clientX(k) { return (Yard.LAYOUT.pawGate.x + 0.2 + k * 1.05) / K; }
@@ -935,9 +1115,9 @@ function updateClients(dt, t) {
   const seen = new Set(), els = document.getElementById('clients').children;
   S.queue.forEach((o, k) => {
     seen.add(o.id);
-    const held = o.dog ? LOOKS.dog : lookOf(o), key = (o.who || 'x' + o.skin + o.shirt + (o.french ? 'f' : '')) + '|' + (o.dog ? 'dog' : lookKey(o));
+    const held = o.dog ? LOOKS.dog : lookOf(o), key = o.released ? 'rel' + o.ownerChar + o.who : (o.who || 'x' + o.skin + o.shirt + (o.french ? 'f' : '')) + '|' + (o.dog ? 'dog' : lookKey(o));
     let p = clients3.get(o.id);
-    if (!p || p.key !== key) { if (p) { world.remove(p.rig.root); world.remove(p.ring); } const rig = buildPerson(personLook(o), held); world.add(rig.root); p = { rig, key, x: clientX(k), ring: null }; clients3.set(o.id, p);
+    if (!p || p.key !== key) { if (p) { world.remove(p.rig.root); world.remove(p.ring); } const rig = o.released ? buildOwnerCat(o.ownerCoat, personLook({ who: o.who })) : buildPerson(personLook(o), held); world.add(rig.root); p = { rig, key, x: clientX(k), ring: null }; clients3.set(o.id, p);
       p.ring = new THREE.Mesh(G.tor(0.38, 0.04, Math.PI * 2, 28), selRingMat); p.ring.rotation.x = -Math.PI / 2; world.add(p.ring); }
     let tx = clientX(k);
     if (o.leaveSec != null) tx += (1 - o.leaveSec / LINE_TALK.walkSec) * (-12 / K - tx);
@@ -949,6 +1129,7 @@ function updateClients(dt, t) {
     p.rig.root.rotation.y = walking ? -Math.PI / 2 : -0.5 + Math.sin(t * 0.4 + k) * 0.12;
     p.rig.head.rotation.z = Math.sin(t * 0.9 + k * 1.7) * 0.08 + (talk ? Math.sin(t * 5) * 0.1 : 0);
     p.rig.head.rotation.x = cls.contains('upset') ? 0.15 : 0;
+    if (o.released) p.rig.root.rotation.y = walking ? -Math.PI / 2 : 0.2;
     if (p.rig.held) { p.rig.held.root.visible = !cls.contains('lent'); const hr = p.rig.held; hr.tail.forEach((s2, i) => { if (i) s2.rotation.z = Math.sin(t * 2 - i * 0.6) * 0.25; }); hr.neck.rotation.y = Math.sin(t * 0.7 + k) * 0.3; }
     p.ring.visible = cls.contains('sel');
     p.ring.position.set(p.x, 0.02, LINE_Z / K);
@@ -1014,7 +1195,7 @@ window.g3dView = { setView, openCatRoom, get mode() { return view.mode; }, get s
 // the cats each room shows: the academy cats at that stage (they share the room's stalls, S.rooms)
 function roomCats(stage) {
   const list = [];
-  S.slots.forEach((sl, i) => { const c = sl && sl.cat; if (c && (c.stage | 0) === stage) list.push({ c, i }); });
+  S.slots.forEach((sl, i) => { const c = sl && sl.cat; if (c && !c.human && (c.stage | 0) === stage) list.push({ c, i }); });
   return list;
 }
 const roomStalls = (stage) => Math.max(1, (S.rooms && S.rooms[stage]) || 1);
@@ -1022,7 +1203,7 @@ const inTimes = new Map(); // cat id -> { t0, out } when it went onto / came off
 function syncRoom(dt, t) {
   const list = roomCats(view.stage), n = roomStalls(view.stage);
   Room.setRoom(view.stage, n, t);
-  syncAddBtn();
+  syncAddBtn(); syncAttBtn();
   const shown = [];
   list.forEach(({ c }, k) => {
     const a = agents.get(c.id), w = a && a.w;
@@ -1036,13 +1217,14 @@ function syncRoom(dt, t) {
     else { const e = t - rec.out; if (e < 0.5) { phase = 'hopdown'; p = e / 0.5; } else { inTimes.delete(c.id); return; } }
     if (on) rec.stall = Math.min(n - 1, w.stallNo | 0);
     const k2 = rec.stall | 0;
-    shown.push({ id: c.id, look: rigOf ? rigOf(c) : c.char, phase, p, stall: k2, tense: w && w.el.classList.contains('tense') });
+    shown.push({ id: c.id, look: rigOf ? rigOf(c) : c.char, build: c.orphan ? () => orphanRig(c.coat) : null, phase, p, stall: k2, tense: w && w.el.classList.contains('tense') });
     if (view.focusCat === c.id) Room.setFocusStall(k2, t);
   });
   Room.syncRoomCats(shown, dt, t);
   Room.updateRoom(dt, t);
   const who = shown.length ? shown.map((x) => (S.slots.find((sl) => sl && sl.cat && sl.cat.id === x.id) || {}).cat).filter(Boolean).map((c) => c.name).join(', ') : '';
-  const txt = (who ? who + (shown.length > 1 ? ' are' : ' is') + ' in here' : 'Nobody in here right now') + ' · ' + n + (n > 1 ? ' stalls' : ' stall');
+  const att = (S.attendants || []).filter((m) => !attFree(m) && m.focus === view.stage).map((m) => m.name + ' (' + (m.until - S.day) + 'd)');
+  const txt = (who ? who + (shown.length > 1 ? ' are' : ' is') + ' in here' : 'Nobody in here right now') + ' · ' + n + (n > 1 ? ' stalls' : ' stall') + (att.length ? ' · Attendant: ' + att.join(', ') : '');
   if (roomNote.textContent !== txt) roomNote.textContent = txt;
 }
 
@@ -1080,7 +1262,7 @@ const endPointer = (e) => {
   if (pointers.size < 2) pinch = null;
   if (pointers.size === 0) {
     if (drag && drag.moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 80); }
-    else if (drag && view.mode === 'map' && (e.target === canvas || e.target.closest('.cam') === null && wrap.contains(e.target))) tapYard(e.clientX, e.clientY);
+    else if (drag && view.mode === 'map' && (e.target === canvas || (wrap.contains(e.target) && !e.target.closest('button, [data-act], a, input')))) tapYard(e.clientX, e.clientY);
     drag = null; yard.classList.remove('dragging');
   }
 };
@@ -1094,10 +1276,16 @@ function tapYard(x, y) {
   const r = canvas.getBoundingClientRect();
   ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, Yard.yardCamera);
-  const hit = ray.intersectObjects(Yard.houses, true)[0];
+  // as in Phill's yard mock: a gate opens or closes when tapped; a house bounces (with stars) and opens its stage room
+  const gh = ray.intersectObjects(Yard.GATES.map((g) => g.group), true), hh = ray.intersectObjects(Yard.houses, true);
+  if (gh.length && (!hh.length || gh[0].distance < hh[0].distance)) {
+    let o = gh[0].object; while (o && !(o.userData && o.userData.kind === 'gate')) o = o.parent;
+    if (o) { const G = Yard.GATES[o.userData.gate]; G.goal = G.goal ? 0 : 1; return; }
+  }
+  const hit = hh[0];
   if (!hit) return;
   let g = hit.object; while (g && !(g.userData && g.userData.kind === 'house')) g = g.parent;
-  if (g) { Yard.bounceHouse(g.userData.n); setView('room', g.userData.n - 1, null); }
+  if (g) { Yard.bounceHouse(g.userData.n); Yard.pop(Yard.starTex, g.position.clone().add(new THREE.Vector3(0, 3.6, 0)), 3, 0.6); setView('room', g.userData.n - 1, null); }
 }
 // the panel's cat taps (face list, fold row, Cats sheet): a cat that's inside its house opens its room
 document.addEventListener('click', (e) => {
@@ -1137,6 +1325,24 @@ addBtn.addEventListener('click', (e) => {
   Room.setRoom(view.stage, roomStalls(view.stage), performance.now() / 1000);
 });
 roomBar.appendChild(addBtn);
+// send a free attendant to look after this room (Phill: the player picks each attendant's focus room, for ATTEND.focusDays days)
+const attBtn = document.createElement('button');
+attBtn.type = 'button'; attBtn.className = 'att3d'; attBtn.hidden = true;
+attBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const m = (S.attendants || []).find(attFree);
+  if (!m || !setFocus(m.id, view.stage)) return;
+  if (typeof playSound === 'function') playSound('chatsend');
+  attKey = '';
+});
+roomBar.appendChild(attBtn);
+let attKey = '';
+function syncAttBtn() {
+  const free = (S.attendants || []).filter(attFree), k = free.length + '|' + (free[0] ? free[0].name : '');
+  if (k === attKey) return; attKey = k;
+  attBtn.hidden = !free.length;
+  if (free.length) { attBtn.innerHTML = 'Send ' + esc(free[0].name) + (free.length > 1 ? ' <small>+' + (free.length - 1) + ' free</small>' : ''); attBtn.setAttribute('aria-label', 'Send attendant ' + free[0].name + ' to look after this room'); }
+}
 let addKey = '';
 function syncAddBtn() {
   const price = ROOMS.stallPrice, can = S.coins >= price, k = price + '|' + can;
@@ -1234,6 +1440,9 @@ function loop(now) {
     updateAgents(dt, t);
     updateDogs(dt, t);
     updateClients(dt, t);
+    updateKittens(dt, t);
+    updateDropper(dt, t);
+    updateAttendants(dt, t);
     updatePiles();
     updateTreatRing(t);
     followRoom(t);
@@ -1251,6 +1460,7 @@ function loop(now) {
       renderer.render(scene, Yard.yardCamera);
     }
     placeOverlays();
+    placeDropBtn();
   }
   fpsN++; fpsT += dt;
   if (fpsT > 2) { const fps = fpsN / fpsT; window.__fps3d = Math.round(fps); if (fps < 40 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.5); renderer.setPixelRatio(pixelRatio); size = ''; } fpsN = 0; fpsT = 0; }

@@ -64,6 +64,19 @@ const ROOMS={count:7,startStalls:1,stallPrice:10}; // every room starts with 1 s
 /* a cat that reaches its room while every stall there is taken gets a ding (Phill): it has DING.max; losing the last one drops it a stage.
    Dings come back in full whenever its stage changes (Claude's pick). waitSec: how long it stands at the full room's door (Claude's pick) */
 const DING={max:3,waitSec:1.2};
+/* kittens (Phill, 2026-12-01): one kitten is dropped off at the front gate every everyDays days; you may turn the dropper away
+   (tap them before they reach the gate) turnAways times in any perDays days. Kittens need nothing, grow up in growDays days (Phill: "about 10")
+   and are Steady. walkSec: how long the dropper takes from the street to the gate (Claude's pick). releaseBackDays: a released orphan is back
+   in line this many days later (Claude's guess, told Phill). humanNames: the little human's name by client character (Claude's picks) */
+const KITTEN={everyDays:9,turnAways:3,perDays:5,growDays:10,pers:'steady',walkSec:14,releaseBackDays:1,
+  humanNames:{dave:'Dave',blueshirt:'Martin',cardigan:'Laurent'},
+  coats:['Leek','Lavender','Teal','Peach','Cloud','Snow','Cocoa'], // kitten coats: KITTEN_PRESETS in Phill's mock (js/kitten3d.js)
+  people:['Blue shirt','Dave','Cardigan','Bun','Beret','Lilac'], // drop-off people: PERSON_PRESETS in the mock
+  orphanSize:1.3}; // a grown orphan is the kitten drawn bigger (Phill: "adult orphans are just bigger versions of the kitten"); 1.3 is Claude's pick
+/* attendants (Phill): a graduated orphan you keep. Each looks after one room for focusDays days, then you pick the next; walking past it they may
+   boost a cat there by stages. chance per pass, coolDays between boosts and lingerChance (how often they head to their room rather than wander)
+   are Claude's picks */
+const ATTEND={focusDays:10,stages:2,chance:.25,coolDays:2,lingerChance:.65};
 
 /* ===== LEVELS (Phill, 2026-11-29) — each level after the first brings new toilets that start LOCKED; buying a New stall
    in the shop unlocks the next one, and unlocking them all takes you to the next level (through Level 5).

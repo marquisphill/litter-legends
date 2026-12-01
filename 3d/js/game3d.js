@@ -1318,10 +1318,23 @@ const viewBtn = document.createElement('button');
 viewBtn.className = 'viewbtn'; viewBtn.type = 'button'; viewBtn.textContent = '⟲ View';
 viewBtn.setAttribute('aria-label', 'Reset the 3D view');
 viewBtn.addEventListener('click', (e) => { e.stopPropagation(); resetView(); });
+// Kitten pen view (Phill): a button beside View that looks out at the gates from inside the lawn
+const penBtn = document.createElement('button');
+penBtn.className = 'viewbtn'; penBtn.type = 'button'; penBtn.textContent = 'Kitten pen';
+penBtn.setAttribute('aria-label', 'Look out at the gates from the kitten pen');
+penBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null);
+  if (view.mode === 'room') { if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); }
+  Yard.penYardView();
+});
+const viewBtns = document.createElement('div');
+viewBtns.className = 'viewbtns';
+viewBtns.append(penBtn, viewBtn);
 const hole = document.createElement('div');
 hole.className = 'hole3d';
 yard.appendChild(hole);
-hole.appendChild(viewBtn);
+hole.appendChild(viewBtns);
 for (const id of ['alerts', 'camtag']) { const el = document.getElementById(id); if (el) hole.appendChild(el); }
 // the room view's bar: which room, who's in it, back to the map
 const roomBar = document.createElement('div');
@@ -1473,7 +1486,7 @@ function loop(now) {
       const lockA = typeof camLock !== 'undefined' && camLock && agents.get(camLock);
       // Follow (Phill): the camera glides over to the cat and zooms in, slowly, to the closest zoom; then it keeps the cat centered
       const lockId = lockA ? camLock : null;
-      if (lockId !== followId) { followId = lockId; followZoom = !!lockId; if (lockId) YC.goal = null; }
+      if (lockId !== followId) { followId = lockId; followZoom = !!lockId; if (lockId) { YC.goal = null; YC.fovGoal = 30; } }
       if (lockA && lockA.rig.root.visible) {
         const p = lockA.rig.root.position; YC.target.x = damp(YC.target.x, p.x * K, followZoom ? 1.0 : 1.6, dt); YC.target.z = damp(YC.target.z, p.z * K, followZoom ? 1.0 : 1.6, dt);
         if (followZoom) { YC.zoom = damp(YC.zoom, ZOOM_MIN, 0.6, dt); if (YC.zoom - ZOOM_MIN < 0.004) followZoom = false; }

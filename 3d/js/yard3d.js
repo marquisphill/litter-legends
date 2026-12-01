@@ -726,7 +726,8 @@ function pop(tex, at, n = 3, size = 0.45) {
 
 // ---------- camera: drag to turn, pinch or wheel to zoom, two fingers to pan ----------
 const VIEW = { yaw: 0, pitch: 0.8, zoom: 1, target: new THREE.Vector3(0, 0, -1.4) };
-const cam = { yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: VIEW.zoom, target: VIEW.target.clone(), vYaw: 0, spin: false, goal: null };
+const YARD_FOV = 30;
+const cam = { fovGoal: YARD_FOV, yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: VIEW.zoom, target: VIEW.target.clone(), vYaw: 0, spin: false, goal: null };
 function fitDistance() {
   const tan0 = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanV = tan0 * yardFitK, tanH = tan0 * camera.aspect;
   const dW = (camera.aspect < 1 ? 10.4 : 9.9) / tanH;                                          // fit the yard's width
@@ -949,7 +950,16 @@ function tap(x, y, hooks) {
     if (g) { g.userData.bounce = 0; hooks.onHouse(g.userData.n); }
   }
 }
-export function resetYardView() { cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: VIEW.target.clone() }; }
+// Kitten pen view (Phill): from the back of the inner lawn, dead center, looking straight out at the front gates
+export function penYardView() {
+  const eye = new THREE.Vector3(0, 0, PEN_VIEW.eyeZ), target = new THREE.Vector3(0, 0, PEN_VIEW.lookZ);
+  const flat = target.z - eye.z, d = flat / Math.cos(PEN_VIEW.pitch);
+  const yaw = Math.round((cam.yaw - Math.PI) / (Math.PI * 2)) * Math.PI * 2 + Math.PI;
+  cam.fovGoal = camera.aspect < 1 ? PEN_VIEW.fovTall : PEN_VIEW.fov; // tall screens need more lens to fit the gate's width
+  cam.goal = { yaw, pitch: PEN_VIEW.pitch, zoom: d / fitDistance(), target, d }; // fitDistance moves with pitch: zoom is re-aimed each frame
+}
+const PEN_VIEW = { eyeZ: -4.0, lookZ: LAYOUT.frontZ - 0.2, pitch: 0.62, fov: 58, fovTall: 78 }; // a wider lens, as if standing in the pen; eye over the lawn's back edge, high enough to see over the bridge (Claude's pick)
+export function resetYardView() { cam.fovGoal = YARD_FOV; cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: VIEW.target.clone() }; }
 
 // ---------- size + per-frame update ----------
 export function resizeYard(w, h, top, dock) {
@@ -982,10 +992,12 @@ export function updateYard(dt) {
   if (moved) shadowDirty = true;
   if (cam.goal) {
     const g = cam.goal;
+    if (g.d) g.zoom = g.d / fitDistance();
     cam.yaw = damp(cam.yaw, g.yaw, 5, dt); cam.pitch = damp(cam.pitch, g.pitch, 5, dt); cam.zoom = damp(cam.zoom, g.zoom, 5, dt);
     cam.target.lerp(g.target, 1 - Math.exp(-5 * dt));
     if (Math.abs(cam.yaw - g.yaw) + Math.abs(cam.pitch - g.pitch) + Math.abs(cam.zoom - g.zoom) < 0.002) cam.goal = null;
   } else if (!drag) { cam.yaw += cam.vYaw; cam.vYaw *= Math.exp(-6 * dt); }
+  if (Math.abs(camera.fov - cam.fovGoal) > 0.01) { camera.fov = damp(camera.fov, cam.fovGoal, 5, dt); camera.updateProjectionMatrix(); }
   placeCamera();
   for (let i = pops.length - 1; i >= 0; i--) {
     const s = pops[i], age = (clock - s.userData.born) / s.userData.life;

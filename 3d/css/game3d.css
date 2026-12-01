@@ -35,6 +35,8 @@ html.g3d .pile > svg { opacity: 0 !important; }
 html.g3d .viewbtn { position: absolute; right: 10px; bottom: 10px; z-index: 5; min-height: 34px; padding: 4px 12px; border-radius: 999px;
   font: 600 13px/1 'Fredoka', system-ui, sans-serif; color: #3c2448; background: #fffaf3; border: 2.5px solid #3c2448; box-shadow: 0 3px 0 #3c2448; cursor: pointer; }
 html.g3d .viewbtn:active { transform: translateY(3px); box-shadow: none; }
+html.g3d .viewbtns { position: absolute; right: 10px; bottom: 10px; z-index: 5; display: flex; gap: 8px; }
+html.g3d .viewbtns > .viewbtn { position: static; }
 html.g3d .tag3d { position: absolute; left: 10px; bottom: 10px; z-index: 5; pointer-events: none; padding: 4px 10px; border-radius: 999px;
   font: 600 11px/1.2 'Fredoka', system-ui, sans-serif; color: #3c2448; background: rgba(255,250,243,.85); }
 

@@ -112,7 +112,7 @@ const DOG={
    (like every other readiness sign): a Diva looks like she gained a lot when it was a little, a Scaredy cat the other way round,
    a Gremlin is anyone's guess. It's a good moment to try Advance, but the odds are the real ones ===== */
 /* 3D (Phill 2026-12-01): rooms get dirty, not stalls. A room only gets dirty when several cats use its stalls at the same time,
-   so a room with one stall never does; one tap cleans a dirty room. Dirty = the LITTER effects (less gain, smell price, slip) */
+   so a room with one stall never does; one tap cleans a dirty room. Dirty = new clients may smell it and lower their price, the only effect */
 const ROOMDIRT={
   perCat:.3,       // each other cat using the same room's stalls when a cat finishes adds this chance the room gets dirty (Claude's pick)
 };

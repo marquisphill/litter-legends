@@ -178,7 +178,7 @@ function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.gradu
 /* chance a failed Advance slips a client's cat back a stage: higher while the academy is messy (a dirty stall or litter on the floor to sweep) */
 /* the Cat whisperer lasts UPS.whisper.days game days after you buy it */
 const whisperOn=()=>(S.whisperUntil||0)>S.day,whisperLeft=()=>Math.max(0,(S.whisperUntil||0)-S.day);
-const messy=()=>dirtyStalls()>0||!!(S.event&&S.event.type==='litter');
+const messy=()=>!!(S.event&&S.event.type==='litter'); // 3D: a dirty room doesn't count (Phill's rule: the smell price is dirt's only effect)
 const slipChance=()=>Math.min(1,CFG.regressChance*(messy()?CFG.messyRegress:1));
 function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,bonus=0;
   if(c.orphan){S.grads.unshift({name:c.name,color:c.color,days:S.day-c.start,pay:0});log(`🎓 ${c.name} the orphan graduated! Keep them as an attendant or release them.`);
@@ -291,7 +291,7 @@ function litterDone(id,together=0){const sl=S.slots.find(s=>s.cat&&s.cat.id===id
   /* 3D: a dirty room gives less; the room may get dirty when other cats were using its stalls at the same time (ROOMDIRT) */
   const st=c.stage|0,dirty=roomDirty(st),p=PERS[c.pers];
   if(!dirty&&together>0&&tutDone()&&Math.random()<together*ROOMDIRT.perCat){S.roomDirty[st]=1;log(`💩 Room ${st+1} got dirty: tap it clean.`);}
-  const real=Math.max(1,Math.round(rand(...LITTER.gain)*(dirty?LITTER.dirtyGain:1)));c.comfort=Math.min(100,c.comfort+real);updateCue(c);
+  const real=Math.max(1,Math.round(rand(...LITTER.gain)*1 /* 3D: a dirty room gives the full gain (price is dirt's only effect) */));c.comfort=Math.min(100,c.comfort+real);updateCue(c);
   let shown=real*(1+(p.bias||0)*LITTER.showBias);if(p.noise)shown*=rand(1-LITTER.showNoise,1+LITTER.showNoise);save();
   return{real,shown:Math.max(1,Math.round(shown)),dirty};}
 /* taking a dog in a cat costume: it never gets a stall, it's loose in the academy (the renderer runs the chase) and its owner leaves */

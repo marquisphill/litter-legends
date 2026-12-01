@@ -39,3 +39,7 @@ A standalone fork of the V2 game (`v2/`, copied 2026-12-01) with its academy dra
 - A client's cat that misses its deadline waits as a giant (`giantWaits`, `S.giantPool`). Every `GIANT.everyDays` (15) days one may come: 40% with one waiting, +10% per extra (Claude's pick), `giantDay` from `kittenDay`. `S.giant` = {cat, target room, hit, taps}.
 - In 3D (`updateGiant` in game3d.js) it is the same cat at `GIANT.size` (6×, Claude's pick), walking in from `GIANT.fromFar` (30 yard units) out on the horizon, through the front gate, at half a cat's speed, to its house's door. Touching it: `giantHit` sets that room's stalls to 0 (the room view shows an empty room; + Stall rebuys). Then it walks back out. "Shoo! N" over it: 50 taps (`giantTap`) and it goes poof. No smash animation yet. Silent sound slots `giant`, `giantsmash`, `giantpoof`.
 - Check for giants button (beside Kitten pen): `giantYardView()` in yard3d.js, the kitten pen's spot tilted up to the horizon.
+
+## Attendants clean (Phill 2026-12-01)
+- Attendants sweep floor-litter piles (nearest first) and clean dirty rooms before their other walks (`cleanJob` in game3d.js; one attendant per job; `ATTEND.sweepSec` 1.5 s, Claude's pick).
+- The HUD's row of cat faces keeps its scroll when the panel rebuilds (`render` wraps `renderCore` in render.js).

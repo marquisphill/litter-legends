@@ -88,7 +88,7 @@ const KITTEN={everyDays:2,turnAways:3,perDays:5,growDays:4,pers:'steady',walkSec
 /* attendants (Phill): a graduated orphan you keep. Each looks after one room for focusDays days, then you pick the next; walking past it they may
    boost a cat there by stages. chance per pass, coolDays between boosts and lingerChance (how often they head to their room rather than wander)
    are Claude's picks */
-const ATTEND={focusDays:10,stages:2,chance:.25,coolDays:2,lingerChance:.65};
+const ATTEND={focusDays:10,stages:2,chance:.25,coolDays:2,lingerChance:.65,sweepSec:1.5} // sweepSec: seconds an attendant spends sweeping a pile or cleaning a room (Claude's pick; Phill 2026-12-01: attendants sweep and clean toilets, before their other walks)
 
 /* ===== LEVELS (Phill, 2026-11-29) — each level after the first brings new toilets that start LOCKED; buying a New stall
    in the shop unlocks the next one, and unlocking them all takes you to the next level (through Level 5).

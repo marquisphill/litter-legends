@@ -51,7 +51,10 @@ let shownGrads=null; // the wall count lags until the graduation sprite lands
 const clockLabel=h=>`${(h+11)%12+1} ${h<12?'AM':'PM'}`;
 
 /* ===== STATIC PARTS (rebuilt only when something structural changes) ===== */
-function render(){document.documentElement.classList.toggle('demo',demoL());
+/* the HUD's row of cat faces keeps its scroll when the panel is rebuilt (Phill: it jumped back to the start), and the picked face stays in view */
+function render(){const fr=document.querySelector('.catfaces'),fx=fr?fr.scrollLeft:0;renderCore();const nf=document.querySelector('.catfaces');
+  if(nf){nf.scrollLeft=fx;const on=nf.querySelector('.on,[aria-pressed="true"],.sel');if(on){const a=on.offsetLeft,b=a+on.offsetWidth;if(a<nf.scrollLeft)nf.scrollLeft=a-4;else if(b>nf.scrollLeft+nf.clientWidth)nf.scrollLeft=b-nf.clientWidth+4;}}}
+function renderCore(){document.documentElement.classList.toggle('demo',demoL());
   if(!S.queue.find(o=>o.id===selClient))selClient=S.queue[0]&&S.queue[0].id;
   if(lineChat&&!S.queue.some(o=>o.id===lineChat))lineChat=null;
   if(!S.slots.some(s=>s.cat&&s.cat.id===selCat)){const f=S.slots.find(s=>s.cat);selCat=f?f.cat.id:null;}
@@ -293,7 +296,7 @@ function modalHTML(m){
   <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name). After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
   <li><b>Giants.</b> A client's cat that misses its deadline may come back as a giant. Every ${GIANT.everyDays} days one may stomp in through the front gate (${Math.round(GIANT.chance*100)}% with one waiting, more with more) and walk slowly to a house: when it touches it, every stall in that house is gone. Tap it ${GIANT.shooTaps} times to shoo it away.</li>
   <li><b>Kittens.</b> Every ${KITTEN.everyDays} days someone walks up to the front gate to leave a kitten (they pay nothing). Tap them before they reach the gate to turn them away: ${KITTEN.turnAways} times in any ${KITTEN.perDays} days. Kittens play on the grass and grow up in ${KITTEN.growDays} days into orphans: no owner, no deadline, they train in the rooms like any cat. A cat on stage 1 that loses all its dings turns back into a kitten (a client's owner leaves).</li>
-  <li><b>Attendants.</b> A graduated orphan can stay as an attendant or be released. Open a room and send an attendant there: for ${ATTEND.focusDays} days they look after it, and when they pass it they may move a cat there up ${ATTEND.stages} stages. A released orphan comes back as a client with a little human to train.</li>
+  <li><b>Attendants.</b> A graduated orphan can stay as an attendant or be released. Open a room and send an attendant there: for ${ATTEND.focusDays} days they look after it, and when they pass it they may move a cat there up ${ATTEND.stages} stages. A released orphan comes back as a client with a little human to train. Attendants also sweep up litter on the path and clean dirty rooms, before anything else.</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
   <li><b>Dogs!</b> Once Corner and Panela are done, now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
   <li><b>Escapes:</b> from day ${ESCAPE.fromDay}, a client's cat may sneak out when nobody's watching. Tap 👆 Catch! before it reaches the door.</li>

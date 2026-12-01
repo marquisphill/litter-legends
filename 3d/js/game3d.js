@@ -1180,13 +1180,21 @@ function updateAttendants(dt, t) {
     let a = attAgents.get(m.id);
     if (!a) { a = m.coat ? agentFromRig(orphanRig(m.coat), 'att' + m.coat) : newAgent(lookOf({ char: m.char, pers: 'steady' }), 'att' + m.char); a.s = 0; a.o = 0; a.goal = null; a.wait = 0; a.ring = new THREE.Mesh(G.tor(0.46, 0.05, Math.PI * 2, 28), attRingMat); a.ring.rotation.x = -Math.PI / 2; world.add(a.ring); attAgents.set(m.id, a); }
     const free = m.focus == null || S.day >= m.until;
+    if (!a.goal) a.goal = cleanJob(a); // sweeping and cleaning first (Phill: attendants sweep and clean toilets)
     if (!a.goal) { const toRoom = !free && Math.random() < ATTEND.lingerChance; a.goal = toRoom ? { s: HOUSE_S[m.focus + 1], o: 0.8, room: true } : { s: Math.random(), o: rnd(-0.7, 0.7) }; }
     let moving = false;
     if (a.wait > 0) a.wait -= dt;
     else {
       moving = stepPath(a, a.goal.s, a.goal.o, WALK * 0.9, dt);
       if (!moving && Math.abs(a.s - a.goal.s) * PLEN < 0.15) {
-        if (a.goal.room) { a.wait = rnd(3, 5); const r = attendantPass(m.id); if (r) { const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 1, z), 5, 0.4); if (typeof playSound === 'function') playSound('up'); if (typeof render === 'function') { lastKey = ''; render(); } } }
+        if (a.goal.pile) { // sweep the pile it walked to
+          const k = S.event && S.event.spots ? S.event.spots.indexOf(a.goal.pile) : -1;
+          if (k >= 0) { sweep(k); if (typeof playSound === 'function') playSound('sweep'); const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 0.8, z), 3, 0.35); if (typeof render === 'function') { lastKey = ''; render(); } }
+          a.wait = ATTEND.sweepSec;
+        } else if (a.goal.clean != null) { // clean the dirty room it walked to
+          if (typeof cleanRoom === 'function' && cleanRoom(a.goal.clean)) { if (typeof playSound === 'function') { playSound('litterscrub'); playSound('litterchange'); } const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 1, z), 4, 0.4); if (typeof render === 'function') { lastKey = ''; render(); } }
+          a.wait = ATTEND.sweepSec;
+        } else if (a.goal.room) { a.wait = rnd(3, 5); const r = attendantPass(m.id); if (r) { const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 1, z), 5, 0.4); if (typeof playSound === 'function') playSound('up'); if (typeof render === 'function') { lastKey = ''; render(); } } }
         else a.wait = rnd(1, 3);
         a.goal = null;
       }
@@ -1200,6 +1208,19 @@ function updateAttendants(dt, t) {
     poseCat(a, dt, t, { speed: 0.9, tailPeriod: 2 });
   });
   for (const [id, a] of attAgents) if (!seen.has(id)) { world.remove(a.ring); dropAgent(a); attAgents.delete(id); }
+}
+// an attendant's next cleaning job: the nearest litter pile on the path, else a dirty room's door; one attendant per job
+function cleanJob(a) {
+  const taken = (k, v) => [...attAgents.values()].some((b) => b !== a && b.goal && b.goal[k] === v);
+  const spots = S.event && S.event.type === 'litter' && S.event.spots;
+  if (spots && spots.length) {
+    let best = null, bd = Infinity;
+    for (const sp of spots) { if (taken('pile', sp)) continue; const q = v2ToPath(sp.x, typeof messY === 'function' ? messY(sp.y) : sp.y), d = Math.abs(q.s - a.s); if (d < bd) { bd = d; best = { s: q.s, o: q.o, pile: sp }; } }
+    if (best) return best;
+  }
+  const dirty = (S.roomDirty || []).map((v, i) => v ? i : -1).filter((i) => i >= 0 && !taken('clean', i));
+  if (dirty.length) { const i = dirty.reduce((b, x) => Math.abs(HOUSE_S[x + 1] - a.s) < Math.abs(HOUSE_S[b + 1] - a.s) ? x : b); return { s: HOUSE_S[i + 1], o: 0.8, clean: i }; }
+  return null;
 }
 const attRingMat = new THREE.MeshBasicMaterial({ color: '#7fc8a9', transparent: true, opacity: 0.9, depthWrite: false });
 // a released orphan in line: the cat, big, holding their little human

@@ -573,6 +573,7 @@ function giantHit(){const g=S.giant;if(!g||g.hit)return false;g.hit=true;const n
 function giantGone(){if(!S.giant)return;S.giant=null;save();}
 /* one tap on the giant; returns taps left (0 = poof) */
 function giantTap(){const g=S.giant;if(!g)return -1;g.taps=(g.taps||0)+1;if(g.taps>=GIANT.shooTaps){log(`💨 You shooed the giant ${g.cat.name} away.`);S.giant=null;save();return 0;}return GIANT.shooTaps-g.taps;}
+if(!S.test1000){S.test1000=true;S.coins=Math.max(S.coins,CFG.startCoins);save();} // testing: a game already going gets topped up to the start coins once
 if(!S.giantPool){S.giantPool=[];S.giantNext=S.day+GIANT.everyDays;save();} // 3D giants
 if(S.dropNext==null){S.dropNext=S.day+KITTEN.everyDays;S.kittens=S.kittens||[];save();}
 if(S.dropNext>S.day+KITTEN.everyDays)S.dropNext=S.day+KITTEN.everyDays; // faster drop-offs (Phill): saves waiting on the old 9 days come sooner

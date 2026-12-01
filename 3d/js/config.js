@@ -4,7 +4,8 @@
 /* ===== TUNING ===== */
 const CFG={
   secPerHour:1,          // real seconds per game hour (24 = one game day every 24 seconds)
-  startCoins:50,treatCost:5,treatBoost:30,
+  startCoins:1000, // testing (Phill 2026-12-01: "1000 coins to start with as I test"; was 50: ask before putting it back)
+  treatCost:5,treatBoost:30,
   growBase:40,           // confidence gained per game day at stage 1 (later stages are slower)
   startComfort:35,maxOdds:.95,
   stageSlow:.15,         // each later stage learns this much slower (stage 7 = 1 + 6 × 0.15 = 1.9× slower)

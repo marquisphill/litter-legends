@@ -68,6 +68,18 @@ const DING={max:3,waitSec:1.2};
    (tap them before they reach the gate) turnAways times in any perDays days. Kittens need nothing, grow up in growDays days (Phill 2026-12-01: drop-offs every 2 days, grown in 4; was 9 and 10)
    and are Steady. walkSec: how long the dropper takes from the street to the gate (Claude's pick). releaseBackDays: a released orphan is back
    in line this many days later (Claude's guess, told Phill). humanNames: the little human's name by client character (Claude's picks) */
+/* 3D giants (Phill 2026-12-01): a client's cat that misses its deadline comes back later as a giant (the same cat, big). Every
+   everyDays days one may come (chance, plus perExtra for each more giant waiting); it walks in through the front gate at half a cat's
+   speed to a random house, and touching it takes every stall in that house away; then it walks off. Tap it shooTaps times and it goes poof */
+const GIANT={
+  everyDays:15,    // how often a giant may come (Phill)
+  chance:.4,       // chance one comes then, with one giant waiting (Phill)
+  perExtra:.1,     // added chance for each more giant waiting (Claude's pick: 2 waiting = 50%, 3 = 60%…)
+  slow:2,          // walks this many times slower than a cat (Phill)
+  size:6,          // how much bigger than the cat it was (Claude's pick: about as tall as a house)
+  fromFar:30,      // it walks in from this far out on the horizon, past the front gate (yard units; Claude's pick)
+  shooTaps:50,     // taps to shoo it away (Phill)
+};
 const KITTEN={everyDays:2,turnAways:3,perDays:5,growDays:4,pers:'steady',walkSec:14,releaseBackDays:1,
   humanNames:{dave:'Dave',blueshirt:'Martin',cardigan:'Laurent'},
   coats:['Leek','Lavender','Teal','Peach','Cloud','Snow','Cocoa'], // kitten coats: KITTEN_PRESETS in Phill's mock (js/kitten3d.js)

@@ -958,6 +958,15 @@ export function penYardView() {
   cam.fovGoal = camera.aspect < 1 ? PEN_VIEW.fovTall : PEN_VIEW.fov; // tall screens need more lens to fit the gate's width
   cam.goal = { yaw, pitch: PEN_VIEW.pitch, zoom: d / fitDistance(), target, d }; // fitDistance moves with pitch: zoom is re-aimed each frame
 }
+// Check for giants (Phill): the kitten pen's spot, tilted up to the horizon, where giants walk in from
+export function giantYardView() {
+  const eye = new THREE.Vector3(0, 0, PEN_VIEW.eyeZ), target = new THREE.Vector3(0, 0, LAYOUT.frontZ + GIANT_VIEW.lookOut);
+  const flat = target.z - eye.z, pitch = Math.atan2(GIANT_VIEW.eyeY, flat), d = Math.hypot(flat, GIANT_VIEW.eyeY);
+  const yaw = Math.round((cam.yaw - Math.PI) / (Math.PI * 2)) * Math.PI * 2 + Math.PI;
+  cam.fovGoal = camera.aspect < 1 ? PEN_VIEW.fovTall : PEN_VIEW.fov;
+  cam.goal = { yaw, pitch, zoom: d / fitDistance(), target, d };
+}
+const GIANT_VIEW = { eyeY: 3.8, lookOut: 26 }; // eye above the gate's sign, so the path out to the horizon shows over it (Claude's picks)
 const PEN_VIEW = { eyeZ: -4.0, lookZ: LAYOUT.frontZ - 0.2, pitch: 0.62, fov: 58, fovTall: 78 }; // a wider lens, as if standing in the pen; eye over the lawn's back edge, high enough to see over the bridge (Claude's pick)
 export function resetYardView() { cam.fovGoal = YARD_FOV; cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: VIEW.target.clone() }; }
 

@@ -689,6 +689,7 @@ function reframe(now, jump) {
 
 // Show room `stage` (0..6) with n stalls. Cheap to call every frame: it only does work when something changed.
 export function setRoom(stage, n, now, dirty = false) {
+  stallsGroup.visible = n >= 1; // 0 stalls (a giant wrecked them): the empty room, framed as if it had one
   n = clamp(Math.round(n), 1, CFG.maxStalls);
   if (stage === RS.stage && n === RS.n) {
     if (!!dirty !== !!RS.dirty) { RS.dirty = !!dirty; placeStalls(RS.layout, stage, now); S.born = S.born.map(() => -1); S.t = 1; writeStallMatrices(now, true); }

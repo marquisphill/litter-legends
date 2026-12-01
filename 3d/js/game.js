@@ -125,7 +125,7 @@ function fresh(){
   S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,whisper:0},ups4:true,grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients will start lining up soon.']};
   S.slots=[];STARTERS.forEach(t=>S.slots.push({cat:newCat({...t,char:castFor(t.pers)},true)}));
-  S.dropNext=S.day+KITTEN.everyDays;S.kittens=[];S.attendants=[];S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);S.roomDirty=Array(ROOMS.count).fill(0);fitRooms(); // 3D: one house per stage; the academy holds as many cats as the rooms have stalls
+  S.dropNext=S.day+KITTEN.everyDays;S.giantPool=[];S.giantNext=S.day+GIANT.everyDays;S.giant=null;S.kittens=[];S.attendants=[];S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);S.roomDirty=Array(ROOMS.count).fill(0);fitRooms(); // 3D: one house per stage; the academy holds as many cats as the rooms have stalls
   S.tut={seen:{},stage:1};if(!tutDone())S.queue=[];else for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer()); // T1: nobody waiting outside yet
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
   S.slots.forEach(sl=>{if(sl.cat)updateCue(sl.cat);});return S;}
@@ -149,7 +149,7 @@ function nextDay(){S.day++;if(S.whisperUntil===S.day)log('🔮 The Cat whisperer
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
     if(!c.blocked&&!mess&&(!c.tutorial||c.orphan)&&!napping(c)&&!c.stayAsk&&!c.orphanAsk)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
-    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
+    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);giantWaits(c);}});
   const skipWait=S.tut&&S.tut.skipDay!=null&&TUTORIAL.on&&(S.day-S.tut.skipDay)%CFG.skipArriveDays!==0; // skipped the tutorial: a client every few days
   if(skipWait);else if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<lineCap();k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
   if(S.day>=S.nextEvt){if(tutDone())disaster(); // the practice tutorial sets up its own trouble
@@ -557,7 +557,21 @@ function attendantPass(id){const a=(S.attendants||[]).find(x=>x.id===id);if(!a||
   const {c,i}=pick(here),from=c.stage;c.stage=Math.min(6,c.stage+ATTEND.stages);c.comfort=baseComfort(c);updateCue(c);a.last=S.day;
   log(`🧹 ${a.name} helped ${c.name}: up to ${STAGES[c.stage].toLowerCase()}!`);FX.push({slot:i,text:`🧹 +${c.stage-from} stages`});save();return {a,c,from};}
 function attendantDay(){(S.attendants||[]).forEach(a=>{if(a.focus!=null&&S.day===a.until)log(`🧹 ${a.name}'s ${ATTEND.focusDays} days in Room ${a.focus+1} are up. Pick their next room.`);});}
-function kittenDay(){dropCheck();growKittens();releasedTick();attendantDay();}
+function kittenDay(){dropCheck();growKittens();releasedTick();attendantDay();giantDay();}
+/* giants (GIANT, Phill 2026-12-01): cats that missed their deadline wait in S.giantPool; every GIANT.everyDays days one may come */
+function giantWaits(c){if(!S.giantPool)S.giantPool=[];const{chat,...g}=c;S.giantPool.push(JSON.parse(JSON.stringify(g)));}
+const giantChance=()=>{const n=(S.giantPool||[]).length;return n?Math.min(1,GIANT.chance+GIANT.perExtra*(n-1)):0;};
+function giantDay(){if(S.giantNext==null)S.giantNext=S.day+GIANT.everyDays;if(S.day<S.giantNext)return false;S.giantNext=S.day+GIANT.everyDays;
+  if(S.giant||!(S.giantPool||[]).length||Math.random()>=giantChance())return false;
+  const c=S.giantPool.splice(Math.floor(Math.random()*S.giantPool.length),1)[0];
+  S.giant={gid:uid(),cat:c,target:Math.floor(Math.random()*ROOMS.count),hit:false,taps:0};log(`👣 ${c.name} came back as a giant! It's heading for Room ${S.giant.target+1}. Tap it ${GIANT.shooTaps} times to shoo it.`);save();return true;}
+/* the giant touched its house: every stall in it goes */
+function giantHit(){const g=S.giant;if(!g||g.hit)return false;g.hit=true;const n=S.rooms[g.target]||0;S.rooms[g.target]=0;
+  log(`💥 The giant ${g.cat.name} wrecked Room ${g.target+1}: ${n} stall${n===1?'':'s'} gone.`);save();return true;}
+function giantGone(){if(!S.giant)return;S.giant=null;save();}
+/* one tap on the giant; returns taps left (0 = poof) */
+function giantTap(){const g=S.giant;if(!g)return -1;g.taps=(g.taps||0)+1;if(g.taps>=GIANT.shooTaps){log(`💨 You shooed the giant ${g.cat.name} away.`);S.giant=null;save();return 0;}return GIANT.shooTaps-g.taps;}
+if(!S.giantPool){S.giantPool=[];S.giantNext=S.day+GIANT.everyDays;save();} // 3D giants
 if(S.dropNext==null){S.dropNext=S.day+KITTEN.everyDays;S.kittens=S.kittens||[];save();}
 if(S.dropNext>S.day+KITTEN.everyDays)S.dropNext=S.day+KITTEN.everyDays; // faster drop-offs (Phill): saves waiting on the old 9 days come sooner
 (S.kittens||[]).forEach(k=>{if(k.grows>k.born+KITTEN.growDays)k.grows=k.born+KITTEN.growDays;}); // and kittens grow in the new time

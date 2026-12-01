@@ -1069,6 +1069,67 @@ function placeDropBtn() {
   dropBtn.hidden = false;
   dropBtn.style.left = a.x.toFixed(1) + 'px'; dropBtn.style.top = a.y.toFixed(1) + 'px';
 }
+// giants (Phill 2026-12-01): a cat that missed its deadline comes back big (GIANT.size), walks in through the front gate at half a cat's
+// speed to its house, and touching the house takes its stalls (giantHit); then it walks back out. 50 taps on it: poof. No smash animation yet
+let giantA = null; // { gid, a (cat agent), pts, k, x, z, back }
+const giantBtn = document.createElement('button');
+giantBtn.type = 'button'; giantBtn.className = 'giant3d'; giantBtn.hidden = true;
+document.body.appendChild(giantBtn);
+giantBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const left = typeof giantTap === 'function' ? giantTap() : -1;
+  if (left < 0) return;
+  if (left === 0) { if (giantA) Yard.pop(Yard.starTex, new THREE.Vector3(giantA.x, 1.6, giantA.z), 8, 0.7); if (typeof playSound === 'function') playSound('giantpoof'); freeGiant(); return; }
+  giantBtn.querySelector('b').textContent = left; giantBtn.classList.remove('bump'); void giantBtn.offsetWidth; giantBtn.classList.add('bump');
+  if (giantA) giantA.a.shake = 1;
+});
+function freeGiant() { if (giantA) { dropAgent(giantA.a); giantA = null; } giantBtn.hidden = true; }
+function giantRoute(n) {
+  const fz = Yard.LAYOUT.frontZ, d = Yard.doorPoint(n, 1.3);
+  return [{ x: 0, z: fz + GIANT.fromFar }, { x: 0, z: fz + 0.4 }, { x: 0, z: fz - 1.6 }, { x: d.x, z: d.z }];
+}
+function updateGiant(dt, t) {
+  const g = typeof S !== 'undefined' && S.giant;
+  if (!g) { if (giantA) freeGiant(); return; }
+  if (!giantA || giantA.gid !== g.gid) {
+    freeGiant();
+    const a = newAgent(lookOf(g.cat), 'giant'); a.sel.visible = false;
+    const pts = giantRoute(g.target + 1);
+    giantA = { gid: g.gid, a, pts, k: g.hit ? pts.length - 1 : 1, x: pts[g.hit ? pts.length - 1 : 0].x, z: pts[g.hit ? pts.length - 1 : 0].z, back: !!g.hit };
+    giantBtn.innerHTML = 'Shoo! <b>' + (GIANT.shooTaps - (g.taps || 0)) + '</b>';
+    giantBtn.setAttribute('aria-label', 'Tap the giant to shoo it away');
+    if (typeof playSound === 'function') playSound('giant');
+  }
+  const G = giantA, a = G.a, sp = WALK / GIANT.slow;
+  const goal = G.pts[G.k];
+  const dx = goal.x - G.x, dz = goal.z - G.z, dist = Math.hypot(dx, dz);
+  let moving = true;
+  if (dist < 0.05) {
+    if (!G.back) {
+      if (G.k < G.pts.length - 1) G.k++;
+      else { // touched the house
+        if (typeof giantHit === 'function' && giantHit()) { Yard.bounceHouse(g.target + 1); if (typeof playSound === 'function') playSound('giantsmash'); if (typeof render === 'function') { lastKey = ''; render(); } }
+        G.back = true; G.k--;
+      }
+    } else if (G.k > 0) G.k--;
+    else { if (typeof giantGone === 'function') giantGone(); freeGiant(); return; }
+    moving = false;
+  } else { const st = Math.min(dist, sp * dt); G.x += dx / dist * st; G.z += dz / dist * st; a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-6 * dt)); }
+  if (Math.abs(G.z - Yard.LAYOUT.frontZ) < 2.2) Yard.openGate('main', 3);
+  a.wWalk = damp(a.wWalk, moving ? 1 : 0, 8, dt);
+  a.shake = damp(a.shake, 0, 6, dt);
+  poseCat(a, dt, t, { speed: 1 / GIANT.slow, tailPeriod: 2.4 });
+  const sc = GIANT.size;
+  a.rig.root.scale.setScalar(sc);
+  a.rig.root.position.set(G.x / K, 0, G.z / K); a.rig.root.rotation.y = a.yaw;
+  a.shadow.scale.set(0.95 * sc, 0.95 * sc, 1); a.shadow.position.set(G.x / K, 0.012, G.z / K);
+}
+function placeGiantBtn() {
+  if (!giantA || view.mode !== 'map') { giantBtn.hidden = true; return; }
+  const p = screenOf(new THREE.Vector3(giantA.x / K, 1.15 * GIANT.size, giantA.z / K));
+  giantBtn.hidden = !(p.z < 1);
+  giantBtn.style.left = p.x.toFixed(1) + 'px'; giantBtn.style.top = p.y.toFixed(1) + 'px';
+}
 // dirty rooms (Phill 2026-12-01): a sponge over each dirty house on the map; one tap cleans that room
 const cleanBtns = [];
 function cleanTap(stage, e) {
@@ -1248,7 +1309,7 @@ function roomCats(stage) {
   S.slots.forEach((sl, i) => { const c = sl && sl.cat; if (c && !c.human && (c.stage | 0) === stage) list.push({ c, i }); });
   return list;
 }
-const roomStalls = (stage) => Math.max(1, (S.rooms && S.rooms[stage]) || 1);
+const roomStalls = (stage) => Math.max(0, (S.rooms && S.rooms[stage]) || 0); // 0 after a giant wrecked the house
 const inTimes = new Map(); // cat id -> { t0, out } when it went onto / came off its box, for the hop up/down
 function syncRoom(dt, t) {
   const list = roomCats(view.stage), n = roomStalls(view.stage);
@@ -1267,7 +1328,7 @@ function syncRoom(dt, t) {
     let phase, p;
     if (rec.out == null) { const e = t - rec.t0; if (e < 0.5) { phase = 'hopup'; p = e / 0.5; } else { phase = 'use'; p = 0; } }
     else { const e = t - rec.out; if (e < 0.5) { phase = 'hopdown'; p = e / 0.5; } else { inTimes.delete(c.id); return; } }
-    if (on) rec.stall = Math.min(n - 1, w.stallNo | 0);
+    if (on) rec.stall = Math.max(0, Math.min(n - 1, w.stallNo | 0));
     const k2 = rec.stall | 0;
     shown.push({ id: c.id, look: rigOf ? rigOf(c) : c.char, build: c.orphan ? () => orphanRig(c.coat) : null, phase, p, stall: k2, tense: w && w.el.classList.contains('tense') });
     if (view.focusCat === c.id) Room.setFocusStall(k2, t);
@@ -1276,7 +1337,7 @@ function syncRoom(dt, t) {
   Room.updateRoom(dt, t);
   const who = shown.length ? shown.map((x) => (S.slots.find((sl) => sl && sl.cat && sl.cat.id === x.id) || {}).cat).filter(Boolean).map((c) => c.name).join(', ') : '';
   const att = (S.attendants || []).filter((m) => !attFree(m) && m.focus === view.stage).map((m) => m.name + ' (' + (m.until - S.day) + 'd)');
-  const txt = (who ? who + (shown.length > 1 ? ' are' : ' is') + ' in here' : 'Nobody in here right now') + ' · ' + n + (n > 1 ? ' stalls' : ' stall') + (dirtyHere ? ' · Dirty' : '') + (att.length ? ' · Attendant: ' + att.join(', ') : '');
+  const txt = (who ? who + (shown.length > 1 ? ' are' : ' is') + ' in here' : 'Nobody in here right now') + ' · ' + (n ? n + (n > 1 ? ' stalls' : ' stall') : 'No stalls (a giant wrecked them): buy new ones') + (dirtyHere ? ' · Dirty' : '') + (att.length ? ' · Attendant: ' + att.join(', ') : '');
   if (roomNote.textContent !== txt) roomNote.textContent = txt;
 }
 
@@ -1372,9 +1433,19 @@ penBtn.addEventListener('click', (e) => {
   if (view.mode === 'room') { if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); }
   Yard.penYardView();
 });
+// Check for giants (Phill): the kitten pen's spot, tilted up to the horizon where giants walk in from
+const giantViewBtn = document.createElement('button');
+giantViewBtn.className = 'viewbtn'; giantViewBtn.type = 'button'; giantViewBtn.textContent = 'Check for giants';
+giantViewBtn.setAttribute('aria-label', 'Look out to the horizon for giants');
+giantViewBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null);
+  if (view.mode === 'room') { if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); }
+  Yard.giantYardView();
+});
 const viewBtns = document.createElement('div');
 viewBtns.className = 'viewbtns';
-viewBtns.append(penBtn, viewBtn);
+viewBtns.append(giantViewBtn, penBtn, viewBtn);
 const hole = document.createElement('div');
 hole.className = 'hole3d';
 yard.appendChild(hole);
@@ -1521,6 +1592,7 @@ function loop(now) {
     updateClients(dt, t);
     updateKittens(dt, t);
     updateDropper(dt, t);
+    updateGiant(dt, t);
     updateAttendants(dt, t);
     updatePiles();
     updateTreatRing(t);
@@ -1547,6 +1619,7 @@ function loop(now) {
     placeOverlays();
     placeDropBtn();
     placeCleanBtns();
+    placeGiantBtn();
   }
   fpsN++; fpsT += dt;
   if (fpsT > 2) { const fps = fpsN / fpsT; window.__fps3d = Math.round(fps); if (fps < 40 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.5); renderer.setPixelRatio(pixelRatio); size = ''; } fpsN = 0; fpsT = 0; }

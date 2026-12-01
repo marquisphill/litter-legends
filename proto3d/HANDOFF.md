@@ -1,80 +1,86 @@
-# Handoff: room view + shared stalls (for Claude Code)
+# Handoff: Academy map + stage rooms (for Claude Code)
 
 Phill: tell Claude Code "Read `proto3d/HANDOFF.md` on branch `claude/project-thread-m3h3gm` and implement it."
 
-Claude Code: this file is your brief. Read all of it before you change anything.
+Claude Code: this file is your brief. Read all of it before you change anything. Phill already told you new 3D assets were coming. These are them: the **Academy yard map** and the **stage room view**, joined in one working test page.
 
 ## What this is
 
-A sandbox page that tests one new idea for the 3D game: **several cats share the stalls**. Cats get the urge to go, pick a stall, line up when it's taken, and hop on when it's their turn. Phill uses it to find kinks before the idea goes into the real 3D game.
+A test page (`proto3d/academy.html`) for the new 3D academy:
 
-It has two ways to look at the same academy:
+- **Map:** the Academy yard. Seven numbered houses around a cobbled path, one house per training stage (house 1 = box on the floor, house 7 = training seat with a big hole). Cats walk in through the front gate, wander the lawn, and walk into their own stage's house when they need to go.
+- **Room view:** the inside of one house. It has as many stalls as that room has, each the stage's own fixture. A cat that goes inside disappears from the map; in the room it walks in, hops onto a free stall, sits, hops down and walks out.
+- **Sharing:** several cats at the same stage share that room's stalls. If every stall is busy, the cat is **blocked at the door** (for now it waits there with a tense pose; Phill hasn't picked the real consequence yet).
 
-- **Full map:** the whole courtyard, framed like the 3D game on `main`.
-- **Room view:** a low camera that follows one cat around the room.
+It is a **reference, not code to paste.** Port the behavior into the real 3D game in `3d/`. Don't copy the `proto3d/academy*.js` files into it wholesale.
 
-It is a **reference, not code to paste.** Port the behavior into the real 3D game in `3d/`. Don't copy `proto3d/room3d.js` into it.
+## Phill's rules for the room view (his words, 2026-12-01)
+
+- Each room has the proper stage litter or toilet per its room number.
+- When cats use the litter, they disappear inside the room. If the player taps the cat from the panel, they see the cat sitting on the toilet/litter.
+- The player can't zoom in or out any more, only pan a little left and right, with the cat fixed as the center point.
+- Each stage room has as many stalls as the upgrades the player made. Stalls are simple: just the toilet or litter.
+- If a cat tries to go in and the only toilet is in use, the cat is blocked from going inside ("some negative thing happens, not sure yet").
+- As stalls are added, the camera zooms out. 5 stalls: 4 in a square and one in front. 6: two rows of 3. Any number of stalls ("a warehouse of stalls").
 
 ## Where it is
 
-- Branch: `claude/project-thread-m3h3gm` (not merged; never merge it into `main` yourself)
-- `proto3d/room.html`: the page, its buttons and the Rules sheet
-- `proto3d/room3d.js`: everything that runs. The scene code at the top is a copy of `3d/js/game3d.js` from `main` (2026-12-01): renderer, materials, Paris street, wall, floor, fence, furniture, stall fixtures, cats, clients. The sandbox's own code starts at the comment `the rules Phill can change`.
-- `proto3d/room.css`: styles for the page
-- It loads `../v2/js/config.js` for `SCENE`, `ACADEMY` and `LITTER`. `room.html` also defines `walkMaxY` and `sceneM()` (V2's desktop numbers), because the copied furniture code needs them.
-- Own save: `localStorage['chat-le-tub-room']`. It keeps only the rules and the stalls, not the cats.
-- To try it, serve the repo root (for example `python3 -m http.server 8799`) and open `/proto3d/room.html`. `window.__room` exposes the state for tests.
+- Branch: `claude/project-thread-m3h3gm` (not merged; never merge it into `main` yourself).
+- `proto3d/academy.html` + `academy.css`: the page, its buttons and the Rules sheet.
+- `proto3d/academy-yard.js`: the yard map. Copied from Phill's **Academy Yard** mock (claude.ai artifact, 2026-12-01), with the mock's ball and lawn cat removed. New code at the end: door points, the queue spots at each door, walking with push-apart and a keep-right sidestep, cats on the map (`syncYardCats`), taps on houses and gates, sizing to the open window.
+- `proto3d/academy-room.js`: one stage room. Copied from Phill's **Stage Room** mock (claude.ai artifact, 2026-12-01): the room, the 7 fixtures, the stall grid (`layoutStalls`), the cat rig (`buildCat`, `poseCat`, `LOOKS`) and its camera. New code at the end: stall order (stall 1 is the middle one), framing on one stall (`frameOn`), cats walking in, hopping on and off (`syncRoomCats`), pan-only input, sizing.
+- `proto3d/academy.js`: the rules (need, walking to the house, claiming a stall, being blocked, the line at the door), the buttons, labels and the loop. Every rule lives here.
+- `proto3d/vendor/three.module.min.js`: three.js r170, the same file `3d/` uses.
+- Own save: `localStorage['chat-le-tub-academy']` (rules, stalls per room, the cats and their stages).
+- To try it, serve the repo root (`python3 -m http.server 8799`) and open `/proto3d/academy.html`. `window.__academy` exposes the state and the actions for tests.
+- Superseded: `proto3d/room.html`, `room3d.js`, `room.css` (the first sandbox on the old courtyard; Phill said it was the wrong map). Ignore them.
 
 ## How the pieces fit
 
-**One world, two cameras.** The map and the room view draw the same scene, cats and stalls. Switching views changes only the camera (`placeCamera`, `resize`). A stall added or removed in either view changes the one shared list `ST`.
+**One renderer, two scenes.** The yard and the room are separate three.js scenes with their own cameras; only the one on screen renders each frame. The same cat rig draws a cat in both (scaled to `YARD_CAT` 0.55 on the map). Switching views never changes the rules state.
 
-- Map camera: the same fit as `3d/js/game3d.js` (`fitDistance`, and `camera.setViewOffset` to frame the academy in the open window `#hole` between the bars). On phones (aspect < 1.25) it shows about half the courtyard's width (`NARROW_SHOW = 0.5`) and pans to the picked cat, or to the middle of the cats when none is picked.
-- Room camera: orbits the followed cat (the picked one, else the first). Drag to turn, pinch or wheel to zoom. It stays inside the courtyard, rises when pushed against the street wall, and hides any cat or client within reach of the lens.
+**Rooms** (`rooms[0..6]`, one per stage): `{ stalls, occ: [cat id or null], queue: [cat ids] }`.
 
-**Stalls** (`ST`, each `{ id, stage, uses, occ, line }`):
+**Cats** (`cats`): `look`, `name`, `stage` (0–6, picks the room), `need` (fills to 1 over about `R.needSec`), and a state:
 
-- `stage` picks the fixture (the same 7 as the game: box on the floor up to the training seat with a big hole).
-- `uses` counts visits. At `LITTER.dirtyAfter` (2) it is dirty: stink lines, and the Clean button resets it.
-- `occ` is the cat on it, or the cat that has claimed it.
-- `line` is the queue, in order.
-- Stalls spread evenly along the front wall (`stallSpots`). The cat walks to the stall's approach point by the fence (`approach`), then hops onto the seat (`hopUp` / `hopDown`, 0.45 s).
+`arrive → roam → toRoom → (at the door) → goIn | queue | retry → claimed → goIn → inside → goOut → roam`
 
-**Cats** (`cats`, from `addCat`): walk in from the door, wander, and get a need that rises over about `R.needSec` seconds (each cat a bit faster or slower). At need ≥ 1 they look for a stall. States: `enter → idle/walk → seek → (queue) → hopup → use → hopdown → idle/walk`, or `leave` when sent out.
+Inside has phases `in → hopup → use → hopdown → out` (`ROOM_TIMES`: walk in 2.4 s, hop 0.5 s, use `R.useSec`, hop 0.5 s, walk out 2.4 s).
 
-**The rules** are all in `decide`, `joinLine`, `arrive` and the `queue` case of `tickCat`. Each one maps to a choice in the Rules sheet (`R`):
+**The rules** (all in `academy.js`):
 
-- `pick`: which stall a cat heads for. `nearest` = the closest free one, else the least busy. `own` = its own stall, like the game today (one cat per stall). `shortest` = the shortest line.
-- `busy`: what a cat does when its stall is taken. `wait` = line up. `other` = switch to any free stall, else wait. `later` = walk off and try again in 6 s.
-- `claim`: who gets a free stall. `arrive` = whoever reaches it first (the other one is "beaten to it" and lines up). `decide` = the first cat to head for it reserves it.
-- `needSec`, `useSec`, `giveUp` (leave the line after N s; 0 = never), `skipDirty` (won't use a dirty stall), `speed`.
-- Removing a stall (`removeStall`) hops its user down and makes every cat that was heading for it or waiting at it choose again.
+- `goToRoom`: need ≥ 1 sends the cat to its house's door.
+- `arriveDoor`: a free stall → claim it and go in. None free → **blocked** (counted, a flash says so), then `R.blocked`: `wait` = queue at the door (`queueSpot`, one behind another), `retry` = walk off and come back after 8 s.
+- `freeStall` runs at the end of `hopdown`. The first cat in that room's line claims the stall and walks in.
+- `addStall` / `rmStall` (minimum 1). Removing the last stall while a cat is using or heading for it **bumps** that cat: it comes out still needing to go and tries again.
+- `setStage` (the ◀ ▶ on a picked cat) moves a cat to another room; if it's inside, the move waits until it comes out.
 
-**Counts in the header** (`stats`): visits, waits, longest wait, beaten to it, gave up.
+**Room camera:** fixed on the followed cat's stall (or the first busy stall); drag swings it a little left and right, no zoom. Adding stalls zooms out to keep every stall in view; the room grows at once and shrinks 1.4 s after a removal, so cats never stand in a wall.
+
+**Map camera:** the whole yard, centered in the open window between the top bar and the dock; drag, pinch and wheel move and zoom it (the mock's controls). Tapping a house opens its room.
 
 ## Defaults (all Claude's picks, nothing Phill has set)
 
-Nearest free stall, wait in line, first to arrive gets it. Need fills in 20 s, a visit takes 5 s, never give up, dirty stalls still used. Up to 8 cats and 12 stalls. Retry after 6 s. It starts with 1 stall, Leek inside and Princess walking in, so the two of them compete for it right away.
+1 stall per room. A cat needs to go about every 25 s, sits 6 s. Blocked cats wait at the door (or retry after 8 s). Walk speed 1.1 units/s. Up to 7 cats, 5 at the start: Leek, Princess and Mochi all at stage 4 so they compete for Room 4's stall right away, plus Luna (Room 1) and Biscuit (Room 6); Gizmo (Room 2) and Tofu (Room 7) can be added. Speed 1×–4×.
 
 ## Kinks found (fix or ask before porting)
 
-1. **The game has one cat per stall.** In V2 and `3d/`, a stall *is* a contract cat's slot (`S.slots[i].cat`). Sharing stalls changes that: what limits how many cats you can take, what a stall's fixture shows when cats at different stages share it, and whether Advance still belongs to a stall or only to a cat. **Phill hasn't decided these. Ask him before changing `game.js`.**
-2. Labels overlap when cats bunch up (name, state and need bar over each cat).
-3. Cats can overlap for a moment near a line. The push-apart (`spread`) is soft and skips cats on a seat.
-4. Furniture blocking is approximate: a padded box around each piece on a 0.2 grid. Cats can clip a corner.
-5. With `claim = decide`, a far cat can reserve a stall while a nearer cat stands next to it and waits.
-6. Removing a stall while a cat is mid-hop drops it back to the floor at once (no animation).
-7. With one stall it gets dirty after only 2 visits (`LITTER.dirtyAfter`), so the stink shows almost at once.
-8. In the room view, furniture between the camera and the cat can fill the front of the screen. Only cats and clients are hidden near the lens.
-9. Frame rate was 10 to 16 fps in headless software rendering. It wasn't checked on a real phone or GPU.
+1. **The game has one cat per stall.** In V2 and `3d/`, a stall *is* a contract cat's slot (`S.slots[i].cat`) and its fixture follows that cat's stage. Here a stall belongs to a stage room and cats share it. That changes what limits how many cats you take, what buying a stall means (a stall for which room?), and where Advance lives. **Phill hasn't decided these. Ask him before changing `game.js`.**
+2. **The blocked consequence** is undecided ("some negative thing happens, not sure yet"). The test only counts it and makes the cat wait or retry. Ask Phill.
+3. Removing a busy stall bumps its cat out of the room without an animation (it vanishes from the room view and reappears at the door). Removing always takes the last stall, even if another one is free.
+4. Name tags and house badges overlap when cats bunch up.
+5. In big rooms a cat walking along a row can pass through a stall for a moment.
+6. Cats can still squeeze past each other near the queue; the push-apart is soft.
+7. On a phone held upright, a one-stall room is framed so close that the room's sign hides under the top bar, and a 4-stall room looks small.
+8. Frame rate was 3 to 12 fps in headless software rendering. It wasn't checked on a real phone or GPU.
 
 ## How to port it into the real game
 
 1. Work on a branch. Don't touch `v1/` (the site root) or `v2/`. Keep the 3D save key `chat-le-tub-3d`. Run `./3d/bump-version.sh` before committing 3D changes.
-2. Before you build, ask Phill the open rules: kink 1, and which of the `pick` / `busy` / `claim` options he wants, or whether he wants them as settings. Put any number he leaves to you in `3d/js/config.js` with a comment, and say it was your pick.
-3. **Rules go in `3d/js/game.js`** (no DOM): stall queues, claiming, need, uses. Save-shape changes get a migration at the bottom, like the others there.
-4. **Drawing goes in `3d/js/game3d.js`:** walking to a stall, lining up, hopping on and off, waiting poses (sit, tense, fidget). Reuse its scene code. It already has the same fixtures, cats and camera this sandbox copied.
-5. **Room view:** add it as a second camera mode in `3d/js/game3d.js` beside the map, using `placeCamera` here as the reference (orbit the selected cat, keep it inside the courtyard, rise at the wall, hide what's near the lens). V2's buttons still need their invisible boxes over the 3D models in both views.
-6. Add or remove stalls only through the game's own shop and levels (`buy`, `LEVELS`). The +/− stall buttons here are for testing only, unless Phill asks for them in the game.
-7. Sounds are Phill's. A new moment that needs a sound (say, a cat lining up) gets a silent slot in `SOUNDS`, a `playSound` call and a row in `tuning/sounds.csv`. Never make or edit audio.
+2. Before you build, ask Phill kinks 1 and 2. Put any number he leaves to you in `3d/js/config.js` with a comment, and say it was your pick.
+3. **Rules go in `3d/js/game.js`** (no DOM): rooms per stage, stalls per room, need, claiming, the line, blocked, bump. Save-shape changes get a migration at the bottom, like the others there.
+4. **Drawing goes in `3d/js/game3d.js`:** replace the courtyard with the yard map, add the room view as a second mode beside it, and reuse the rig, fixtures and stall layout from the two mock files. V2's buttons still need their invisible boxes over the 3D models in both views.
+5. The cat panel's tap opens the room view on that cat (Phill's rule). Tapping a house can open its room too.
+6. Add stalls only through the game's own shop and levels (`buy`, `LEVELS`). The + / − stall buttons, cat buttons and stage ◀ ▶ here are for testing only, unless Phill asks for them in the game.
+7. Sounds are Phill's. A new moment that needs a sound (a cat blocked at the door, a cat walking into a house) gets a silent slot in `SOUNDS`, a `playSound` call and a row in `tuning/sounds.csv`. Never make or edit audio.
 8. Test at phone and desktop sizes, look at the screenshots yourself, and tell Phill plainly what changed, what was tested and what wasn't.

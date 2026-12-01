@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat le Tub Academy Test</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="academy.css">
+</head>
+<body data-mode="map">
+<!-- Chat le Tub: academy test. The new Academy yard map and its stage rooms, with cats sharing stalls. Not the game. See HANDOFF.md. -->
+<canvas id="c" aria-label="The academy in 3D: the yard with seven numbered houses, or the inside of one stage room"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header class="top">
+  <div class="badge"><b>Academy test</b><span id="sub">Academy map · test page</span></div>
+  <div class="seg" role="group" aria-label="View">
+    <button type="button" id="modemap" data-a="map" aria-pressed="true">Map</button><button type="button" id="moderoom" data-a="room" aria-pressed="false">Room</button>
+  </div>
+</header>
+<p id="stats" class="stats" aria-live="off"></p>
+<p id="banner" class="banner" hidden aria-live="polite"></p>
+<p id="flash" class="flash" hidden role="status"></p>
+<footer class="dock">
+  <div id="pills" class="pills" aria-label="Cats: tap one to watch it in its room"></div>
+  <div class="chip" id="roomchip">
+    <button type="button" class="sq" data-a="prevroom" aria-label="Previous room">◀</button>
+    <span class="rname"><b id="roomname">Room 4</b><small id="roomstage"></small></span>
+    <button type="button" class="sq" data-a="nextroom" aria-label="Next room">▶</button>
+    <span class="pair"><button type="button" class="sq" id="rmstall" data-a="rmstall" aria-label="Remove a stall">−</button><span class="num"><b id="stallcount">1</b> <span id="stallword">stall</span><small id="roombusy"></small></span><button type="button" class="sq" id="addstall" data-a="addstall" aria-label="Add a stall">+</button></span>
+    <button type="button" id="lookbtn" class="go" data-a="toggleview">Look inside</button>
+  </div>
+  <div class="chip" id="catchip" hidden>
+    <b id="catname"></b>
+    <span class="pair"><span class="lbl">Room</span><button type="button" class="sq" id="prevstage" data-a="prevstage" aria-label="Lower stage">◀</button><b id="catstage"></b><button type="button" class="sq" id="nextstage" data-a="nextstage" aria-label="Higher stage">▶</button></span>
+    <span id="catstatus" class="cstat"></span>
+    <button type="button" class="sq" data-a="unsel" aria-label="Stop following this cat">✕</button>
+  </div>
+  <div class="row">
+    <span class="pair"><button type="button" class="sq" id="rmcat" data-a="rmcat" aria-label="Send a cat home">−</button><span class="num">🐱 <b id="catcount">0</b></span><button type="button" class="sq" id="addcat" data-a="addcat" aria-label="Walk a cat in">+</button></span>
+    <button type="button" id="rulesbtn" data-a="rules" aria-expanded="false">Rules</button>
+    <button type="button" class="sq" data-a="view" aria-label="Reset the view">⟲</button>
+  </div>
+</footer>
+<section id="rules" class="rules" hidden aria-label="Rules">
+  <div class="rhead"><b>Rules to try</b><button type="button" class="sq" data-a="closerules" aria-label="Close">✕</button></div>
+  <label>When every stall in the room is busy
+    <select data-r="blocked"><option value="wait">The cat waits at the door</option><option value="retry">The cat walks off, tries again in 8 s</option></select></label>
+  <label>A cat needs to go about every <output data-out="needSec"></output>
+    <input type="range" data-r="needSec" min="8" max="60" step="1"></label>
+  <label>Time on the stall <output data-out="useSec"></output>
+    <input type="range" data-r="useSec" min="2" max="15" step="1"></label>
+  <label>Speed <output data-out="speed"></output>
+    <input type="range" data-r="speed" min="1" max="4" step="1"></label>
+  <label>Name tags
+    <select data-r="names"><option value="all">Every cat</option><option value="busy">Only cats going, waiting or inside</option><option value="none">Only the cat I'm following</option></select></label>
+  <div class="rrow"><button type="button" data-a="resetstats">Reset counts</button><button type="button" data-a="resetall">Start over</button></div>
+  <p class="note">Each house is one stage's room: Room 1 is the box on the floor, Room 7 the seat with a big hole. A cat goes to its own stage's room. Tap a house to look inside it, or a cat's name below to follow it. Change a cat's room with ◀ ▶ after tapping it.</p>
+</section>
+<script type="module" src="academy.js"></script>
+</body>
+</html>

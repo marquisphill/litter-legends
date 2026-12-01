@@ -29,12 +29,17 @@ Switch with the buttons, or open with `?cat=steady|diva|scaredy|gremlin|dog` (`?
 - Camera: fits the whole academy on wide screens; on phones it fits the height and pans left/right (drag), following the cat V2's Follow locks onto and panning wherever V2 would pan. Drag to look around, pinch or scroll to zoom, ⟲ View resets.
 - Known limits: the graduation and reunion ceremonies are still V2's 2D overlays; `game.html` must be re-copied if `v2/index.html` changes; checked only in headless Chromium with software rendering (about 10 fps there), not on a real phone.
 
-## Room sandbox: shared stalls (`room.html`)
+## Academy map + stage rooms (`academy.html`)
 
-Phill, 2026-12-01: "give me the latest 3d map with an option to view a cat that walks in the room so I can see two cats interact with a room. Let me add stalls, remove stalls while seeing full map or while in room view."
+Phill, 2026-12-01: "I want the new map with the actual rooms." The Academy yard (seven numbered houses, one per training stage) and the inside of each house, from his two mocks, joined in one page so he can try several cats sharing a room's stalls before the new map and room view go into the 3D game.
 
-- The academy from the 3D game on `main` (`3d/js/game3d.js`, its scene code copied into `room3d.js`), with its own simple simulation instead of the game's rules: cats get the urge to go, pick a stall, line up when it's taken, hop on, and wander off.
-- **Full map** and **Room view** (a camera that follows one cat; ◀ ▶ pick the next cat) share one world. − / + add and remove cats (up to 8) and stalls (up to 12) in either view. Tap a stall to change its stage or clean it, or remove that one.
-- **Rules** sheet: which stall a cat picks (nearest free / its own / shortest line), what it does when its stall is busy (wait / try another / come back later), who gets a free stall (first to arrive / first to head for it), how fast the need fills, how long a visit takes, give up after N s, skip dirty stalls, speed. The header counts visits, waits, longest wait, "beaten to it" and give-ups. Defaults are Claude's picks.
-- Own save `chat-le-tub-room` (rules and stalls only). Loads `../v2/js/config.js` for `SCENE`, `ACADEMY`, `LITTER`.
+- `academy-yard.js` (the yard, from the Academy Yard mock), `academy-room.js` (one stage room, from the Stage Room mock), `academy.js` (the rules, buttons and loop), `academy.html` + `academy.css`.
+- **Map:** cats walk in through the gate, wander, and walk into their own stage's house when they need to go; they disappear from the map while inside. Tap a house to look inside it.
+- **Room view:** the room's stalls, each the stage's fixture, in Phill's grid (5 = a square of 4 + one in front, 6 = two rows of 3, any number). The camera stays on the followed cat's stall, pans a little left and right, never zooms; more stalls zoom it out. Tap a cat's name below to follow it there.
+- **Sharing:** every stall busy → the cat is blocked at the door and waits (or walks off and retries, in Rules). − / + add and remove stalls from either view (removing a busy stall bumps its cat), add and remove cats (up to 7), and change a cat's room.
+- Own save `chat-le-tub-academy`. `window.__academy` for tests. Defaults are Claude's picks.
 - `HANDOFF.md` is the brief for Claude Code to port this into `3d/`, with the kinks found.
+
+## Room sandbox (`room.html`, superseded)
+
+The first try at shared stalls, on the `3d/` courtyard. Phill said it was the wrong map; `academy.html` replaces it. Kept only for reference.

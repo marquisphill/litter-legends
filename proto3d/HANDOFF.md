@@ -20,7 +20,8 @@ It is a **reference, not code to paste.** Port the behavior into the real 3D gam
 - When cats use the litter, they disappear inside the room. If the player taps the cat from the panel, they see the cat sitting on the toilet/litter.
 - The player can't zoom in or out any more, only pan a little left and right, with the cat fixed as the center point.
 - Each stage room has as many stalls as the upgrades the player made. Stalls are simple: just the toilet or litter.
-- If a cat tries to go in and the only toilet is in use, the cat is blocked from going inside ("some negative thing happens, not sure yet").
+- If a cat tries to go in and the only toilet is in use, the cat is blocked from going inside.
+- **Decided (Phill, 2026-12-01):** "Yes, one room for all cats in that stage. If not enough stalls, cat can't enter and gets frustrated and looses a ding, 1 of 3. When 3rd ding is lost they go back a stage. Claude has rules for this already." So a stall belongs to a stage room shared by every cat at that stage, and being blocked costs the cat one of its 3 dings; losing the 3rd sends it back one stage. Phill says you (Claude Code) already have the ding rules: use yours. This repo has no ding code yet, so if you can't find them, ask him.
 - As stalls are added, the camera zooms out. 5 stalls: 4 in a square and one in front. 6: two rows of 3. Any number of stalls ("a warehouse of stalls").
 
 ## Where it is
@@ -65,8 +66,8 @@ Inside has phases `in → hopup → use → hopdown → out` (`ROOM_TIMES`: walk
 
 ## Kinks found (fix or ask before porting)
 
-1. **The game has one cat per stall.** In V2 and `3d/`, a stall *is* a contract cat's slot (`S.slots[i].cat`) and its fixture follows that cat's stage. Here a stall belongs to a stage room and cats share it. That changes what limits how many cats you take, what buying a stall means (a stall for which room?), and where Advance lives. **Phill hasn't decided these. Ask him before changing `game.js`.**
-2. **The blocked consequence** is undecided ("some negative thing happens, not sure yet"). The test only counts it and makes the cat wait or retry. Ask Phill.
+1. **Shared rooms replace one cat per stall (decided).** In V2 and `3d/` today, a stall *is* a contract cat's slot (`S.slots[i].cat`) and its fixture follows that cat's stage. Phill decided a stall now belongs to a stage room that every cat at that stage shares. Still open, ask him: what limits how many cats you can take in once stalls aren't slots, which room a bought stall goes to, and whether Advance moves a cat to the next room's line.
+2. **Blocked costs a ding (decided).** A cat that can't get in loses 1 of its 3 dings; losing the 3rd sends it back a stage. This test page doesn't have dings: a blocked cat only waits at the door (or retries) and is counted. Use your existing ding rules for how dings show, refill and reset.
 3. Removing a busy stall bumps its cat out of the room without an animation (it vanishes from the room view and reappears at the door). Removing always takes the last stall, even if another one is free.
 4. Name tags and house badges overlap when cats bunch up.
 5. In big rooms a cat walking along a row can pass through a stall for a moment.
@@ -77,8 +78,8 @@ Inside has phases `in → hopup → use → hopdown → out` (`ROOM_TIMES`: walk
 ## How to port it into the real game
 
 1. Work on a branch. Don't touch `v1/` (the site root) or `v2/`. Keep the 3D save key `chat-le-tub-3d`. Run `./3d/bump-version.sh` before committing 3D changes.
-2. Before you build, ask Phill kinks 1 and 2. Put any number he leaves to you in `3d/js/config.js` with a comment, and say it was your pick.
-3. **Rules go in `3d/js/game.js`** (no DOM): rooms per stage, stalls per room, need, claiming, the line, blocked, bump. Save-shape changes get a migration at the bottom, like the others there.
+2. Before you build, ask Phill what kink 1 still leaves open. Put any number he leaves to you in `3d/js/config.js` with a comment, and say it was your pick.
+3. **Rules go in `3d/js/game.js`** (no DOM): rooms per stage, stalls per room, need, claiming, the line, blocked (a lost ding; 3rd ding = back a stage), bump. Save-shape changes get a migration at the bottom, like the others there.
 4. **Drawing goes in `3d/js/game3d.js`:** replace the courtyard with the yard map, add the room view as a second mode beside it, and reuse the rig, fixtures and stall layout from the two mock files. V2's buttons still need their invisible boxes over the 3D models in both views.
 5. The cat panel's tap opens the room view on that cat (Phill's rule). Tapping a house can open its room too.
 6. Add stalls only through the game's own shop and levels (`buy`, `LEVELS`). The + / − stall buttons, cat buttons and stage ◀ ▶ here are for testing only, unless Phill asks for them in the game.

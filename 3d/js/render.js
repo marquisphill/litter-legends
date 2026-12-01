@@ -61,7 +61,7 @@ function render(){document.documentElement.classList.toggle('demo',demoL());
   if(camLock&&(!camAvail()||!S.slots.some(s=>s.cat&&s.cat.id===camLock&&!s.cat.graduating)))camLock=null; // the followed cat left (or the academy fits on screen): let go
   {const t=$('camtag'),c=camLock&&S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock);t.hidden=!c;if(c){t.textContent=`🎯 Following ${c.name} ✕`;t.title=`The camera is following ${c.name}. Tap to stop`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
-  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)+':'+(o.leaveSec!=null?(o.final?'F':'L'):o.backSec!=null?'B':'')),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,
+  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,dingsLeft(s.cat),s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)+':'+(o.leaveSec!=null?(o.final?'F':'L'):o.backSec!=null?'B':'')),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,S.rooms,
     clientCats().map(o=>(canReunite(o)?1:0)+(twinGlow(o)?2:0)).join(''),lent.size,stacked.matches,demoL(),book.matches,catsOpen,foldQ.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,whisperLeft(),lvl(),stallCap(),messy(),levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(lvl()>LAST_LEVEL?`<div class="alert win">🏁 Level ${lvl()} coming soon</div>`:lvl()>1?`<div class="alert win">🏁 Level ${lvl()}</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
@@ -198,6 +198,8 @@ function streakChip(o){if(!enrolled(o)||o.golden)return '';const p=o.pos||0;
 function goldenCard(o){return o.goldenOffer?`<div class="giftcard golden"><b>✨ Secret advice</b><button class="acceptgift" data-act="golden" data-id="${o.id}">Take advice</button></div>`:'';}
 /* what an owner gave you, shown in the thread right under the message it came with */
 function gotCard(m){return m.got&&m.got.length?`<div class="giftcard got"><b>🎁 ${esc(m.gotTitle||'You got')}</b>${m.got.map(([i,t])=>`<span>${i} ${esc(t)}</span>`).join('')}</div>`:'';}
+/* 3D: the cat's dings (3 small dots, a lost one goes grey) */
+const dingDots=c=>`<span class="dings" title="${plural(dingsLeft(c),'ding')} left: a cat that finds its room full loses one; losing all ${DING.max} drops it a stage" aria-label="${plural(dingsLeft(c),'ding')} left">${Array.from({length:DING.max},(_,k)=>`<i class="${k<dingsLeft(c)?'on':''}"></i>`).join('')}</span>`;
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 function reuniteCard(o){return canReunite(o)?`<div class="giftcard twin"><b>💞 Long-lost twin?</b><button class="acceptgift reunite" data-act="reunite" data-id="${o.id}">Reunite</button></div>`:'';}
 /* ===== CHAT MOOD: a face plus a little bar from grumpy (left) to smitten (right); the notch marks "they'll come back" ===== */
@@ -248,7 +250,7 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
   return `<div class="detail v2card ${fl&&fl.i===i?fl.type:''}">
     <div class="cchead">
       <div class="portrait${napping(c)?' napping':''}">${c.graduating&&!reduce?'<span class="rays" style="left:50%;top:60%;width:220%"></span>':''}<div class="walker ${c.graduating?'celebrate'+(celebrating.has(c.id)&&c.glowing?' glow':''):''}" id="portrait">${walkerArt(c)}</div></div>
-      <div class="ccinfo"><b class="pname">${esc(c.name)}<i class="heart" aria-hidden="true"> ♡</i>${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b>
+      <div class="ccinfo"><b class="pname">${esc(c.name)}<i class="heart" aria-hidden="true"> ♡</i>${dingDots(c)}${c.veteran?' <span class="vet" title="Veteran: learns faster">🏅</span>':''}${(c.visits||1)>1?' <span class="vet" title="Repeat academy cat: learns much faster">🔁</span>':''}${c.reunited?' <span class="vet" title="Reunited with their twin">💞</span>':''}</b>
         <span class="ccpers"><span class="tag" title="${p.hint}">${p.name}</span><span class="ccsub"> · ${c.tutorial?'Practice cat':'Client cat'}</span></span>
         <span class="ccline"><span class="ccst" title="Pays">🪙 Fee: <b>${c.tutorial?CFG.tutorialPay:c.fee+'+'}</b></span><span class="ccst${!c.tutorial&&daysLeft(c)!=null&&daysLeft(c)<=5?' late':''}" title="${c.tutorial?'No deadline':'Deadline'}">📅 Deadline: ${c.tutorial?'<b>none ∞</b>':`<b>Day ${c.due}</b><small class="ccleft"> (${daysLeft(c)<=0?'today':daysLeft(c)+' left'})</small>`}</span></span>
         <div class="ptags">${camAvail()?`<button class="camlock ${camLock===c.id?'on':''}" data-act="camlock" data-id="${c.id}" aria-pressed="${camLock===c.id}" title="${camLock===c.id?'Stop following':`Camera follows ${esc(c.name)}`}" aria-label="${camLock===c.id?'Stop following':'Follow'}">🎯<span class="blab"> ${camLock===c.id?'Following':'Follow'}</span></button>`:''}${canReunite(c)&&!c.graduating?`<button class="reunitebtn" data-act="reunite" data-id="${c.id}" title="${esc(c.name)} has a look-alike here. Reunite the twins!" aria-label="Reunite the twins">💞<span class="rlab"> Reunite</span></button>`:moodChip(c)}${c.tutorial||c.graduating?'':`<button class="expel ${expelArm===c.id?'armed':''}" data-act="expel" data-id="${c.id}" title="Cancel the contract: ${esc(c.name)} and their owner leave">${expelArm===c.id?'Tap again to expel':'🚪<span class="blab"> Expel</span>'}</button>`}</div></div>
@@ -286,8 +288,9 @@ function modalHTML(m){
   <li><b>Home practice 🏋️:</b> friendly chats with someone still in line don't earn money or time. Their owner practices at home instead, so the cat checks in a stage or two ahead.</li>
   <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done it gains a little confidence and a 💪 number pops up. Read it like the other signs: Divas look like they gained more than they did, Scaredy cats less, Gremlins are hard to read. A good moment to try Advance, but don't rush it.</li>
   <li><b>Dirty litter:</b> after ${LITTER.dirtyAfter} visits a stall's litter is dirty (stink lines and full dots on the stall). Cats gain less there, and new clients may smell it and ask a lower price: the more dirty stalls, the likelier. 🧽 Tap a dirty litter ${LITTER.cleanTaps} times to clean it (free).</li>
-  <li><b>Shop:</b> 🐟 Treats (always in stock), 🚪 New stall (up to four in Level 1), 🔮 Cat whisperer (see each cat's chance to move up for ${UPS.find(u=>u.id==='whisper').days} days; ⏳ next to the percent counts down the days left, then you can buy it again).</li>
-  <li><b>Levels.</b> After Level 1, each level brings new toilets that start 🔒 locked: buy 🚪 New stall in the shop to unlock them (${LEVELS[2].price} coins each, ${LEVELS[5].prices.bath} in Level 5). Unlock them all to reach the next level. Level 2: ${LEVELS[2].spots-CFG.maxStalls} new toilets, one of them a free bonus. Level 3: ${LEVELS[3].spots-LEVELS[2].spots} more. Level 4: ${LEVELS[4].spots-LEVELS[3].spots} more. Level 5 brings shop items: a cheaper 🔮 Cat whisperer (${LEVELS[5].prices.whisper} coins, lasts ${LEVELS[5].whisperDays} days), cheaper stalls and 🧹 Sweep all (${UPS.find(u=>u.id==='sweep').cost[0]} coins, twice: cleans the floor litter and every dirty toilet at once).</li>
+  <li><b>Shop:</b> 🐟 Treats (always in stock), 🔮 Cat whisperer (see each cat's chance to move up for ${UPS.find(u=>u.id==='whisper').days} days; ⏳ next to the percent counts down the days left, then you can buy it again).</li>
+  <li><b>Rooms.</b> Each training stage has its own house on the map (Room 1 to 7). When a cat goes to its stall it walks into its stage's room, and every cat at that stage shares that room's stalls. Tap a house to look inside; add a stall there for ${ROOMS.stallPrice} coins. Each stall in a room is room for one more cat in the academy.</li>
+  <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name). After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
   <li><b>Dogs!</b> Once Corner and Panela are done, now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
   <li><b>Escapes:</b> from day ${ESCAPE.fromDay}, a client's cat may sneak out when nobody's watching. Tap 👆 Catch! before it reaches the door.</li>
@@ -456,7 +459,17 @@ function place(w){w.el.style.left=w.x+'%';w.el.style.top=w.y+'%';w.el.style.setP
 /* hop over the fence onto its own litter box / toilet, and back down to the floor */
 function boxSpot(w){const g=geo(),i=w.slot,c=catOfW(w),at=c&&litterSpot(c);if(!at||g.left[i]==null)return null;const sh=stallH();
   return{x:g.left[i]+g.w*at[0]/120,y:100-1.5-sh*(1-at[1]/120)};}
-function hopUp(w){const p=boxSpot(w);if(!p)return;w.spot={x:w.x,y:w.y};w.x=p.x;w.y=p.y;w.onBox=true;hopFx(w);place(w);}
+/* 3D rooms: every stall in the cat's stage room is taken by another cat on its box (S.rooms; Phill, 2026-12-01) */
+function roomFull(w){const c=catOfW(w);if(!c||!S.rooms)return false;const n=S.rooms[c.stage]||0;let used=0;
+  for(const o of walkers.values()){if(o===w||!o.onBox)continue;const oc=catOfW(o);if(oc&&oc.stage===c.stage)used++;}return used>=n;}
+/* the room is full: the cat waits at the door a moment and gets a ding (3 dings and it drops a stage) */
+function denyRoom(w){const c=catOfW(w);w.denied=true;w.el.classList.add('denied');w.wait=DING.waitSec;endUse(w);
+  const r=dingCat(c);playSound('roomfull');
+  floatAt(w.el,r==='back'?`🔔 Room full! Back to ${STAGES[c.stage].toLowerCase()}`:`🔔 Room full! ${plural(dingsLeft(c),'ding')} left`,false);
+  lastKey='';render();}
+function hopUp(w){const p=boxSpot(w);if(!p)return;w.stallNo=freeStallNo(w);w.spot={x:w.x,y:w.y};w.x=p.x;w.y=p.y;w.onBox=true;hopFx(w);place(w);}
+function freeStallNo(w){const c=catOfW(w),used=new Set();if(c)for(const o of walkers.values()){if(o!==w&&o.onBox){const oc=catOfW(o);if(oc&&oc.stage===c.stage)used.add(o.stallNo);}}
+  let k=0;while(used.has(k))k++;return k;}
 function hopDown(w){if(!w.onBox)return;w.onBox=false;if(w.spot){w.x=w.spot.x;w.y=w.spot.y;}w.spot=null;hopFx(w);place(w);}
 function hopFx(w){if(reduce)return;w.el.classList.remove('hop');void w.el.offsetWidth;w.el.classList.add('hop');}
 let last=performance.now();
@@ -473,13 +486,14 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
     if(w.wait>0){w.wait-=dt;if(w.use)useBar(w);continue;}
     if(w.use)useDone(w);
     if(w.onBox)hopDown(w);
+    if(w.denied){w.denied=false;w.el.classList.remove('denied');}
     const t=w.path&&w.path[0];
     if(!t){if(w.mode==='escape')escaped(w);else if(w.mode==='leave'){w.el.remove();walkers.delete(w.id);}else if(w.mode==='feast')arriveFeast(w);else if(!w.blocked)newTarget(w,w.slot);continue;}
     const dx=t.x-w.x,dy=(t.y-w.y)/A*1.75*0.57,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt*(w.mode==='escape'?(w.escSpeed||1):w.mode==='feast'||w.fast?TREAT_RUSH.speed:1);
     if(dist<=stepLen){w.x=t.x;w.y=t.y;w.path.shift();
       if(!w.path.length&&!w.mode){w.fast=false;const atStall=w.toStall||w.blocked;w.el.classList.toggle('atstall',atStall);
         w.wait=atStall?rand(1,2)+w.r*SIGNS.stallLinger:rand(1,3.5)*(1-.5*w.r);
-        if(w.toStall&&!w.blocked){hopUp(w);startUse(w);}
+        if(w.toStall&&!w.blocked){if(roomFull(w))denyRoom(w);else{hopUp(w);startUse(w);}}
         if(!w.blocked)newTarget(w,w.slot);}}
     else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');const f=stepLen/dist;w.x+=dx*f;w.y+=(t.y-w.y)*f;if(Math.abs(dx)>.3)w.face=dx<0?-1:1;}
     place(w);if(w.cta)placeCta(w);if(w.mode==='feast'&&inZone(w))arriveFeast(w);}

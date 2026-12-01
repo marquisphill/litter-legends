@@ -122,9 +122,10 @@ function fresh(){
   S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,whisper:0},ups4:true,grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients will start lining up soon.']};
   S.slots=[];STARTERS.forEach(t=>S.slots.push({cat:newCat({...t,char:castFor(t.pers)},true)}));
+  S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);fitRooms(); // 3D: one house per stage; the academy holds as many cats as the rooms have stalls
   S.tut={seen:{},stage:1};if(!tutDone())S.queue=[];else for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer()); // T1: nobody waiting outside yet
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
-  S.slots.forEach(sl=>updateCue(sl.cat));return S;}
+  S.slots.forEach(sl=>{if(sl.cat)updateCue(sl.cat);});return S;}
 
 /* practice cats learn a little every hour, so the tutorial moves fast */
 function hourTick(){const mess=S.event&&S.event.type==='litter';S.slots.forEach(sl=>{const c=sl.cat;if(!c||!c.tutorial||c.graduating||c.blocked||mess||napping(c))return;
@@ -190,8 +191,8 @@ function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,b
 /* returns 'levelup' when this release finishes the tutorial (both starter cats graduated): a free extra stall */
 function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl)return null;
   if(sl.cat.staying)return askStay(sl.cat);sl.cat=null;
-  if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward&&S.slots.length<CFG.maxStalls){S.tutorialReward=true;S.up.bath++;S.slots.push({cat:null});
-    log('⬆ Level up! Corner and Panela both graduated. You earned a free extra stall.');save();return 'levelup';}
+  if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward){S.tutorialReward=true;S.rooms[0]++;fitRooms(); // 3D: the free stall goes in Room 1, where every cat starts
+    log('⬆ Corner and Panela both graduated. You earned a free extra stall in Room 1.');save();return 'levelup';}
   save();return null;}
 /* expel a cat / cancel its owner's contract: both simply leave (no pay, no penalty) */
 function expel(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl||sl.cat.graduating)return false;const c=sl.cat;sl.cat=null;
@@ -427,7 +428,21 @@ function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&
 const LAST_LEVEL=LEVELS.length-1;
 const lvl=()=>S.level||1;
 const levelInfo=(n=lvl())=>LEVELS[Math.min(n,LAST_LEVEL)];
-const stallCap=()=>levelInfo().spots; // toilets on the floor right now, locked ones included
+/* 3D: the academy holds as many cats as all seven rooms have stalls; each academy spot (S.slots) is a place for one cat */
+const stallCap=()=>(S.rooms||[]).reduce((a,b)=>a+b,0)||S.slots.length;
+function fitRooms(){while(S.slots.length<stallCap())S.slots.push({cat:null});}
+/* add a stall to a room (0 = Room 1), bought inside the room view */
+function buyRoomStall(stage){if(!S.rooms||S.rooms[stage]==null||S.coins<ROOMS.stallPrice)return false;
+  S.coins-=ROOMS.stallPrice;S.rooms[stage]++;fitRooms();log(`🚽 New stall in Room ${stage+1}: ${S.rooms[stage]} stalls there now.`);save();return true;}
+/* dings (Phill, 2026-12-01): a cat that finds its room full loses one. It has DING.max at each stage; losing the last drops it a stage.
+   They come back in full when its stage changes (c.dingStage remembers the stage they were counted at) */
+const dingsLeft=c=>DING.max-(c.dingStage===c.stage?c.dings||0:0);
+function dingCat(c){if(c.dingStage!==c.stage){c.dingStage=c.stage;c.dings=0;}c.dings++;
+  if(c.dings<DING.max){save();return 'ding';}
+  c.dings=0; // Phill: at stage 1 the 3rd ding will turn it into a kitten (next feature); until then it stays on stage 1 with fresh dings
+  if(c.tutorial||c.stage===0){log(`🔔 ${c.name} found Room ${c.stage+1} full three times.`);save();return 'max';}
+  c.stage--;c.dingStage=c.stage;c.comfort=baseComfort(c);updateCue(c);
+  log(`🔔 ${c.name} found the room full three times. Back to: ${STAGES[c.stage].toLowerCase()}.`);save();return 'back';}
 /* the price of a shop item right now; null = sold out / already owned; undefined = not in the shop in this level */
 function upPrice(u){if(u.fromLevel&&lvl()<u.fromLevel)return undefined;
   if(u.id==='bath'&&S.slots.length>=stallCap())return null;
@@ -449,7 +464,8 @@ function buy(id){const u=UPS.find(x=>x.id===id);if(!u)return false;const price=u
   if(id==='bath')S.slots.push({cat:null});log(id==='bath'&&lvl()>1?'🔓 You unlocked a toilet.':`Bought ${u.name}.`);checkLevel();save();return true;}
 /* Level 1 is done with four stalls and a 5-star academy; Levels 2 to 5 when every locked toilet is unlocked */
 const levelDone=()=>lvl()===1?S.slots.length>=CFG.maxStalls&&stars()>=5:lvl()<=LAST_LEVEL&&S.slots.length>=stallCap();
-function checkLevel(){if(lvl()>LAST_LEVEL||!(lvl()===1&&S.level1||levelDone()))return false;
+function checkLevel(){return false; // 3D: no levels (Phill, 2026-12-01: you keep taking clients, raising kittens and getting attendants, up to a limit still to come)
+  if(lvl()>LAST_LEVEL||!(lvl()===1&&S.level1||levelDone()))return false;
   if(lvl()===1&&!S.level1){S.level1=S.day;log('🏁 Level 1 complete! Four stalls and a 5-star academy.');}
   if(lvl()>1)log(`🏁 Level ${lvl()} complete! Every toilet is unlocked.`);
   startLevel(lvl()+1);return true;}
@@ -482,4 +498,5 @@ if(S.tut&&S.tut.stage==null)S.tut.stage=S.tut.practiceDone||S.tut.off?6:1; // sa
 {const by={},all=S.queue.concat(S.slots.map(s=>s.cat).filter(Boolean),S.alumni||[]);let ch=false;
   all.forEach(o=>{if(!o.char&&!o.dog){const k=lookOf(o);o.char=by[k]||(by[k]=castFor(o.pers));ch=true;}});
   S.queue.concat(S.alumni||[]).forEach(o=>{if(!o.who){o.who=freeClientArt();ch=true;}});if(ch)save();}
+if(!S.rooms){S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);const extra=S.slots.length-stallCap();if(extra>0)S.rooms[0]+=extra;fitRooms();save();} // saves from before the rooms: extra spots go in Room 1
 checkLevel();

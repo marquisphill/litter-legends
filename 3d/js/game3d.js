@@ -1,8 +1,11 @@
-// Chat le Tub 3D test page (not part of the game).
-// The real V2 game runs as it is (rules, menus, chats, shop, tutorial, sounds). This file draws its academy in 3D:
-// it reads the game's own state every frame (cats on the floor, stalls and their stage, clients in line, dogs,
-// litter piles, treat rushes) and moves each invisible V2 button over its 3D model, so taps work as in V2.
+// Chat le Tub 3D: draws the game in 3D. The V2 rules run as they are (menus, chats, shop, tutorial, sounds).
+// Two views (Phill 2026-12-01): the Academy yard map (yard3d.js: 7 stage houses round a cobbled path, a lawn
+// for kittens) and the inside of one stage room (room3d.js). This file reads the game's state every frame
+// (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
+// its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
+import * as Yard from './yard3d.js';
+import * as Room from './room3d.js';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -21,12 +24,13 @@ yard.prepend(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
 let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(pixelRatio);
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c2e2, 1.55));
-const sun = new THREE.DirectionalLight(0xffffff, 1.8);
-sun.position.set(-3, 8, 6);
-scene.add(sun);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // the yard is still: its shadows are redrawn only when something in it moves
+renderer.setClearColor('#e7dcef');
+Yard.setYardCanvas(canvas);
+const scene = Yard.yardScene;
+let camera = Yard.yardCamera; // the view on screen: the yard's camera, or the room's
 
 const ramp = new THREE.DataTexture(new Uint8Array([125, 125, 125, 255, 205, 205, 205, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
@@ -35,12 +39,13 @@ const cache = new Map();
 const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 const toon = (c) => memo('t' + c, () => new THREE.MeshToonMaterial({ color: c, gradientMap: ramp }));
 const flat = (c) => memo('f' + c, () => new THREE.MeshBasicMaterial({ color: c }));
+const OUTK = { value: 0.55 }; // outlines are thinner on the yard map, where the cats are small
 function outline(color, w = 0.0022) {
   return memo('o' + color + w, () => new THREE.ShaderMaterial({
-    uniforms: { c: { value: new THREE.Color(color) }, w: { value: w } },
+    uniforms: { c: { value: new THREE.Color(color) }, w: { value: w }, k: OUTK },
     side: THREE.BackSide,
-    vertexShader: `uniform float w; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix*normal);
-      mv.xyz += n * w * (-mv.z); gl_Position = projectionMatrix * mv; }`,
+    vertexShader: `uniform float w; uniform float k; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix*normal);
+      mv.xyz += n * w * k * (-mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 c; void main(){ gl_FragColor = vec4(c,1.0);
       #include <colorspace_fragment>
       }`,
@@ -106,8 +111,12 @@ const DOOR_X = () => X(SCENE.door);
 
 /* ================= the static scene: sky, Paris, street, courtyard wall, floor, fence ================= */
 const world = new THREE.Group();
+// world: everything the game moves (cats, dogs, clients, piles, the treat ring), in the old courtyard's units,
+// shrunk to the yard's scale. Positions in it are yard positions / K.
+const K = Yard.YARD_CAT;
+world.scale.setScalar(K);
 scene.add(world);
-scene.background = canvasTex(4, 256, (x, w, h) => {
+const oldSky = () => canvasTex(4, 256, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, '#bfdcf6'); g.addColorStop(0.55, '#e3ecfb'); g.addColorStop(1, '#f7e8f3');
   x.fillStyle = g; x.fillRect(0, 0, w, h);
@@ -789,7 +798,39 @@ function pileMesh() {
   return g;
 }
 
-function floorPos(x, y) { return new THREE.Vector3(X(x), 0, Z(y)); }
+/* ================= the yard's cobbled path: where the game's cats walk (Phill: adult cats stay on the cobbles) ================= */
+const PATH = Yard.LAYOUT.path, ZEND = Yard.LAYOUT.frontZ - 0.45;
+const ARM = ZEND - PATH.cz, ARC = Math.PI * PATH.r, PLEN = 2 * ARM + ARC;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// s: 0..1 along the path, from the house-1 end round the back to the house-7 end; o: -1..1 across it (+ = outer edge, by the houses)
+function pathXZ(s, o) {
+  const u = clamp(s, 0, 1) * PLEN, rr = PATH.r + clamp(o, -1, 1) * (PATH.half - 0.25);
+  if (u <= ARM) return [-rr, ZEND - u];
+  if (u <= ARM + ARC) { const th = Math.PI + (u - ARM) / PATH.r; return [rr * Math.cos(th), PATH.cz + rr * Math.sin(th)]; }
+  return [rr, PATH.cz + (u - ARM - ARC)];
+}
+// where each house's door meets the path
+const HOUSE_S = [0];
+for (let n = 1; n <= 7; n++) {
+  const p = Yard.pathPoint(n); let best = 0, bd = 1e9;
+  for (let k = 0; k <= 1000; k++) { const [x, z] = pathXZ(k / 1000, 0), d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = k / 1000; } }
+  HOUSE_S[n] = best;
+}
+// the V2 floor (x, y in %) laid along the path: x runs from house 1 round to house 7, y across the cobbles
+function v2ToPath(x, y) {
+  const m = typeof walkMaxY === 'number' ? walkMaxY : 70;
+  return { s: clamp((x - 3) / 94, 0, 1), o: clamp(1 - 2 * (y / m), -1, 1) };
+}
+const toLocal = (x, z, y = 0) => new THREE.Vector3(x / K, y / K, z / K);
+function floorPos(x, y) { const q = v2ToPath(x, y), [px, pz] = pathXZ(q.s, q.o); return toLocal(px, pz); }
+const WALK = 1.25; // yard units a second a cat walks on the path (Claude's pick; the V2 floor maps onto a much longer path)
+// move an agent's (s, o) toward a target along the path, never across the lawn
+function stepPath(a, ts, to, speed, dt) {
+  const ds = ts - a.s, max = speed * dt / PLEN;
+  a.s += clamp(ds, -max, max);
+  a.o = damp(a.o, to, 2.5, dt);
+  return Math.abs(ds) > max * 0.25;
+}
 
 function updateAgents(dt, t) {
   const seen = new Set();
@@ -801,40 +842,50 @@ function updateAgents(dt, t) {
     if (!a || (c && a.key !== key)) { if (a) dropAgent(a); a = newAgent(c ? lookOf(c) : LOOKS.leek, key); agents.set(w.id, a); }
     a.w = w;
     const cls = w.el.classList, hidden = !w.el.isConnected || w.el.style.visibility === 'hidden';
-    // where V2 says the cat is (on its box: the 3D seat of its stall's fixture)
-    const seat = w.onBox && stalls.seats[w.slot];
-    const tgt = seat ? seat.clone() : floorPos(w.x, w.y);
-    if (!a.seen) { a.pos.copy(tgt); a.seen = true; a.prev = tgt.clone(); a.yaw = 0; }
-    if (!!seat !== a.onBox) { a.onBox = !!seat; a.hop = { from: a.pos.clone(), to: tgt.clone(), t: 0 }; }
-    let hopLift = 0, squash = 1;
-    if (a.hop) {
-      a.hop.t += dt / 0.4; a.hop.to.copy(tgt);
-      const k = Math.min(1, a.hop.t), e = k * k * (3 - 2 * k);
-      a.pos.lerpVectors(a.hop.from, a.hop.to, e);
-      hopLift = Math.sin(Math.PI * k) * 0.35; squash = k < 0.15 || k > 0.85 ? 0.9 : 1.06;
-      if (a.hop.t >= 1) a.hop = null;
-    } else a.pos.copy(tgt);
-    const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z, sp = Math.hypot(dx, dz) / Math.max(dt, 1e-3);
+    // where the 3D cat goes: V2's spot laid on the path; to its stage's house when V2 sends it to its stall
+    // (inside it, it's in the room view); out by house 7 when it leaves or escapes
+    const house = c ? clamp((c.stage | 0) + 1, 1, 7) : 1;
+    // it walks to its house's door when V2 sends it to its stall, goes in once it's on a stall, and waits at the door when the room is full
+    const atDoor = !!(w.onBox || w.denied || (w.toStall && !w.blocked)), wantIn = !!w.onBox;
+    const leaving = w.mode === 'escape' || w.mode === 'leave';
+    if (!a.seen) { a.s = 0; a.o = 0; a.inH = 0; a.outT = 0; a.seen = true; a.yaw = Math.PI; const [x0, z0] = pathXZ(0, 0); a.prev = toLocal(x0, z0); }
+    a.house = house;
+    let ts, to, sp = WALK * (w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1);
+    if (atDoor) { ts = HOUSE_S[house]; to = 1; }
+    else if (leaving) { ts = 1; to = 0; }
+    else { const q = v2ToPath(w.x, w.y); ts = q.s; to = q.o; }
+    let moving = false;
+    if (a.inH > 0 && !wantIn) a.inH = Math.max(0, a.inH - dt / 0.7);           // coming back out of the house
+    else if (wantIn && Math.abs(a.s - ts) * PLEN < 0.12) a.inH = Math.min(1, a.inH + dt / 0.7); // through the door
+    else moving = stepPath(a, ts, to, sp, dt);
+    if (leaving && a.s > 0.995) a.outT = Math.min(1, a.outT + dt / 1.2); else a.outT = Math.max(0, a.outT - dt);
+    let [px, pz] = pathXZ(a.s, a.o);
+    if (a.inH > 0) { const d = Yard.doorPoint(house, 0.05); const e = a.inH * a.inH * (3 - 2 * a.inH); px += (d.x - px) * e; pz += (d.z - pz) * e; moving = true; }
+    if (a.outT > 0) { const gx = Yard.LAYOUT.arrowGate.x, gz = Yard.LAYOUT.frontZ + 1.1; px += (gx - px) * a.outT; pz += (gz - pz) * a.outT; moving = true; }
+    a.pos.copy(toLocal(px, pz));
+    const hopLift = 0, squash = 1;
+    const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
     a.prev.copy(a.pos);
-    const moving = sp > 0.15 && !a.hop;
-    if (moving) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt));
-    else if (a.onBox || cls.contains('atstall') || w.mode === 'demand') a.yaw += angleTo(a.yaw, 0) * (1 - Math.exp(-5 * dt));
+    if (Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt));
+    else if (cls.contains('atstall') || w.mode === 'demand') a.yaw += angleTo(a.yaw, 0) * (1 - Math.exp(-5 * dt));
+    a.inside = a.inH >= 0.98;
     const nap = cls.contains('napping') || (w.nap && c && c.stayAsk);
     a.wWalk = damp(a.wWalk, moving ? 1 : 0, 10, dt);
-    a.wSit = damp(a.wSit, (a.onBox && !w.use) || (!moving && cls.contains('atstall')) ? 1 : 0, 6, dt);
-    a.wUse = damp(a.wUse, w.use ? 1 : 0, 5, dt);
-    a.wTense = damp(a.wTense, cls.contains('tense') || cls.contains('scared') ? 1 : 0, 5, dt);
+    a.wSit = damp(a.wSit, !moving && cls.contains('atstall') ? 1 : 0, 6, dt);
+    a.wUse = damp(a.wUse, 0, 5, dt);
+    a.wTense = damp(a.wTense, cls.contains('tense') || cls.contains('scared') || w.denied ? 1 : 0, 5, dt);
     a.wSleep = damp(a.wSleep, nap ? 1 : 0, 3, dt);
     // party moves: graduation, treat-rush hops, a fright when the dog catches it
     const cele = cls.contains('celebrate') || (c && celebrating.has(c.id));
     let extra = 0;
     if (cele) { a.spin += dt * 5; extra = Math.abs(Math.sin(t * 6)) * 0.35; } else a.spin = damp(a.spin, Math.round(a.spin / (Math.PI * 2)) * Math.PI * 2, 6, dt);
-    if (w.mode === 'demand' || (cls.contains('eager') && cls.contains('atstall') && !a.onBox)) extra = Math.max(extra, Math.abs(Math.sin(t * 7)) * 0.16);
+    if (w.mode === 'demand' || (cls.contains('eager') && cls.contains('atstall'))) extra = Math.max(extra, Math.abs(Math.sin(t * 7)) * 0.16);
     a.shake = damp(a.shake, cls.contains('scared') || cls.contains('caught') ? 1 : 0, 12, dt);
     const tail = parseFloat(w.el.style.getPropertyValue('--tail')) || 2.4;
     poseCat(a, dt, t, { speed: w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1, sneak: w.mode === 'escape', squash, tailPeriod: cls.contains('tense') ? 0.5 : tail, eager: cls.contains('eager') ? 1 : 0, cheer: cele ? 1 : 0 });
-    const gone = hidden || a.pos.z < ZW - 0.25;
+    const gone = hidden || a.inside || a.outT >= 0.98;
     a.rig.root.visible = !gone;
+    a.rig.root.scale.setScalar(1 - 0.5 * Math.max(a.inH, a.outT));
     a.rig.root.position.set(a.pos.x, a.pos.y + hopLift + extra, a.pos.z);
     a.rig.root.rotation.y = a.yaw;
     a.shadow.visible = !gone;
@@ -858,18 +909,18 @@ function updateDogs(dt, t) {
     let a = dogAgents.get(d.o.id);
     if (!a) { a = newAgent(LOOKS.dog, 'dog'); dogAgents.set(d.o.id, a); }
     a.d = d;
-    const tgt = floorPos(d.x, d.y);
-    if (!a.seen) { a.pos.copy(tgt); a.prev = tgt.clone(); a.seen = true; }
-    a.pos.copy(tgt);
-    const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z, sp = Math.hypot(dx, dz) / Math.max(dt, 1e-3);
+    const q = v2ToPath(d.x, d.y);
+    if (!a.seen) { a.s = 0; a.o = 0; const [x0, z0] = pathXZ(0, 0); a.prev = toLocal(x0, z0); a.seen = true; }
+    const moving = stepPath(a, q.s, q.o, WALK * 2.2, dt);
+    const [px, pz] = pathXZ(a.s, a.o);
+    a.pos.copy(toLocal(px, pz));
+    const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
     a.prev.copy(a.pos);
-    const moving = sp > 0.15;
     if (moving) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-12 * dt));
     a.wWalk = damp(a.wWalk, moving ? 1 : 0, 12, dt);
     a.shake = damp(a.shake, d.el.classList.contains('flinch') ? 1 : 0, 12, dt);
     poseCat(a, dt, t, { speed: 2, tailPeriod: 0.3, eager: 1 });
-    const gone = a.pos.z < ZW - 0.25;
-    a.rig.root.visible = a.shadow.visible = !gone;
+    a.rig.root.visible = a.shadow.visible = true;
     a.rig.root.position.set(a.pos.x, Math.abs(Math.sin(a.walkPhase)) * 0.06 * a.wWalk, a.pos.z);
     a.rig.root.rotation.y = a.yaw;
     a.shadow.position.set(a.pos.x, 0.012, a.pos.z);
@@ -877,7 +928,9 @@ function updateDogs(dt, t) {
   for (const [id, a] of dogAgents) if (!seen.has(id)) { dropAgent(a); dogAgents.delete(id); }
 }
 
-function clientX(k) { return X(SCENE.clientsLeft + 4 + k * 11); }
+// clients wait in line outside the small door by house 1, along the front fence (Phill 2026-12-01)
+const LINE_Z = Yard.LAYOUT.frontZ + 0.95;
+function clientX(k) { return (Yard.LAYOUT.pawGate.x + 0.2 + k * 1.05) / K; }
 function updateClients(dt, t) {
   const seen = new Set(), els = document.getElementById('clients').children;
   S.queue.forEach((o, k) => {
@@ -887,18 +940,18 @@ function updateClients(dt, t) {
     if (!p || p.key !== key) { if (p) { world.remove(p.rig.root); world.remove(p.ring); } const rig = buildPerson(personLook(o), held); world.add(rig.root); p = { rig, key, x: clientX(k), ring: null }; clients3.set(o.id, p);
       p.ring = new THREE.Mesh(G.tor(0.38, 0.04, Math.PI * 2, 28), selRingMat); p.ring.rotation.x = -Math.PI / 2; world.add(p.ring); }
     let tx = clientX(k);
-    if (o.leaveSec != null) tx += (1 - o.leaveSec / LINE_TALK.walkSec) * (WX / 2 + 2 - tx);
+    if (o.leaveSec != null) tx += (1 - o.leaveSec / LINE_TALK.walkSec) * (-12 / K - tx);
     p.x = damp(p.x, tx, 4, dt);
     const el = els[k], cls = el ? el.classList : { contains: () => false };
     const walking = Math.abs(tx - p.x) > 0.02;
     const talk = cls.contains('talking');
-    p.rig.root.position.set(p.x, STREET_Y + (talk ? Math.abs(Math.sin(t * 6)) * 0.08 : 0) + (walking ? Math.abs(Math.sin(t * 9)) * 0.05 : 0), ZCLIENT);
-    p.rig.root.rotation.y = walking ? Math.PI / 2 : Math.sin(t * 0.4 + k) * 0.12;
+    p.rig.root.position.set(p.x, (talk ? Math.abs(Math.sin(t * 6)) * 0.08 : 0) + (walking ? Math.abs(Math.sin(t * 9)) * 0.05 : 0), LINE_Z / K);
+    p.rig.root.rotation.y = walking ? -Math.PI / 2 : -0.5 + Math.sin(t * 0.4 + k) * 0.12;
     p.rig.head.rotation.z = Math.sin(t * 0.9 + k * 1.7) * 0.08 + (talk ? Math.sin(t * 5) * 0.1 : 0);
     p.rig.head.rotation.x = cls.contains('upset') ? 0.15 : 0;
     if (p.rig.held) { p.rig.held.root.visible = !cls.contains('lent'); const hr = p.rig.held; hr.tail.forEach((s2, i) => { if (i) s2.rotation.z = Math.sin(t * 2 - i * 0.6) * 0.25; }); hr.neck.rotation.y = Math.sin(t * 0.7 + k) * 0.3; }
     p.ring.visible = cls.contains('sel');
-    p.ring.position.set(p.x, STREET_Y + 0.02, ZCLIENT);
+    p.ring.position.set(p.x, 0.02, LINE_Z / K);
     p.k = k;
   });
   for (const [id, p] of clients3) if (!seen.has(id)) { world.remove(p.rig.root); world.remove(p.ring); clients3.delete(id); }
@@ -913,7 +966,7 @@ function updateTreatRing(t) {
   if (feast) {
     if (!treatRing) treatRing = treatRingMesh();
     treatRing.visible = true;
-    const r = TREAT_RUSH.radius / 100 * WX;
+    const r = TREAT_RUSH.radius / 100 * WX * 0.6;
     treatRing.position.copy(floorPos(feast.cx, feast.cy));
     treatRing.scale.set(r, 1, r * 0.8);
     treatRing.rotation.y = t * 0.6;
@@ -922,43 +975,64 @@ function updateTreatRing(t) {
   } else if (treatRing) treatRing.visible = false;
 }
 
-/* ================= camera: fits the academy; drag to look around, pinch or wheel to zoom ================= */
-const cam = { yaw: 0, pitch: 0.6, zoom: 1, panX: 0, tx: 0, base: 10, userAt: -1e9 };
-const FIT = [[-6.4, 0, ZFRONT], [6.4, 0, ZFRONT], [-6.4, 3.0, ZCLIENT - 0.3], [6.4, 3.0, ZCLIENT - 0.3]].map((p) => new THREE.Vector3(...p));
-const narrowView = () => camera.aspect < 1.25;
-function camPos(d, tx) {
-  const tgt = new THREE.Vector3(tx, 0.55, 0.15);
-  camera.position.set(tgt.x + Math.sin(cam.yaw) * Math.cos(cam.pitch) * d, tgt.y + Math.sin(cam.pitch) * d, tgt.z + Math.cos(cam.yaw) * Math.cos(cam.pitch) * d);
-  camera.lookAt(tgt);
-  camera.updateMatrixWorld();
+/* ================= views: the yard map, or one stage room (Phill 2026-12-01) ================= */
+// view.mode 'map' | 'room'; in a room: its stage (0..6) and the cat to center on
+const view = { mode: 'map', stage: 0, focusCat: null };
+const html = document.documentElement;
+function setView(mode, stage, catId) {
+  view.mode = mode;
+  if (stage != null) view.stage = stage;
+  view.focusCat = catId || null;
+  camera = mode === 'room' ? Room.roomCamera : Yard.yardCamera;
+  html.classList.toggle('g3room', mode === 'room');
+  roomBar.hidden = mode !== 'room';
+  if (mode === 'room') { roomTitle.textContent = 'Room ' + (view.stage + 1); roomSub.textContent = (typeof STAGES !== 'undefined' && STAGES[view.stage] ? STAGES[view.stage].name || STAGES[view.stage] : ''); }
+  size = '';
+  renderer.shadowMap.needsUpdate = true;
 }
-function fitDistance() {
-  // the closest distance at which the academy fits (whole width on wide screens, full height on tall ones)
-  let lo = 3, hi = 60;
-  const saveYaw = cam.yaw; cam.yaw = 0;
-  for (let k = 0; k < 28; k++) {
-    const d = (lo + hi) / 2; camPos(d, 0);
-    let ok = true;
-    for (const p of FIT) { const v = p.clone().project(camera); if (Math.abs(v.y) > 0.96 || (!narrowView() && Math.abs(v.x) > 0.97)) { ok = false; break; } }
-    if (ok) hi = d; else lo = d;
-  }
-  cam.yaw = saveYaw;
-  return hi;
+// open the room a cat is in (the panel's tap, Phill: "they see the cat sitting on the toilet/litter")
+function openCatRoom(id) { const a = agents.get(id); if (!a || a.house == null) return false; setView('room', a.house - 1, id); return true; }
+window.g3dView = { setView, openCatRoom, get mode() { return view.mode; }, get stage() { return view.stage; } };
+
+// the cats each room shows: the academy cats at that stage (they share the room's stalls, S.rooms)
+function roomCats(stage) {
+  const list = [];
+  S.slots.forEach((sl, i) => { const c = sl && sl.cat; if (c && (c.stage | 0) === stage) list.push({ c, i }); });
+  return list;
 }
-function halfWidthAt(d) { const vh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * d; return vh * camera.aspect; }
-function placeCamera(dt) {
-  const d = cam.base * cam.zoom;
-  const span = Math.max(0, WX / 2 + 0.3 - halfWidthAt(d) * 0.85);
-  // follow the cat V2's 🎯 Follow button locks onto (on screens that don't show the whole academy)
-  const lockA = camLock && agents.get(camLock);
-  if (lockA && performance.now() - cam.userAt > 1500 && span > 0.2) cam.panX = damp(cam.panX, lockA.pos.x, 3, dt);
-  cam.panX = THREE.MathUtils.clamp(cam.panX, -span, span);
-  cam.tx = damp(cam.tx, cam.panX, 10, dt);
-  camPos(d, cam.tx);
+const roomStalls = (stage) => Math.max(1, (S.rooms && S.rooms[stage]) || 1);
+const inTimes = new Map(); // cat id -> { t0, out } when it went onto / came off its box, for the hop up/down
+function syncRoom(dt, t) {
+  const list = roomCats(view.stage), n = roomStalls(view.stage);
+  Room.setRoom(view.stage, n, t);
+  syncAddBtn();
+  const shown = [];
+  list.forEach(({ c }, k) => {
+    const a = agents.get(c.id), w = a && a.w;
+    const on = !!(w && w.onBox);
+    let rec = inTimes.get(c.id);
+    if (on && (!rec || rec.out != null)) { rec = { t0: t, out: null }; inTimes.set(c.id, rec); }
+    if (!on && rec && rec.out == null) rec.out = t;
+    if (!rec) return;
+    let phase, p;
+    if (rec.out == null) { const e = t - rec.t0; if (e < 0.5) { phase = 'hopup'; p = e / 0.5; } else { phase = 'use'; p = 0; } }
+    else { const e = t - rec.out; if (e < 0.5) { phase = 'hopdown'; p = e / 0.5; } else { inTimes.delete(c.id); return; } }
+    if (on) rec.stall = Math.min(n - 1, w.stallNo | 0);
+    const k2 = rec.stall | 0;
+    shown.push({ id: c.id, look: rigOf ? rigOf(c) : c.char, phase, p, stall: k2, tense: w && w.el.classList.contains('tense') });
+    if (view.focusCat === c.id) Room.setFocusStall(k2, t);
+  });
+  Room.syncRoomCats(shown, dt, t);
+  Room.updateRoom(dt, t);
+  const who = shown.length ? shown.map((x) => (S.slots.find((sl) => sl && sl.cat && sl.cat.id === x.id) || {}).cat).filter(Boolean).map((c) => c.name).join(', ') : '';
+  const txt = (who ? who + (shown.length > 1 ? ' are' : ' is') + ' in here' : 'Nobody in here right now') + ' · ' + n + (n > 1 ? ' stalls' : ' stall');
+  if (roomNote.textContent !== txt) roomNote.textContent = txt;
 }
-// V2 pans its academy to show something (a dog at the door, a picked cat); here the 3D camera pans instead
-window.panTo = (x) => { if (camLock) return; cam.panX = X(x); cam.userAt = performance.now() - 1000; };
-function resetView() { cam.yaw = 0; cam.pitch = 0.6; cam.zoom = 1; cam.panX = 0; }
+
+/* ================= yard camera: drag to turn, pinch or wheel to zoom; in a room, drag swings it a little ================= */
+const YC = Yard.yardCam;
+function resetView() { if (view.mode === 'room') Room.centerRoom(); else Yard.resetYardView(); }
+window.panTo = () => {}; // V2's academy pans don't apply to the yard map (it shows the whole yard)
 
 const pointers = new Map();
 let drag = null, pinch = null, suppressClick = false;
@@ -966,21 +1040,20 @@ wrap.addEventListener('pointerdown', (e) => {
   if (e.button > 0) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.zoom }; if (drag) drag.moved = true; }
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: YC.zoom }; if (drag) drag.moved = true; }
+  YC.goal = null;
 }, true);
 addEventListener('pointermove', (e) => {
   if (!pointers.has(e.pointerId)) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size >= 2 && pinch) { const [a, b] = [...pointers.values()]; cam.zoom = THREE.MathUtils.clamp(pinch.z * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0.45, 1.25); cam.userAt = performance.now(); return; }
+  if (pointers.size >= 2 && pinch) { if (view.mode === 'map') { const [a, b] = [...pointers.values()]; YC.zoom = THREE.MathUtils.clamp(pinch.z * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0.35, 1.3); } return; }
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10) { drag.moved = true; yard.classList.add('dragging'); }
   if (drag.moved) {
-    const d = cam.base * cam.zoom, span = WX / 2 + 0.3 - halfWidthAt(d) * 0.85;
-    if (span > 0.2) cam.panX -= dx * (2 * halfWidthAt(d)) / Math.max(1, wrap.clientWidth);
-    else cam.yaw = THREE.MathUtils.clamp(cam.yaw - dx * 0.003, -0.55, 0.55);
-    cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.003, 0.35, 1.2);
-    cam.userAt = performance.now();
+    if (view.mode === 'room') Room.swingRoom(-dx * 1.6 / Math.max(320, wrap.clientWidth));
+    else if (YC.zoom < 0.95) Yard.panYard(dx, dy); // zoomed in: drag moves around the yard
+    else { YC.yaw = THREE.MathUtils.clamp(YC.yaw - dx * 0.006, -0.9, 0.9); YC.pitch = THREE.MathUtils.clamp(YC.pitch + dy * 0.004, 0.45, 1.35); }
   }
   drag.x = e.clientX; drag.y = e.clientY;
 });
@@ -988,12 +1061,34 @@ const endPointer = (e) => {
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinch = null;
-  if (pointers.size === 0) { if (drag && drag.moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 80); } drag = null; yard.classList.remove('dragging'); }
+  if (pointers.size === 0) {
+    if (drag && drag.moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 80); }
+    else if (drag && view.mode === 'map' && (e.target === canvas || e.target.closest('.cam') === null && wrap.contains(e.target))) tapYard(e.clientX, e.clientY);
+    drag = null; yard.classList.remove('dragging');
+  }
 };
 addEventListener('pointerup', endPointer);
 addEventListener('pointercancel', endPointer);
 addEventListener('click', (e) => { if (suppressClick && wrap.contains(e.target)) { e.stopPropagation(); e.preventDefault(); suppressClick = false; } }, true);
-wrap.addEventListener('wheel', (e) => { e.preventDefault(); cam.zoom = THREE.MathUtils.clamp(cam.zoom * Math.exp(e.deltaY * 0.0012), 0.45, 1.25); cam.userAt = performance.now(); }, { passive: false });
+wrap.addEventListener('wheel', (e) => { e.preventDefault(); if (view.mode === 'map') { YC.zoom = THREE.MathUtils.clamp(YC.zoom * Math.exp(e.deltaY * 0.0012), 0.35, 1.3); YC.goal = null; } }, { passive: false });
+// a tap on a house opens its room
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function tapYard(x, y) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, Yard.yardCamera);
+  const hit = ray.intersectObjects(Yard.houses, true)[0];
+  if (!hit) return;
+  let g = hit.object; while (g && !(g.userData && g.userData.kind === 'house')) g = g.parent;
+  if (g) { Yard.bounceHouse(g.userData.n); setView('room', g.userData.n - 1, null); }
+}
+// the panel's cat taps (face list, fold row, Cats sheet): a cat that's inside its house opens its room
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act="rosterpick"], [data-act="pick"], .stackcard[data-id], #catpick [data-id]');
+  if (!b) return;
+  const id = b.dataset.id; if (!id) return;
+  setTimeout(() => { const a = agents.get(id); if (a && (a.inside || (a.w && a.w.onBox))) openCatRoom(id); }, 0);
+}, true);
 
 const viewBtn = document.createElement('button');
 viewBtn.className = 'viewbtn'; viewBtn.type = 'button'; viewBtn.textContent = '⟲ View';
@@ -1004,22 +1099,48 @@ hole.className = 'hole3d';
 yard.appendChild(hole);
 hole.appendChild(viewBtn);
 for (const id of ['alerts', 'camtag']) { const el = document.getElementById(id); if (el) hole.appendChild(el); }
-const tag = document.createElement('span');
-tag.className = 'tag3d'; tag.textContent = '3D test · drag to look around';
-hole.appendChild(tag);
-setTimeout(() => tag.remove(), 6000);
+// the room view's bar: which room, who's in it, back to the map
+const roomBar = document.createElement('div');
+roomBar.className = 'roombar3d'; roomBar.hidden = true;
+roomBar.innerHTML = '<button type="button" class="back3d" aria-label="Back to the academy map">◀ Map</button><span class="rn3d"><b></b><small></small></span>';
+const roomTitle = roomBar.querySelector('b'), roomSub = roomBar.querySelector('small');
+roomBar.querySelector('.back3d').addEventListener('click', (e) => { e.stopPropagation(); setView('map'); });
+hole.appendChild(roomBar);
+// add a stall to this room (Phill: bought inside the room view)
+const addBtn = document.createElement('button');
+addBtn.type = 'button'; addBtn.className = 'add3d';
+addBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (typeof buyRoomStall !== 'function' || !buyRoomStall(view.stage)) { if (typeof playSound === 'function') playSound('notreats'); return; }
+  if (typeof playSound === 'function') playSound('flush');
+  if (typeof render === 'function') { lastKey = ''; render(); }
+  if (typeof live === 'function') live();
+  Room.setRoom(view.stage, roomStalls(view.stage), performance.now() / 1000);
+});
+roomBar.appendChild(addBtn);
+let addKey = '';
+function syncAddBtn() {
+  const price = ROOMS.stallPrice, can = S.coins >= price, k = price + '|' + can;
+  if (k === addKey) return; addKey = k;
+  addBtn.innerHTML = '+ Stall <small>🪙 ' + price + '</small>';
+  addBtn.disabled = !can;
+  addBtn.setAttribute('aria-label', 'Add a stall to this room, ' + price + ' coins');
+}
+const roomNote = document.createElement('p');
+roomNote.className = 'roomnote3d';
+roomBar.appendChild(roomNote);
 
 /* ================= the V2 buttons ride on top of their 3D models ================= */
 let cr = null;
 const parentRects = new Map();
 function prect(el) { const p = el.offsetParent || el.parentElement; if (!p) return null; let r = parentRects.get(p); if (!r) { r = p.getBoundingClientRect(); parentRects.set(p, r); } return r; }
 const tmpV = new THREE.Vector3();
-function screenOf(v) { tmpV.copy(v).project(camera); return { x: cr.left + (tmpV.x * 0.5 + 0.5) * cr.width, y: cr.top + (-tmpV.y * 0.5 + 0.5) * cr.height, z: tmpV.z }; }
-// put an element's bottom-centre on a 3D point, sized to a 3D height
+// v: a point in world's units (yard / K)
+function screenOf(v) { tmpV.copy(v).applyMatrix4(world.matrixWorld).project(camera); return { x: cr.left + (tmpV.x * 0.5 + 0.5) * cr.width, y: cr.top + (-tmpV.y * 0.5 + 0.5) * cr.height, z: tmpV.z }; }
 function pin(el, feet, height, wRatio = 0.85, minW = 30) {
   if (!el || !el.isConnected) return null;
   const r = prect(el); if (!r) return null;
-  const a = screenOf(feet), b = screenOf(tmpV.set(feet.x, feet.y + height, feet.z).clone());
+  const a = screenOf(feet), b = screenOf(new THREE.Vector3(feet.x, feet.y + height, feet.z));
   const h = Math.max(24, a.y - b.y);
   el.style.left = (a.x - r.left).toFixed(1) + 'px';
   el.style.top = (a.y - r.top).toFixed(1) + 'px';
@@ -1035,11 +1156,14 @@ function pinAt(el, feet, lift) {
   el.style.top = (a.y - r.top).toFixed(1) + 'px';
   if (lift != null) el.style.setProperty('--lift', lift.toFixed(1) + 'px');
 }
+const OFF = (el) => { if (el && el.isConnected) { el.style.left = '-9999px'; el.style.top = '-9999px'; } };
 function placeOverlays() {
   parentRects.clear();
   cr = canvas.getBoundingClientRect();
+  if (view.mode === 'room') return; // the yard's buttons are hidden in the room view (CSS: html.g3room)
   for (const [id, a] of agents) {
     const w = a.w; if (!w) continue;
+    if (!a.rig.root.visible) { OFF(w.el); if (w.cta) OFF(w.cta); if (w.dem) OFF(w.dem); if (w.use && w.use.bar) OFF(w.use.bar); continue; }
     const feet = a.rig.root.position;
     const h = pin(w.el, feet, a.wSleep > 0.5 ? 0.75 : 1.15, 0.8) || 40;
     if (w.cta) pinAt(w.cta, feet, h);
@@ -1049,16 +1173,17 @@ function placeOverlays() {
   }
   for (const a of dogAgents.values()) { const d = a.d; if (!d) continue; const h = pin(d.el, a.rig.root.position, 1.1, 0.8) || 40; if (d.btn) pinAt(d.btn, a.rig.root.position, h); }
   const els = document.getElementById('clients').children;
-  for (const p of clients3.values()) { const el = els[p.k]; if (el) pin(el, new THREE.Vector3(p.x, STREET_Y + 0.85, ZCLIENT), 1.25, 0.55); }
-  // stalls: the V2 stall box covers the 3D fixture; the clean-up sponge sits on the litter
-  const se = document.getElementById('stalls').children;
-  for (let i = 0; i < se.length && stalls.centers && i < stalls.centers.length; i++) {
-    const el = se[i], c = stalls.centers[i], r = prect(el); if (!r) continue;
-    const a = screenOf(new THREE.Vector3(c.x - c.w * 0.45, 0, ZSTALL + 0.55)), b = screenOf(new THREE.Vector3(c.x + c.w * 0.45, 1.4, ZSTALL - 0.5));
-    const L = Math.min(a.x, b.x), T = Math.min(a.y, b.y), W = Math.abs(b.x - a.x), H = Math.abs(a.y - b.y);
+  for (const p of clients3.values()) { const el = els[p.k]; if (el) pin(el, new THREE.Vector3(p.x, 0.85, LINE_Z / K), 1.25, 0.55); }
+  // stalls: each V2 stall box sits on the door of its cat's house (the clean-up sponge with it); empty ones go off screen
+  const se = document.getElementById('stalls').children, perHouse = {};
+  for (let i = 0; i < se.length; i++) {
+    const el = se[i], sl = S.slots[i], c = sl && sl.cat, r = prect(el); if (!r) continue;
+    if (!c) { OFF(el); continue; }
+    const n = clamp((c.stage | 0) + 1, 1, 7), k = perHouse[n] = (perHouse[n] || 0) + 1;
+    const d = Yard.doorPoint(n, 0.2, (k - 1) * 0.5);
+    const a = screenOf(new THREE.Vector3((d.x - 0.35) / K, 0, d.z / K)), b = screenOf(new THREE.Vector3((d.x + 0.35) / K, 0.7 / K, d.z / K));
+    const L = Math.min(a.x, b.x), T = Math.min(a.y, b.y), W = Math.max(26, Math.abs(b.x - a.x)), H = Math.max(26, Math.abs(a.y - b.y));
     Object.assign(el.style, { left: (L - r.left).toFixed(1) + 'px', top: (T - r.top).toFixed(1) + 'px', width: W.toFixed(1) + 'px', height: H.toFixed(1) + 'px' });
-    const sc = el.querySelector('.scrub'), lit = stalls.litter[i];
-    if (sc && lit) { const p = screenOf(lit); sc.style.left = ((p.x - L) / W * 100).toFixed(1) + '%'; sc.style.top = ((p.y - T) / H * 100 - 6).toFixed(1) + '%'; }
   }
   const pe = document.getElementById('mess').children;
   for (let k = 0; k < pe.length; k++) if (piles3[k] && piles3[k].visible) { const h = pin(pe[k], piles3[k].position, 0.3, 2.2, 36); if (h) pe[k].style.transform = 'translate(-50%,-70%)'; }
@@ -1067,60 +1192,50 @@ function placeOverlays() {
 /* ================= main loop ================= */
 let last = performance.now(), fpsN = 0, fpsT = 0, size = '';
 function resize() {
-  // 3D-v1: the canvas fills the screen; the academy is framed inside the hole (the open window between the panels)
+  // the canvas fills the screen; the yard / room is framed in the hole (the open window between the panels)
   const w = Math.max(1, yard.clientWidth), h = Math.max(1, yard.clientHeight);
   const yr = yard.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
-  const hx = Math.round(wr.left - yr.left), hy = Math.round(wr.top - yr.top);
-  const hw = Math.max(40, Math.round(wr.width)), hh = Math.max(40, Math.round(wr.height));
-  const k = [w, h, hx, hy, hw, hh].join('x');
+  const hy = Math.round(wr.top - yr.top), hh = Math.max(40, Math.round(wr.height)), hx = Math.round(wr.left - yr.left), hw = Math.max(40, Math.round(wr.width));
+  const k = [w, h, hx, hy, hw, hh, view.mode].join('x');
   if (k === size) return;
   size = k;
   Object.assign(hole.style, { left: hx + 'px', top: hy + 'px', width: hw + 'px', height: hh + 'px' });
   renderer.setSize(w, h, false);
-  camera.aspect = hw / hh;
-  camera.fov = camera.aspect < 0.9 ? 38 : 30;
-  camera.clearViewOffset();
-  camera.updateProjectionMatrix();
-  cam.base = fitDistance();
-  // centre the academy in the hole (up/down) without moving the camera
-  camPos(cam.base, 0);
-  let lo = 9, hi = -9;
-  for (const p of FIT) { const v = p.clone().project(camera); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
-  cam.offY = -((lo + hi) / 2) * hh / 2;
-  // the hole camera, widened to the whole screen: the screen is a bigger window around the hole
-  camera.setViewOffset(hw, hh, -hx, -hy + cam.offY, w, h);
-  placeFurniture();
+  const top = hy, dock = Math.max(0, h - (hy + hh));
+  Yard.resizeYard(w, h, top, dock);
+  Room.resizeRoom(w, h, top, dock, performance.now() / 1000);
+  renderer.shadowMap.needsUpdate = true;
 }
-new ResizeObserver(resize).observe(yard);
+new ResizeObserver(() => { size = ''; }).observe(yard);
 function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   const t = now / 1000;
   if (typeof S !== 'undefined' && S) {
     resize();
-    buildStalls();
     updateAgents(dt, t);
     updateDogs(dt, t);
     updateClients(dt, t);
     updatePiles();
     updateTreatRing(t);
-    for (const g of stalls.group ? stalls.group.children : []) g.traverse((m) => { if (m.userData && m.userData.k !== undefined) { const ph = (t * 0.8 + m.userData.k * 0.33) % 1; m.position.y = ph * 0.25; m.scale.setScalar(1 - ph * 0.4); } });
-    const B = bunting && bunting.userData.flags; if (B) B.forEach((f) => { f.rotation.x = Math.sin(t * 1.6 + f.userData.sway) * 0.12; });
-    placeCamera(dt);
-    renderer.render(scene, camera);
+    if (view.mode === 'room') {
+      syncRoom(dt, t);
+      Room.OUTLINE_K && (Room.OUTLINE_K.value = Room.OUTLINE_K.value);
+      renderer.render(Room.roomScene, Room.roomCamera);
+    } else {
+      Yard.updateYard(dt);
+      // follow the cat V2's Follow locks onto, when zoomed in
+      const lockA = typeof camLock !== 'undefined' && camLock && agents.get(camLock);
+      if (lockA && lockA.rig.root.visible && YC.zoom < 0.95) { const p = lockA.rig.root.position; YC.target.x = damp(YC.target.x, p.x * K, 3, dt); YC.target.z = damp(YC.target.z, p.z * K, 3, dt); }
+      Room.OUTLINE_K.value = 0.6;
+      if (Yard.takeShadowDirty()) renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, Yard.yardCamera);
+    }
     placeOverlays();
   }
-  // keep phones smooth: drop the pixel ratio if frames run slow
   fpsN++; fpsT += dt;
   if (fpsT > 2) { const fps = fpsN / fpsT; window.__fps3d = Math.round(fps); if (fps < 40 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.5); renderer.setPixelRatio(pixelRatio); size = ''; } fpsN = 0; fpsT = 0; }
   requestAnimationFrame(loop);
 }
-
-buildParis();
-const wallGroup = buildWall();
-const bunting = wallGroup.userData.bunting;
-buildFloor();
-buildFence();
-document.fonts && document.fonts.ready.then(() => { if (signMat) { signMat.map = signTexture(); signMat.needsUpdate = true; } });
 resize();
 requestAnimationFrame(loop);
-window.__g3d = { scene, camera, cam, agents, clients3, stalls, renderer, resetView };
+window.__g3d = { scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };

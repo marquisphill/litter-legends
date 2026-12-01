@@ -57,9 +57,13 @@ const PERS={
 /* the three upgrades. cost = price of each level in order (the stall's first level is also the free tutorial stall) */
 const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
-  {id:'bath',name:'New stall',short:'One more cat',desc:'A new stall (toilet), so you can train one more cat at a time. Four stalls and a 5-star academy complete Level 1.',cost:[150,350]},
-  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance, for 20 days (5 at the cheaper Level 5 price). Cheat mode!',cost:[5],days:20}, // cost 5 for testing (Phill, 2026-11-30; was 500). days: how long it lasts after you buy it, then you can buy it again (Phill, 2026-11-29)
-  {id:'sweep',name:'Sweep all',short:'Clean all mess',desc:'Removes all the mess at once: litter on the floor and every dirty toilet. You can buy it twice.',cost:[500,500],fromLevel:5}]; // only in the shop from Level 5; two uses in all (Phill, 2026-11-29)
+  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance, for 20 days (5 at the cheaper Level 5 price). Cheat mode!',cost:[5],days:20}]; // cost 5 for testing (Phill, 2026-11-30; was 500). days: how long it lasts after you buy it, then you can buy it again (Phill, 2026-11-29)
+/* 3D map (Phill, 2026-12-01): no levels and no New stall / Sweep all in the shop. Seven stage rooms (one house per training stage);
+   a room's stalls are shared by every cat at that stage, and you add stalls inside the room view */
+const ROOMS={count:7,startStalls:1,stallPrice:10}; // every room starts with 1 stall (Phill); +1 stall = 10 coins, no cap (Phill)
+/* a cat that reaches its room while every stall there is taken gets a ding (Phill): it has DING.max; losing the last one drops it a stage.
+   Dings come back in full whenever its stage changes (Claude's pick). waitSec: how long it stands at the full room's door (Claude's pick) */
+const DING={max:3,waitSec:1.2};
 
 /* ===== LEVELS (Phill, 2026-11-29) — each level after the first brings new toilets that start LOCKED; buying a New stall
    in the shop unlocks the next one, and unlocking them all takes you to the next level (through Level 5).
@@ -596,7 +600,8 @@ const SFX_DUCK=.3;       // while the star sound plays, other sound effects play
    After practice, a card still pops up the FIRST time the player meets anything new (dogs, escapes, twins…).
    at = what the card points at; tab = the phone tab it opens; Next-less cards wait for the player to do the thing.
    {cat} = the cat (or owner's cat) the card is about. The game clock waits while a card is up */
-const TUTORIAL={on:true,
+const TUTORIAL={on:false, // hidden in 3D for now: Phill will give the steps for a new one (2026-12-01)
+ 
   days:[2,3,3], // game days of free play before T3, T4 and T5 start (Phill: spread out; Claude's picks); T2 starts when the first practice cat graduates
   gapHours:12,  // from T2 on: at least this many game hours between two tutorial cards (and after the first graduation before T2), so the player gets breathing room (Claude's pick)
   waitKeys:['sulk','twins','reunite','missed','whisper','dirty','mess','lid','smell','back','prep','rushday','pros','french'], // first-time cards that wait for that gap too (the rest show the moment it happens: rush, escape, dog, nap, golden, gift)

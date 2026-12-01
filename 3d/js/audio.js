@@ -40,6 +40,7 @@ const SOUNDS={
   rush:{file:'sounds/treat_rush.wav',vol:.6},      // treat rush starts (the other cats come running)
   // level:{file:'sounds/level_complete.mp3',vol:.6}, // a level is complete (Level 1: four stalls and five stars; the card for each new level) (waiting for the file; silent until then)
   // sweepall:{file:'sounds/sweep_all.mp3',vol:.6}, // Sweep all bought in the Level 5 shop: the floor and every toilet clean at once (waiting for the file; silent until then)
+  // roomfull:{file:'sounds/room_full.mp3',vol:.6}, // 3D: a cat finds every stall in its stage room taken and gets a ding (waiting for Phill's file; silent until then)
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
   // woof:{file:'sounds/dog_woof.mp3',vol:.6},      // you took a dog in a cat costume and it runs in (waiting for the file; silent until then)
   dogcatch:{file:'sounds/dog_catch.wav',vol:.6},  // the dog reaches a cat: "The dog catches a cat (it loses 2 stages).wav", byte-identical; the cat's slip-back sound ('back') plays when it ends (playThen; Phill, 2026-11-29)

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat le Tub Room Sandbox</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="room.css">
+<!-- the game's own numbers (scene layout, furniture, litter): V2's config, read only -->
+<script src="../v2/js/config.js"></script>
+<script>
+  /* what 3D needs from V2's layout code, with V2's desktop numbers (13:10 academy) */
+  var walkMaxY = 70;
+  function sceneM() { return { base: .489, H: 1, top: .477, fh: .523 }; }
+</script>
+</head>
+<body>
+<div class="yard" aria-hidden="true"></div>
+<div id="labels" aria-hidden="true"></div>
+<div class="ui">
+  <header class="top">
+    <div class="title"><b>Room sandbox</b><span>Shared stalls · not the game</span></div>
+    <div class="seg" role="group" aria-label="View">
+      <button id="modemap" data-a="map" aria-pressed="true">Full map</button><button id="moderoom" data-a="room" aria-pressed="false">Room view</button>
+    </div>
+    <p id="stats" class="stats" aria-live="off"></p>
+  </header>
+  <div id="hole" class="hole" aria-label="The academy: drag to look around, tap a cat or a stall"></div>
+  <footer class="dock">
+    <p id="flash" class="flash" hidden></p>
+    <div id="chip" class="chip" hidden></div>
+    <div class="row">
+      <div class="pair"><button id="rmcat" data-a="rmcat" aria-label="Send a cat out">−</button><span>🐱 <b id="catcount">0</b> cats</span><button id="addcat" data-a="addcat" aria-label="Walk a cat in">+</button></div>
+      <div class="pair"><button id="rmstall" data-a="rmstall" aria-label="Remove a stall">−</button><span>🚽 <b id="stallcount">1</b> stalls</span><button id="addstall" data-a="addstall" aria-label="Add a stall">+</button></div>
+      <button id="rulesbtn" data-a="rules" aria-expanded="false">Rules</button>
+      <button data-a="view" aria-label="Reset the view">⟲</button>
+    </div>
+  </footer>
+</div>
+<section id="rules" class="rules" hidden aria-label="Rules">
+  <div class="rhead"><b>Rules to try</b><button data-a="closerules" aria-label="Close">✕</button></div>
+  <label>Which stall a cat picks
+    <select data-r="pick"><option value="nearest">Nearest free one</option><option value="own">Its own stall (like the game today)</option><option value="shortest">Shortest line</option></select></label>
+  <label>If that stall is busy
+    <select data-r="busy"><option value="wait">Wait in line</option><option value="other">Try a free one, else wait</option><option value="later">Walk off, try again in 6 s</option></select></label>
+  <label>A stall is taken
+    <select data-r="claim"><option value="arrive">By whoever gets there first</option><option value="decide">As soon as a cat heads for it</option></select></label>
+  <label>A cat needs to go about every <output data-out="needSec"></output>
+    <input type="range" data-r="needSec" min="6" max="60" step="1"></label>
+  <label>Time on the stall <output data-out="useSec"></output>
+    <input type="range" data-r="useSec" min="1" max="15" step="1"></label>
+  <label>Gives up waiting after <output data-out="giveUp"></output>
+    <input type="range" data-r="giveUp" min="0" max="60" step="1"></label>
+  <label>Speed <output data-out="speed"></output>
+    <input type="range" data-r="speed" min="1" max="4" step="1"></label>
+  <label class="tick"><input type="checkbox" data-r="skipDirty"> Cats skip dirty stalls</label>
+  <label class="tick"><input type="checkbox" data-r="labels"> Show names and what each cat is doing</label>
+  <div class="rrow"><button data-a="cleanall">Clean all stalls</button><button data-a="resetstats">Reset counts</button></div>
+  <p class="note">Tap a stall to change its stage, clean it or remove it. Tap a cat to watch it in the room view. A stall gets dirty after <span id="dirtyn"></span> visits, as in the game.</p>
+</section>
+<script>document.getElementById('dirtyn').textContent = LITTER.dirtyAfter;</script>
+<script type="module" src="room3d.js"></script>
+</body>
+</html>

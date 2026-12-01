@@ -104,3 +104,35 @@ html.g3d .att3d[hidden] { display: none; }
 html.g3d .clean3d.inroom { position: static; transform: none; order: 4; min-height: 38px; }
 html.g3d .clean3d.inroom:active { transform: translateY(3px); }
 .drop3d:disabled { opacity: .8; cursor: default; }
+
+/* the cat face row's See all tile, the No follow lock toggle, and the See all / Contacts pop-ups (Phill 2026-12-01) */
+html body .catface.seeall { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+html body .catface.seeall .sa { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; font: 700 14px/1.05 Fredoka, sans-serif; color: #3c2448; text-align: center; background: #f6c445; border-radius: 10px 10px 0 0; }
+html body .rowbtn.nofollow { font: 700 12px/1.1 Fredoka, sans-serif; white-space: nowrap; }
+html body .rowbtn.nofollow.on { background: #3c2448 !important; color: #fffaf3 !important; }
+.catfaces { overscroll-behavior-x: contain; scroll-behavior: auto !important; }
+.contactslink { display: block; margin: 2px 12px 4px auto; padding: 3px 12px; border-radius: 999px; font: 700 13px Fredoka, sans-serif; color: #6b55b0; background: #efe6fb; border: 1.5px solid #c9b6ea; cursor: pointer; }
+.listpop { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.listpop .lpback { position: absolute; inset: 0; background: rgba(60,36,72,.45); }
+.listpop .lpbox { position: relative; width: min(440px, 100%); max-height: min(560px, calc(100% - 32px)); display: flex; flex-direction: column; background: #fffaf3; border: 3px solid #3c2448; border-radius: 20px; box-shadow: 0 5px 0 #3c2448; overflow: hidden; }
+.listpop .lphead { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 8px 16px; border-bottom: 2px solid #e6dbe8; font: 700 18px Fredoka, sans-serif; color: #3c2448; }
+.listpop .lpclose { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #3c2448; background: #fff; font: 700 16px Fredoka, sans-serif; color: #3c2448; cursor: pointer; }
+.listpop .lplist { overflow-y: auto; overscroll-behavior: contain; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.listpop .lrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 10px 6px 6px; border-radius: 14px; border: 2px solid #e2d4ee; background: #fff; text-align: left; cursor: pointer; font-family: Fredoka, sans-serif; color: #3c2448; }
+.listpop .lrow.sel { border-color: #f2b400; }
+.listpop .lface { flex: none; width: 48px; height: 48px; border-radius: 12px; overflow: hidden; background: #c9a6dd; display: block; }
+.listpop .lface svg { width: 100%; height: 100%; display: block; }
+.listpop .lface.owner { background: #e9dcf7; }
+.listpop .lt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.listpop .lt b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.listpop .lt small, .listpop .lr small { font-size: 12px; font-weight: 600; color: #6b55b0; }
+.listpop .lr { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 14px; }
+.listpop .lw { color: #3c2448 !important; }
+.listpop .lempty { padding: 16px; text-align: center; font: 600 14px Fredoka, sans-serif; color: #6b55b0; }
+.gauge { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.gauge .gbar { width: 70px; height: 8px; border-radius: 99px; background: #eee4f6; border: 1.5px solid #3c2448; overflow: hidden; display: block; }
+.gauge .gbar b { display: block; height: 100%; background: #c9b6ea; }
+.gauge.positive .gbar b { background: #7cc49a; }
+.gauge.negative .gbar b { background: #f0849a; }
+html body .listpop .lpclose { flex: none; width: 38px !important; height: 38px !important; min-width: 38px; padding: 0 !important; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+.listpop .lface.owner svg { transform: scale(1.55); transform-origin: 50% 12%; }

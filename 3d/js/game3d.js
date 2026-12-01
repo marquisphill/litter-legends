@@ -1429,6 +1429,7 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   const id = b.dataset.id || (b.classList.contains('portrait') && typeof selCat !== 'undefined' ? selCat : null); if (!id) return;
   if (b.dataset.act === 'camlock' && typeof camLock !== 'undefined' && camLock === id) return; // turning Follow off
+  if (typeof noFollow !== 'undefined' && noFollow && b.dataset.act !== 'camlock') return; // No follow lock: picking a cat keeps the view
   if (skipRoom === id) skipRoom = null;
   setTimeout(() => {
     const a = agents.get(id);

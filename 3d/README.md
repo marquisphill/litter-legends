@@ -43,3 +43,8 @@ A standalone fork of the V2 game (`v2/`, copied 2026-12-01) with its academy dra
 ## Attendants clean (Phill 2026-12-01)
 - Attendants sweep floor-litter piles (nearest first) and clean dirty rooms before their other walks (`cleanJob` in game3d.js; one attendant per job; `ATTEND.sweepSec` 1.5 s, Claude's pick).
 - The HUD's row of cat faces keeps its scroll when the panel rebuilds (`render` wraps `renderCore` in render.js).
+
+## Cat row, See all, Contacts, No follow lock (Phill 2026-12-01)
+- The HUD face row shows at most 10 faces (`ROW_MAX`); with more, an 11th "See all" tile opens a pop-up of every cat (face, Client cat / Orphaned adult / Practice cat / Little human, stage, whisper odds when on). The row never moves by itself: `render()` puts the old row element back after a rebuild (its scroll was lost before because it was read after the panel was replaced).
+- Chat phone: a "Contacts" link under the status bar opens a pop-up of clients (academy owners, then the line): face, cat name, pay, a conversation gauge from the owner's mood (Positive / Neutral / Negative). Tap = open that chat. `listPop`, `listPopRender` in render.js.
+- "No follow lock" toggle in the cat row (kept in `localStorage['chat-le-tub-3d-nofollow']`): while on, picking a cat (faces, pop-up, chips, profile) doesn't follow, pan or open its room.

@@ -35,6 +35,9 @@ html.g3d .pile > svg { opacity: 0 !important; }
 html.g3d .viewbtn { position: absolute; right: 10px; bottom: 10px; z-index: 5; min-height: 34px; padding: 4px 12px; border-radius: 999px;
   font: 600 13px/1 'Fredoka', system-ui, sans-serif; color: #3c2448; background: #fffaf3; border: 2.5px solid #3c2448; box-shadow: 0 3px 0 #3c2448; cursor: pointer; }
 html.g3d .viewbtn:active { transform: translateY(3px); box-shadow: none; }
+html.g3d .viewbtns { position: absolute; right: 10px; bottom: 10px; z-index: 5; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 6px 8px; max-width: calc(100% - 20px); pointer-events: none; }
+html.g3d .viewbtns > * { pointer-events: auto; }
+html.g3d .viewbtns > .viewbtn { position: static; }
 html.g3d .tag3d { position: absolute; left: 10px; bottom: 10px; z-index: 5; pointer-events: none; padding: 4px 10px; border-radius: 999px;
   font: 600 11px/1.2 'Fredoka', system-ui, sans-serif; color: #3c2448; background: rgba(255,250,243,.85); }
 
@@ -48,9 +51,56 @@ html.g3d.demo .yardwrap { container-type: normal !important; overflow: visible !
 html.g3d.demo .yardwrap::before, html.g3d.demo .yardwrap::after, html.g3d.demo .stage::before, html.g3d.demo .stage::after { display: none !important; }
 html.g3d.demo .yard { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; z-index: 0 !important; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; }
 /* everything else floats above the scene */
-html.g3d.demo .side > *, html.g3d.demo .hud, html.g3d.demo .tabs, html.g3d.demo .catpane, html.g3d.demo .stage > :not(.yardwrap) { position: relative; z-index: 3; }
+html.g3d.demo .side > :not(.sheetback), html.g3d.demo .hud, html.g3d.demo .tabs, html.g3d.demo .catpane, html.g3d.demo .stage > :not(.yardwrap) { position: relative; z-index: 3; }
+/* the Contracts / Cats / Shop sheets open over their dark backdrop (z 440), as in V2; z 3 above trapped them under it (Phill's bug, 2026-12-01) */
+html.g3d.demo .side > .pane, html.g3d.demo .side > [data-p] { z-index: 445; }
 html.g3d.demo .side > .sheetback { position: fixed; z-index: 440; }
 /* the hole: the open middle of the screen; the View button, alerts and the follow tag sit in it */
 html.g3d.demo .hole3d { position: absolute; z-index: 4; pointer-events: none; }
 html.g3d.demo .hole3d > * { pointer-events: auto; }
 html.g3d.demo .hole3d > #alerts { pointer-events: none; top: auto; bottom: 8px; }
+
+/* ===== the Academy map + stage room view (Phill 2026-12-01) ===== */
+/* in a room, the yard's invisible buttons (cats, clients, stalls, litter piles, dogs) are put away */
+html.g3room #cats, html.g3room #clients, html.g3room #stalls, html.g3room #mess, html.g3room #fx { visibility: hidden !important; }
+html.g3d .roombar3d { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
+html.g3d .roombar3d[hidden] { display: none; }
+html.g3d .roombar3d > * { pointer-events: auto; }
+html.g3d .back3d { min-height: 38px; padding: 4px 14px; border-radius: 999px; font: 700 15px Fredoka, sans-serif; color: #3c2448; background: #fffaf3; border: 2px solid #3c2448; box-shadow: 0 3px 0 #3c2448; cursor: pointer; }
+html.g3d .back3d:active { transform: translateY(3px); box-shadow: none; }
+html.g3d .rn3d { display: flex; flex-direction: column; line-height: 1.1; padding: 4px 12px; border-radius: 14px; background: #fffaf3; border: 2px solid #3c2448; color: #3c2448; font-family: Fredoka, sans-serif; }
+html.g3d .rn3d b { font-size: 15px; } html.g3d .rn3d small { font-size: 12px; color: #6b55b0; }
+html.g3d .roomnote3d { flex-basis: 100%; margin: 0; pointer-events: none; text-align: center; }
+html.g3d .roomnote3d:empty { display: none; }
+html.g3d .roombar3d .roomnote3d { order: 9; flex-basis: 100%; font: 600 13px Fredoka, sans-serif; color: #3c2448; text-shadow: 0 1px 0 #fffaf3, 0 0 6px #fffaf3; }
+@media (min-width: 700px) and (hover: hover) { html.g3d .roombar3d .roomnote3d { order: 4; flex-basis: auto; flex: 1; text-align: center; } }
+
+/* dings: 3 small dots by the cat's name (gold = left, grey = lost) */
+.dings { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
+.dings i { width: 8px; height: 8px; border-radius: 50%; background: #d9d2e3; box-shadow: inset 0 0 0 1.5px #5b3d6b; }
+.dings i.on { background: #f6c445; }
+html.g3d .add3d { order: 5; margin-left: auto; min-height: 38px; padding: 4px 14px; border-radius: 999px; font: 700 15px Fredoka, sans-serif; color: #3c2448; background: #f6c445; border: 2px solid #3c2448; box-shadow: 0 3px 0 #3c2448; cursor: pointer; }
+html.g3d .add3d small { font-size: 13px; margin-left: 4px; }
+html.g3d .add3d:active { transform: translateY(3px); box-shadow: none; }
+html.g3d .add3d:disabled { opacity: .55; cursor: default; }
+html.g3d.g3room #camtag { top: auto !important; bottom: 12px !important; left: 8px !important; right: auto !important; } /* in a room the follow tag moves down so it never covers the room bar */
+html.g3d .att3d { order: 6; min-height: 38px; padding: 4px 14px; border-radius: 999px; font: 700 15px Fredoka, sans-serif; color: #3c2448; background: #bfe6d2; border: 2px solid #3c2448; box-shadow: 0 3px 0 #3c2448; cursor: pointer; }
+html.g3d .att3d small { font-size: 12px; margin-left: 4px; }
+html.g3d .att3d[hidden] { display: none; }
+/* the kitten dropper's "Turn away" tag floats over their head on the map */
+.drop3d { position: fixed; z-index: 60; transform: translate(-50%, -100%); padding: 4px 12px; border-radius: 999px; font: 700 14px Fredoka, sans-serif; color: #3c2448; background: #fffaf3; border: 2px solid #3c2448; box-shadow: 0 3px 0 #3c2448; white-space: nowrap; cursor: pointer; }
+.drop3d small { display: block; font-size: 11px; font-weight: 600; color: #6b55b0; line-height: 1; }
+.drop3d[hidden] { display: none; }
+/* dirty rooms: a sponge over the house (map) or beside + Stall (room view); one tap cleans it */
+.clean3d { position: fixed; z-index: 60; transform: translate(-50%, -100%); padding: 4px 12px; border-radius: 999px; font: 700 14px Fredoka, sans-serif; color: #3c2448; background: #d9f0c4; border: 2px solid #3c2448; box-shadow: 0 3px 0 #3c2448; white-space: nowrap; cursor: pointer; }
+.clean3d[hidden] { display: none; }
+/* the giant's shoo button: tap it GIANT.shooTaps times */
+.giant3d { position: fixed; z-index: 61; transform: translate(-50%, -100%); min-width: 96px; min-height: 44px; padding: 6px 14px; border-radius: 999px; font: 700 16px Fredoka, sans-serif; color: #3c2448; background: #f0849a; border: 2.5px solid #3c2448; box-shadow: 0 3px 0 #3c2448; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.giant3d b { margin-left: 4px; }
+.giant3d[hidden] { display: none; }
+.giant3d.bump { animation: giantbump .15s ease-out; }
+@keyframes giantbump { 50% { transform: translate(-50%, -100%) scale(1.12); } }
+.clean3d:active { transform: translate(-50%, calc(-100% + 3px)); box-shadow: none; }
+html.g3d .clean3d.inroom { position: static; transform: none; order: 4; min-height: 38px; }
+html.g3d .clean3d.inroom:active { transform: translateY(3px); }
+.drop3d:disabled { opacity: .8; cursor: default; }

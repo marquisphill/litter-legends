@@ -124,11 +124,14 @@ function catArt(x,y,c,confused){
 /* a cat walking around the floor (the renderer moves it; feet are at the bottom centre) */
 /* crisp vector cats (the old 8-bit pixel filter is off; pass pixel=true to bring it back) */
 function walkerArt(c,pixel=false){
+  if(c.human&&c.who&&RIG[c.who]){const m=RIG[c.who],H=60,W=H*m.w/m.h; // 3D: a released orphan's little human trains like a cat
+    return `<svg viewBox="-26 -60 56 64" aria-hidden="true"><ellipse cx="0" cy="1" rx="13" ry="3" class="shadow"/><g class="person ${c.who}">${rigLayers(c.who,-W/2,-H+2,W,H,'')}</g></svg>`;}
   return `<svg viewBox="-26 -60 56 64" shape-rendering="geometricPrecision" aria-hidden="true"><ellipse cx="0" cy="1" rx="13" ry="3" class="shadow"/><g ${pixel?'filter="url(#px)"':''}>${catArt(0,0,c,c.blocked)}</g></svg>`;
 }
 
 /* a client waiting outside, holding their cat */
 function personArt(o){
+  if(o.released&&o.ownerChar)return `<svg viewBox="0 0 64 104" aria-hidden="true">${walkerArt({char:o.ownerChar,pers:'steady'}).replace(/^<svg[^>]*>|<\/svg>$/g,'').replace('<ellipse','<g transform="translate(32 98) scale(1.6)"><ellipse')}</g></svg>`; // 3D: a released orphan in line (stand-in until the art)
   /* V2: one of Phill's clients holding their own cat (the hands are drawn over it) */
   const who=o.who&&RIG[o.who]?o.who:CLIENT_ART.find(k=>RIG[k]); // only Phill's clients (Phill 2026-11-30)
   if(who){o={...o,who};const m=RIG[o.who],H=100,W=H*m.w/m.h,X=32-W/2,Y=1,hb=m.hold;

@@ -28,7 +28,7 @@ const learnMult=c=>(1-MOOD.learn*(c.mood||0))*((c.visits||1)>1?MOOD.repeatGrow:1
 const lateGame=()=>S.day>=LATE.day;
 /* the practice part of the tutorial is running (js/tutorial.js) */
 const tutPractice=()=>TUTORIAL.on&&!!S.tut&&!S.tut.off&&!S.tut.practiceDone; // from day 100 every cat is an old pro
-const grow=c=>c.tutorial?CFG.tutorialPerDay:CFG.growBase/(1+c.stage*CFG.stageSlow)*PERS[c.pers].grow*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1)*(c.sulkUntil>S.day?TREAT_RUSH.sulkGrow:1);
+const grow=c=>c.tutorial&&!c.orphan?CFG.tutorialPerDay:CFG.growBase/(1+c.stage*CFG.stageSlow)*PERS[c.pers].grow*(c.veteran?GOLD.veteranGrow:1)*learnMult(c)*(lateGame()?LATE.grow:1)*(c.sulkUntil>S.day?TREAT_RUSH.sulkGrow:1);
 /* confidence a cat starts each stage with (repeat cats start higher) */
 const baseComfort=c=>CFG.startComfort+((c.visits||1)>1?MOOD.repeatComfort:0);
 function moodShift(o,d){if(!o||!d)return 0;const b=o.mood||0;o.mood=Math.max(MOOD.min,Math.min(MOOD.max,b+d));return o.mood-b;}
@@ -92,7 +92,7 @@ function newOffer(){
   const k=tutDone()?(S.alumni||[]).findIndex(a=>a.at<=S.day):-1;if(k>=0)return returningOffer(S.alumni.splice(k,1)[0]);
   const st=stars(),[skin,shirt]=pick(PEOPLE),here=clientCats();let[color,stripe]=pick(COATS);
   /* a dog in a cat costume (never a twin) */
-  const practice=S.slots.some(s=>s.cat&&s.cat.tutorial);let pers=pickPers(),twin=null;const dog=!practice&&tutDone()&&Math.random()<DOG.chance; // no dogs during practice: they start once Corner and Panela are done (Phill)
+  const practice=S.slots.some(s=>s.cat&&s.cat.tutorial&&!s.cat.orphan);let pers=pickPers(),twin=null;const dog=!practice&&tutDone()&&Math.random()<DOG.chance; // no dogs during practice: they start once Corner and Panela are done (Phill)
   const lonely=S.day>=TWIN.fromDay&&!dog&&tutAt(5)?here.filter(x=>!x.dog&&!x.reunited&&!twinOf(x)):[];
   if(lonely.length&&Math.random()<TWIN.chance){twin=pick(lonely);({color,stripe,pers}=twin);}
   else{const taken=new Set(here.map(lookOf));for(let n=0;n<20&&taken.has(pers+color+stripe);n++)[color,stripe]=pick(COATS);} // no look-alikes by accident
@@ -106,7 +106,10 @@ function newOffer(){
   const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smelled=true;o.fee=Math.max(10,Math.round(o.fee*(1-LITTER.smellFeeCut)));}
   return o;}
 /* stalls whose litter needs cleaning */
-const dirtyStalls=()=>S.slots.filter(s=>(s.uses||0)>=LITTER.dirtyAfter).length;
+const dirtyStalls=()=>(S.roomDirty||[]).filter(Boolean).length; // 3D: dirty rooms (the name is kept so the smell/slip rules read the same)
+const roomDirty=(stage)=>!!(S.roomDirty&&S.roomDirty[stage]);
+/* one tap cleans a dirty room (Phill) */
+function cleanRoom(stage){if(!roomDirty(stage))return false;S.roomDirty[stage]=0;log(`✨ Room ${stage+1} is clean.`);save();return true;}
 function returningOffer(a){log(`🔁 ${a.name} is back! Repeat academy cats learn much faster.`);
   return{id:uid(),name:a.name,color:a.color,stripe:a.stripe,pers:a.pers,char:a.char,who:a.who,days:daysFor(a.pers),skin:a.skin,shirt:a.shirt,french:a.french,
     fee:Math.round(feeFor(a.pers,a.french)*(1+MOOD.loyalFee)),mood:a.mood,visits:a.visits,chat:a.chat,greet:true};}
@@ -122,12 +125,13 @@ function fresh(){
   S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,whisper:0},ups4:true,grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients will start lining up soon.']};
   S.slots=[];STARTERS.forEach(t=>S.slots.push({cat:newCat({...t,char:castFor(t.pers)},true)}));
+  S.dropNext=S.day+KITTEN.everyDays;S.giantPool=[];S.giantNext=S.day+GIANT.everyDays;S.giant=null;S.kittens=[];S.attendants=[];S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);S.roomDirty=Array(ROOMS.count).fill(0);fitRooms(); // 3D: one house per stage; the academy holds as many cats as the rooms have stalls
   S.tut={seen:{},stage:1};if(!tutDone())S.queue=[];else for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer()); // T1: nobody waiting outside yet
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
-  S.slots.forEach(sl=>updateCue(sl.cat));return S;}
+  S.slots.forEach(sl=>{if(sl.cat)updateCue(sl.cat);});return S;}
 
 /* practice cats learn a little every hour, so the tutorial moves fast */
-function hourTick(){const mess=S.event&&S.event.type==='litter';S.slots.forEach(sl=>{const c=sl.cat;if(!c||!c.tutorial||c.graduating||c.blocked||mess||napping(c))return;
+function hourTick(){const mess=S.event&&S.event.type==='litter';S.slots.forEach(sl=>{const c=sl.cat;if(!c||!c.tutorial||c.orphan||c.graduating||c.blocked||mess||napping(c))return;
   c.comfort=Math.min(100,c.comfort+grow(c)/24);updateCue(c);});return walkTick();}
 /* the tutorial is over (or skipped, or off): everything in the game is on */
 
@@ -143,13 +147,14 @@ function walkTick(){if(!tutDone()||S.over)return null;
 function nextDay(){S.day++;if(S.whisperUntil===S.day)log('🔮 The Cat whisperer wore off. Buy it again in the shop to keep seeing the odds.');
   const mess=S.event&&S.event.type==='litter';
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
-    if(!c.blocked&&!mess&&!c.tutorial&&!napping(c)&&!c.stayAsk)c.comfort=Math.min(100,c.comfort+grow(c));
+    if(!c.blocked&&!mess&&(!c.tutorial||c.orphan)&&!napping(c)&&!c.stayAsk&&!c.orphanAsk)c.comfort=Math.min(100,c.comfort+grow(c));
     updateCue(c);
-    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);}});
+    if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);giantWaits(c);}});
   const skipWait=S.tut&&S.tut.skipDay!=null&&TUTORIAL.on&&(S.day-S.tut.skipDay)%CFG.skipArriveDays!==0; // skipped the tutorial: a client every few days
   if(skipWait);else if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<lineCap();k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
   if(S.day>=S.nextEvt){if(tutDone())disaster(); // the practice tutorial sets up its own trouble
     S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
+  kittenDay(); // 3D: kitten droppers, kittens growing up, released orphans coming back, attendants' focus ending
   save();}
 
 /* returns what happened: 'up' | 'grad' | 'stay' (accident, same stage) | 'back' (accident, slipped a stage) */
@@ -160,7 +165,7 @@ function spamCheck(c){const now=Date.now(),a=(SPAM_LOG.get(c.id)||[]).filter(t=>
   if(!c.spammed){c.spammed=true;const until=c.due-SPAM.napBeforeDays;if(until>S.day){c.napUntil=until;log(f(SPAM.nap));save();return 'nap';}log(f(SPAM.noNap));save();return 'grumpy';}
   return 'runaway';}
 function runAway(i){const c=S.slots[i].cat;S.slots[i].cat=null;const pts=loseStars(SPAM.runStars);log(SPAM.run.replaceAll('{name}',c.name));FX.push({slot:i,text:'🏃 Ran away!',bad:true});save();return{runaway:true,c,pts};}
-function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating||c.stayAsk||napping(c))return null;
+function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.graduating||c.stayAsk||c.orphanAsk||napping(c))return null;
   {const sp=spamCheck(c);if(sp==='runaway')return runAway(i);if(sp)return sp;}
   if(Math.random()<odds(c)){
     if(c.stage===6){graduate(i);return 'grad';}
@@ -168,14 +173,16 @@ function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.gradu
     flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'Stage '+(c.stage+1)+'!'});save();return 'up';
   }else{let out='stay';c.comfort=Math.max(5,c.comfort-CFG.accidentLoss);
     let msg=`💦 ${c.name} wasn't ready yet.`;
-    if(!c.tutorial&&c.stage>0&&Math.random()<slipChance()){out='back';c.stage--;c.comfort=baseComfort(c)+CFG.slipBackComfort;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
+    if((!c.tutorial||c.orphan)&&c.stage>0&&Math.random()<slipChance()){out='back';c.stage--;c.comfort=baseComfort(c)+CFG.slipBackComfort;msg+=` Back to: ${STAGES[c.stage].toLowerCase()}.`;}
     updateCue(c);log(msg);flash={i,type:'oops',until:Date.now()+700};FX.push({slot:i,text:'Not yet',bad:true});save();return out;}}
 /* chance a failed Advance slips a client's cat back a stage: higher while the academy is messy (a dirty stall or litter on the floor to sweep) */
 /* the Cat whisperer lasts UPS.whisper.days game days after you buy it */
 const whisperOn=()=>(S.whisperUntil||0)>S.day,whisperLeft=()=>Math.max(0,(S.whisperUntil||0)-S.day);
-const messy=()=>dirtyStalls()>0||!!(S.event&&S.event.type==='litter');
+const messy=()=>!!(S.event&&S.event.type==='litter'); // 3D: a dirty room doesn't count (Phill's rule: the smell price is dirt's only effect)
 const slipChance=()=>Math.min(1,CFG.regressChance*(messy()?CFG.messyRegress:1));
 function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,bonus=0;
+  if(c.orphan){S.grads.unshift({name:c.name,color:c.color,days:S.day-c.start,pay:0});log(`🎓 ${c.name} the orphan graduated! Keep them as an attendant or release them.`);
+    c.graduating=true;flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'🎓 Graduated!'});save();return;} // orphans: only the attendant / release choice (Phill)
   if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;bonus=Math.round(c.fee*MOOD.payPerPoint*Math.max(0,c.mood||0));pay=c.fee+tip+bonus;}
   if(c.tutorial)S.tutGrads=(S.tutGrads||0)+1;
   S.coins+=pay;S.rep++;S.grads.unshift({name:c.name,color:c.color,days:S.day-c.start,pay});
@@ -189,9 +196,11 @@ function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,b
   flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'+'+pay+' coins'});save();}
 /* returns 'levelup' when this release finishes the tutorial (both starter cats graduated): a free extra stall */
 function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl)return null;
-  if(sl.cat.staying)return askStay(sl.cat);sl.cat=null;
-  if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward&&S.slots.length<CFG.maxStalls){S.tutorialReward=true;S.up.bath++;S.slots.push({cat:null});
-    log('⬆ Level up! Corner and Panela both graduated. You earned a free extra stall.');save();return 'levelup';}
+  if(sl.cat.staying)return askStay(sl.cat);
+  if(sl.cat.orphan){Object.assign(sl.cat,{graduating:false,glowing:false,orphanAsk:true});save();return null;} // waits for Keep / Release
+  sl.cat=null;
+  if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward){S.tutorialReward=true;S.rooms[0]++;fitRooms(); // 3D: the free stall goes in Room 1, where every cat starts
+    log('⬆ Corner and Panela both graduated. You earned a free extra stall in Room 1.');save();return 'levelup';}
   save();return null;}
 /* expel a cat / cancel its owner's contract: both simply leave (no pay, no penalty) */
 function expel(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl||sl.cat.graduating)return false;const c=sl.cat;sl.cat=null;
@@ -239,12 +248,16 @@ function treat(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.graduating||nappin
   const now=Date.now(),again=c.treatT&&now-c.treatT<TREAT_SPAM.windowSec*1000;c.treatN=again?(c.treatN||0)+1:0;c.treatT=now; // treats in a row give less (TREAT_SPAM)
   const share=Math.max(TREAT_SPAM.minShare,Math.pow(TREAT_SPAM.mult,c.treatN));
   c.comfort=Math.min(100,c.comfort+CFG.treatBoost*share);updateCue(c);log(`${c.name} got a treat and perked up${share<1?' a little':''}.`);save();return share;}
-const freeSlot=()=>S.slots.findIndex(s=>!s.cat);
+/* a client's cat needs a spot: as many as the rooms have stalls (orphans don't count) */
+const clientsIn=()=>S.slots.filter(s=>s.cat&&!s.cat.orphan).length;
+const freeSlot=()=>clientsIn()<roomTotal()?S.slots.findIndex(s=>!s.cat):-1;
+function orphanSlot(){let i=S.slots.findIndex(s=>!s.cat);if(i<0){S.slots.push({cat:null});i=S.slots.length-1;}return i;}
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
   const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;if(tutAt(4)&&lineFull())S.queue.push(newOffer()); // T2–T3 bring clients one at a time
   /* the owner's chat (and mood) follows the cat into the academy */
   Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,who:o.who,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted,
     mood:o.mood||0,twinHeard:o.twinHeard,reunited:o.reunited});
+  if(o.released)Object.assign(c,{human:true,released:true,ownerName:o.ownerName,ownerChar:o.ownerChar}); // a released orphan's little human
   c.no=S.contractNo=(S.contractNo||40)+1; // V2: contract number on the cat card's strip (the demo's "Contract #041")
   log(`${c.name} (${PERS[c.pers].name}) checked in. Due in ${o.days} days for ${o.fee} coins.`);
   /* the owner practiced at home: the cat starts ahead */
@@ -274,10 +287,11 @@ function maybeGift(o){if(!tutDone()||!o.french||o.gifted||o.giftOffer||Math.rand
   const[a,b]=pick(FR_LINES.gift);return{line:fill(a,o),tr:fill(b,o),gift:true,ch:null};}
 /* a cat finished in the litter: it really gains a little confidence; returns {real, shown}, where shown is the number the player
    sees, bent by personality (Diva bigger, Scaredy smaller, Gremlin random; never below 1) */
-function litterDone(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id),c=sl&&sl.cat;if(!c||c.graduating)return null;
-  /* dirty litter (used LITTER.dirtyAfter times since it was changed) gives less */
-  const dirty=(sl.uses||0)>=LITTER.dirtyAfter,p=PERS[c.pers];if(tutDone())sl.uses=(sl.uses||0)+1; // litter only gets dirty once the tutorial is done
-  const real=Math.max(1,Math.round(rand(...LITTER.gain)*(dirty?LITTER.dirtyGain:1)));c.comfort=Math.min(100,c.comfort+real);updateCue(c);
+function litterDone(id,together=0){const sl=S.slots.find(s=>s.cat&&s.cat.id===id),c=sl&&sl.cat;if(!c||c.graduating)return null;
+  /* 3D: a dirty room gives less; the room may get dirty when other cats were using its stalls at the same time (ROOMDIRT) */
+  const st=c.stage|0,dirty=roomDirty(st),p=PERS[c.pers];
+  if(!dirty&&together>0&&tutDone()&&Math.random()<together*ROOMDIRT.perCat){S.roomDirty[st]=1;log(`💩 Room ${st+1} got dirty: tap it clean.`);}
+  const real=Math.max(1,Math.round(rand(...LITTER.gain)*1 /* 3D: a dirty room gives the full gain (price is dirt's only effect) */));c.comfort=Math.min(100,c.comfort+real);updateCue(c);
   let shown=real*(1+(p.bias||0)*LITTER.showBias);if(p.noise)shown*=rand(1-LITTER.showNoise,1+LITTER.showNoise);save();
   return{real,shown:Math.max(1,Math.round(shown)),dirty};}
 /* taking a dog in a cat costume: it never gets a stall, it's loose in the academy (the renderer runs the chase) and its owner leaves */
@@ -427,7 +441,23 @@ function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&
 const LAST_LEVEL=LEVELS.length-1;
 const lvl=()=>S.level||1;
 const levelInfo=(n=lvl())=>LEVELS[Math.min(n,LAST_LEVEL)];
-const stallCap=()=>levelInfo().spots; // toilets on the floor right now, locked ones included
+/* 3D: the academy holds as many cats as all seven rooms have stalls; each academy spot (S.slots) is a place for one cat */
+const roomTotal=()=>(S.rooms||[]).reduce((a,b)=>a+b,0);
+const stallCap=()=>S.slots.length; // academy spots drawn (room stalls + orphans, who wander in without taking a client's spot)
+function fitRooms(){while(S.slots.length<roomTotal())S.slots.push({cat:null});}
+/* add a stall to a room (0 = Room 1), bought inside the room view */
+function buyRoomStall(stage){if(!S.rooms||S.rooms[stage]==null||S.coins<ROOMS.stallPrice)return false;
+  S.coins-=ROOMS.stallPrice;S.rooms[stage]++;fitRooms();log(`🚽 New stall in Room ${stage+1}: ${S.rooms[stage]} stalls there now.`);save();return true;}
+/* dings (Phill, 2026-12-01): a cat that finds its room full loses one. It has DING.max at each stage; losing the last drops it a stage.
+   They come back in full when its stage changes (c.dingStage remembers the stage they were counted at) */
+const dingsLeft=c=>DING.max-(c.dingStage===c.stage?c.dings||0:0);
+function dingCat(c){if(c.dingStage!==c.stage){c.dingStage=c.stage;c.dings=0;}c.dings++;
+  if(c.dings<DING.max){save();return 'ding';}
+  c.dings=0; // Phill: at stage 1 the 3rd ding will turn it into a kitten (next feature); until then it stays on stage 1 with fresh dings
+  if(c.tutorial&&!c.orphan){log(`🔔 ${c.name} found Room ${c.stage+1} full three times.`);save();return 'max';}
+  if(c.stage===0)return toKitten(c)?'kitten':'max'; // Phill: a stage-1 cat's 3rd ding turns it into a kitten
+  c.stage--;c.dingStage=c.stage;c.comfort=baseComfort(c);updateCue(c);
+  log(`🔔 ${c.name} found the room full three times. Back to: ${STAGES[c.stage].toLowerCase()}.`);save();return 'back';}
 /* the price of a shop item right now; null = sold out / already owned; undefined = not in the shop in this level */
 function upPrice(u){if(u.fromLevel&&lvl()<u.fromLevel)return undefined;
   if(u.id==='bath'&&S.slots.length>=stallCap())return null;
@@ -449,7 +479,8 @@ function buy(id){const u=UPS.find(x=>x.id===id);if(!u)return false;const price=u
   if(id==='bath')S.slots.push({cat:null});log(id==='bath'&&lvl()>1?'🔓 You unlocked a toilet.':`Bought ${u.name}.`);checkLevel();save();return true;}
 /* Level 1 is done with four stalls and a 5-star academy; Levels 2 to 5 when every locked toilet is unlocked */
 const levelDone=()=>lvl()===1?S.slots.length>=CFG.maxStalls&&stars()>=5:lvl()<=LAST_LEVEL&&S.slots.length>=stallCap();
-function checkLevel(){if(lvl()>LAST_LEVEL||!(lvl()===1&&S.level1||levelDone()))return false;
+function checkLevel(){return false; // 3D: no levels (Phill, 2026-12-01: you keep taking clients, raising kittens and getting attendants, up to a limit still to come)
+  if(lvl()>LAST_LEVEL||!(lvl()===1&&S.level1||levelDone()))return false;
   if(lvl()===1&&!S.level1){S.level1=S.day;log('🏁 Level 1 complete! Four stalls and a 5-star academy.');}
   if(lvl()>1)log(`🏁 Level ${lvl()} complete! Every toilet is unlocked.`);
   startLevel(lvl()+1);return true;}
@@ -482,4 +513,68 @@ if(S.tut&&S.tut.stage==null)S.tut.stage=S.tut.practiceDone||S.tut.off?6:1; // sa
 {const by={},all=S.queue.concat(S.slots.map(s=>s.cat).filter(Boolean),S.alumni||[]);let ch=false;
   all.forEach(o=>{if(!o.char&&!o.dog){const k=lookOf(o);o.char=by[k]||(by[k]=castFor(o.pers));ch=true;}});
   S.queue.concat(S.alumni||[]).forEach(o=>{if(!o.who){o.who=freeClientArt();ch=true;}});if(ch)save();}
+if(!S.roomDirty){S.roomDirty=Array(ROOMS.count).fill(0);S.slots.forEach(s=>{s.uses=0;s.scrub=0;});save();} // 3D: dirty rooms replace dirty stalls
+if(!S.rooms){S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);const extra=S.slots.length-roomTotal();if(extra>0)S.rooms[0]+=extra;fitRooms();save();} // saves from before the rooms: extra spots go in Room 1
 checkLevel();
+
+/* ===== 3D: KITTENS, ORPHANS, ATTENDANTS (Phill, 2026-12-01; numbers in KITTEN / ATTEND in config.js) ===== */
+const kittenOf=(o)=>({id:uid(),name:o.name||pick(NAMES),char:o.char||castFor('steady'),coat:o.coat||pick(KITTEN.coats),born:S.day,grows:S.day+KITTEN.growDays,from:o.from||'drop'});
+/* a kitten dropper walks up to the front gate every KITTEN.everyDays days; you can turn KITTEN.turnAways away in any KITTEN.perDays days */
+const turnsLeft=()=>Math.max(0,KITTEN.turnAways-(S.turned||[]).filter(d=>d>S.day-KITTEN.perDays).length);
+function dropCheck(){if(S.dropper||S.day<(S.dropNext||0))return false;
+  S.dropper={id:uid(),look:pick(KITTEN.people),kit:kittenOf({}),t:0};S.dropNext=S.day+KITTEN.everyDays;save();return true;}
+function dropArrive(){const d=S.dropper;if(!d)return null;S.dropper=null;(S.kittens=S.kittens||[]).push(d.kit);
+  log(`🐣 Someone left a kitten, ${d.kit.name}, at the front gate.`);save();return d.kit;}
+function dropTurnAway(){if(!S.dropper||!turnsLeft())return false;S.dropper=null;(S.turned=S.turned||[]).push(S.day);
+  S.turned=S.turned.filter(d=>d>S.day-KITTEN.perDays);log('🙅 You turned a kitten dropper away.');save();return true;}
+/* a cat on stage 1 runs out of dings: it's a kitten again. A client's owner leaves (for now) and its deadline is gone (Phill) */
+function toKitten(c){const i=S.slots.findIndex(s=>s.cat===c);if(i<0)return false;S.slots[i].cat=null;
+  (S.kittens=S.kittens||[]).push(kittenOf({name:c.name,char:c.char,coat:c.coat,from:'ding'}));
+  log(c.orphan?`🐣 ${c.name} found Room 1 full three times and is a kitten again.`:`🐣 ${c.name} found Room 1 full three times and turned into a kitten. Their owner left; ${c.name} stays with you.`);save();return true;}
+/* kittens grow up into orphans: no deadline, no owner; they wander in until a stall in their room is free */
+function growKittens(){const k=S.kittens||[],grown=k.filter(x=>S.day>=x.grows);if(!grown.length)return [];
+  S.kittens=k.filter(x=>S.day<x.grows);
+  return grown.map(x=>{const c=newCat({name:x.name,char:x.char,pers:KITTEN.pers,color:CAST[x.char]?CAST[x.char].dot:'#ccc',stripe:'orphan.'+x.id},true);
+    Object.assign(c,{orphan:true,kitId:x.id,coat:x.coat||pick(KITTEN.coats)});updateCue(c);S.slots[orphanSlot()].cat=c;log(`🐈 ${c.name} grew up! An orphan now, training in the rooms with no deadline.`);return c;});}
+/* a graduated orphan: keep as an attendant, or release (they come back as a client with a little human) */
+function keepAttendant(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.orphanAsk)return null;S.slots[i].cat=null;
+  const a={id:c.id,name:c.name,char:c.char,coat:c.coat,focus:null,until:0,last:-99};(S.attendants=S.attendants||[]).push(a);
+  log(`🧹 ${c.name} is an attendant now. Open a room and send them there to boost the cats in it.`);save();return a;}
+function releaseOrphan(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.orphanAsk)return null;S.slots[i].cat=null;
+  (S.released=S.released||[]).push({name:c.name,char:c.char,coat:c.coat,at:S.day+KITTEN.releaseBackDays});
+  log(`👋 ${c.name} went out into the world. They'll be back with a human of their own.`);save();return c;}
+/* a released orphan comes back as a client, holding a little human (one of Phill's clients) who trains like a cat */
+function releasedOffer(r){const o=newOffer();if(o.dog){delete o.dog;}const who=freeClientArt()||pick(CLIENT_ART);
+  Object.assign(o,{released:true,ownerName:r.name,ownerChar:r.char,ownerCoat:r.coat,who,char:undefined,name:KITTEN.humanNames[who]||pick(NAMES),stripe:'human.'+uid(),color:'#f0cfb4'});delete o.char;return o;}
+function releasedTick(){const r=S.released||[],due=r.filter(x=>S.day>=x.at);due.forEach(x=>{if(S.queue.length<CFG.queueSize){S.queue.push(releasedOffer(x));S.released.splice(S.released.indexOf(x),1);
+  log(`💌 ${x.name} is back, with a human for you to train!`);}});}
+/* attendants: one focus room each for ATTEND.focusDays days; they boost a cat there by ATTEND.stages when they pass it (at random) */
+const attFree=a=>a.focus==null||S.day>=a.until;
+function setFocus(id,stage){const a=(S.attendants||[]).find(x=>x.id===id);if(!a||!attFree(a))return false;a.focus=stage;a.until=S.day+ATTEND.focusDays;
+  log(`🧹 ${a.name} is looking after Room ${stage+1} for ${ATTEND.focusDays} days.`);save();return true;}
+function attendantPass(id){const a=(S.attendants||[]).find(x=>x.id===id);if(!a||attFree(a)||S.day-a.last<ATTEND.coolDays||Math.random()>=ATTEND.chance)return null;
+  const here=S.slots.map((s,i)=>({c:s.cat,i})).filter(({c})=>c&&c.stage===a.focus&&!c.graduating&&!c.blocked&&!c.orphanAsk&&!c.stayAsk&&c.stage<6);if(!here.length)return null;
+  const {c,i}=pick(here),from=c.stage;c.stage=Math.min(6,c.stage+ATTEND.stages);c.comfort=baseComfort(c);updateCue(c);a.last=S.day;
+  log(`🧹 ${a.name} helped ${c.name}: up to ${STAGES[c.stage].toLowerCase()}!`);FX.push({slot:i,text:`🧹 +${c.stage-from} stages`});save();return {a,c,from};}
+function attendantDay(){(S.attendants||[]).forEach(a=>{if(a.focus!=null&&S.day===a.until)log(`🧹 ${a.name}'s ${ATTEND.focusDays} days in Room ${a.focus+1} are up. Pick their next room.`);});}
+function kittenDay(){dropCheck();growKittens();releasedTick();attendantDay();giantDay();}
+/* giants (GIANT, Phill 2026-12-01): cats that missed their deadline wait in S.giantPool; every GIANT.everyDays days one may come */
+function giantWaits(c){if(!S.giantPool)S.giantPool=[];const{chat,...g}=c;const gc=JSON.parse(JSON.stringify(g));gc.backDay=S.day+GIANT.backDays;S.giantPool.push(gc);}
+const giantChance=()=>{const n=(S.giantPool||[]).length;return n?Math.min(1,GIANT.chance+GIANT.perExtra*(n-1)):0;};
+function giantDay(){if(S.giantNext==null)S.giantNext=S.day+GIANT.everyDays;if(S.giant||!(S.giantPool||[]).length)return false;
+  /* a cat that missed its deadline comes back GIANT.backDays later for sure; the others roll every GIANT.everyDays days */
+  let k=S.giantPool.findIndex(c=>c.backDay!=null&&S.day>=c.backDay);
+  if(k<0){if(S.day<S.giantNext)return false;S.giantNext=S.day+GIANT.everyDays;if(Math.random()>=giantChance())return false;k=Math.floor(Math.random()*S.giantPool.length);}
+  const c=S.giantPool.splice(k,1)[0];delete c.backDay;
+  S.giant={gid:uid(),cat:c,target:Math.floor(Math.random()*ROOMS.count),hit:false,taps:0};log(`👣 ${c.name} came back as a giant! It's heading for Room ${S.giant.target+1}. Tap it ${GIANT.shooTaps} times to shoo it.`);save();return true;}
+/* the giant touched its house: every stall in it goes */
+function giantHit(){const g=S.giant;if(!g||g.hit)return false;g.hit=true;const n=S.rooms[g.target]||0;S.rooms[g.target]=0;
+  log(`💥 The giant ${g.cat.name} wrecked Room ${g.target+1}: ${n} stall${n===1?'':'s'} gone.`);save();return true;}
+function giantGone(){if(!S.giant)return;S.giant=null;save();}
+/* one tap on the giant; returns taps left (0 = poof) */
+function giantTap(){const g=S.giant;if(!g)return -1;g.taps=(g.taps||0)+1;if(g.taps>=GIANT.shooTaps){log(`💨 You shooed the giant ${g.cat.name} away.`);S.giant=null;save();return 0;}return GIANT.shooTaps-g.taps;}
+if(!S.test1000){S.test1000=true;S.coins=Math.max(S.coins,CFG.startCoins);save();} // testing: a game already going gets topped up to the start coins once
+if(!S.giantPool){S.giantPool=[];S.giantNext=S.day+GIANT.everyDays;save();} // 3D giants
+if(S.dropNext==null){S.dropNext=S.day+KITTEN.everyDays;S.kittens=S.kittens||[];save();}
+if(S.dropNext>S.day+KITTEN.everyDays)S.dropNext=S.day+KITTEN.everyDays; // faster drop-offs (Phill): saves waiting on the old 9 days come sooner
+(S.kittens||[]).forEach(k=>{if(k.grows>k.born+KITTEN.growDays)k.grows=k.born+KITTEN.growDays;}); // and kittens grow in the new time

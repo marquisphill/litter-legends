@@ -4,7 +4,8 @@
 /* ===== TUNING ===== */
 const CFG={
   secPerHour:1,          // real seconds per game hour (24 = one game day every 24 seconds)
-  startCoins:50,treatCost:5,treatBoost:30,
+  startCoins:1000, // testing (Phill 2026-12-01: "1000 coins to start with as I test"; was 50: ask before putting it back)
+  treatCost:5,treatBoost:30,
   growBase:40,           // confidence gained per game day at stage 1 (later stages are slower)
   startComfort:35,maxOdds:.95,
   stageSlow:.15,         // each later stage learns this much slower (stage 7 = 1 + 6 × 0.15 = 1.9× slower)
@@ -57,9 +58,39 @@ const PERS={
 /* the three upgrades. cost = price of each level in order (the stall's first level is also the free tutorial stall) */
 const UPS=[
   {id:'treats',name:'Treats',short:'+1 treat',desc:'Buy one treat for your stash. Always in stock.',cost:[CFG.treatCost],repeat:true}, // repeat:true = never sells out
-  {id:'bath',name:'New stall',short:'One more cat',desc:'A new stall (toilet), so you can train one more cat at a time. Four stalls and a 5-star academy complete Level 1.',cost:[150,350]},
-  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance, for 20 days (5 at the cheaper Level 5 price). Cheat mode!',cost:[5],days:20}, // cost 5 for testing (Phill, 2026-11-30; was 500). days: how long it lasts after you buy it, then you can buy it again (Phill, 2026-11-29)
-  {id:'sweep',name:'Sweep all',short:'Clean all mess',desc:'Removes all the mess at once: litter on the floor and every dirty toilet. You can buy it twice.',cost:[500,500],fromLevel:5}]; // only in the shop from Level 5; two uses in all (Phill, 2026-11-29)
+  {id:'whisper',name:'Cat whisperer',short:'See the odds',desc:'Shows each cat\'s chance of moving up a stage when you press Advance, for 20 days (5 at the cheaper Level 5 price). Cheat mode!',cost:[5],days:20}]; // cost 5 for testing (Phill, 2026-11-30; was 500). days: how long it lasts after you buy it, then you can buy it again (Phill, 2026-11-29)
+/* 3D map (Phill, 2026-12-01): no levels and no New stall / Sweep all in the shop. Seven stage rooms (one house per training stage);
+   a room's stalls are shared by every cat at that stage, and you add stalls inside the room view */
+const ROOMS={count:7,startStalls:1,stallPrice:10}; // every room starts with 1 stall (Phill); +1 stall = 10 coins, no cap (Phill)
+/* a cat that reaches its room while every stall there is taken gets a ding (Phill): it has DING.max; losing the last one drops it a stage.
+   Dings come back in full whenever its stage changes (Claude's pick). waitSec: how long it stands at the full room's door (Claude's pick) */
+const DING={max:3,waitSec:1.2};
+/* kittens (Phill, 2026-12-01): one kitten is dropped off at the front gate every everyDays days; you may turn the dropper away
+   (tap them before they reach the gate) turnAways times in any perDays days. Kittens need nothing, grow up in growDays days (Phill 2026-12-01: drop-offs every 2 days, grown in 4; was 9 and 10)
+   and are Steady. walkSec: how long the dropper takes from the street to the gate (Claude's pick). releaseBackDays: a released orphan is back
+   in line this many days later (Claude's guess, told Phill). humanNames: the little human's name by client character (Claude's picks) */
+/* 3D giants (Phill 2026-12-01): a client's cat that misses its deadline comes back later as a giant (the same cat, big). Every
+   everyDays days one may come (chance, plus perExtra for each more giant waiting); it walks in through the front gate at half a cat's
+   speed to a random house, and touching it takes every stall in that house away; then it walks off. Tap it shooTaps times and it goes poof */
+const GIANT={
+  everyDays:3,     // how often a giant may come (Phill 2026-12-01: was 15)
+  backDays:1,      // a cat that just missed its deadline comes back as a giant this many days later, for sure (Phill)
+  chance:.4,       // chance one comes then, with one giant waiting (Phill)
+  perExtra:.1,     // added chance for each more giant waiting (Claude's pick: 2 waiting = 50%, 3 = 60%…)
+  slow:2,          // walks this many times slower than a cat (Phill)
+  size:6,          // how much bigger than the cat it was (Claude's pick: about as tall as a house)
+  fromFar:30,      // it walks in from this far out on the horizon, past the front gate (yard units; Claude's pick)
+  shooTaps:50,     // taps to shoo it away (Phill)
+};
+const KITTEN={everyDays:2,turnAways:3,perDays:5,growDays:4,pers:'steady',walkSec:14,releaseBackDays:1,
+  humanNames:{dave:'Dave',blueshirt:'Martin',cardigan:'Laurent'},
+  coats:['Leek','Lavender','Teal','Peach','Cloud','Snow','Cocoa'], // kitten coats: KITTEN_PRESETS in Phill's mock (js/kitten3d.js)
+  people:['Blue shirt','Dave','Cardigan','Bun','Beret','Lilac'], // drop-off people: PERSON_PRESETS in the mock
+  orphanSize:1.3}; // a grown orphan is the kitten drawn bigger (Phill: "adult orphans are just bigger versions of the kitten"); 1.3 is Claude's pick
+/* attendants (Phill): a graduated orphan you keep. Each looks after one room for focusDays days, then you pick the next; walking past it they may
+   boost a cat there by stages. chance per pass, coolDays between boosts and lingerChance (how often they head to their room rather than wander)
+   are Claude's picks */
+const ATTEND={focusDays:10,stages:2,chance:.25,coolDays:2,lingerChance:.65,sweepSec:1.5} // sweepSec: seconds an attendant spends sweeping a pile or cleaning a room (Claude's pick; Phill 2026-12-01: attendants sweep and clean toilets, before their other walks)
 
 /* ===== LEVELS (Phill, 2026-11-29) — each level after the first brings new toilets that start LOCKED; buying a New stall
    in the shop unlocks the next one, and unlocking them all takes you to the next level (through Level 5).
@@ -94,6 +125,11 @@ const DOG={
    When it's done the cat always gains a little confidence, and a pop-up shows how much. The number you see is bent by personality
    (like every other readiness sign): a Diva looks like she gained a lot when it was a little, a Scaredy cat the other way round,
    a Gremlin is anyone's guess. It's a good moment to try Advance, but the odds are the real ones ===== */
+/* 3D (Phill 2026-12-01): rooms get dirty, not stalls. A room only gets dirty when several cats use its stalls at the same time,
+   so a room with one stall never does; one tap cleans a dirty room. Dirty = new clients may smell it and lower their price, the only effect */
+const ROOMDIRT={
+  perCat:.3,       // each other cat using the same room's stalls when a cat finishes adds this chance the room gets dirty (Claude's pick)
+};
 const LITTER={
   hintSec:4,       // seconds the Advance button glows after the selected cat finishes
   gain:[2,5],      // confidence a cat really gains each time it finishes in the litter
@@ -596,7 +632,8 @@ const SFX_DUCK=.3;       // while the star sound plays, other sound effects play
    After practice, a card still pops up the FIRST time the player meets anything new (dogs, escapes, twins…).
    at = what the card points at; tab = the phone tab it opens; Next-less cards wait for the player to do the thing.
    {cat} = the cat (or owner's cat) the card is about. The game clock waits while a card is up */
-const TUTORIAL={on:true,
+const TUTORIAL={on:false, // hidden in 3D for now: Phill will give the steps for a new one (2026-12-01)
+ 
   days:[2,3,3], // game days of free play before T3, T4 and T5 start (Phill: spread out; Claude's picks); T2 starts when the first practice cat graduates
   gapHours:12,  // from T2 on: at least this many game hours between two tutorial cards (and after the first graduation before T2), so the player gets breathing room (Claude's pick)
   waitKeys:['sulk','twins','reunite','missed','whisper','dirty','mess','lid','smell','back','prep','rushday','pros','french'], // first-time cards that wait for that gap too (the rest show the moment it happens: rush, escape, dog, nap, golden, gift)

@@ -1,0 +1,860 @@
+<title>Chat le Tub Kitten</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Chat le Tub, kitten + drop-off person 3D mock. Same chunky cream-and-plum chrome as the stage room and academy mocks.
+   Layout: full-screen 3D view, a name badge top left, a mode switch top right, one dock of swatches and buttons at the bottom. */
+:root {
+  --ink: #3c2448; --soft: #7d6889; --cream: #fffaf3; --lav: #c9a6dd; --gold: #f2b400; --gold2: #ffd23f; --pink: #f6cdd8;
+  --ground: #e7dcef;
+  --face: 'Fredoka', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+html, body { height: 100%; margin: 0; }
+body { background: var(--ground); color: var(--ink); font-family: var(--face); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#c:active { cursor: grabbing; }
+
+.top {
+  position: fixed; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.badge {
+  display: flex; flex-direction: column; line-height: 1.05; padding: 8px 14px 9px;
+  background: var(--cream); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 0 3px 0 var(--ink);
+}
+.badge b { font-size: 18px; font-weight: 700; }
+.badge span { font-size: 12px; font-weight: 500; color: var(--soft); margin-top: 3px; }
+.seg { pointer-events: auto; display: flex; background: var(--cream); border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); overflow: hidden; }
+.seg button { border: 0; box-shadow: none; border-radius: 0; min-height: 40px; padding: 0 14px; font-size: 15px; background: transparent; }
+.seg button + button { border-left: 2.5px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--gold2); }
+.seg button:active { transform: none; }
+
+.hint {
+  position: fixed; left: 50%; transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 32px);
+  font: 500 13px/1.3 var(--face); text-align: center; color: var(--ink);
+  background: rgba(255,250,243,.9); padding: 6px 12px; border-radius: 999px; pointer-events: none; transition: opacity .5s;
+}
+.hint.gone { opacity: 0; }
+
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 14px) max(16px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.panel {
+  pointer-events: auto; background: var(--cream); border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink);
+  padding: 10px 12px; width: min(100%, 640px); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px;
+}
+.swatches { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 4px; min-width: 0; scrollbar-width: thin; }
+.sw {
+  flex: 0 0 auto; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  width: 62px; padding: 6px 2px 5px; background: transparent; border: 2.5px solid transparent; border-radius: 14px; box-shadow: none; min-height: 0;
+  font: 600 12px/1.1 var(--face); color: var(--ink); cursor: pointer;
+}
+.sw i { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid var(--ink); display: block; }
+.sw[aria-pressed="true"] { border-color: var(--ink); background: #fff3c4; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+button {
+  font: 600 14px/1 var(--face); color: var(--ink); background: var(--cream); cursor: pointer;
+  border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink);
+  min-height: 40px; padding: 0 14px; transition: transform .08s, box-shadow .08s;
+}
+button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+button.go { background: var(--gold2); }
+button[aria-pressed="true"]:not(.sw):not(.seg button) { background: var(--pink); }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.edit { pointer-events: auto; width: min(100%, 640px); box-sizing: border-box; background: var(--cream); border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 0 3px 0 var(--ink); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; max-height: 46vh; overflow-y: auto; }
+.edit h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px 10px; }
+.slot { display: flex; align-items: center; gap: 8px; font: 500 13px/1.15 var(--face); min-width: 0; }
+.slot input { width: 36px; height: 30px; padding: 0; border: 2px solid var(--ink); border-radius: 8px; background: none; flex: 0 0 auto; cursor: pointer; }
+.slot span { min-width: 0; overflow-wrap: anywhere; }
+.slot small { display: block; color: var(--soft); font: 500 11px/1.2 var(--mono); }
+.code { margin: 0; font: 500 11.5px/1.45 var(--mono); background: #f4ecf6; border: 2px solid #d9c6e2; border-radius: 10px; padding: 8px 10px; overflow-x: auto; white-space: pre; color: var(--ink); }
+.erow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.note { font: 500 12px/1.3 var(--face); color: var(--soft); margin: 0; }
+@media (max-width: 420px) { .badge b { font-size: 16px; } .seg button { padding: 0 11px; font-size: 14px; } .sw { width: 56px; } }
+@media (prefers-reduced-motion: reduce) { button, .hint { transition: none; } }
+</style>
+
+<canvas id="c" aria-label="A 3D kitten in the Chat le Tub style. Drag to turn it around."></canvas>
+<header class="top">
+  <div class="badge"><b id="title">Kitten</b><span id="sub">Chat le Tub · 3D mock</span></div>
+  <div class="seg" role="group" aria-label="Show">
+    <button type="button" id="mKitten" aria-pressed="true">Kitten</button><button type="button" id="mPerson" aria-pressed="false">Person</button>
+  </div>
+</header>
+<p class="hint" id="hint">Drag to turn · pinch or scroll to zoom · tap the kitten</p>
+<footer class="dock">
+  <section class="edit" id="edit" hidden aria-label="Edit colors">
+    <h2 id="editTitle">Kitten colors</h2>
+    <div class="slots" id="slots"></div>
+    <pre class="code" id="code"></pre>
+    <div class="erow"><button type="button" id="copy">Copy colors</button><button type="button" id="resetColors">Reset to preset</button><p class="note" id="copied" role="status"></p></div>
+  </section>
+  <div class="panel">
+    <div class="swatches" id="swatches" role="group" aria-label="Color presets"></div>
+    <div class="row">
+      <button type="button" class="go" id="drop" hidden>Drop off</button>
+      <button type="button" id="grown" aria-pressed="false">Next to a grown cat</button>
+      <button type="button" id="spin" aria-pressed="false">Spin</button>
+      <button type="button" id="editBtn" aria-expanded="false" aria-controls="edit">Edit colors</button>
+    </div>
+  </div>
+</footer>
+
+<script type="module">
+// =====================================================================
+// Chat le Tub: one kitten and one drop-off person, 3D mock (three.js r170).
+//
+// For Claude Code (to port into the 3D game):
+//   KITTEN_COLORS ......... one kitten's colors. Every coat is just a new object like this.
+//   buildKitten(colors) ... builds the whole kitten from those colors; returns its rig
+//                           { root, body, torso, neck, head, ears, eyes, legs, arms, tailBase, tail }.
+//   poseKitten(k, dt, t) .. idle animation: breathe, blink, ear twitch, tail flick, head tilt,
+//                           hop (k.hopT), sit (k.wSit, used while held).
+//   PERSON_LOOK / buildPerson(look) / posePerson(p, dt, t): the same for the person who drops it off.
+//                           look holds colors plus a few options (hairStyle, glasses, mustache, hat, cardigan);
+//                           set an option to null to leave that piece off.
+//   part() / grp() / outline() are the same helpers as proto3d/game3d.js; buildCat() is copied from there
+//   unchanged so the kitten can be checked next to a grown cat.
+// World units match game3d.js: a grown cat is about 1.5 tall, a person about 2.2.
+// =====================================================================
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+
+/* ================= palette ================= */
+const PAL = { // the 2D game's palette, as game3d.js uses it
+  ink: '#3c2448', cream: '#fffaf3', gold: '#f2b400', gold2: '#ffd23f', coral: '#f0849a', lav: '#c9a6dd', lav2: '#a77cc0',
+  pink: '#f6cdd8', floorA: '#f8d3dc', floorB: '#f4c7d2', floorLine: '#e7adbe', bg: '#e7dcef',
+};
+const LINE = PAL.ink;
+
+// ---------- the kitten's colors: one object per coat ----------
+// fur ....... the coat
+// belly ..... chest, muzzle-side tummy patch and paws
+// marks ..... ear tufts, tail tip and the little chest flicks (the dark accent on Leek, Teal and Lavender)
+// earInner .. inside of the ears
+// eyes ...... eye color (the 2D cats use the outline color)
+// nose ...... nose
+// blush ..... cheek blush
+// line ...... outline (the 2D cats outline in a dark shade of their own color, not black)
+const KITTEN_COLORS = { fur: '#c8cde6', belly: '#eef0fa', marks: '#3d4396', earInner: '#eef0fa', eyes: '#262a63', nose: '#262a63', blush: '#f0849a', line: '#262a63' };
+const KITTEN_PRESETS = {
+  Leek: KITTEN_COLORS,
+  Lavender: { fur: '#c3b0ea', belly: '#f3edfc', marks: '#6b55b0', earInner: '#f3edfc', eyes: '#3a2a6e', nose: '#3a2a6e', blush: '#f0849a', line: '#3a2a6e' },
+  Teal: { fur: '#cfe7ec', belly: '#f3fbfc', marks: '#2f7f86', earInner: '#f3fbfc', eyes: '#1f4b5a', nose: '#1f4b5a', blush: '#f0849a', line: '#1f4b5a' },
+  Peach: { fur: '#f6cba4', belly: '#fff3e6', marks: '#d9804a', earInner: '#f8c3cf', eyes: '#5a2e22', nose: '#e0708a', blush: '#f0849a', line: '#6e3626' },
+  Cloud: { fur: '#b6b9bf', belly: '#e3e5e9', marks: '#6f737b', earInner: '#f4c3d4', eyes: '#2b2b33', nose: '#2b2b33', blush: '#f0849a', line: '#2b2b33' },
+  Snow: { fur: '#fbf8f4', belly: '#ffffff', marks: '#b48ae0', earInner: '#f6cdd8', eyes: '#3c2448', nose: '#f0849a', blush: '#f6a5b5', line: '#3c2448' },
+  Cocoa: { fur: '#d8b89a', belly: '#f5e8da', marks: '#6b4a3a', earInner: '#f2cbbf', eyes: '#3e2a22', nose: '#3e2a22', blush: '#ee8a8a', line: '#3e2a22' },
+};
+const KITTEN_SLOTS = [['fur', 'Coat'], ['belly', 'Belly and paws'], ['marks', 'Markings'], ['earInner', 'Inside ears'], ['eyes', 'Eyes'], ['nose', 'Nose'], ['blush', 'Cheeks'], ['line', 'Outline']];
+
+// ---------- the person's look: colors plus a few options ----------
+// The three 2D clients (Dave, the blue shirt, the cardigan) are one man recolored, so the presets start there.
+// hairStyle: 'curly' | 'short' | 'bun'. glasses, mustache, hat (a beret) and cardigan are colors, or null to leave them off.
+const PERSON_LOOK = { skin: '#f0cfb4', hair: '#5a3a2a', hairStyle: 'curly', top: '#3f7cc4', cardigan: null, pants: '#4a4a58', shoes: '#2f2f38', mustache: '#4a2e22', glasses: '#2a2030', hat: null, line: '#2a2030' };
+const PERSON_PRESETS = {
+  'Blue shirt': PERSON_LOOK,
+  Dave: { skin: '#f2d6c2', hair: '#9a9aa2', hairStyle: 'curly', top: '#dcdce2', cardigan: null, pants: '#55555f', shoes: '#3a3a44', mustache: '#6b6b74', glasses: '#2a2030', hat: null, line: '#2a2030' },
+  Cardigan: { skin: '#c98f63', hair: '#3e2a20', hairStyle: 'curly', top: '#f3e6cf', cardigan: '#b5613a', pants: '#5c4a3a', shoes: '#3a2a22', mustache: '#2f2018', glasses: '#2a2030', hat: null, line: '#2a2030' },
+  Bun: { skin: '#e8b48f', hair: '#2a1d18', hairStyle: 'bun', top: '#8fcf8a', cardigan: null, pants: '#3f4a7a', shoes: '#2a2830', mustache: null, glasses: null, hat: null, line: '#2a2030' },
+  Beret: { skin: '#f6dcc8', hair: '#c27a3f', hairStyle: 'short', top: '#e9eef8', cardigan: null, pants: '#2c2a3a', shoes: '#2a2830', mustache: '#9a5a2e', glasses: null, hat: '#2b3a55', line: '#2a2030' },
+  Lilac: { skin: '#a8714f', hair: '#1f1714', hairStyle: 'curly', top: '#c9a6dd', cardigan: null, pants: '#4a3a5c', shoes: '#2a2030', mustache: null, glasses: '#2a2030', hat: null, line: '#2a2030' },
+};
+const PERSON_SLOTS = [['skin', 'Skin'], ['hair', 'Hair'], ['top', 'Shirt'], ['cardigan', 'Cardigan'], ['pants', 'Pants'], ['shoes', 'Shoes'], ['mustache', 'Mustache'], ['glasses', 'Glasses'], ['hat', 'Beret'], ['line', 'Outline']];
+
+/* ================= renderer, scene, lights ================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(PAL.bg);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c2e2, 1.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8);
+sun.position.set(-3, 8, 6);
+scene.add(sun);
+
+/* ================= materials and shape helpers (as in game3d.js) ================= */
+const ramp = new THREE.DataTexture(new Uint8Array([125, 125, 125, 255, 205, 205, 205, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+ramp.needsUpdate = true;
+const cache = new Map();
+const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+const toon = (c) => memo('t' + c, () => new THREE.MeshToonMaterial({ color: c, gradientMap: ramp }));
+const flat = (c) => memo('f' + c, () => new THREE.MeshBasicMaterial({ color: c }));
+// ink outline: the back faces pushed out along the normals
+function outline(color, w = 0.0022) {
+  return memo('o' + color + w, () => new THREE.ShaderMaterial({
+    uniforms: { c: { value: new THREE.Color(color) }, w: { value: w } },
+    side: THREE.BackSide,
+    vertexShader: `uniform float w; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix*normal);
+      mv.xyz += n * w * (-mv.z); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 c; void main(){ gl_FragColor = vec4(c,1.0);
+      #include <colorspace_fragment>
+      }`,
+  }));
+}
+const gm = (k, f) => memo('g' + k, f);
+const G = {
+  sph: (r, w = 16, h = 12) => gm(`s${r},${w},${h}`, () => new THREE.SphereGeometry(r, w, h)),
+  cap: (r, len) => gm(`c${r},${len}`, () => new THREE.CapsuleGeometry(r, len, 4, 10)),
+  cone: (r, h, seg = 10) => gm(`k${r},${h},${seg}`, () => new THREE.ConeGeometry(r, h, seg, 1, true)),
+  cyl: (r1, r2, h, seg = 16) => gm(`y${r1},${r2},${h},${seg}`, () => new THREE.CylinderGeometry(r1, r2, h, seg)),
+  tor: (r, t, a = Math.PI * 2, s = 20) => gm(`t${r},${t},${a},${s}`, () => new THREE.TorusGeometry(r, t, 6, s, a)),
+  box: (w, h, d, r) => gm(`b${w},${h},${d},${r}`, () => roundedBox(w, h, d, r)),
+};
+function roundedBox(w, h, d, r) {
+  r = Math.min(r, w / 2, h / 2, d / 2);
+  const g = new THREE.SphereGeometry(r, 12, 9), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    p.setXYZ(i, x + Math.sign(x) * (w / 2 - r), y + Math.sign(y) * (h / 2 - r), z + Math.sign(z) * (d / 2 - r));
+  }
+  g.computeBoundingSphere();
+  return g;
+}
+function part(parent, g, color, o = {}) {
+  const m = new THREE.Mesh(g, o.mat || (o.basic ? flat(color) : toon(color)));
+  if (o.pos) m.position.set(...o.pos);
+  if (o.rot) m.rotation.set(...o.rot);
+  if (o.scale) m.scale.set(...o.scale);
+  if (o.line !== false && o.line !== undefined) m.add(new THREE.Mesh(g, outline(o.line, o.lw)));
+  parent.add(m);
+  return m;
+}
+const grp = (parent, pos = [0, 0, 0], rot = [0, 0, 0]) => { const g = new THREE.Group(); g.position.set(...pos); g.rotation.set(...rot); if (parent) parent.add(g); return g; };
+const damp = (cur, tgt, rate, dt) => cur + (tgt - cur) * (1 - Math.exp(-rate * dt));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+
+/* ================= the kitten ================= */
+// Proportions against a grown cat (buildCat): the head is nearly as big, the body about 3/4 the size,
+// legs short and stubby, ears smaller with baby tufts, eyes bigger and set lower, tail short and held up.
+const KITTEN_SCALE = 0.78; // same as CAT_SCALE, so both share world units
+function buildKitten(C) {
+  const lc = C.line, lw = 0.0022;
+  const root = new THREE.Group(), body = grp(root);
+  body.scale.setScalar(KITTEN_SCALE);
+  const k = { root, body, colors: C };
+  // body: a small round bean with a pale chest
+  k.torso = part(body, G.sph(0.27), C.fur, { pos: [0, 0.34, 0], scale: [1, 1.02, 0.95], line: lc, lw });
+  part(k.torso, G.sph(0.2, 14, 10), C.belly, { pos: [0, 0.02, 0.16], scale: [0.95, 1.1, 0.55] });
+  for (const [x, y] of [[-0.065, 0.06], [0.065, 0.06], [0, -0.02]]) part(k.torso, G.cone(0.026, 0.065, 6), C.marks, { pos: [x, y, 0.255], rot: [Math.PI, 0, 0], basic: true });
+  // stubby legs and arms with pale paws
+  k.legs = [-1, 1].map((sx) => {
+    const hip = grp(body, [0.12 * sx, 0.19, 0.02]);
+    part(hip, G.cap(0.08, 0.04), C.fur, { pos: [0, -0.07, 0], line: lc, lw });
+    part(hip, G.sph(0.095, 12, 8), C.belly, { pos: [0, -0.13, 0.04], scale: [1, 0.65, 1.25], line: lc, lw });
+    return hip;
+  });
+  k.arms = [-1, 1].map((sx) => {
+    const sh = grp(body, [0.19 * sx, 0.46, 0.07], [0, 0, 0.2 * sx]);
+    part(sh, G.cap(0.06, 0.08), C.fur, { pos: [0, -0.08, 0], line: lc, lw });
+    part(sh, G.sph(0.072, 10, 8), C.belly, { pos: [0, -0.16, 0.01], line: lc, lw });
+    return sh;
+  });
+  // short tail, held up, with a dark flame tip like the grown cats' tails
+  k.tail = [];
+  let parent = k.tailBase = grp(body, [0, 0.22, -0.23]);
+  const radii = [0.05, 0.06, 0.07, 0.078, 0.074, 0.056];
+  radii.forEach((rad, i) => {
+    const seg = grp(parent, [0, i === 0 ? 0 : 0.1, 0]);
+    part(seg, G.sph(rad, 10, 8), i < 4 ? C.fur : C.marks, { pos: [0, 0.055, 0], scale: [1, 1.5, 0.8], line: lc, lw });
+    k.tail.push(seg); parent = seg;
+  });
+  part(k.tail[k.tail.length - 1], G.cone(0.04, 0.11, 8), C.marks, { pos: [0, 0.15, 0], line: lc, lw });
+  // head: big and round, sitting low on the body
+  const neck = k.neck = grp(body, [0, 0.55, 0.02]);
+  k.head = part(neck, G.sph(0.42, 20, 14), C.fur, { pos: [0, 0.28, 0], scale: [1.15, 0.95, 0.98], line: lc, lw });
+  // cheek fluff, like the grown cats but smaller
+  for (const sx of [-1, 1]) for (const [y, a, s] of [[0.2, 0.35, 0.78], [0.1, 0.8, 0.62]]) part(neck, G.cone(0.12 * s, 0.24 * s, 8), C.fur, { pos: [0.46 * sx, y, 0.03], rot: [0, 0, -sx * (Math.PI / 2 + a)], line: lc, lw });
+  // a kitten cowlick: three soft tufts on top of the head
+  for (const [x, a, s] of [[-0.07, 0.35, 0.8], [0.02, -0.05, 1], [0.1, -0.4, 0.75]]) part(neck, G.cone(0.05 * s, 0.13 * s, 7), C.fur, { pos: [x, 0.66 + 0.02 * s, 0.07], rot: [0.25, 0, a], line: lc, lw: 0.0016 });
+  // ears: shorter than a grown cat's, with small baby tufts
+  k.ears = [-1, 1].map((sx) => {
+    const base = grp(neck, [0.25 * sx, 0.55, -0.02], [0, 0, -0.32 * sx]);
+    part(base, G.cone(0.145, 0.34, 12), C.fur, { pos: [0, 0.15, 0], line: lc, lw });
+    part(base, G.cone(0.1, 0.25, 10), C.earInner, { pos: [0, 0.115, 0.075], scale: [1, 1, 0.45] });
+    const tip = grp(base, [0, 0.31, 0]);
+    part(tip, G.cap(0.018, 0.1), C.marks, { pos: [0, 0.055, 0], line: lc, lw: 0.0012 });
+    for (const t of [-1, 1]) part(tip, G.cap(0.015, 0.06), C.marks, { pos: [0.035 * t, 0.09, 0], rot: [0, 0, -0.8 * t], line: lc, lw: 0.0012 });
+    return base;
+  });
+  // eyes: big, low on the face, with two sparkles
+  k.eyes = [-1, 1].map((sx) => {
+    const eg = grp(neck, [0.17 * sx, 0.22, 0.37], [0, 0.38 * sx, 0]);
+    part(eg, G.sph(0.115, 14, 10), C.eyes, { scale: [0.86, 1.14, 0.5], basic: true });
+    part(eg, G.sph(0.036, 8, 6), '#ffffff', { pos: [0.028 * sx, 0.045, 0.05], basic: true });
+    part(eg, G.sph(0.016, 6, 5), '#ffffff', { pos: [-0.03 * sx, -0.045, 0.05], basic: true });
+    return eg;
+  });
+  // nose, :3 mouth and blush
+  part(neck, G.sph(0.034, 10, 8), C.nose, { pos: [0, 0.155, 0.4], scale: [1.35, 0.85, 0.8], basic: true });
+  for (const sx of [-1, 1]) part(neck, G.tor(0.04, 0.01, Math.PI, 10), C.line, { pos: [0.04 * sx, 0.115, 0.383], rot: [0, 0, Math.PI], basic: true });
+  for (const sx of [-1, 1]) part(neck, G.sph(0.058, 10, 8), C.blush, { pos: [0.27 * sx, 0.14, 0.315], rot: [0, 0.62 * sx, 0], scale: [1, 0.55, 0.3], basic: true });
+  return k;
+}
+// k: { rig, wSit, hopT, tailClock, blinkAt, blinkT, earAt, earT, flickAt, flickT }
+function kittenState(rig) { return { rig, wSit: 0, wSitGoal: 0, hopT: -1, tailClock: 0, blinkAt: 1.2, blinkT: -1, earAt: 2.5, earT: -1, earSide: 0, flickAt: 2, flickT: -1 }; }
+function poseKitten(k, dt, t) {
+  const r = k.rig, S = KITTEN_SCALE;
+  k.wSit = damp(k.wSit, k.wSitGoal, 8, dt);
+  const s = k.wSit;
+  // a little hop when tapped
+  let hop = 0, sq = 1;
+  if (k.hopT >= 0) {
+    k.hopT += dt / 0.55;
+    const p = k.hopT;
+    if (p < 0.15) sq = 1 - 0.12 * Math.sin((p / 0.15) * Math.PI);
+    else if (p < 0.85) hop = Math.sin(((p - 0.15) / 0.7) * Math.PI) * 0.32;
+    else if (p < 1) sq = 1 - 0.1 * Math.sin(((p - 0.85) / 0.15) * Math.PI);
+    else k.hopT = -1;
+  }
+  const breathe = Math.sin(t * 2.6) * 0.015;
+  r.body.position.y = S * (hop - 0.1 * s);
+  r.body.scale.set(S * (1 + (1 - sq) * 0.6), S * (sq + breathe), S);
+  r.body.rotation.x = -0.05 * s;
+  r.legs.forEach((l, i) => { l.rotation.x = -1.3 * s - (hop > 0.05 ? 0.35 : 0); l.rotation.z = (i ? 0.1 : -0.1) * s; });
+  r.arms.forEach((a, i) => { a.rotation.x = Math.sin(t * 1.7 + i) * 0.06 - 0.3 * s - (hop > 0.05 ? 1.6 : 0); });
+  r.neck.rotation.z = Math.sin(t * 0.9) * 0.09;
+  r.neck.rotation.y = Math.sin(t * 0.5 + 1) * 0.22;
+  r.neck.rotation.x = Math.sin(t * 1.3) * 0.04 - 0.06 * s;
+  // tail: a lazy sway, and every few seconds a quick flick
+  if (t > k.flickAt) { k.flickT = 0; k.flickAt = t + rnd(3, 6); }
+  let flick = 0; if (k.flickT >= 0) { k.flickT += dt / 0.5; flick = k.flickT < 1 ? Math.sin(k.flickT * Math.PI) : 0; if (k.flickT >= 1) k.flickT = -1; }
+  k.tailClock += dt * (Math.PI * 2 / 2.2) * (1 + 2.5 * flick);
+  r.tailBase.rotation.x = -1.15 - 0.3 * s; // out the back, then curling up like a little flame
+  r.tailBase.rotation.y = 0.8 * s;
+  r.tail.forEach((seg, i) => { if (!i) return; seg.rotation.x = 0.3 - 0.25 * s; seg.rotation.z = Math.sin(k.tailClock - i * 0.7) * (0.18 + 0.3 * flick) * (0.6 + i * 0.2); });
+  // ears twitch now and then
+  if (t > k.earAt) { k.earT = 0; k.earAt = t + rnd(2.5, 6); k.earSide = Math.random() < 0.5 ? 0 : 1; }
+  let tw = 0; if (k.earT >= 0) { k.earT += dt / 0.22; tw = k.earT < 1 ? Math.sin(k.earT * Math.PI) : 0; if (k.earT >= 1) k.earT = -1; }
+  r.ears.forEach((e, i) => { const sx = i ? 1 : -1; e.rotation.z = -0.32 * sx - (k.earSide === i ? tw * 0.4 * sx : 0); });
+  // blink
+  if (t > k.blinkAt) { k.blinkT = 0; k.blinkAt = t + rnd(2.2, 5); }
+  let lid = 1; if (k.blinkT >= 0) { k.blinkT += dt / 0.15; lid = Math.abs(Math.cos(Math.min(k.blinkT, 1) * Math.PI)); if (k.blinkT >= 1) k.blinkT = -1; }
+  if (k.hopT > 0.15 && k.hopT < 0.85) lid = Math.min(lid, 0.35); // happy squint mid-hop
+  r.eyes.forEach((e) => { e.scale.y = Math.max(0.08, lid); });
+}
+
+/* ================= the person who drops the kitten off ================= */
+// Chibi like the 2D clients: big head, round glasses, mustache, messy hair, arms that cradle a kitten.
+function buildPerson(P) {
+  const lc = P.line, lw = 0.0018;
+  const root = new THREE.Group(), body = grp(root);
+  const p = { root, body, look: P };
+  // legs (hip pivots so they can walk) and shoes
+  p.legs = [-1, 1].map((sx) => {
+    const hip = grp(body, [0.14 * sx, 0.72, 0]);
+    part(hip, G.cap(0.12, 0.4), P.pants, { pos: [0, -0.34, 0], line: lc, lw });
+    part(hip, G.box(0.21, 0.11, 0.31, 0.05), P.shoes, { pos: [0, -0.66, 0.05], line: lc, lw });
+    return hip;
+  });
+  // upper body pivots at the hips so it can bend down to set the kitten on the floor
+  const up = p.upper = grp(body, [0, 0.7, 0]);
+  const shirt = P.cardigan || P.top;
+  p.torso = part(up, G.cap(0.28, 0.34), shirt, { pos: [0, 0.42, 0], scale: [1.1, 1, 0.78], line: lc, lw });
+  part(up, G.cyl(0.3, 0.31, 0.15, 18), P.pants, { pos: [0, 0.06, 0], scale: [1.05, 1, 0.8], line: lc, lw }); // waistband
+  if (P.cardigan) {
+    part(p.torso, G.box(0.15, 0.56, 0.05, 0.02), P.top, { pos: [0, 0.03, 0.205] });
+    for (const sx of [-1, 1]) part(p.torso, G.cone(0.06, 0.12, 3), P.top, { pos: [0.05 * sx, 0.3, 0.19], rot: [Math.PI, 0, 0], scale: [1, 1, 0.4], line: lc, lw: 0.0012 });
+    for (const y of [0.13, -0.02, -0.17]) part(p.torso, G.sph(0.022, 6, 5), '#f2c35a', { pos: [0.1, y, 0.22], basic: true });
+  }
+  part(up, G.cap(0.1, 0.04), P.skin, { pos: [0, 0.76, 0], line: lc, lw }); // neck
+  // arms: shoulder > elbow > hand, so they can cradle, lower and wave
+  p.arms = [-1, 1].map((sx) => {
+    const sh = grp(up, [0.34 * sx, 0.6, 0]);
+    part(sh, G.cap(0.088, 0.26), shirt, { pos: [0, -0.17, 0], line: lc, lw });
+    const el = grp(sh, [0, -0.36, 0]);
+    part(el, G.cap(0.08, 0.22), shirt, { pos: [0, -0.13, 0], line: lc, lw });
+    const hand = grp(el, [0, -0.31, 0]);
+    part(hand, G.sph(0.085, 10, 8), P.skin, { line: lc, lw });
+    return { sh, el, hand, sx };
+  });
+  // head: big, like the 2D clients
+  const head = p.head = grp(up, [0, 1.12, 0]);
+  part(head, G.sph(0.34, 20, 14), P.skin, { scale: [1, 1.04, 0.95], line: lc, lw });
+  for (const sx of [-1, 1]) part(head, G.sph(0.075, 8, 6), P.skin, { pos: [0.335 * sx, -0.02, 0], scale: [0.6, 1, 0.8], line: lc, lw });
+  // hair
+  if (P.hairStyle !== 'bald') part(head, G.sph(0.35, 18, 12), P.hair, { pos: [0, 0.08, -0.035], scale: [1.03, 0.88, 0.98], line: lc, lw });
+  if (P.hairStyle === 'curly') {
+    for (let i = 0; i < 7; i++) part(head, G.sph(0.115, 9, 7), P.hair, { pos: [-0.24 + i * 0.08, 0.3 + (i % 2) * 0.045, 0.14 - Math.abs(i - 3) * 0.035], line: lc, lw: 0.0014 });
+    for (const sx of [-1, 1]) part(head, G.sph(0.1, 9, 7), P.hair, { pos: [0.3 * sx, 0.14, -0.06], line: lc, lw: 0.0014 });
+  } else if (P.hairStyle === 'short') {
+    for (const [x, y, z] of [[-0.14, 0.27, 0.18], [0, 0.29, 0.2], [0.13, 0.27, 0.18]]) part(head, G.sph(0.1, 9, 7), P.hair, { pos: [x, y, z], scale: [1.2, 0.7, 0.8], line: lc, lw: 0.0014 });
+  } else if (P.hairStyle === 'bun') {
+    part(head, G.sph(0.15, 12, 10), P.hair, { pos: [0, 0.38, -0.14], line: lc, lw });
+    for (const sx of [-1, 1]) part(head, G.sph(0.12, 9, 7), P.hair, { pos: [0.12 * sx, 0.24, 0.2], scale: [1.4, 0.6, 0.7], rot: [0, 0, 0.3 * sx], line: lc, lw: 0.0014 });
+  }
+  // face: dot eyes, round glasses, mustache, small smile, rosy cheeks
+  for (const sx of [-1, 1]) {
+    part(head, G.sph(0.034, 8, 6), '#2a2030', { pos: [0.115 * sx, 0.0, 0.315], scale: [1, 1.2, 0.6], basic: true });
+    if (P.glasses) part(head, G.tor(0.088, 0.015, Math.PI * 2, 18), P.glasses, { pos: [0.12 * sx, 0.0, 0.325], rot: [0, 0.18 * sx, 0], basic: true });
+    part(head, G.sph(0.05, 8, 6), PAL.coral, { pos: [0.2 * sx, -0.1, 0.27], rot: [0, 0.6 * sx, 0], scale: [1, 0.55, 0.3], basic: true });
+  }
+  if (P.glasses) part(head, G.box(0.07, 0.016, 0.016, 0.007), P.glasses, { pos: [0, 0.01, 0.34], basic: true });
+  part(head, G.sph(0.04, 8, 6), P.skin, { pos: [0, -0.06, 0.32], scale: [1, 0.9, 0.8], line: lc, lw: 0.0012 }); // nose
+  if (P.mustache) for (const sx of [-1, 1]) part(head, G.sph(0.068, 10, 8), P.mustache, { pos: [0.055 * sx, -0.135, 0.3], rot: [0, 0, -0.3 * sx], scale: [1.3, 0.62, 0.6], line: lc, lw: 0.0012 });
+  part(head, G.tor(0.045, 0.011, Math.PI, 10), '#7a3a3a', { pos: [0, P.mustache ? -0.2 : -0.17, 0.305], rot: [0, 0, Math.PI], basic: true });
+  if (P.hat) { const b = grp(head, [-0.03, 0.3, -0.02], [0.06, 0, 0.2]); part(b, G.sph(0.36, 18, 10), P.hat, { scale: [1.05, 0.3, 1.0], line: lc, lw }); part(b, G.cyl(0.022, 0.022, 0.09, 6), P.hat, { pos: [0, 0.13, 0], line: lc, lw: 0.0012 }); }
+  return p;
+}
+// three arm poses: cradle (holding the kitten at the chest), down (hands by the sides), wave (right arm up)
+const ARM = {
+  cradle: (sx) => ({ sh: [-0.5, 0, 0.12 * sx], el: [-1.25, 0, -0.6 * sx] }),
+  reach: (sx) => ({ sh: [-0.55, 0, 0.1 * sx], el: [-0.35, 0, -0.35 * sx] }),
+  down: (sx) => ({ sh: [0.05, 0, 0.12 * sx], el: [-0.15, 0, 0] }),
+  wave: () => ({ sh: [0, 0, 2.5], el: [0, 0, 0.4] }),
+};
+function personState(rig) { return { rig, t: 0, phase: 'hold', blinkAt: 2, walk: 0 }; }
+function setArm(arm, a, b, w) {
+  const A = a(arm.sx), B = b(arm.sx);
+  arm.sh.rotation.set(mix(A.sh[0], B.sh[0], w), mix(A.sh[1], B.sh[1], w), mix(A.sh[2], B.sh[2], w));
+  arm.el.rotation.set(mix(A.el[0], B.el[0], w), mix(A.el[1], B.el[1], w), mix(A.el[2], B.el[2], w));
+}
+
+/* ================= a grown cat for the size check (copied unchanged from proto3d/game3d.js) ================= */
+const LOOKS = {
+  leek: { fur: '#c8cde6', belly: '#eef0fa', dark: '#3d4396', line: '#262a63', ears: 'tuft', eyes: 'big', cheeks: true },
+  teal: { fur: '#cfe7ec', belly: '#f3fbfc', dark: '#2f7f86', line: '#1f4b5a', ears: 'tuft', eyes: 'big', cheeks: true, extra: 'scarf' },
+  lavender: { fur: '#c3b0ea', belly: '#f3edfc', dark: '#6b55b0', line: '#3a2a6e', ears: 'tuft', eyes: 'big', cheeks: true, extra: 'collar' },
+  princess: { fur: '#b6b9bf', belly: '#d3d5da', dark: '#8f939a', line: '#2b2b33', ears: 'point', eyes: 'sleepy', fluff: true, tail: 'fluffy', extra: 'crown' },
+  gremlin: { fur: '#9e98ad', belly: '#ece6f1', dark: '#7a7490', line: '#2e2a3a', ears: 'point', eyes: 'angry', fluff: true, tail: 'fluffy' },
+  scaredy: { fur: '#c9d4f0', belly: '#c9d4f0', dark: '#a3b3db', line: '#1b2a8c', ears: 'round', eyes: 'round', mouth: 'worry', round: true, tail: 'plain' },
+  cow: { fur: '#fbf8f4', belly: '#fbf8f4', dark: '#2c2730', line: '#2c2730', ears: 'point', eyes: 'dot', mouth: 'x', spots: true, round: true, tail: 'plain' },
+  dog: { fur: '#f5ede7', belly: '#fbf7f3', dark: '#e3d5cb', line: '#3a2a34', ears: 'dog', eyes: 'dot', dog: true, tail: 'puff', fluff: true },
+};
+
+function lighten(hex, k) { const c = new THREE.Color(hex); c.lerp(new THREE.Color('#ffffff'), k); return '#' + c.getHexString(); }
+const CAT_SCALE = 0.78;
+function buildCat(L) {
+  const lc = L.line, lw = 0.0022;
+  const root = new THREE.Group(), body = grp(root);
+  body.scale.setScalar(CAT_SCALE);
+  const r = { root, body, look: L };
+  const round = !!L.round;
+  r.torso = part(body, G.sph(0.36), L.fur, { pos: [0, 0.62, 0], scale: round ? [1.28, 1.1, 1.12] : [1, 1.15, 0.95], line: lc, lw });
+  if (L.belly !== L.fur) part(r.torso, G.sph(0.27, 14, 10), L.belly, { pos: [0, -0.03, 0.2], scale: [1, 1.05, 0.55] });
+  if (L.fluff) for (let k = 0; k < 9; k++) {
+    const a = (k / 9) * Math.PI * 2;
+    part(r.torso, G.cone(0.09, 0.2, 6), k % 3 ? L.fur : L.belly, { pos: [Math.cos(a) * 0.33, -0.15 + (k % 3) * 0.14, Math.sin(a) * 0.3], rot: [Math.sin(a) * 1.5, 0, -Math.cos(a) * 1.5], line: lc, lw: 0.0014 });
+  }
+  if (L.spots) for (const [x, y, z, s] of [[0.22, 0.1, 0.25, 0.14], [-0.28, -0.12, 0.18, 0.12], [-0.05, 0.2, -0.32, 0.16], [0.3, -0.18, -0.15, 0.12]]) part(r.torso, G.sph(s, 12, 8), L.dark, { pos: [x, y, z], scale: [1.1, 0.9, 0.5] });
+  if (L.stripes) for (const y of [0.18, 0.02, -0.14]) part(r.torso, G.tor(0.3, 0.025, Math.PI * 0.8, 12), L.dark, { pos: [0, y, -0.05], rot: [Math.PI / 2, 0, Math.PI * 1.1], basic: true });
+  if (!L.fluff && !L.round && !L.stripes) for (const [x, y] of [[-0.09, 0.05], [0.09, 0.05], [0, -0.06]]) part(r.torso, G.cone(0.035, 0.08, 6), L.dark, { pos: [x, y, 0.35], rot: [Math.PI, 0, 0], basic: true });
+  // legs and arms
+  r.legs = [-1, 1].map((sx) => { const hip = grp(body, [0.15 * sx * (round ? 1.2 : 1), 0.36, 0]); part(hip, G.cap(0.1, 0.16), L.fur, { pos: [0, -0.16, 0], line: lc, lw }); part(hip, G.sph(0.12, 12, 8), L.belly, { pos: [0, -0.29, 0.05], scale: [1, 0.65, 1.25], line: lc, lw }); return hip; });
+  r.arms = [-1, 1].map((sx) => { const sh = grp(body, [0.28 * sx * (round ? 1.25 : 1), 0.82, 0.04], [0, 0, 0.18 * sx]); part(sh, G.cap(0.075, 0.15), L.fur, { pos: [0, -0.13, 0], line: lc, lw }); part(sh, G.sph(0.09, 10, 8), L.belly, { pos: [0, -0.25, 0.01], line: lc, lw }); return sh; });
+  // tail
+  r.tail = [];
+  let parent = grp(body, [0, 0.42, -0.3]);
+  r.tailBase = parent;
+  const style = L.tail || 'tuft';
+  const radii = style === 'fluffy' ? [0.08, 0.12, 0.15, 0.17, 0.17, 0.14, 0.09] : style === 'plain' || style === 'striped' ? [0.065, 0.065, 0.065, 0.065, 0.065, 0.06, 0.055] : style === 'puff' ? [0.05, 0.05, 0.05, 0.18] : [0.07, 0.09, 0.115, 0.135, 0.14, 0.12, 0.075];
+  radii.forEach((rad, i) => {
+    const seg = grp(parent, [0, i === 0 ? 0 : 0.13, 0]);
+    const col = style === 'tuft' ? (i < 3 ? L.fur : L.dark) : style === 'fluffy' ? (i < 5 ? L.fur : L.dark) : style === 'striped' ? (i % 2 ? L.dark : L.fur) : style === 'plain' ? (L.spots && i > 4 ? L.dark : L.dark === L.line ? L.fur : L.dark) : L.fur;
+    part(seg, G.sph(rad, 10, 8), col, { pos: [0, 0.07, 0], scale: [1, 1.5, 0.8], line: lc, lw });
+    r.tail.push(seg); parent = seg;
+  });
+  if (style === 'tuft') part(r.tail[r.tail.length - 1], G.cone(0.06, 0.16, 8), L.dark, { pos: [0, 0.2, 0], line: lc, lw });
+  // head
+  const neck = r.neck = grp(body, [0, 0.98, 0.02]);
+  r.head = part(neck, G.sph(0.5, 20, 14), L.fur, { pos: [0, 0.32, 0], scale: round ? [1.16, 0.88, 0.98] : [1.12, 0.9, 0.95], line: lc, lw });
+  if (L.cheeks) for (const sx of [-1, 1]) for (const [y, a, s] of [[0.2, 0.35, 1], [0.08, 0.8, 0.8]]) part(neck, G.cone(0.12 * s, 0.24 * s, 8), L.fur, { pos: [0.52 * sx, y, 0.04], rot: [0, 0, -sx * (Math.PI / 2 + a)], line: lc, lw });
+  if (L.fluff) for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; part(neck, G.cone(0.1, 0.22, 6), L.fur, { pos: [Math.cos(a) * 0.53, 0.3 + Math.sin(a) * 0.4, -0.05], rot: [0, 0, a - Math.PI / 2], line: lc, lw: 0.0014 }); }
+  if (L.spots) { part(neck, G.sph(0.2, 12, 8), L.dark, { pos: [0.28, 0.52, 0.18], scale: [1.2, 0.8, 0.6] }); part(neck, G.sph(0.14, 12, 8), L.dark, { pos: [-0.3, 0.6, -0.1], scale: [1, 0.8, 0.8] }); }
+  if (L.stripes) for (const x of [-0.08, 0, 0.08]) part(neck, G.box(0.035, 0.16, 0.02, 0.01), L.dark, { pos: [x, 0.66, 0.36], rot: [-0.5, 0, 0], basic: true });
+  // ears
+  r.ears = [-1, 1].map((sx) => {
+    if (L.ears === 'dog') {
+      const base = grp(neck, [0.5 * sx, 0.45, 0], [0, 0, -0.25 * sx]);
+      part(base, G.sph(0.18, 12, 8), L.fur, { pos: [0, -0.2, 0], scale: [0.7, 1.4, 0.6], line: lc, lw });
+      for (let k = 0; k < 3; k++) part(base, G.sph(0.1, 8, 6), L.belly, { pos: [0.02 * sx, -0.1 - k * 0.14, 0.05], line: lc, lw: 0.0012 });
+      return base;
+    }
+    const base = grp(neck, [0.3 * sx, 0.62, -0.03], [0, 0, -0.28 * sx]);
+    if (L.ears === 'tuft') {
+      part(base, G.cone(0.17, 0.52, 12), L.fur, { pos: [0, 0.24, 0], line: lc, lw });
+      part(base, G.cone(0.1, 0.34, 10), L.belly, { pos: [0, 0.18, 0.07], scale: [1, 1, 0.5] });
+      const tip = grp(base, [0, 0.47, 0]);
+      part(tip, G.cap(0.022, 0.2), L.dark, { pos: [0, 0.1, 0], line: lc, lw: 0.0012 });
+      for (const t of [-1, 1]) part(tip, G.cap(0.018, 0.12), L.dark, { pos: [0.05 * t, 0.17, 0], rot: [0, 0, -0.75 * t], line: lc, lw: 0.0012 });
+    } else if (L.ears === 'round') {
+      part(base, G.sph(0.15, 12, 8), L.fur, { pos: [0, 0.1, 0], scale: [1, 1.05, 0.55], line: lc, lw });
+      part(base, G.sph(0.09, 10, 8), '#f4c8d8', { pos: [0, 0.1, 0.05], scale: [1, 1, 0.4] });
+    } else {
+      part(base, G.cone(0.17, 0.4, 12), L.spots && sx < 0 ? L.dark : L.fur, { pos: [0, 0.2, 0], line: lc, lw });
+      part(base, G.cone(0.09, 0.24, 10), '#f4c3d4', { pos: [0, 0.14, 0.08], scale: [1, 1, 0.5] });
+    }
+    return base;
+  });
+  // eyes
+  const E = L.eyes;
+  r.eyes = [-1, 1].map((sx) => {
+    const eg = grp(neck, [0.18 * sx, 0.3, 0.43], [0, 0.36 * sx, 0]);
+    if (E === 'round') {
+      part(eg, G.sph(0.11, 14, 10), '#ffffff', { scale: [1, 1, 0.5], line: L.line, lw: 0.0026 });
+      part(eg, G.sph(0.06, 12, 8), L.line, { pos: [0, 0, 0.04], scale: [1, 1, 0.5], basic: true });
+      part(eg, G.sph(0.02, 6, 5), '#ffffff', { pos: [0.02, 0.025, 0.07], basic: true });
+    } else if (E === 'dot') {
+      part(eg, G.sph(0.045, 10, 8), L.line, { scale: [1, 1.15, 0.6], basic: true });
+    } else {
+      part(eg, G.sph(0.1, 14, 10), L.line, { scale: [0.85, E === 'angry' ? 0.8 : 1.15, 0.5], basic: true });
+      part(eg, G.sph(0.03, 8, 6), '#ffffff', { pos: [0.025 * sx, 0.04, 0.05], basic: true });
+    }
+    return eg;
+  });
+  if (E === 'sleepy') for (const sx of [-1, 1]) part(neck, G.sph(0.115, 14, 10), L.fur, { pos: [0.18 * sx, 0.38, 0.41], rot: [0, 0.36 * sx, 0], scale: [0.95, 0.6, 0.55] });
+  if (E === 'angry') for (const sx of [-1, 1]) part(neck, G.box(0.18, 0.04, 0.03, 0.015), L.line, { pos: [0.17 * sx, 0.44, 0.45], rot: [0, 0.35 * sx, 0.45 * sx], basic: true });
+  // nose and mouth
+  if (L.dog) {
+    part(neck, G.sph(0.17, 14, 10), L.belly, { pos: [0, 0.15, 0.42], scale: [1.2, 0.8, 0.9], line: lc, lw });
+    part(neck, G.sph(0.055, 10, 8), '#2a2030', { pos: [0, 0.22, 0.58], scale: [1.3, 0.9, 0.8], basic: true });
+    part(neck, G.sph(0.06, 10, 8), '#f06a8a', { pos: [0.02, 0.03, 0.52], scale: [0.8, 1.2, 0.4], line: lc, lw: 0.0014 });
+    // glasses and the cat-ear headband (it's a dog in a cat costume)
+    for (const sx of [-1, 1]) part(neck, G.tor(0.11, 0.016, Math.PI * 2, 16), '#2a2030', { pos: [0.18 * sx, 0.32, 0.48], rot: [0, 0.3 * sx, 0], basic: true });
+    part(neck, G.box(0.1, 0.02, 0.02, 0.01), '#2a2030', { pos: [0, 0.34, 0.52], basic: true });
+    part(neck, G.tor(0.5, 0.03, Math.PI, 18), '#9b6fd0', { pos: [0, 0.4, 0], rot: [0, 0, 0], scale: [1.1, 1.1, 1], line: lc, lw: 0.0014 });
+    for (const sx of [-1, 1]) { const ce = grp(neck, [0.3 * sx, 0.78, 0], [0, 0, -0.3 * sx]); part(ce, G.cone(0.16, 0.36, 10), '#9b6fd0', { pos: [0, 0.16, 0], line: lc, lw }); part(ce, G.cone(0.09, 0.22, 8), '#f4c3d4', { pos: [0, 0.12, 0.07], scale: [1, 1, 0.4] }); }
+  } else {
+    part(neck, G.sph(0.045, 10, 8), L.line, { pos: [0, 0.2, 0.47], scale: [1.3, 0.8, 0.8], basic: true });
+    if (L.mouth === 'worry') part(neck, G.tor(0.05, 0.011, Math.PI, 10), L.line, { pos: [0, 0.1, 0.455], basic: true });
+    else if (L.mouth === 'x') { for (const s of [-1, 1]) part(neck, G.box(0.06, 0.012, 0.01, 0.005), L.line, { pos: [0, 0.13, 0.465], rot: [0, 0, s * 0.8], basic: true }); }
+    else for (const sx of [-1, 1]) part(neck, G.tor(0.048, 0.011, Math.PI, 10), L.line, { pos: [0.048 * sx, 0.14, 0.455], rot: [0, 0, Math.PI], basic: true });
+    for (const sx of [-1, 1]) part(neck, G.sph(0.06, 10, 8), PAL.coral, { pos: [0.33 * sx, 0.15, 0.37], rot: [0, 0.6 * sx, 0], scale: [1, 0.55, 0.3], basic: true });
+  }
+  // extras
+  if (L.extra === 'collar') { part(neck, G.tor(0.26, 0.035, Math.PI * 2, 20), L.line, { pos: [0, -0.02, 0], rot: [Math.PI / 2 - 0.1, 0, 0] }); part(neck, G.sph(0.055, 10, 8), PAL.gold, { pos: [0, -0.07, 0.27], scale: [1, 1.2, 0.5], line: lc, lw: 0.0016 }); }
+  if (L.extra === 'scarf') { part(neck, G.tor(0.25, 0.04, Math.PI * 2, 20), L.dark, { pos: [0, -0.02, 0], rot: [Math.PI / 2 - 0.1, 0, 0], line: lc, lw: 0.0016 }); part(neck, G.cone(0.14, 0.22, 3), L.dark, { pos: [0.06, -0.14, 0.24], rot: [Math.PI, 0, 0.3], scale: [1, 1, 0.4], line: lc, lw: 0.0016 }); }
+  if (L.extra === 'crown') {
+    const cr = grp(neck, [0, 0.78, 0.0]);
+    part(cr, G.cyl(0.17, 0.15, 0.1, 14), '#f5c84a', { line: lc, lw: 0.0016 });
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; part(cr, G.cone(0.04, 0.1, 6), '#f5c84a', { pos: [Math.sin(a) * 0.15, 0.09, Math.cos(a) * 0.15], line: lc, lw: 0.0014 }); }
+    part(cr, G.sph(0.03, 8, 6), '#f0849a', { pos: [0, 0.01, 0.16], basic: true });
+    // pearl necklace with a bow
+    for (let k = 0; k < 11; k++) { const a = -Math.PI * 0.85 + (k / 10) * Math.PI * 1.7; part(neck, G.sph(0.035, 8, 6), '#ffffff', { pos: [Math.sin(a) * 0.27, -0.04 - Math.cos(a) * 0.06, Math.cos(a) * 0.25], line: lc, lw: 0.0014 }); }
+    for (const sx of [-1, 1]) part(neck, G.sph(0.06, 10, 8), '#ffffff', { pos: [0.06 * sx, -0.1, 0.3], scale: [1.2, 0.8, 0.5], line: lc, lw: 0.0014 });
+  }
+  root.userData.cat = true;
+  return r;
+}
+
+// pose a cat rig from weights (walk, sit, use the box, tense, sleep)
+function poseCat(a, dt, t, o) {
+  const r = a.rig, w = a.wWalk, s = a.wSit, u = a.wUse, te = a.wTense, sl = a.wSleep;
+  if (w > 0.05) a.walkPhase += dt * (o.speed || 1) * 9.5;
+  const ph = a.walkPhase, sinP = Math.sin(ph);
+  const breathe = Math.sin(t * 2.2) * 0.012;
+  r.body.position.y = CAT_SCALE * (Math.abs(sinP) * 0.065 * w - 0.21 * s - 0.08 * te - 0.12 * sl - (o.sneak ? 0.1 : 0));
+  r.body.rotation.z = sinP * 0.06 * w + Math.sin(t * 9) * 0.04 * u + Math.sin(t * 40) * 0.08 * a.shake;
+  r.body.rotation.x = -0.06 * s + 0.04 * w + 0.25 * sl + (o.sneak ? 0.25 : 0);
+  r.body.rotation.y = a.spin;
+  const sq = o.squash || 1;
+  r.body.scale.set(CAT_SCALE * (1 - (sq - 1) * 0.5), CAT_SCALE * (sq + breathe) * (1 - 0.08 * te), CAT_SCALE);
+  r.legs[0].rotation.x = sinP * 0.75 * w - 1.35 * Math.max(s, sl);
+  r.legs[1].rotation.x = -sinP * 0.75 * w - 1.35 * Math.max(s, sl);
+  r.legs[0].rotation.z = -0.12 * s; r.legs[1].rotation.z = 0.12 * s;
+  const cheer = o.cheer || 0;
+  r.arms[0].rotation.x = -sinP * 0.6 * w + Math.sin(t * 1.6) * 0.05 * (1 - w) - 0.35 * s - 2.4 * cheer - 0.9 * sl;
+  r.arms[1].rotation.x = sinP * 0.6 * w + Math.sin(t * 1.6 + 1) * 0.05 * (1 - w) - 0.35 * s - 2.4 * cheer - 0.9 * sl;
+  r.neck.rotation.x = Math.sin(t * 1.3) * 0.04 * (1 - w) + sinP * 0.03 * w + 0.35 * sl + 0.1 * te;
+  r.neck.rotation.y = Math.sin(t * 0.55 + a.blinkAt) * 0.28 * (1 - w) * (1 - u) * (1 - sl);
+  r.neck.rotation.z = Math.sin(t * 0.8 + 1) * 0.06 * (1 - w) + Math.sin(t * 9) * 0.05 * u;
+  // tail: speed from V2's readiness tail period (fast = ready), droops when tense, high when eager
+  const period = o.tailPeriod || 2.4;
+  a.tailClock += dt * (Math.PI * 2 / period) * (1 + 0.6 * w);
+  const amp = 0.22 + 0.15 * w + 0.15 * u - 0.12 * s - 0.15 * sl;
+  r.tailBase.rotation.x = -0.75 - 0.75 * s + 0.4 * u + 0.9 * te - 0.35 * (o.eager || 0) + 0.6 * sl;
+  r.tailBase.rotation.y = 0.9 * Math.max(s, sl);
+  r.tail.forEach((seg, i) => { if (!i) return; seg.rotation.x = 0.12 - 0.16 * s - 0.05 * u + 0.1 * te; seg.rotation.z = Math.sin(a.tailClock - i * 0.6) * amp * (0.5 + i * 0.15); });
+  // ears: twitch now and then; flat back when tense
+  if (t > a.earAt) { a.earT = 0; a.earAt = t + rnd(3, 7); a.earSide = Math.random() < 0.5 ? 0 : 1; }
+  let tw = 0; if (a.earT >= 0) { a.earT += dt / 0.25; tw = a.earT < 1 ? Math.sin(a.earT * Math.PI) : 0; if (a.earT >= 1) a.earT = -1; }
+  const dog = r.look.dog;
+  r.ears.forEach((e, i) => { const sx = i ? 1 : -1; e.rotation.z = (dog ? -0.25 : -0.28) * sx - (a.earSide === i ? tw * 0.35 * sx : 0) - (0.25 * u + 0.9 * te) * sx; e.rotation.x = -0.15 * u - 0.4 * te; });
+  // blink; eyes shut while napping
+  if (t > a.blinkAt) { a.blinkT = 0; a.blinkAt = t + rnd(2.5, 5.5); }
+  let lid = 1; if (a.blinkT >= 0) { a.blinkT += dt / 0.16; lid = Math.abs(Math.cos(Math.min(a.blinkT, 1) * Math.PI)); if (a.blinkT >= 1) a.blinkT = -1; }
+  if (u > 0.5) lid = Math.min(lid, 0.3);
+  if (sl > 0.5) lid = 0.08;
+  r.eyes.forEach((e) => { e.scale.y = Math.max(0.08, lid); });
+}
+
+
+/* ================= the stage: a round pink floor pad and soft contact shadows ================= */
+const pad = grp(scene);
+part(pad, G.cyl(1.75, 1.75, 0.08, 48), PAL.floorB, { pos: [0, -0.04, 0], line: LINE, lw: 0.0016 });
+part(pad, G.cyl(1.45, 1.45, 0.01, 48), PAL.floorA, { pos: [0, 0.002, 0], basic: false });
+for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; part(pad, G.sph(0.06, 8, 6), PAL.cream, { pos: [Math.cos(a) * 1.6, 0.01, Math.sin(a) * 1.6], scale: [1, 0.35, 1] }); }
+const shadowMat = new THREE.MeshBasicMaterial({ color: '#5a3a6a', transparent: true, opacity: 0.16, depthWrite: false });
+function blob(r) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28), shadowMat); m.rotation.x = -Math.PI / 2; m.position.y = 0.012; scene.add(m); return m; }
+const kShadow = blob(0.3), aShadow = blob(0.36), pShadow = blob(0.42);
+
+/* ================= state ================= */
+const $ = (id) => document.getElementById(id);
+const copyOf = (o) => JSON.parse(JSON.stringify(o));
+const state = {
+  mode: 'kitten', grown: false, spin: false,
+  kPreset: 'Leek', kColors: copyOf(KITTEN_PRESETS.Leek),
+  pPreset: 'Blue shirt', pLook: copyOf(PERSON_PRESETS['Blue shirt']),
+  drop: { phase: 'hold', t: 0, from: new THREE.Vector3(), to: new THREE.Vector3() },
+};
+let kitten = null, person = null;
+function setKitten(C) {
+  const old = kitten;
+  kitten = Object.assign(kittenState(buildKitten(C)), old ? { hopT: old.hopT, wSit: old.wSit, wSitGoal: old.wSitGoal, tailClock: old.tailClock } : {});
+  if (old) { kitten.rig.root.position.copy(old.rig.root.position); kitten.rig.root.rotation.copy(old.rig.root.rotation); kitten.rig.root.scale.copy(old.rig.root.scale); scene.remove(old.rig.root); }
+  scene.add(kitten.rig.root);
+}
+function setPerson(P) {
+  if (person) scene.remove(person.rig.root);
+  person = personState(buildPerson(P));
+  scene.add(person.rig.root);
+  person.rig.root.visible = state.mode === 'person';
+}
+setKitten(state.kColors);
+setPerson(state.pLook);
+// a grown cat (Leek, unchanged from game3d.js) for a size check
+const adult = { rig: buildCat(LOOKS.leek), wWalk: 0, wSit: 0, wUse: 0, wTense: 0, wSleep: 0, walkPhase: 0, tailClock: 0, blinkAt: 2.2, blinkT: -1, earAt: 4, earT: -1, spin: 0, shake: 0 };
+adult.rig.root.position.set(0.72, 0, -0.05); adult.rig.root.rotation.y = -0.45;
+scene.add(adult.rig.root);
+
+/* ================= drop-off: bend down, set the kitten on the floor, straighten up, wave ================= */
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+function handsMid(out) { person.rig.arms[0].hand.getWorldPosition(_a); person.rig.arms[1].hand.getWorldPosition(_b); return out.copy(_a).add(_b).multiplyScalar(0.5); }
+// Next to a person the kitten is drawn at 70%, the way game3d.js shrinks a client's cat to 62% when it's held.
+const HELD_SCALE = 0.7;
+const HOLD_OFFSET = new THREE.Vector3(0, -0.15, 0.06); // kitten root relative to the person's hands
+function startDrop() { state.drop.phase = 'drop'; state.drop.t = 0; $('drop').textContent = 'Dropping off…'; $('drop').disabled = true; }
+function resetDrop() { state.drop.phase = 'hold'; state.drop.t = 0; kitten.wSitGoal = 1; $('drop').textContent = 'Drop off'; $('drop').disabled = false; }
+function posePerson(dt, t) {
+  const p = person.rig, d = state.drop;
+  if (d.phase !== 'hold' && d.phase !== 'done') d.t += dt;
+  const T = d.t;
+  let bend = 0, armA = ARM.cradle, armB = ARM.cradle, w = 0, wave = 0;
+  if (d.phase === 'hold') { /* cradling */ }
+  else if (d.phase === 'drop') {
+    if (T < 1.0) { bend = smooth(T / 1.0) * 0.62; armB = ARM.reach; w = smooth(T / 1.0); }
+    else if (T < 1.8) { bend = 0.62 * (1 - smooth((T - 1.0) / 0.8)); armA = ARM.reach; armB = ARM.down; w = smooth((T - 1.0) / 0.8); }
+    else if (T < 3.8) { armA = ARM.down; armB = ARM.down; w = 1; wave = Math.min(1, (T - 1.8) / 0.3) * Math.min(1, (3.8 - T) / 0.3); }
+    else { d.phase = 'done'; $('drop').textContent = 'Pick up again'; $('drop').disabled = false; }
+  }
+  if (d.phase === 'done') { armA = ARM.down; armB = ARM.down; w = 1; }
+  p.upper.rotation.x = bend + Math.sin(t * 1.4) * 0.015;
+  p.body.position.y = -bend * 0.12;
+  p.legs.forEach((l, i) => { l.rotation.x = bend * 0.25; });
+  p.arms.forEach((arm) => setArm(arm, armA, armB, w));
+  if (wave > 0) { const r = p.arms[1]; const W = ARM.wave(); const k = smooth(wave);
+    r.sh.rotation.set(mix(r.sh.rotation.x, W.sh[0], k), 0, mix(r.sh.rotation.z, W.sh[2], k));
+    r.el.rotation.set(mix(r.el.rotation.x, 0, k), 0, mix(r.el.rotation.z, W.el[2] + Math.sin(t * 12) * 0.35, k)); }
+  p.head.rotation.x = -bend * 0.35 + 0.05;
+  p.head.rotation.z = Math.sin(t * 0.8) * 0.04 + (wave > 0 ? Math.sin(t * 6) * 0.05 : 0);
+  // blink by squashing the eye dots (children 1..): keep it simple, eyes are basic spheres in the head
+  if (t > person.blinkAt) { person.blinkT = 0; person.blinkAt = t + rnd(2.5, 5); }
+  let lid = 1; if (person.blinkT >= 0) { person.blinkT += dt / 0.15; lid = Math.abs(Math.cos(Math.min(person.blinkT, 1) * Math.PI)); if (person.blinkT >= 1) person.blinkT = -1; }
+  if (!p.eyeDots) p.eyeDots = p.head.children.filter((m) => m.geometry === G.sph(0.034, 8, 6));
+  p.eyeDots.forEach((m) => { m.scale.y = 1.2 * Math.max(0.1, lid); });
+  person.rig.root.updateMatrixWorld(true);
+  // where the kitten is
+  const kr = kitten.rig.root;
+  if (d.phase === 'hold' || (d.phase === 'drop' && T < 1.0)) {
+    handsMid(kr.position).add(HOLD_OFFSET); kitten.wSitGoal = 1;
+    if (d.phase === 'drop' && T + dt >= 1.0) { d.from.copy(kr.position); d.to.set(kr.position.x, 0, kr.position.z + 0.38); }
+  } else if (d.phase === 'drop' && T < 1.35) {
+    const u = smooth((T - 1.0) / 0.35);
+    kr.position.lerpVectors(d.from, d.to, u); kr.position.y += Math.sin(u * Math.PI) * 0.08; kitten.wSitGoal = 1 - u;
+    if (T + dt >= 1.35) kitten.hopT = 0; // a happy hop on landing
+  } else { kr.position.copy(d.to); kitten.wSitGoal = 0; }
+  kr.rotation.y = 0;
+}
+
+/* ================= modes and placement ================= */
+function place() {
+  const kr = kitten.rig.root;
+  person.rig.root.visible = state.mode === 'person';
+  adult.rig.root.visible = state.mode === 'kitten' && state.grown;
+  pShadow.visible = state.mode === 'person';
+  aShadow.visible = adult.rig.root.visible;
+  kr.scale.setScalar(state.mode === 'person' ? HELD_SCALE : 1);
+  if (state.mode === 'kitten') { kr.position.set(state.grown ? -0.55 : 0, 0, 0); kr.rotation.y = state.grown ? 0.3 : 0; kitten.wSitGoal = 0; }
+  else { person.rig.root.position.set(0, 0, -0.25); resetDrop(); }
+  view.fitAgain = true;
+}
+
+/* ================= camera: drag to orbit, pinch or scroll to zoom ================= */
+const view = { yaw: 0.45, pitch: 0.28, d: 5, zoom: 1, yawGoal: 0.45, pitchGoal: 0.28, zoomGoal: 1, target: new THREE.Vector3(0, 0.5, 0), targetGoal: new THREE.Vector3(0, 0.5, 0), fitAgain: true, dFit: 5 };
+const FRAMES = { kitten: { w: 1.6, h: 1.55, y: 0.5, x: 0 }, grown: { w: 2.7, h: 1.8, y: 0.72, x: 0.08 }, person: { w: 2.3, h: 2.6, y: 1.12, x: 0 } };
+let insetTop = 0, insetBottom = 0;
+function fit() {
+  const f = state.mode === 'person' ? FRAMES.person : state.grown ? FRAMES.grown : FRAMES.kitten;
+  const W = canvas.clientWidth, H = canvas.clientHeight, use = Math.max(0.35, (H - insetTop - insetBottom) / H);
+  const tv = Math.tan(THREE.MathUtils.degToRad(15));
+  view.dFit = Math.max((f.h / 2) / (tv * use), (f.w / 2) / (tv * (W / H)));
+  view.targetGoal.set(f.x, f.y, 0);
+}
+let drag = null; const pointers = new Map(); let pinch0 = 0, zoom0 = 1;
+const hideHint = () => $('hint').classList.add('gone');
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, at: performance.now(), moved: false };
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = view.zoomGoal; drag = null; }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) view.zoomGoal = clamp(zoom0 * pinch0 / d, 0.45, 2.2); hideHint(); return; }
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
+  const s = 5 / Math.max(320, Math.min(canvas.clientWidth, 900));
+  view.yawGoal -= dx * s; view.pitchGoal = clamp(view.pitchGoal + dy * s * 0.7, -0.05, 1.25);
+  if (drag.moved) { hideHint(); if (state.spin) toggleSpin(false); }
+});
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const endPointer = (e) => {
+  const was = drag; pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = 0;
+  if (was && !was.moved && performance.now() - was.at < 400 && e.type === 'pointerup') {
+    const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const onFloor = state.mode === 'kitten' || state.drop.phase === 'done';
+    if (onFloor && kitten.hopT < 0 && raycaster.intersectObject(kitten.rig.root, true).length) kitten.hopT = 0;
+  }
+  if (pointers.size === 0) drag = null;
+};
+canvas.addEventListener('pointerup', endPointer); canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); view.zoomGoal = clamp(view.zoomGoal * Math.exp(e.deltaY * 0.0012), 0.45, 2.2); hideHint(); }, { passive: false });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft') view.yawGoal += 0.2; else if (e.key === 'ArrowRight') view.yawGoal -= 0.2;
+  else if (e.key === 'ArrowUp') view.pitchGoal = clamp(view.pitchGoal + 0.1, -0.05, 1.25); else if (e.key === 'ArrowDown') view.pitchGoal = clamp(view.pitchGoal - 0.1, -0.05, 1.25);
+  else return;
+  hideHint();
+});
+
+/* ================= controls: mode, swatches, buttons, color editor ================= */
+function swatchFill(key, o) {
+  if (state.mode === 'kitten') return `linear-gradient(135deg, ${o.fur} 0 58%, ${o.marks} 58% 100%)`;
+  return `conic-gradient(${o.hair} 0 120deg, ${o.skin} 120deg 240deg, ${o.cardigan || o.top} 240deg 360deg)`;
+}
+function renderSwatches() {
+  const presets = state.mode === 'kitten' ? KITTEN_PRESETS : PERSON_PRESETS, cur = state.mode === 'kitten' ? state.kPreset : state.pPreset;
+  $('swatches').innerHTML = Object.entries(presets).map(([name, o]) =>
+    `<button type="button" class="sw" data-name="${name}" aria-pressed="${name === cur}"><i style="background:${swatchFill(name, o)}"></i>${name}</button>`).join('');
+}
+$('swatches').addEventListener('click', (e) => {
+  const b = e.target.closest('.sw'); if (!b) return;
+  const name = b.dataset.name;
+  if (state.mode === 'kitten') { state.kPreset = name; state.kColors = copyOf(KITTEN_PRESETS[name]); setKitten(state.kColors); }
+  else { state.pPreset = name; state.pLook = copyOf(PERSON_PRESETS[name]); setPerson(state.pLook); }
+  renderSwatches(); renderEditor();
+});
+function codeText() {
+  const o = state.mode === 'kitten' ? state.kColors : state.pLook, name = state.mode === 'kitten' ? 'KITTEN_COLORS' : 'PERSON_LOOK';
+  const body = Object.entries(o).map(([k, v]) => `  ${k}: ${v === null ? 'null' : `'${v}'`},`).join('\n');
+  return `// ${state.mode === 'kitten' ? state.kPreset + ' kitten' : state.pPreset + ' person'}\nconst ${name} = {\n${body}\n};`;
+}
+function renderEditor() {
+  const kit = state.mode === 'kitten', o = kit ? state.kColors : state.pLook, slots = kit ? KITTEN_SLOTS : PERSON_SLOTS;
+  $('editTitle').textContent = kit ? `Kitten colors · ${state.kPreset}` : `Person colors · ${state.pPreset}`;
+  $('slots').innerHTML = slots.filter(([k]) => o[k]).map(([k, label]) =>
+    `<label class="slot" for="c-${k}"><input type="color" id="c-${k}" data-k="${k}" value="${o[k]}"><span>${label}<small>${o[k]}</small></span></label>`).join('');
+  $('code').textContent = codeText();
+  $('copied').textContent = '';
+}
+let rebuildQueued = false;
+$('slots').addEventListener('input', (e) => {
+  const k = e.target.dataset.k; if (!k) return;
+  const o = state.mode === 'kitten' ? state.kColors : state.pLook; o[k] = e.target.value;
+  e.target.nextElementSibling.querySelector('small').textContent = e.target.value;
+  $('code').textContent = codeText();
+  if (!rebuildQueued) { rebuildQueued = true; requestAnimationFrame(() => { rebuildQueued = false; if (state.mode === 'kitten') setKitten(state.kColors); else setPerson(state.pLook); }); }
+});
+$('copy').addEventListener('click', () => {
+  const txt = codeText();
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents($('code')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copied').textContent = 'Selected. Copy it with your keyboard or the menu.'; };
+  try { navigator.clipboard.writeText(txt).then(() => { $('copied').textContent = 'Copied'; }, fallback); } catch { fallback(); }
+});
+$('resetColors').addEventListener('click', () => {
+  if (state.mode === 'kitten') { state.kColors = copyOf(KITTEN_PRESETS[state.kPreset]); setKitten(state.kColors); }
+  else { state.pLook = copyOf(PERSON_PRESETS[state.pPreset]); setPerson(state.pLook); }
+  renderEditor();
+});
+$('editBtn').addEventListener('click', () => { const open = $('edit').hidden; $('edit').hidden = !open; $('editBtn').setAttribute('aria-expanded', String(open)); layoutInsets(); });
+function toggleSpin(on) { state.spin = on; $('spin').setAttribute('aria-pressed', String(on)); }
+$('spin').addEventListener('click', () => toggleSpin(!state.spin));
+$('grown').addEventListener('click', () => { state.grown = !state.grown; $('grown').setAttribute('aria-pressed', String(state.grown)); place(); });
+$('drop').addEventListener('click', () => { if (state.drop.phase === 'done') resetDrop(); else if (state.drop.phase === 'hold') startDrop(); });
+function setMode(m) {
+  state.mode = m;
+  $('mKitten').setAttribute('aria-pressed', String(m === 'kitten')); $('mPerson').setAttribute('aria-pressed', String(m === 'person'));
+  $('title').textContent = m === 'kitten' ? 'Kitten' : 'Drop-off person';
+  $('grown').hidden = m !== 'kitten'; $('drop').hidden = m !== 'person';
+  $('hint').textContent = m === 'kitten' ? 'Drag to turn · pinch or scroll to zoom · tap the kitten' : 'Drag to turn · press Drop off to watch the hand-off';
+  $('hint').classList.remove('gone');
+  canvas.setAttribute('aria-label', m === 'kitten' ? 'A 3D kitten in the Chat le Tub style. Drag to turn it around.' : 'A 3D person holding the kitten, ready to drop it off. Drag to turn around.');
+  renderSwatches(); renderEditor(); place(); layoutInsets();
+}
+$('mKitten').addEventListener('click', () => setMode('kitten'));
+$('mPerson').addEventListener('click', () => setMode('person'));
+
+/* ================= resize and loop ================= */
+function layoutInsets() {
+  const dockTop = document.querySelector('.dock').getBoundingClientRect().top; // includes the color editor when it's open
+  insetBottom = Math.max(0, canvas.clientHeight - dockTop) + 8;
+  insetTop = document.querySelector('.top').getBoundingClientRect().bottom + 8;
+  $('hint').style.bottom = `${insetBottom + 8}px`;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  // shift the picture up so the model sits in the clear space between the header and the dock
+  camera.setViewOffset(W, H, 0, (insetBottom - insetTop) / 2, W, H);
+  fit();
+}
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+  layoutInsets();
+}
+window.addEventListener('resize', resize);
+renderSwatches(); renderEditor(); place(); resize();
+if (document.fonts) document.fonts.ready.then(layoutInsets);
+
+let last = performance.now() / 1000;
+const _off = new THREE.Vector3();
+function loop(ms) {
+  const t = ms / 1000, dt = Math.min(0.05, Math.max(0, t - last)); last = t;
+  if (view.fitAgain) { view.fitAgain = false; fit(); }
+  if (state.spin) view.yawGoal += dt * 0.6;
+  if (state.mode === 'person') posePerson(dt, t);
+  poseKitten(kitten, dt, t);
+  if (adult.rig.root.visible) poseCat(adult, dt, t, { tailPeriod: 2.4 });
+  kShadow.position.set(kitten.rig.root.position.x, 0.012, kitten.rig.root.position.z);
+  kShadow.visible = kitten.rig.root.position.y < 0.2; kShadow.scale.setScalar(kitten.rig.root.scale.x);
+  aShadow.position.set(adult.rig.root.position.x, 0.012, adult.rig.root.position.z);
+  pShadow.position.set(person.rig.root.position.x, 0.012, person.rig.root.position.z);
+  view.yaw = damp(view.yaw, view.yawGoal, 10, dt);
+  view.pitch = damp(view.pitch, view.pitchGoal, 10, dt);
+  view.zoom = damp(view.zoom, view.zoomGoal, 10, dt);
+  view.d = damp(view.d, view.dFit * view.zoom, 6, dt);
+  view.target.lerp(view.targetGoal, 1 - Math.exp(-6 * dt));
+  _off.set(Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch)).multiplyScalar(view.d);
+  camera.position.copy(view.target).add(_off);
+  camera.lookAt(view.target);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+view.d = view.dFit; requestAnimationFrame(loop);
+// for testing: window.__kit lets a headless check set modes and timing
+window.__kit = { state, setMode, startDrop, get kitten() { return kitten; }, view };
+</script>

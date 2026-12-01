@@ -1304,7 +1304,14 @@ document.addEventListener('click', (e) => {
   const id = b.dataset.id || (b.classList.contains('portrait') && typeof selCat !== 'undefined' ? selCat : null); if (!id) return;
   if (b.dataset.act === 'camlock' && typeof camLock !== 'undefined' && camLock === id) return; // turning Follow off
   if (skipRoom === id) skipRoom = null;
-  setTimeout(() => { const a = agents.get(id); if (a && (a.inside || (a.w && a.w.onBox))) openCatRoom(id); }, 0);
+  setTimeout(() => {
+    const a = agents.get(id);
+    if (a && (a.inside || (a.w && a.w.onBox))) openCatRoom(id);
+    else if (a && view.mode === 'room') { // a cat outside: leave the room and go to it (Phill)
+      if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat;
+      autoRoom = null; setView('map');
+    }
+  }, 0);
 }, true);
 
 const viewBtn = document.createElement('button');

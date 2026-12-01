@@ -37,3 +37,20 @@ html.g3d .viewbtn { position: absolute; right: 10px; bottom: 10px; z-index: 5; m
 html.g3d .viewbtn:active { transform: translateY(3px); box-shadow: none; }
 html.g3d .tag3d { position: absolute; left: 10px; bottom: 10px; z-index: 5; pointer-events: none; padding: 4px 10px; border-radius: 999px;
   font: 600 11px/1.2 'Fredoka', system-ui, sans-serif; color: #3c2448; background: rgba(255,250,243,.85); }
+
+/* ===== 3D-v1 (Phill 2026-12-01): the 3D academy fills the whole screen; the panels sit on top of it, solid ===== */
+/* (html.demo = every layout except the book / tabletop hinge postures, which keep the academy in its own box) */
+/* .yardwrap stays in the layout as an empty "window": game3d.js frames the academy inside it (the hole). */
+html.g3d.demo body { background: #cfe3f5 !important; }
+html.g3d.demo .paperbg { display: none !important; }
+html.g3d.demo .app, html.g3d.demo .game, html.g3d.demo .stage { background: none !important; box-shadow: none !important; }
+html.g3d.demo .yardwrap { container-type: normal !important; overflow: visible !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html.g3d.demo .yardwrap::before, html.g3d.demo .yardwrap::after, html.g3d.demo .stage::before, html.g3d.demo .stage::after { display: none !important; }
+html.g3d.demo .yard { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; z-index: 0 !important; border-radius: 0 !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; }
+/* everything else floats above the scene */
+html.g3d.demo .side > *, html.g3d.demo .hud, html.g3d.demo .tabs, html.g3d.demo .catpane, html.g3d.demo .stage > :not(.yardwrap) { position: relative; z-index: 3; }
+html.g3d.demo .side > .sheetback { position: fixed; z-index: 440; }
+/* the hole: the open middle of the screen; the View button, alerts and the follow tag sit in it */
+html.g3d.demo .hole3d { position: absolute; z-index: 4; pointer-events: none; }
+html.g3d.demo .hole3d > * { pointer-events: auto; }
+html.g3d.demo .hole3d > #alerts { pointer-events: none; top: auto; bottom: 8px; }

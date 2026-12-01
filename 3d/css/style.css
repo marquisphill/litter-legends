@@ -1,3 +1,4 @@
+/* 3D-v1 (Phill 2026-12-01): screens with a mouse use the phone/fold layout ("desktop like the fold"); the desktop-only queries now need (hover:none), so touch tablets and hinge postures keep their V2 layouts */
 /* VOICE: dreamy, soft, playful — a pastel paper diorama with glitchy 8-bit cats.
    IDEA: the academy is cut from layered paper; the cats are pixel sprites with an RGB-split glow.
    PICTURE: the floor plan as a paper sheet; drifting paper "cloud" cut-outs behind it.
@@ -347,7 +348,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .vol input{width:min(240px,55%);accent-color:var(--blue3);min-height:32px}
 
 /* ===== PHONES ===== */
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover){
   body{font-size:14px}
   /* phone layout: stats on top, the academy (drawn bigger, swipe around it), tabs + icon buttons in one row, then the active panel */
   .game{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto minmax(0,1fr);
@@ -720,7 +721,7 @@ button.ghost{background:transparent;box-shadow:none;text-decoration:underline;pa
 .iconbtn.resetbtn{color:var(--soft);font-size:17px}
 .iconbtn.resetbtn.armed,.resetlink.armed{background:var(--coral);color:#fff;box-shadow:0 3px 0 #d0657c}
 .resetlink{display:none}
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover){
   .hudrow.icons .resetbtn{display:none}
   .resetlink{display:block;margin:14px auto 0;min-height:38px;padding:4px 16px;border-radius:999px;background:transparent;box-shadow:none;border:1.5px solid #f3c4cf;color:#c2456a;font:800 13px Nunito,sans-serif}
 }
@@ -812,7 +813,7 @@ body.tutup .floatlabel{visibility:hidden} /* pop-up numbers would float over the
 @media (max-width:359px){.tutcard{font-size:14px;padding:12px 12px 10px}.tuttitle{font-size:17px}.tutfoot button{padding:0 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.tutspot,.tutcard{animation:none;transition:none}}
 /* phones: a slightly smaller ribbon so the academy keeps its room */
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){.hstar{width:22px;height:21px}.stat.stars{padding:4px 10px}}
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover){.hstar{width:22px;height:21px}.stat.stars{padding:4px 10px}}
 @media (max-width:359px){.hstar{width:17px;height:16px}.stat.stars{padding:4px 6px}}
 /* a narrow stats box (e.g. 1024×700, cover screens): the ribbon says "grads" and its stars shrink to fit */
 #stars{container-type:inline-size}
@@ -990,7 +991,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .tabs .ne{font-style:normal;font-size:20px;line-height:1.1}
 .tabs .badge{position:absolute;top:2px;right:6px;min-width:18px;height:18px;border-radius:9px;background:var(--coral);color:#fff;font:700 12px Fredoka,Nunito,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 0 2px #fff}
 .tabs .badge[hidden]{display:none}
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover){
   /* V2 phones: the nav sits at the bottom of the screen, like the demo */
   .game{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:'stats stats' 'yard yard' 'pane pane' 'tabs icons'}
   .yardwrap{height:clamp(160px,calc(100dvh - 548px),44dvh)}
@@ -1122,7 +1123,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 }
 .stackmain .v2card .portrait .walker{height:min(92cqh,calc(100cqw * 64 / 56));bottom:4%}
 /* Desktop (Phill 2026-11-29): the profile fills its card: picture takes the left half and the spare height, bigger name and stats on the right, buttons in a row under them */
-@media (min-width:1001px){
+@media (min-width:1001px) and (hover:none){
   .v2card .cchead{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto auto auto auto auto 1fr;
     grid-template-areas:'pic .' 'pic name' 'pic pers' 'pic line' 'pic dd' 'pic tags' 'pic .';column-gap:14px;row-gap:6px;align-items:start;flex:1 1 0;min-height:min-content}
   .v2card .portrait{width:100%;height:100%;min-height:120px;max-height:none;align-self:stretch}
@@ -1135,14 +1136,14 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
   .v2card .ptags{flex-wrap:wrap;gap:6px;justify-content:flex-start}
   .v2card .ptags button{font-size:clamp(12px,1.6vh,16px);padding:4px 10px}
 }
-@media (min-width:1001px){.v2card .portrait{min-height:0}}
-@media (min-width:1001px) and (max-height:860px){
+@media (min-width:1001px) and (hover:none){.v2card .portrait{min-height:0}}
+@media (min-width:1001px) and (max-height:860px) and (hover:none){
   .v2card .cchead{grid-template-rows:1fr auto auto auto auto 1fr;grid-template-areas:'pic .' 'pic name' 'pic pers' 'pic line' 'pic tags' 'pic .';row-gap:4px}
   .v2card #dd{grid-area:pic;align-self:end;justify-self:end;margin:0 6px 6px 0}
   .v2card .ddn{font-size:24px}.v2card .ddl{font-size:10px}
 }
-@media (min-width:1001px) and (max-height:760px){.v2card .pname{font-size:20px}.v2card .ccline{font-size:14px}.v2card .ccpers{font-size:12px}.v2card .ptags button{font-size:12px;padding:2px 8px}.v2card .cchead{row-gap:2px}}
-@media (min-width:1001px) and (max-height:760px){.v2card .cchead{grid-template-rows:1fr auto auto auto 1fr auto;grid-template-areas:'pic .' 'pic name' 'pic pers' 'pic line' 'pic .' 'tags tags'}.v2card .ptags{flex-wrap:nowrap}}
+@media (min-width:1001px) and (max-height:760px) and (hover:none){.v2card .pname{font-size:20px}.v2card .ccline{font-size:14px}.v2card .ccpers{font-size:12px}.v2card .ptags button{font-size:12px;padding:2px 8px}.v2card .cchead{row-gap:2px}}
+@media (min-width:1001px) and (max-height:760px) and (hover:none){.v2card .cchead{grid-template-rows:1fr auto auto auto 1fr auto;grid-template-areas:'pic .' 'pic name' 'pic pers' 'pic line' 'pic .' 'tags tags'}.v2card .ptags{flex-wrap:nowrap}}
 /* ears tuck behind the head when they turn: the head's outline across the ear base shows only while they're turned (Phill 2026-11-29) */
 .rigc .earpatch{opacity:0;transition:opacity .2s}
 .walker.tense .rigc .earpatch,.walker.eager .rigc .earpatch{opacity:1}
@@ -1197,17 +1198,17 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 @keyframes upsflash{0%{box-shadow:0 0 0 0 var(--gold),var(--sh)}30%{box-shadow:0 0 0 6px var(--gold),var(--sh)}100%{box-shadow:0 0 0 0 transparent,var(--sh)}}
 
 /* ---- phones and portrait tablets ---- */
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){html.demo .app{padding:8px}html.demo .game{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover),(min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){html.demo .app{padding:8px}html.demo .game{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr) auto!important;
     grid-template-areas:'stats' 'yard' 'pane' 'tabs'!important;gap:8px}html.demo .side{display:contents!important}html.demo .hud{display:grid!important;grid-area:stats;gap:6px;padding:6px 8px;background:var(--paper);border-radius:18px;box-shadow:var(--sh)}html.demo .hud h1{display:none}html.demo .hud .hudrow:not(.icons){grid-area:auto;background:none;box-shadow:none;padding:0}html.demo .ribbonrow .hudrow.icons{grid-area:auto}html.demo .ribbonrow .hudrow.icons .iconbtn{min-width:32px;min-height:32px;padding:2px 6px}html.demo .stage{grid-area:yard}html.demo .yardwrap{height:clamp(170px,calc(100dvh - 520px),48dvh)}html.demo .side>.tabs{grid-area:tabs;display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}html.demo .side>.tabs button{min-height:52px}html.demo .side>.pane{display:none}html.demo .side>.catpane{display:flex!important;flex-direction:column;grid-area:pane;min-height:0;background:var(--paper);border-radius:20px;box-shadow:var(--sh);padding:8px}html.demo .catpane #catdetail{display:flex;flex-direction:column;min-height:0;flex:1}html.demo .demomain{flex:1;min-height:0;display:flex;flex-direction:column}html.demo .demomain .swipe{flex:1;min-height:0}html.demo .side[data-tab=ups]>.sheetback{display:block;position:fixed;inset:0;z-index:440;background:rgba(28,42,64,.45)}html.demo .side[data-tab=ups]>[data-p=ups]{display:block!important;position:fixed;z-index:445;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,520px);max-height:82dvh;overflow-y:auto;
     background:var(--paper);border-radius:22px 22px 0 0;padding:12px 14px max(14px,env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(28,42,64,.25);animation:sheetin .28s cubic-bezier(.2,.9,.3,1);margin:0}html.demo .side[data-tab=ups]>[data-p=ups] .sh-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}html.demo .side[data-tab=ups] #ups{display:grid;box-shadow:none}html.demo .side[data-tab=ups]>[data-p=ups] .howto{display:block;font-size:13px;color:var(--soft);margin:10px 2px 0}html.demo .side[data-tab=catlist] [data-t=catlist],html.demo .side[data-tab=door] [data-t=door],html.demo .side[data-tab=ups] [data-t=ups]{background:linear-gradient(#fff3c4,#ffd23f);box-shadow:inset 0 0 0 2px var(--gold),0 3px 0 var(--gold)}html.demo .side[data-tab=cats] .tabs button:not(.chattab){background:linear-gradient(#fff,#f5faff)}html.demo .stackchat{display:none}
 }
 /* ---- desktops ---- */
-@media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000){html.demo .side{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:'hud' 'tabs' 'cats' 'ups';gap:10px;overflow:hidden}html.demo .hud{grid-area:hud;padding:8px 10px;gap:6px}html.demo .hud h1{display:none}html.demo .side>.tabs{grid-area:tabs;display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}html.demo .side>.tabs button{min-height:54px;padding:3px 2px;border-radius:14px;background:linear-gradient(#fff,#f5faff);box-shadow:inset 0 0 0 2px #d7e7f6,0 3px 0 #b7c9de;font:600 13px Fredoka,Nunito,sans-serif;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative}html.demo .side>.tabs button .ne{font-size:20px;font-style:normal}html.demo .side[data-tab=catlist] [data-t=catlist],html.demo .side[data-tab=door] [data-t=door]{background:linear-gradient(#fff3c4,#ffd23f);box-shadow:inset 0 0 0 2px var(--gold),0 3px 0 var(--gold)}html.demo .side>.pane[data-p=door]{display:none}html.demo .side>.catpane{grid-area:cats;min-height:0;display:flex;flex-direction:column;padding:10px}html.demo .catpane #catdetail{display:flex;flex-direction:column;min-height:0;flex:1}html.demo .demomain{flex:1;min-height:0;display:flex;flex-direction:column}html.demo .demomain .swipe{flex:1;min-height:0}html.demo .catpane .chips,html.demo .catpane .swipenav{display:none}html.demo .side>.pane[data-p=ups]{grid-area:ups;display:block;background:var(--paper);border-radius:20px;box-shadow:var(--stack),var(--sh);padding:8px 10px}html.demo .side>.pane[data-p=ups] #ups{box-shadow:none;background:none;padding:0}html.demo .side>.pane[data-p=ups] .howto{display:block;font-size:13px;line-height:1.35;color:var(--soft);margin:6px 2px 0}html.demo .side>.pane[data-p=ups] .resetlink{display:none}html.demo .side[data-tab=door]>[data-p=door],html.demo .side[data-tab=catlist]>[data-p=catlist]{top:50%;bottom:auto;transform:translate(-50%,-50%);border-radius:22px;max-height:86dvh;animation:none}html.demo #chatsheet{padding:6vh 10px}html.demo .stage{min-width:0}
+@media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5) and (hover:none),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:none){html.demo .side{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:'hud' 'tabs' 'cats' 'ups';gap:10px;overflow:hidden}html.demo .hud{grid-area:hud;padding:8px 10px;gap:6px}html.demo .hud h1{display:none}html.demo .side>.tabs{grid-area:tabs;display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px}html.demo .side>.tabs button{min-height:54px;padding:3px 2px;border-radius:14px;background:linear-gradient(#fff,#f5faff);box-shadow:inset 0 0 0 2px #d7e7f6,0 3px 0 #b7c9de;font:600 13px Fredoka,Nunito,sans-serif;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative}html.demo .side>.tabs button .ne{font-size:20px;font-style:normal}html.demo .side[data-tab=catlist] [data-t=catlist],html.demo .side[data-tab=door] [data-t=door]{background:linear-gradient(#fff3c4,#ffd23f);box-shadow:inset 0 0 0 2px var(--gold),0 3px 0 var(--gold)}html.demo .side>.pane[data-p=door]{display:none}html.demo .side>.catpane{grid-area:cats;min-height:0;display:flex;flex-direction:column;padding:10px}html.demo .catpane #catdetail{display:flex;flex-direction:column;min-height:0;flex:1}html.demo .demomain{flex:1;min-height:0;display:flex;flex-direction:column}html.demo .demomain .swipe{flex:1;min-height:0}html.demo .catpane .chips,html.demo .catpane .swipenav{display:none}html.demo .side>.pane[data-p=ups]{grid-area:ups;display:block;background:var(--paper);border-radius:20px;box-shadow:var(--stack),var(--sh);padding:8px 10px}html.demo .side>.pane[data-p=ups] #ups{box-shadow:none;background:none;padding:0}html.demo .side>.pane[data-p=ups] .howto{display:block;font-size:13px;line-height:1.35;color:var(--soft);margin:6px 2px 0}html.demo .side>.pane[data-p=ups] .resetlink{display:none}html.demo .side[data-tab=door]>[data-p=door],html.demo .side[data-tab=catlist]>[data-p=catlist]{top:50%;bottom:auto;transform:translate(-50%,-50%);border-radius:22px;max-height:86dvh;animation:none}html.demo #chatsheet{padding:6vh 10px}html.demo .stage{min-width:0}
 }
-@media (min-width:700px) and (min-height:540px) and (max-height:760px) and (min-aspect-ratio:7/5){.side>.pane[data-p=ups] .howto{display:none}}
+@media (min-width:700px) and (min-height:540px) and (max-height:760px) and (min-aspect-ratio:7/5) and (hover:none){.side>.pane[data-p=ups] .howto{display:none}}
 .ribbonrow .stat.stars{container-type:inline-size}
 @container (max-width:260px){.snext .lw{display:none}.snext .sw{display:inline}}
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){html.demo .yardwrap{height:clamp(140px,calc(100dvh - 570px),44dvh)}html.demo .contract{min-height:46px;padding:4px 10px;margin-bottom:6px}html.demo .contract .av{width:36px;height:36px}html.demo .contract .t b{font-size:15px}html.demo .contract .t span{font-size:12.5px}html.demo .contract .medal{font-size:24px}
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover),(min-width:700px) and (max-width:1100px) and (max-aspect-ratio:3/4) and (min-height:540px){html.demo .yardwrap{height:clamp(140px,calc(100dvh - 570px),44dvh)}html.demo .contract{min-height:46px;padding:4px 10px;margin-bottom:6px}html.demo .contract .av{width:36px;height:36px}html.demo .contract .t b{font-size:15px}html.demo .contract .t span{font-size:12.5px}html.demo .contract .medal{font-size:24px}
 }
 .snext .tsw{display:none}
 @container (max-width:250px){.hstar{width:16px;height:15px}.hstars{gap:1px}.snext .ts{display:none}.snext .tsw{display:inline}}
@@ -1215,10 +1216,10 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 @container (max-width:250px){.snext .mw{display:none}}
 @container (max-width:170px){.hstar{width:13px;height:12px}.snext .lw,.snext .sw{display:none}.snext .tsw{display:inline}}
 /* desktops: the academy and panel use the whole width (the demo fills the screen) */
-@media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000){html.demo .app{max-width:none}html.demo .game{grid-template-columns:minmax(0,1fr) clamp(350px,23vw,440px)}
+@media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5) and (hover:none),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:none){html.demo .app{max-width:none}html.demo .game{grid-template-columns:minmax(0,1fr) clamp(350px,23vw,440px)}
 }
 /* tall desktops: the picture spans the card on top and fills the spare height; name, details and buttons under it */
-@media (min-width:1001px) and (min-height:900px){
+@media (min-width:1001px) and (min-height:900px) and (hover:none){
   .v2card .cchead{grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;
     grid-template-areas:'pic pic' 'name name' 'pers pers' 'line tags';row-gap:4px;column-gap:10px}
   .v2card .portrait{width:100%;height:100%;min-height:140px}
@@ -1231,10 +1232,10 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
   .yardwrap{height:100%!important}
 }
 @container (max-width:170px){.snext.max{font-size:12px}}
-@media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000){html.demo .ribbonrow .resetbtn{display:inline-flex}}
+@media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5) and (hover:none),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:none){html.demo .ribbonrow .resetbtn{display:inline-flex}}
 /* ---- phones (Phill 2026-11-29, like /cast): the academy takes the spare height and shows its whole height
    (clients, cats, stalls); it pans left/right only. The cat card is compact under it. ---- */
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover){
   html.demo .game{grid-template-rows:auto minmax(150px,1fr) auto auto!important}
   html.demo .stage{min-height:0;height:auto}
   html.demo .yardwrap{height:100%!important;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
@@ -1311,7 +1312,7 @@ body.tutup .yardwrap *,body.tutup .yardwrap *::before,body.tutup .yardwrap *::af
 .v2card .ccst b{font-weight:700}
 .v2card .ccst.late b,.v2card .ccst.late small{color:#e0607e}
 .ccleft{display:none;color:var(--soft);font-weight:600;font-size:.88em}
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover){
   html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(72px,24%) minmax(0,1fr) auto!important;grid-template-rows:1fr auto auto auto 1fr!important;
     grid-template-areas:'pic name tags' 'pic name tags' 'pic pers pers' 'pic line line' 'pic . .'!important;column-gap:10px;row-gap:1px}
   html.demo .stackmain .v2card .pname{grid-area:name;align-self:end;font-size:21px}
@@ -1348,7 +1349,7 @@ html.demo .stackmain .ccsub{display:inline}
 }
 .v2card .ccline,.stackmain .v2card .ccline{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;white-space:nowrap}
 @media (max-width:340px){.v2card .pname .heart{display:none}}
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover){
   html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(78px,25%) minmax(0,1fr) auto!important}}
 @media (max-width:599px) and (max-height:760px),(max-width:699px) and (max-aspect-ratio:3/4) and (max-height:760px){
   html.demo .stackmain .v2card .cchead{grid-template-columns:minmax(74px,23%) minmax(0,1fr) auto!important}}
@@ -1360,7 +1361,7 @@ html.demo .stackmain .v2card .portrait .walker{max-width:94%}
 #mess .pile{width:calc(var(--catw,90px) * .62);min-width:44px;z-index:6}
 #mess .pile::after{content:"🧹";position:absolute;right:-10%;top:-55%;font-size:clamp(16px,calc(var(--catw,90px) * .26),34px);filter:drop-shadow(0 1px 1px rgba(60,30,70,.35))}
 /* wide desktops: the academy column is never wider than the picture, so the panel sits right beside it and the pair stays centered */
-@media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000){
+@media (min-width:700px) and (min-height:540px) and (min-aspect-ratio:7/5) and (hover:none),(min-width:1001px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:none){
   html.demo .game{grid-template-columns:minmax(0,calc((100dvh - 28px) * 13 / 10)) clamp(350px,23vw,440px);justify-content:center}}
 /* everything on the floor (rug, cushion, bed, desk, cat tree, pots) stays under the cats and the treat-rush ring (Phill 2026-11-30) */
 #cats .treatzone{z-index:7}
@@ -1370,7 +1371,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
 .app{height:100%}
 /* ---- phones: more academy, the cat card is almost a bar (Phill OK'd the mock 2026-11-30): small picture with the info snug to
    its right, a thin row of stage steps, Advance + Give treat ---- */
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover){
   html.demo .contract{min-height:34px!important;padding:2px 8px!important;margin-bottom:4px!important}
   html.demo .contract .av{width:26px!important;height:26px!important}
   html.demo .contract b{font-size:14px}html.demo .contract small{font-size:11px}
@@ -1425,7 +1426,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
 html.demo .stackmain .v2card .ptags{display:none!important}
 html.demo .stackmain .v2card .cchead{grid-template-areas:'pic name name' 'pic pers pers' 'pic line line'!important}
 /* the unfolded fold held wide: stars and the Day / coins / treats boxes share one row; the card splits into details | steps + buttons */
-@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5){
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:1/1) and (hover:hover){
   html.demo .hud{display:flex!important;flex-direction:row!important;gap:8px;align-items:center}
   html.demo .hud .ribbonrow{flex:1.25;min-width:0;margin:0!important}html.demo .hud>.hudrow{flex:1;min-width:0;margin:0!important}
   html.demo .stackmain .v2card{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;row-gap:6px;align-items:center}
@@ -1443,7 +1444,7 @@ html.demo .stackmain .v2card .advance.nap{font-size:14px!important;line-height:1
 .giftbox{max-width:calc(100% - 20px);box-sizing:border-box}.giftbox .gtitle{overflow-wrap:anywhere}.giftreveal .gitems{flex-wrap:wrap;justify-content:center}
 
 /* phones: the Cat whisperer's odds sit in the space right of the cat's name (Phill 2026-11-30) */
-@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px){
+@media (max-width:599px),(min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (max-aspect-ratio:7/5),(max-width:699px) and (max-aspect-ratio:3/4),(max-height:539px) and (max-width:1100px),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:751/1000) and (hover:hover),(max-height:539px) and (hover:hover){
   html.demo .stackmain .v2card{position:relative}
   html.demo .stackmain .v2card .cue{position:absolute!important;right:10px;top:6px;margin:0!important;display:flex!important;flex-direction:column!important;align-items:flex-end!important;gap:1px!important;white-space:nowrap;z-index:2;pointer-events:none}
   html.demo .stackmain .v2card .cue:empty{display:none!important}
@@ -1453,7 +1454,7 @@ html.demo .stackmain .v2card .advance.nap{font-size:14px!important;line-height:1
   html.demo .stackmain .v2card .cue .rpill{display:none!important}
   html.demo .stackmain .v2card .cue .odds .wp{font-size:20px}
 }
-@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5){html.demo .stackmain .v2card .cue{right:calc(50% + 12px)}}
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:1/1) and (hover:hover){html.demo .stackmain .v2card .cue{right:calc(50% + 12px)}}
 /* ===== UI SKIN (Phill 2026-11-30, approved mock): the ChatGPT style board look: plum outlines, cream/gold faces with a glossy top,
    lavender label bands, notched gold star ribbon, awning shop tiles, lavender page. Layered over everything above. ===== */
 :root{--ol:#3c1a4f;--olw:2.5px;--ring:inset 0 0 0 var(--olw) var(--ol);--cream:#fff6ec;--cream2:#feebdb;--lav:#d1b6da;--lavdk:#a77cc0;--gold-f:#fec854;--gold-l:#ea911e;

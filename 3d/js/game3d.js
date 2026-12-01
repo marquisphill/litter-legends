@@ -163,6 +163,15 @@ function buildParis() {
   st.rotation.x = -Math.PI / 2; st.position.set(0, STREET_Y, -5.6);
   P.add(st);
   part(P, G.box(26, STREET_Y, 6, 0.05), '#d9c3dc', { pos: [0, STREET_Y / 2 - 0.01, -5.6] });
+  // 3D-v1: the scene now runs behind the panels, so the street and the ground go on past the academy
+  const far = cob.clone(); far.wrapS = far.wrapT = THREE.RepeatWrapping; far.repeat.set(30, 3); far.needsUpdate = true;
+  const st2 = new THREE.Mesh(new THREE.PlaneGeometry(80, 6), texMat(far));
+  st2.rotation.x = -Math.PI / 2; st2.position.set(0, STREET_Y - 0.004, -5.6);
+  P.add(st2);
+  const gnd = cob.clone(); gnd.wrapS = gnd.wrapT = THREE.RepeatWrapping; gnd.repeat.set(30, 12); gnd.needsUpdate = true;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 34), texMat(gnd));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.31, 14.4);
+  P.add(ground);
 }
 
 let signMat = null;
@@ -968,7 +977,7 @@ addEventListener('pointermove', (e) => {
   if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10) { drag.moved = true; yard.classList.add('dragging'); }
   if (drag.moved) {
     const d = cam.base * cam.zoom, span = WX / 2 + 0.3 - halfWidthAt(d) * 0.85;
-    if (span > 0.2) cam.panX -= dx * (2 * halfWidthAt(d)) / Math.max(1, canvas.clientWidth);
+    if (span > 0.2) cam.panX -= dx * (2 * halfWidthAt(d)) / Math.max(1, wrap.clientWidth);
     else cam.yaw = THREE.MathUtils.clamp(cam.yaw - dx * 0.003, -0.55, 0.55);
     cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.003, 0.35, 1.2);
     cam.userAt = performance.now();
@@ -990,10 +999,14 @@ const viewBtn = document.createElement('button');
 viewBtn.className = 'viewbtn'; viewBtn.type = 'button'; viewBtn.textContent = '⟲ View';
 viewBtn.setAttribute('aria-label', 'Reset the 3D view');
 viewBtn.addEventListener('click', (e) => { e.stopPropagation(); resetView(); });
-yard.appendChild(viewBtn);
+const hole = document.createElement('div');
+hole.className = 'hole3d';
+yard.appendChild(hole);
+hole.appendChild(viewBtn);
+for (const id of ['alerts', 'camtag']) { const el = document.getElementById(id); if (el) hole.appendChild(el); }
 const tag = document.createElement('span');
 tag.className = 'tag3d'; tag.textContent = '3D test · drag to look around';
-yard.appendChild(tag);
+hole.appendChild(tag);
 setTimeout(() => tag.remove(), 6000);
 
 /* ================= the V2 buttons ride on top of their 3D models ================= */
@@ -1054,22 +1067,28 @@ function placeOverlays() {
 /* ================= main loop ================= */
 let last = performance.now(), fpsN = 0, fpsT = 0, size = '';
 function resize() {
+  // 3D-v1: the canvas fills the screen; the academy is framed inside the hole (the open window between the panels)
   const w = Math.max(1, yard.clientWidth), h = Math.max(1, yard.clientHeight);
-  const k = w + 'x' + h;
+  const yr = yard.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+  const hx = Math.round(wr.left - yr.left), hy = Math.round(wr.top - yr.top);
+  const hw = Math.max(40, Math.round(wr.width)), hh = Math.max(40, Math.round(wr.height));
+  const k = [w, h, hx, hy, hw, hh].join('x');
   if (k === size) return;
   size = k;
+  Object.assign(hole.style, { left: hx + 'px', top: hy + 'px', width: hw + 'px', height: hh + 'px' });
   renderer.setSize(w, h, false);
-  camera.aspect = w / h;
+  camera.aspect = hw / hh;
   camera.fov = camera.aspect < 0.9 ? 38 : 30;
   camera.clearViewOffset();
   camera.updateProjectionMatrix();
   cam.base = fitDistance();
-  // centre the academy on screen (up/down) without moving the camera
-  camera.clearViewOffset(); camPos(cam.base, 0);
+  // centre the academy in the hole (up/down) without moving the camera
+  camPos(cam.base, 0);
   let lo = 9, hi = -9;
   for (const p of FIT) { const v = p.clone().project(camera); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
-  cam.offY = -((lo + hi) / 2) * h / 2;
-  if (Math.abs(cam.offY) > 1) camera.setViewOffset(w, h, 0, cam.offY, w, h); else camera.clearViewOffset();
+  cam.offY = -((lo + hi) / 2) * hh / 2;
+  // the hole camera, widened to the whole screen: the screen is a bigger window around the hole
+  camera.setViewOffset(hw, hh, -hx, -hy + cam.offY, w, h);
   placeFurniture();
 }
 new ResizeObserver(resize).observe(yard);

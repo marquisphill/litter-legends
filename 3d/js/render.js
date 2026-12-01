@@ -12,9 +12,10 @@ const sheetL=()=>stacked.matches||demoL(); // the chat opens as a sheet (phones,
 /* the unfolded Z Fold uses the phone layout too (Phill 2026-11-30): FOLD_Q picks out its few differences (a row of cat faces,
    one-row HUD and a two-column card when held wide); SQUARE_Q (the old fold-only layout) no longer matches anything */
 const FOLD_Q='(min-width: 600px) and (max-width: 1000px) and (min-height: 540px) and (min-aspect-ratio: 751/1000) and (max-aspect-ratio: 7/5)';
-const PHONE_Q='(max-width: 599px), (max-width: 699px) and (max-aspect-ratio: 3/4), (max-height: 539px) and (max-width: 1100px), '+FOLD_Q;
+const DESK_Q='(min-width: 600px) and (min-height: 540px) and (min-aspect-ratio: 751/1000) and (hover: hover)'; // 3D-v1: screens with a mouse use the fold layout too (Phill 2026-12-01)
+const PHONE_Q='(max-width: 599px), (max-width: 699px) and (max-aspect-ratio: 3/4), (max-height: 539px) and (max-width: 1100px), (max-height: 539px) and (hover: hover), '+FOLD_Q+', '+DESK_Q;
 const SQUARE_Q='(min-width: 99999px)';
-const foldQ=matchMedia(FOLD_Q);
+const foldQ=matchMedia(FOLD_Q+', '+DESK_Q);
 const narrow=matchMedia('(max-width: 600px)'),stacked=matchMedia(PHONE_Q),squareQ=matchMedia(SQUARE_Q),panView=matchMedia(PHONE_Q+', '+SQUARE_Q);
 /* small floors get wider stalls; a zoomed-in phone floor is big enough for the normal ones */
 const narrowFloor=()=>{const f=$('floor');return(f&&f.clientWidth||innerWidth)<480;};

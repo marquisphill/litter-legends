@@ -106,7 +106,10 @@ function newOffer(){
   const dirty=dirtyStalls();if(dirty&&Math.random()<Math.min(1,dirty*LITTER.smellChance)){o.smelled=true;o.fee=Math.max(10,Math.round(o.fee*(1-LITTER.smellFeeCut)));}
   return o;}
 /* stalls whose litter needs cleaning */
-const dirtyStalls=()=>S.slots.filter(s=>(s.uses||0)>=LITTER.dirtyAfter).length;
+const dirtyStalls=()=>(S.roomDirty||[]).filter(Boolean).length; // 3D: dirty rooms (the name is kept so the smell/slip rules read the same)
+const roomDirty=(stage)=>!!(S.roomDirty&&S.roomDirty[stage]);
+/* one tap cleans a dirty room (Phill) */
+function cleanRoom(stage){if(!roomDirty(stage))return false;S.roomDirty[stage]=0;log(`✨ Room ${stage+1} is clean.`);save();return true;}
 function returningOffer(a){log(`🔁 ${a.name} is back! Repeat academy cats learn much faster.`);
   return{id:uid(),name:a.name,color:a.color,stripe:a.stripe,pers:a.pers,char:a.char,who:a.who,days:daysFor(a.pers),skin:a.skin,shirt:a.shirt,french:a.french,
     fee:Math.round(feeFor(a.pers,a.french)*(1+MOOD.loyalFee)),mood:a.mood,visits:a.visits,chat:a.chat,greet:true};}
@@ -122,7 +125,7 @@ function fresh(){
   S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,whisper:0},ups4:true,grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
     log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients will start lining up soon.']};
   S.slots=[];STARTERS.forEach(t=>S.slots.push({cat:newCat({...t,char:castFor(t.pers)},true)}));
-  S.dropNext=S.day+KITTEN.everyDays;S.kittens=[];S.attendants=[];S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);fitRooms(); // 3D: one house per stage; the academy holds as many cats as the rooms have stalls
+  S.dropNext=S.day+KITTEN.everyDays;S.kittens=[];S.attendants=[];S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);S.roomDirty=Array(ROOMS.count).fill(0);fitRooms(); // 3D: one house per stage; the academy holds as many cats as the rooms have stalls
   S.tut={seen:{},stage:1};if(!tutDone())S.queue=[];else for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer()); // T1: nobody waiting outside yet
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
   S.slots.forEach(sl=>{if(sl.cat)updateCue(sl.cat);});return S;}
@@ -284,9 +287,10 @@ function maybeGift(o){if(!tutDone()||!o.french||o.gifted||o.giftOffer||Math.rand
   const[a,b]=pick(FR_LINES.gift);return{line:fill(a,o),tr:fill(b,o),gift:true,ch:null};}
 /* a cat finished in the litter: it really gains a little confidence; returns {real, shown}, where shown is the number the player
    sees, bent by personality (Diva bigger, Scaredy smaller, Gremlin random; never below 1) */
-function litterDone(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id),c=sl&&sl.cat;if(!c||c.graduating)return null;
-  /* dirty litter (used LITTER.dirtyAfter times since it was changed) gives less */
-  const dirty=(sl.uses||0)>=LITTER.dirtyAfter,p=PERS[c.pers];if(tutDone())sl.uses=(sl.uses||0)+1; // litter only gets dirty once the tutorial is done
+function litterDone(id,together=0){const sl=S.slots.find(s=>s.cat&&s.cat.id===id),c=sl&&sl.cat;if(!c||c.graduating)return null;
+  /* 3D: a dirty room gives less; the room may get dirty when other cats were using its stalls at the same time (ROOMDIRT) */
+  const st=c.stage|0,dirty=roomDirty(st),p=PERS[c.pers];
+  if(!dirty&&together>0&&tutDone()&&Math.random()<together*ROOMDIRT.perCat){S.roomDirty[st]=1;log(`💩 Room ${st+1} got dirty: tap it clean.`);}
   const real=Math.max(1,Math.round(rand(...LITTER.gain)*(dirty?LITTER.dirtyGain:1)));c.comfort=Math.min(100,c.comfort+real);updateCue(c);
   let shown=real*(1+(p.bias||0)*LITTER.showBias);if(p.noise)shown*=rand(1-LITTER.showNoise,1+LITTER.showNoise);save();
   return{real,shown:Math.max(1,Math.round(shown)),dirty};}
@@ -509,6 +513,7 @@ if(S.tut&&S.tut.stage==null)S.tut.stage=S.tut.practiceDone||S.tut.off?6:1; // sa
 {const by={},all=S.queue.concat(S.slots.map(s=>s.cat).filter(Boolean),S.alumni||[]);let ch=false;
   all.forEach(o=>{if(!o.char&&!o.dog){const k=lookOf(o);o.char=by[k]||(by[k]=castFor(o.pers));ch=true;}});
   S.queue.concat(S.alumni||[]).forEach(o=>{if(!o.who){o.who=freeClientArt();ch=true;}});if(ch)save();}
+if(!S.roomDirty){S.roomDirty=Array(ROOMS.count).fill(0);S.slots.forEach(s=>{s.uses=0;s.scrub=0;});save();} // 3D: dirty rooms replace dirty stalls
 if(!S.rooms){S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);const extra=S.slots.length-roomTotal();if(extra>0)S.rooms[0]+=extra;fitRooms();save();} // saves from before the rooms: extra spots go in Room 1
 checkLevel();
 

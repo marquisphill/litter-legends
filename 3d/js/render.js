@@ -274,7 +274,7 @@ function modalHTML(m){
   <p><b>Level 1 goal:</b> four stalls and a 5-star cat toilet-training academy.${lvl()>1?` <b>You're on Level ${lvl()}.</b>`:''}</p>
   <ul><li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
   <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
-  <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage, ${Math.round((CFG.messyRegress-1)*100)}% more likely while a stall is dirty or there's litter to sweep). Too late and the deadline passes.</li>
+  <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage, ${Math.round((CFG.messyRegress-1)*100)}% more likely while a room is dirty or there's litter to sweep). Too late and the deadline passes.</li>
   <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush, and it can't have treats), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
   <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
   <li><b>Staying longer:</b> after a golden graduation the owner asks if their cat can stay. Say yes and it stays as a fast-learning veteran; say no and the owner picks it up.</li>
@@ -287,7 +287,7 @@ function modalHTML(m){
   <li><b>The safe reply</b> (first chat button) always answers whatever the owner just said and changes nothing. On phones, close the chat with ✕ or by swiping it down.</li>
   <li><b>Home practice 🏋️:</b> friendly chats with someone still in line don't earn money or time. Their owner practices at home instead, so the cat checks in a stage or two ahead.</li>
   <li><b>Litter:</b> a cat lingering at its own stall is using the litter (a bar fills over its head). When it's done it gains a little confidence and a 💪 number pops up. Read it like the other signs: Divas look like they gained more than they did, Scaredy cats less, Gremlins are hard to read. A good moment to try Advance, but don't rush it.</li>
-  <li><b>Dirty litter:</b> after ${LITTER.dirtyAfter} visits a stall's litter is dirty (stink lines and full dots on the stall). Cats gain less there, and new clients may smell it and ask a lower price: the more dirty stalls, the likelier. 🧽 Tap a dirty litter ${LITTER.cleanTaps} times to clean it (free).</li>
+  <li><b>Dirty rooms:</b> a room gets dirty when several cats use its stalls at the same time, so a room with one stall stays clean. In a dirty room cats gain less, and new clients may smell it and ask a lower price: the more dirty rooms, the likelier. 🧽 One tap on the sponge cleans the room (free).</li>
   <li><b>Shop:</b> 🐟 Treats (always in stock), 🔮 Cat whisperer (see each cat's chance to move up for ${UPS.find(u=>u.id==='whisper').days} days; ⏳ next to the percent counts down the days left, then you can buy it again).</li>
   <li><b>Rooms.</b> Each training stage has its own house on the map (Room 1 to 7). When a cat goes to its stall it walks into its stage's room, and every cat at that stage shares that room's stalls. Tap a house to look inside; add a stall there for ${ROOMS.stallPrice} coins. Each stall in a room is room for one more cat in the academy.</li>
   <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name). After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
@@ -559,8 +559,9 @@ function startUse(w){const c=catOfW(w);if(!c||c.graduating||w.wait<=0||S.event&&
   w.use={dur:w.wait,bar:b};b.style.left=w.x+'%';b.style.top=w.y+'%';b.style.setProperty('--lift',(w.el.offsetHeight+4)+'px');b.style.zIndex=Math.max(125,Math.round(w.y)+55);}
 function useBar(w){const u=w.use;u.bar.firstChild.style.transform=`scaleX(${Math.min(1,1-w.wait/u.dur).toFixed(3)})`;}
 function endUse(w){if(!w.use)return;w.use.bar.remove();w.use=null;}
-function useDone(w){endUse(w);const c=catOfW(w);if(!c||c.graduating)return;const r=litterDone(c.id);if(!r)return;mood(w);
-  floatAt(w.el,`💪 +${r.shown} confidence${r.dirty?' · 💩 dirty litter':''}${whisperOn()?` · 🔮 ${Math.round(odds(c)*100)}%`:''}`,true);playSound('litterdone');lastKey='';render();
+function useDone(w){endUse(w);const c=catOfW(w);if(!c||c.graduating)return;let together=0;walkers.forEach(o=>{if(o!==w&&o.use){const oc=catOfW(o);if(oc&&!oc.human&&(oc.stage|0)===(c.stage|0))together++;}}); // other cats on this room's stalls right now
+  const r=litterDone(c.id,together);if(!r)return;mood(w);
+  floatAt(w.el,`💪 +${r.shown} confidence${r.dirty?' · 💩 dirty room':''}${whisperOn()?` · 🔮 ${Math.round(odds(c)*100)}%`:''}`,true);playSound('litterdone');lastKey='';render();
   /* the profile's Advance button glows for a moment: a good time to try (the odds are the same as ever) */
   if(selCat===c.id){const i=S.slots.findIndex(s=>s.cat===c),b=document.querySelector(`.advance[data-act="adv"][data-i="${i}"]`);
     if(b){b.classList.remove('ripe');void b.offsetWidth;b.classList.add('ripe');clearTimeout(b._ripe);b._ripe=setTimeout(()=>b.classList.remove('ripe'),LITTER.hintSec*1000);}}}

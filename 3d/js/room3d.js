@@ -165,15 +165,23 @@ const STAGE_SEAT = (st) => st === 0 ? [0, 0.22, 0.02] : st === 1 ? [0, 0.52, 0.0
 // footprint of a stall (for the floor pad and the camera fit): [x0, x1, z0, z1]
 const STALL_BOX = (st) => st >= 2 ? [-0.95, 0.95, -0.95, 0.6] : [-0.95, 0.95, -0.58, 0.58];
 // A stall is only the fixture (litter box, stool, toilet, training seat) on a soft floor pad, same as game3d.js's buildStalls().
-function buildStall(st) {
+// a dirty room (Phill 2026-12-01: rooms get dirty, not stalls): dirty litter and stink lines on every stall
+function stink(parent, at) {
+  const S2 = grp(parent, at);
+  const pts = []; for (let k = 0; k <= 12; k++) pts.push(new THREE.Vector3(Math.sin(k / 12 * Math.PI * 2) * 0.05, k / 12 * 0.42, 0));
+  const g = gm('stink', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.016, 5));
+  for (const x of [-0.15, 0, 0.15]) part(S2, g, '#9db35a', { pos: [x, 0, 0], basic: true });
+}
+function buildStall(st, dirty = false) {
   const P = grp(null), b = STALL_BOX(st);
   part(P, G.box(b[1] - b[0], 0.02, b[3] - b[2], 0.01), PAL.pad, { pos: [0, 0.012, (b[2] + b[3]) / 2] });
   const kind = 'box_paw';
-  if (st === 0) litterBox(P, [0, 0, 0], 1, kind);
-  else if (st === 1) { stool(P, [0, 0, 0], 0.3); litterBox(P, [0, 0.3, 0], 1, kind); }
-  else if (st === 2) { toilet(P, [0.42, 0, -0.08]); stool(P, [-0.48, 0, 0], 0.58, 0.75, 0.55); litterBox(P, [-0.48, 0.58, 0], 0.72, kind); }
-  else if (st === 3) { toilet(P, [0, 0, -0.05]); litterBox(P, [0, 0.6, 0.04], 0.68, kind); }
-  else { toilet(P, [0, 0, -0.05]); trainingSeat(P, [0, 0.6, 0.0], [0, 0.07, 0.14][st - 4]); }
+  if (st === 0) litterBox(P, [0, 0, 0], 1, kind, dirty);
+  else if (st === 1) { stool(P, [0, 0, 0], 0.3); litterBox(P, [0, 0.3, 0], 1, kind, dirty); }
+  else if (st === 2) { toilet(P, [0.42, 0, -0.08]); stool(P, [-0.48, 0, 0], 0.58, 0.75, 0.55); litterBox(P, [-0.48, 0.58, 0], 0.72, kind, dirty); }
+  else if (st === 3) { toilet(P, [0, 0, -0.05]); litterBox(P, [0, 0.6, 0.04], 0.68, kind, dirty); }
+  else { toilet(P, [0, 0, -0.05]); trainingSeat(P, [0, 0.6, 0.0], [0, 0.07, 0.14][st - 4]); if (dirty) for (const [x, z] of [[-0.12, 0.05], [0.12, -0.04]]) part(P, G.sph(0.05, 10, 8), '#8a6040', { pos: [x, 0.7, z], scale: [1, 0.7, 1], line: LINE, lw: 0.0016 }); }
+  if (dirty) { const t = STAGE_SEAT(st); stink(P, [t[0], t[1] + 0.12, t[2]]); }
   return P;
 }
 
@@ -210,9 +218,10 @@ function layoutStalls(n) {
 // bakeStall(): build one stall, then merge every part that shares a material into one geometry.
 // placeStalls() then draws all the stalls with one InstancedMesh per material (about 20 draw calls for any number of stalls).
 const baked = new Map();
-function bakeStall(st) {
-  if (baked.has(st)) return baked.get(st);
-  const T = buildStall(st);
+function bakeStall(st, dirty = false) {
+  const bk = st + (dirty ? 'd' : '');
+  if (baked.has(bk)) return baked.get(bk);
+  const T = buildStall(st, dirty);
   T.updateMatrixWorld(true);
   const byMat = new Map();
   T.traverse((m) => {
@@ -233,7 +242,7 @@ function bakeStall(st) {
     geo.computeBoundingSphere();
     list.push({ geo, mat });
   }
-  baked.set(st, list);
+  baked.set(bk, list);
   return list;
 }
 
@@ -243,7 +252,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vect
 function placeStalls(layout, stage, now) {
   const n = layout.cells.length, sameStage = stage === S.stage && S.meshes.length;
   for (const m of S.meshes) { stallsGroup.remove(m); m.dispose(); }
-  S.meshes = bakeStall(stage).map(({ geo, mat }) => {
+  S.meshes = bakeStall(stage, RS.dirty).map(({ geo, mat }) => {
     const im = new THREE.InstancedMesh(geo, mat, n);
     im.frustumCulled = false;
     stallsGroup.add(im);
@@ -679,9 +688,13 @@ function reframe(now, jump) {
 }
 
 // Show room `stage` (0..6) with n stalls. Cheap to call every frame: it only does work when something changed.
-export function setRoom(stage, n, now) {
+export function setRoom(stage, n, now, dirty = false) {
   n = clamp(Math.round(n), 1, CFG.maxStalls);
-  if (stage === RS.stage && n === RS.n) return;
+  if (stage === RS.stage && n === RS.n) {
+    if (!!dirty !== !!RS.dirty) { RS.dirty = !!dirty; placeStalls(RS.layout, stage, now); S.born = S.born.map(() => -1); S.t = 1; writeStallMatrices(now, true); }
+    return;
+  }
+  RS.dirty = !!dirty;
   const newRoom = stage !== RS.stage;
   const L = orderCells(layoutStalls(n));
   RS.layout = L; RS.n = n;

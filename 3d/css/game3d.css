@@ -90,4 +90,10 @@ html.g3d .att3d[hidden] { display: none; }
 .drop3d { position: fixed; z-index: 60; transform: translate(-50%, -100%); padding: 4px 12px; border-radius: 999px; font: 700 14px Fredoka, sans-serif; color: #3c2448; background: #fffaf3; border: 2px solid #3c2448; box-shadow: 0 3px 0 #3c2448; white-space: nowrap; cursor: pointer; }
 .drop3d small { display: block; font-size: 11px; font-weight: 600; color: #6b55b0; line-height: 1; }
 .drop3d[hidden] { display: none; }
+/* dirty rooms: a sponge over the house (map) or beside + Stall (room view); one tap cleans it */
+.clean3d { position: fixed; z-index: 60; transform: translate(-50%, -100%); padding: 4px 12px; border-radius: 999px; font: 700 14px Fredoka, sans-serif; color: #3c2448; background: #d9f0c4; border: 2px solid #3c2448; box-shadow: 0 3px 0 #3c2448; white-space: nowrap; cursor: pointer; }
+.clean3d[hidden] { display: none; }
+.clean3d:active { transform: translate(-50%, calc(-100% + 3px)); box-shadow: none; }
+html.g3d .clean3d.inroom { position: static; transform: none; order: 4; min-height: 38px; }
+html.g3d .clean3d.inroom:active { transform: translateY(3px); }
 .drop3d:disabled { opacity: .8; cursor: default; }

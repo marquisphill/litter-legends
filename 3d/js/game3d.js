@@ -1055,6 +1055,32 @@ function placeDropBtn() {
   dropBtn.hidden = false;
   dropBtn.style.left = a.x.toFixed(1) + 'px'; dropBtn.style.top = a.y.toFixed(1) + 'px';
 }
+// dirty rooms (Phill 2026-12-01): a sponge over each dirty house on the map; one tap cleans that room
+const cleanBtns = [];
+function cleanTap(stage, e) {
+  e.stopPropagation();
+  if (typeof cleanRoom !== 'function' || !cleanRoom(stage)) return;
+  if (typeof playSound === 'function') { playSound('litterscrub'); playSound('litterchange'); }
+  if (typeof render === 'function') { lastKey = ''; render(); }
+}
+for (let i = 0; i < 7; i++) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'clean3d'; b.hidden = true; b.innerHTML = '🧽 Clean';
+  b.setAttribute('aria-label', 'Clean Room ' + (i + 1));
+  b.addEventListener('click', (e) => cleanTap(i, e));
+  document.body.appendChild(b); cleanBtns.push(b);
+}
+const _ht = new THREE.Vector3();
+function placeCleanBtns() {
+  cleanBtns.forEach((b, i) => {
+    const on = view.mode === 'map' && typeof roomDirty === 'function' && roomDirty(i);
+    if (!on) { b.hidden = true; return; }
+    Yard.houseTop(i + 1, _ht);
+    const a = screenOf(_ht.set(_ht.x / K, _ht.y / K, _ht.z / K));
+    b.hidden = !(a.z < 1 && a.x > cr.left && a.x < cr.right && a.y > cr.top && a.y < cr.bottom);
+    b.style.left = a.x.toFixed(1) + 'px'; b.style.top = a.y.toFixed(1) + 'px';
+  });
+}
 // a grown orphan: the kitten drawn bigger (KITTEN.orphanSize), wrapped so the cat walk/pose code can drive it
 function orphanRig(coat) {
   const k = Kit.buildKitten(coatOf(coat)), root = new THREE.Group();
@@ -1210,7 +1236,9 @@ const roomStalls = (stage) => Math.max(1, (S.rooms && S.rooms[stage]) || 1);
 const inTimes = new Map(); // cat id -> { t0, out } when it went onto / came off its box, for the hop up/down
 function syncRoom(dt, t) {
   const list = roomCats(view.stage), n = roomStalls(view.stage);
-  Room.setRoom(view.stage, n, t);
+  const dirtyHere = typeof roomDirty === 'function' && roomDirty(view.stage);
+  Room.setRoom(view.stage, n, t, dirtyHere);
+  roomCleanBtn.hidden = !dirtyHere;
   syncAddBtn(); syncAttBtn();
   const shown = [];
   list.forEach(({ c }, k) => {
@@ -1232,7 +1260,7 @@ function syncRoom(dt, t) {
   Room.updateRoom(dt, t);
   const who = shown.length ? shown.map((x) => (S.slots.find((sl) => sl && sl.cat && sl.cat.id === x.id) || {}).cat).filter(Boolean).map((c) => c.name).join(', ') : '';
   const att = (S.attendants || []).filter((m) => !attFree(m) && m.focus === view.stage).map((m) => m.name + ' (' + (m.until - S.day) + 'd)');
-  const txt = (who ? who + (shown.length > 1 ? ' are' : ' is') + ' in here' : 'Nobody in here right now') + ' · ' + n + (n > 1 ? ' stalls' : ' stall') + (att.length ? ' · Attendant: ' + att.join(', ') : '');
+  const txt = (who ? who + (shown.length > 1 ? ' are' : ' is') + ' in here' : 'Nobody in here right now') + ' · ' + n + (n > 1 ? ' stalls' : ' stall') + (dirtyHere ? ' · Dirty' : '') + (att.length ? ' · Attendant: ' + att.join(', ') : '');
   if (roomNote.textContent !== txt) roomNote.textContent = txt;
 }
 
@@ -1352,9 +1380,14 @@ addBtn.addEventListener('click', (e) => {
   if (typeof playSound === 'function') playSound('flush');
   if (typeof render === 'function') { lastKey = ''; render(); }
   if (typeof live === 'function') live();
-  Room.setRoom(view.stage, roomStalls(view.stage), performance.now() / 1000);
+  Room.setRoom(view.stage, roomStalls(view.stage), performance.now() / 1000, typeof roomDirty === 'function' && roomDirty(view.stage));
 });
 roomBar.appendChild(addBtn);
+const roomCleanBtn = document.createElement('button');
+roomCleanBtn.type = 'button'; roomCleanBtn.className = 'clean3d inroom'; roomCleanBtn.hidden = true; roomCleanBtn.innerHTML = '🧽 Clean room';
+roomCleanBtn.setAttribute('aria-label', 'Clean this room');
+roomCleanBtn.addEventListener('click', (e) => cleanTap(view.stage, e));
+roomBar.appendChild(roomCleanBtn);
 // send a free attendant to look after this room (Phill: the player picks each attendant's focus room, for ATTEND.focusDays days)
 const attBtn = document.createElement('button');
 attBtn.type = 'button'; attBtn.className = 'att3d'; attBtn.hidden = true;
@@ -1497,6 +1530,7 @@ function loop(now) {
     }
     placeOverlays();
     placeDropBtn();
+    placeCleanBtns();
   }
   fpsN++; fpsT += dt;
   if (fpsT > 2) { const fps = fpsN / fpsT; window.__fps3d = Math.round(fps); if (fps < 40 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.5); renderer.setPixelRatio(pixelRatio); size = ''; } fpsN = 0; fpsT = 0; }

@@ -824,7 +824,8 @@ function v2ToPath(x, y) {
 }
 const toLocal = (x, z, y = 0) => new THREE.Vector3(x / K, y / K, z / K);
 function floorPos(x, y) { const q = v2ToPath(x, y), [px, pz] = pathXZ(q.s, q.o); return toLocal(px, pz); }
-const WALK = 1.25; // yard units a second a cat walks on the path (Claude's pick; the V2 floor maps onto a much longer path)
+const WALK = 1.25;
+const DOOR_SEC = 1.9; // seconds to walk from the path through a house door (Claude's pick) // yard units a second a cat walks on the path (Claude's pick; the V2 floor maps onto a much longer path)
 // move an agent's (s, o) toward a target along the path, never across the lawn
 function stepPath(a, ts, to, speed, dt) {
   const ds = ts - a.s, max = speed * dt / PLEN;
@@ -856,12 +857,18 @@ function updateAgents(dt, t) {
     else if (leaving) { ts = 1; to = 0; }
     else { const q = v2ToPath(w.x, w.y); ts = q.s; to = q.o; }
     let moving = false;
-    if (a.inH > 0 && !wantIn) a.inH = Math.max(0, a.inH - dt / 0.7);           // coming back out of the house
-    else if (wantIn && Math.abs(a.s - ts) * PLEN < 0.12) a.inH = Math.min(1, a.inH + dt / 0.7); // through the door
+    if (a.inH > 0 && !wantIn) a.inH = Math.max(0, a.inH - dt / DOOR_SEC);           // coming back out of the house
+    else if (wantIn && Math.abs(a.s - ts) * PLEN < 0.12) a.inH = Math.min(1, a.inH + dt / DOOR_SEC); // through the door
     else moving = stepPath(a, ts, to, sp, dt);
     if (leaving && a.s > 0.995) a.outT = Math.min(1, a.outT + dt / 1.2); else a.outT = Math.max(0, a.outT - dt);
     let [px, pz] = pathXZ(a.s, a.o);
-    if (a.inH > 0) { const d = Yard.doorPoint(house, 0.05); const e = a.inH * a.inH * (3 - 2 * a.inH); px += (d.x - px) * e; pz += (d.z - pz) * e; moving = true; }
+    // through the door (Phill: show it walking in, not vanishing): path → doorstep → on through the doorway, where the wall hides it
+    if (a.inH > 0) {
+      const step = Yard.doorPoint(house, 0.7), inn = Yard.doorPoint(house, -0.75);
+      if (a.inH < 0.45) { const e = a.inH / 0.45; px += (step.x - px) * e; pz += (step.z - pz) * e; }
+      else { const e = (a.inH - 0.45) / 0.55; px = step.x + (inn.x - step.x) * e; pz = step.z + (inn.z - step.z) * e; }
+      moving = true;
+    }
     if (a.outT > 0) { const gx = Yard.LAYOUT.arrowGate.x, gz = Yard.LAYOUT.frontZ + 1.1; px += (gx - px) * a.outT; pz += (gz - pz) * a.outT; moving = true; }
     a.pos.copy(toLocal(px, pz));
     const hopLift = 0, squash = 1;
@@ -886,7 +893,7 @@ function updateAgents(dt, t) {
     poseCat(a, dt, t, { speed: w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1, sneak: w.mode === 'escape', squash, tailPeriod: cls.contains('tense') ? 0.5 : tail, eager: cls.contains('eager') ? 1 : 0, cheer: cele ? 1 : 0 });
     const gone = hidden || a.inside || a.outT >= 0.98;
     a.rig.root.visible = !gone;
-    a.rig.root.scale.setScalar(1 - 0.5 * Math.max(a.inH, a.outT));
+    a.rig.root.scale.setScalar(1 - 0.5 * a.outT);
     a.rig.root.position.set(a.pos.x, a.pos.y + hopLift + extra, a.pos.z);
     a.rig.root.rotation.y = a.yaw;
     a.shadow.visible = !gone;
@@ -1172,8 +1179,9 @@ function followRoom(t) {
   }
   const id = typeof camLock !== 'undefined' ? camLock : null;
   if (skipRoom && !isInside(skipRoom)) skipRoom = null;
-  if (!id || skipRoom === id || !isInside(id)) return;
-  const a = agents.get(id);
+  const a = id && agents.get(id);
+  // open the room only once the cat has walked all the way through its door (Phill)
+  if (!a || skipRoom === id || !a.inside) return;
   if (view.mode !== 'room' || view.stage !== a.house - 1 || view.focusCat !== id) { setView('room', a.house - 1, id); autoRoom = id; autoOut = 0; }
 }
 const html = document.documentElement;
@@ -1235,6 +1243,8 @@ window.panTo = () => {}; // V2's academy pans don't apply to the yard map (it sh
 
 const pointers = new Map();
 let drag = null, pinch = null, suppressClick = false;
+const ZOOM_MIN = 0.35; // the closest pinch zoom
+let followId = null, followZoom = false;
 wrap.addEventListener('pointerdown', (e) => {
   if (e.button > 0) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1245,7 +1255,7 @@ wrap.addEventListener('pointerdown', (e) => {
 addEventListener('pointermove', (e) => {
   if (!pointers.has(e.pointerId)) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size >= 2 && pinch) { if (view.mode === 'map') { const [a, b] = [...pointers.values()]; YC.zoom = THREE.MathUtils.clamp(pinch.z * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0.35, 1.3); } return; }
+  if (pointers.size >= 2 && pinch) { if (view.mode === 'map') { const [a, b] = [...pointers.values()]; YC.zoom = THREE.MathUtils.clamp(pinch.z * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), ZOOM_MIN, 1.3); followZoom = false; } return; }
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10) { drag.moved = true; yard.classList.add('dragging'); }
@@ -1269,7 +1279,7 @@ const endPointer = (e) => {
 addEventListener('pointerup', endPointer);
 addEventListener('pointercancel', endPointer);
 addEventListener('click', (e) => { if (suppressClick && wrap.contains(e.target)) { e.stopPropagation(); e.preventDefault(); suppressClick = false; } }, true);
-wrap.addEventListener('wheel', (e) => { e.preventDefault(); if (view.mode === 'map') { YC.zoom = THREE.MathUtils.clamp(YC.zoom * Math.exp(e.deltaY * 0.0012), 0.35, 1.3); YC.goal = null; } }, { passive: false });
+wrap.addEventListener('wheel', (e) => { e.preventDefault(); if (view.mode === 'map') { YC.zoom = THREE.MathUtils.clamp(YC.zoom * Math.exp(e.deltaY * 0.0012), ZOOM_MIN, 1.3); YC.goal = null; followZoom = false; } }, { passive: false });
 // a tap on a house opens its room
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function tapYard(x, y) {
@@ -1454,7 +1464,13 @@ function loop(now) {
       Yard.updateYard(dt);
       // follow the cat V2's Follow locks onto, when zoomed in
       const lockA = typeof camLock !== 'undefined' && camLock && agents.get(camLock);
-      if (lockA && lockA.rig.root.visible && YC.zoom < 0.95) { const p = lockA.rig.root.position; YC.target.x = damp(YC.target.x, p.x * K, 3, dt); YC.target.z = damp(YC.target.z, p.z * K, 3, dt); }
+      // Follow (Phill): the camera glides over to the cat and zooms in, slowly, to the closest zoom; then it keeps the cat centered
+      const lockId = lockA ? camLock : null;
+      if (lockId !== followId) { followId = lockId; followZoom = !!lockId; if (lockId) YC.goal = null; }
+      if (lockA && lockA.rig.root.visible) {
+        const p = lockA.rig.root.position; YC.target.x = damp(YC.target.x, p.x * K, followZoom ? 1.0 : 1.6, dt); YC.target.z = damp(YC.target.z, p.z * K, followZoom ? 1.0 : 1.6, dt);
+        if (followZoom) { YC.zoom = damp(YC.zoom, ZOOM_MIN, 0.6, dt); if (YC.zoom - ZOOM_MIN < 0.004) followZoom = false; }
+      }
       Room.OUTLINE_K.value = 0.6;
       if (Yard.takeShadowDirty()) renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, Yard.yardCamera);

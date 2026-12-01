@@ -846,10 +846,13 @@ function rushSlot(id) {
 // cats' spots on the path, kept in this browser so a refresh puts them back where they were (Phill 2026-12-01)
 const POS_KEY = 'chat-le-tub-3d-pos';
 let savedPos = {}; try { savedPos = JSON.parse(localStorage.getItem(POS_KEY) || '{}') || {}; } catch (e) { savedPos = {}; }
+const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+// only well-formed spots are used (a bad one, from a cat that had no spot yet, froze the game on every refresh)
+for (const k of Object.keys(savedPos)) { const v = savedPos[k]; if (!Array.isArray(v) || !fin(v[0]) || !fin(v[1])) delete savedPos[k]; }
 let posSavedAt = 0;
 function savePositions(t) {
   if (t - posSavedAt < 1) return; posSavedAt = t;
-  const out = {}; for (const [id, a] of agents) if (a.seen) out[id] = [+a.s.toFixed(4), +a.o.toFixed(3), a.inH >= 0.98 ? 1 : 0, +a.yaw.toFixed(2)];
+  const out = {}; for (const [id, a] of agents) if (a.seen && fin(a.s) && fin(a.o) && fin(a.yaw)) out[id] = [+a.s.toFixed(4), +a.o.toFixed(3), a.inH >= 0.98 ? 1 : 0, +a.yaw.toFixed(2)];
   try { localStorage.setItem(POS_KEY, JSON.stringify(out)); } catch (e) {}
 }
 addEventListener('pagehide', () => { posSavedAt = -9; savePositions(0); });
@@ -870,8 +873,9 @@ function updateAgents(dt, t) {
     const atDoor = !!(w.onBox || w.denied || (w.toStall && !w.blocked)), wantIn = !!w.onBox;
     const leaving = w.mode === 'escape' || w.mode === 'leave';
     if (!a.seen) { // where it was before a refresh (Phill), else its own spot laid on the path, never all at Room 1
-      const sv = savedPos[w.id], q = sv ? null : v2ToPath(w.x, w.y);
-      a.s = sv ? sv[0] : q.s; a.o = sv ? sv[1] : q.o; a.inH = sv && sv[2] ? 1 : 0; a.outT = 0; a.seen = true; a.yaw = sv ? sv[3] : Math.PI;
+      const sv = savedPos[w.id], q = sv ? null : (fin(w.x) && fin(w.y) ? v2ToPath(w.x, w.y) : null);
+      a.s = sv ? sv[0] : q && fin(q.s) ? q.s : Math.random(); a.o = sv ? sv[1] : q && fin(q.o) ? q.o : 0;
+      a.inH = sv && sv[2] ? 1 : 0; a.outT = 0; a.seen = true; a.yaw = sv && fin(sv[3]) ? sv[3] : Math.PI;
       const [x0, z0] = pathXZ(a.s, a.o); a.prev = toLocal(x0, z0);
     }
     a.house = house;
@@ -1621,6 +1625,17 @@ function resize() {
 }
 new ResizeObserver(() => { size = ''; }).observe(yard);
 function loop(now) {
+  try { loopBody(now); } catch (err) {
+    if (!loop.warned) { loop.warned = true; console.error('3D frame error (the game keeps running):', err); }
+    // a broken spot or camera can't stick: drop saved spots and put the camera back
+    savedPos = {}; try { localStorage.removeItem(POS_KEY); } catch (e) {}
+    for (const a of agents.values()) if (!fin(a.s) || !fin(a.o) || !fin(a.yaw)) { a.s = Math.random(); a.o = 0; a.yaw = Math.PI; }
+    if (!fin(YC.target.x) || !fin(YC.target.z) || !fin(YC.zoom) || !fin(YC.yaw) || !fin(YC.pitch)) { YC.target.set(0, 0, -1.4); YC.zoom = 1; YC.yaw = 0; YC.pitch = 0.8; YC.goal = null; }
+    requestAnimationFrame(loop);
+  }
+}
+function loopBody(now) {
+  if (!fin(YC.target.x) || !fin(YC.target.z) || !fin(YC.zoom)) { YC.target.set(0, 0, -1.4); YC.zoom = 1; YC.goal = null; } // never stuck on a broken camera
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   const t = now / 1000;
   if (typeof S !== 'undefined' && S) {

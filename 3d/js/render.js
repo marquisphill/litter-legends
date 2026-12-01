@@ -619,7 +619,7 @@ let feast=null; // {id: the treated cat, cx, cy: circle centre (floor %), zone, 
 const catOfW=w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;return c&&c.id===w.id?c:null;};
 const feastR=()=>TREAT_RUSH.radius; // circle radius, % of the floor's width
 function startFeast(id){if(feast||reuniting||!tutAt(4))return; /* treat rushes start with T4 */ const host=walkers.get(id);if(!host||host.mode||celebrating.has(id))return;
-  const runners=[...walkers.values()].filter(w=>{const c=catOfW(w);return w.id!==id&&c&&!c.tutorial&&!c.blocked&&!c.graduating&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
+  const runners=[...walkers.values()].filter(w=>{const c=catOfW(w);return w.id!==id&&c&&!c.human&&!w.onBox&&!w.use&&!c.blocked&&!c.graduating&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';}); // 3D (Phill): every cat not on a stall rushes, practice cats and orphans too
   if(!runners.length)return;
   host.wait=TREAT_RUSH.holdSec;host.path=[];
   const z=document.createElement('div');z.className='treatzone';z.style.cssText=`left:${host.x}%;top:${host.y}%;width:${feastR()*2}%`;$('fx').appendChild(z);

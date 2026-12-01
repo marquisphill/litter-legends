@@ -559,3 +559,5 @@ function attendantPass(id){const a=(S.attendants||[]).find(x=>x.id===id);if(!a||
 function attendantDay(){(S.attendants||[]).forEach(a=>{if(a.focus!=null&&S.day===a.until)log(`🧹 ${a.name}'s ${ATTEND.focusDays} days in Room ${a.focus+1} are up. Pick their next room.`);});}
 function kittenDay(){dropCheck();growKittens();releasedTick();attendantDay();}
 if(S.dropNext==null){S.dropNext=S.day+KITTEN.everyDays;S.kittens=S.kittens||[];save();}
+if(S.dropNext>S.day+KITTEN.everyDays)S.dropNext=S.day+KITTEN.everyDays; // faster drop-offs (Phill): saves waiting on the old 9 days come sooner
+(S.kittens||[]).forEach(k=>{if(k.grows>k.born+KITTEN.growDays)k.grows=k.born+KITTEN.growDays;}); // and kittens grow in the new time

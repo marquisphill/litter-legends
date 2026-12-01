@@ -65,10 +65,10 @@ const ROOMS={count:7,startStalls:1,stallPrice:10}; // every room starts with 1 s
    Dings come back in full whenever its stage changes (Claude's pick). waitSec: how long it stands at the full room's door (Claude's pick) */
 const DING={max:3,waitSec:1.2};
 /* kittens (Phill, 2026-12-01): one kitten is dropped off at the front gate every everyDays days; you may turn the dropper away
-   (tap them before they reach the gate) turnAways times in any perDays days. Kittens need nothing, grow up in growDays days (Phill: "about 10")
+   (tap them before they reach the gate) turnAways times in any perDays days. Kittens need nothing, grow up in growDays days (Phill 2026-12-01: drop-offs every 2 days, grown in 4; was 9 and 10)
    and are Steady. walkSec: how long the dropper takes from the street to the gate (Claude's pick). releaseBackDays: a released orphan is back
    in line this many days later (Claude's guess, told Phill). humanNames: the little human's name by client character (Claude's picks) */
-const KITTEN={everyDays:9,turnAways:3,perDays:5,growDays:10,pers:'steady',walkSec:14,releaseBackDays:1,
+const KITTEN={everyDays:2,turnAways:3,perDays:5,growDays:4,pers:'steady',walkSec:14,releaseBackDays:1,
   humanNames:{dave:'Dave',blueshirt:'Martin',cardigan:'Laurent'},
   coats:['Leek','Lavender','Teal','Peach','Cloud','Snow','Cocoa'], // kitten coats: KITTEN_PRESETS in Phill's mock (js/kitten3d.js)
   people:['Blue shirt','Dave','Cardigan','Bun','Beret','Lilac'], // drop-off people: PERSON_PRESETS in the mock

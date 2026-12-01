@@ -834,6 +834,14 @@ function stepPath(a, ts, to, speed, dt) {
   return Math.abs(ds) > max * 0.25;
 }
 
+// each rushing cat gets its own spot round the treated cat (0, 1, 2… alternating sides)
+const rushSlots = new Map();
+function rushSlot(id) {
+  if (!feast) { rushSlots.clear(); return 0; }
+  if (rushSlots.feast !== feast) { rushSlots.clear(); rushSlots.feast = feast; }
+  if (!rushSlots.has(id)) rushSlots.set(id, rushSlots.size);
+  return rushSlots.get(id);
+}
 function updateAgents(dt, t) {
   const seen = new Set();
   for (const w of walkers.values()) {
@@ -855,6 +863,12 @@ function updateAgents(dt, t) {
     let ts, to, sp = WALK * (w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1);
     if (atDoor) { ts = HOUSE_S[house]; to = 1; }
     else if (leaving) { ts = 1; to = 0; }
+    else if ((w.mode === 'feast' || w.mode === 'demand') && feast && agents.get(feast.id) && agents.get(feast.id).seen) {
+      // treat rush (Phill): the others run to the treated cat itself and crowd round it on the path
+      const h = agents.get(feast.id), k = rushSlot(w.id);
+      ts = clamp(h.s + (k % 2 ? 1 : -1) * (0.5 + 0.45 * Math.floor(k / 2)) / PLEN, 0, 1); 
+      to = clamp(h.o + (k % 3 - 1) * 0.5, -0.9, 0.9); // spots 0.5, then 0.95… yard units either side of it, spread across the path
+    }
     else { const q = v2ToPath(w.x, w.y); ts = q.s; to = q.o; }
     let moving = false;
     if (a.inH > 0 && !wantIn) a.inH = Math.max(0, a.inH - dt / DOOR_SEC);           // coming back out of the house
@@ -1181,7 +1195,9 @@ function updateTreatRing(t) {
     if (!treatRing) treatRing = treatRingMesh();
     treatRing.visible = true;
     const r = TREAT_RUSH.radius / 100 * WX * 0.6;
-    treatRing.position.copy(floorPos(feast.cx, feast.cy));
+    const ha = agents.get(feast.id);
+    if (ha && ha.seen && ha.rig.root.visible) treatRing.position.set(ha.pos.x, floorPos(feast.cx, feast.cy).y, ha.pos.z); // round the treated cat itself
+    else treatRing.position.copy(floorPos(feast.cx, feast.cy));
     treatRing.scale.set(r, 1, r * 0.8);
     treatRing.rotation.y = t * 0.6;
     treatRing.userData.fish.position.y = 0.3 + Math.sin(t * 4) * 0.06;

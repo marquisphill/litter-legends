@@ -1,0 +1,39 @@
+/* Chat le Tub 3D test page: the real V2 game with its academy drawn in 3D.
+   The V2 academy (walkers, stalls, clients, litter piles) still runs underneath as invisible, tappable boxes;
+   game3d.js moves each box over its 3D model every frame, so every tap, button and pop-up works as in V2. */
+
+/* the academy fills its box (no swiping on phones: the 3D camera pans instead) */
+html.g3d .yardwrap { overflow: hidden !important; display: block !important; place-items: normal !important; }
+html.g3d .yard { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; margin: 0 !important; background: none !important; }
+html.g3d .cam { background: none !important; transform: none !important; }
+html.g3d #c3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; touch-action: none; }
+html.g3d .cam, html.g3d #alerts, html.g3d #camtag { z-index: 2; }
+html.g3d .yard.dragging, html.g3d .yard.dragging * { cursor: grabbing !important; }
+html.g3d .yardwrap { touch-action: none; }
+
+/* hide every 2D drawing in the academy; the buttons stay (invisible boxes over the 3D models) */
+html.g3d .wallfront, html.g3d #decor, html.g3d .entrance, html.g3d .treatzone { display: none !important; }
+html.g3d #cats .walker { filter: none !important; width: var(--w3, 40px) !important; min-width: 0 !important; height: var(--h3, 46px) !important;
+  aspect-ratio: auto !important; transform: translate(-50%, -100%) !important; scale: none !important; transition: none !important; animation: none !important; z-index: 20 !important; opacity: 1 !important; }
+html.g3d #cats .walker > *, html.g3d #cats .walker::before, html.g3d #cats .walker::after { opacity: 0 !important; animation: none !important; }
+html.g3d #cats .walker.sel::after { display: none !important; }
+html.g3d #cats .walker:focus-visible { outline: 3px solid var(--gold, #f2b400); outline-offset: 2px; border-radius: 12px; }
+
+html.g3d #clients { position: absolute !important; inset: 0 !important; display: block !important; left: 0 !important; top: 0 !important; }
+html.g3d .street { overflow: visible !important; }
+html.g3d .client { position: absolute !important; width: var(--w3, 40px) !important; height: var(--h3, 80px) !important; aspect-ratio: auto !important;
+  transform: translate(-50%, -100%) !important; transition: none !important; animation: none !important; opacity: 1 !important; filter: none !important; margin: 0 !important; }
+html.g3d .client > svg, html.g3d .client > .rigp, html.g3d .client .glow, html.g3d .client::before, html.g3d .client::after { opacity: 0 !important; animation: none !important; }
+html.g3d .client.walkoff { display: none !important; }
+
+html.g3d .stall { bottom: auto !important; aspect-ratio: auto !important; transition: none !important; animation: none !important; }
+html.g3d .stall > svg { opacity: 0 !important; }
+html.g3d .pile { width: var(--w3, 40px) !important; min-width: 0 !important; height: var(--h3, 24px) !important; aspect-ratio: auto !important; animation: none !important; }
+html.g3d .pile > svg { opacity: 0 !important; }
+
+/* the little view button over the academy */
+html.g3d .viewbtn { position: absolute; right: 10px; bottom: 10px; z-index: 5; min-height: 34px; padding: 4px 12px; border-radius: 999px;
+  font: 600 13px/1 'Fredoka', system-ui, sans-serif; color: #3c2448; background: #fffaf3; border: 2.5px solid #3c2448; box-shadow: 0 3px 0 #3c2448; cursor: pointer; }
+html.g3d .viewbtn:active { transform: translateY(3px); box-shadow: none; }
+html.g3d .tag3d { position: absolute; left: 10px; bottom: 10px; z-index: 5; pointer-events: none; padding: 4px 10px; border-radius: 999px;
+  font: 600 11px/1.2 'Fredoka', system-ui, sans-serif; color: #3c2448; background: rgba(255,250,243,.85); }

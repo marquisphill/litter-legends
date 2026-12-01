@@ -80,7 +80,7 @@ const GIANT={
   slow:2,          // walks this many times slower than a cat (Phill)
   size:6,          // how much bigger than the cat it was (Claude's pick: about as tall as a house)
   fromFar:30,      // it walks in from this far out on the horizon, past the front gate (yard units; Claude's pick)
-  shooTaps:50,     // taps to shoo it away (Phill)
+  shooTaps:10,     // taps to shoo it away (Phill: 50 -> 10, 2026-12-01)
 };
 const KITTEN={everyDays:2,turnAways:3,perDays:5,growDays:4,pers:'steady',walkSec:14,releaseBackDays:1,
   humanNames:{dave:'Dave',blueshirt:'Martin',cardigan:'Laurent'},

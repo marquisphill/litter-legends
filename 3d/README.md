@@ -37,7 +37,7 @@ A standalone fork of the V2 game (`v2/`, copied 2026-12-01) with its academy dra
 
 ## Giants (Phill 2026-12-01)
 - A client's cat that misses its deadline waits as a giant (`giantWaits`, `S.giantPool`). A cat that just missed comes back as a giant 1 day later for sure (`GIANT.backDays`); any others still waiting roll every `GIANT.everyDays` (3) days: 40% with one waiting, +10% per extra (Claude's pick), `giantDay` from `kittenDay`. `S.giant` = {cat, target room, hit, taps}.
-- In 3D (`updateGiant` in game3d.js) it is the same cat at `GIANT.size` (6×, Claude's pick), walking in from `GIANT.fromFar` (30 yard units) out on the horizon, through the front gate, at half a cat's speed, to its house's door. Touching it: `giantHit` sets that room's stalls to 0 (the room view shows an empty room; + Stall rebuys). Then it walks back out. "Shoo! N" over it: 50 taps (`giantTap`) and it goes poof. No smash animation yet. Silent sound slots `giant`, `giantsmash`, `giantpoof`.
+- In 3D (`updateGiant` in game3d.js) it is the same cat at `GIANT.size` (6×, Claude's pick), walking in from `GIANT.fromFar` (30 yard units) out on the horizon, through the front gate, at half a cat's speed, to its house's door. Touching it: `giantHit` sets that room's stalls to 0 (the room view shows an empty room; + Stall rebuys). Then it walks back out. "Shoo! N" over it: `GIANT.shooTaps` (10) taps (`giantTap`) and it goes poof. No smash animation yet. Silent sound slots `giant`, `giantsmash`, `giantpoof`.
 - Check for giants button (beside Kitten pen): `giantYardView()` in yard3d.js, the kitten pen's spot tilted up to the horizon.
 
 ## Attendants clean (Phill 2026-12-01)

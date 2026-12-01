@@ -1090,7 +1090,7 @@ function placeDropBtn() {
   dropBtn.style.left = a.x.toFixed(1) + 'px'; dropBtn.style.top = a.y.toFixed(1) + 'px';
 }
 // giants (Phill 2026-12-01): a cat that missed its deadline comes back big (GIANT.size), walks in through the front gate at half a cat's
-// speed to its house, and touching the house takes its stalls (giantHit); then it walks back out. 50 taps on it: poof. No smash animation yet
+// speed to its house, and touching the house takes its stalls (giantHit); then it walks back out. GIANT.shooTaps taps on it: poof. No smash animation yet
 let giantA = null; // { gid, a (cat agent), pts, k, x, z, back }
 const giantBtn = document.createElement('button');
 giantBtn.type = 'button'; giantBtn.className = 'giant3d'; giantBtn.hidden = true;

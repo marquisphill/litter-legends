@@ -1,0 +1,104 @@
+# Builds Chat le Tub as an Android app (see app/ANDROID.md).
+# Every push that touches the game or app/ makes two test apps you can install on your phone:
+#   chat-le-tub-v2-test-app  (the V2 game)      chat-le-tub-3d-test-app  (the 3D academy)
+# Once the Play upload key is saved as repo secrets, it also makes the signed .aab for Google Play.
+name: Android app
+
+on:
+  push:
+    branches: [main, 'claude/project-thread-cswzox']
+    paths: ['v2/**', '3d/**', 'sounds/**', 'music/**', 'app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - game: v2
+            app_id: com.marquisphill.chatletub
+            app_name: Chat le Tub
+          - game: 3d
+            app_id: com.marquisphill.chatletub.threed
+            app_name: Chat le Tub 3D
+    env:
+      HAS_UPLOAD_KEY: ${{ secrets.CHAT_UPLOAD_KEYSTORE_BASE64 != '' }}
+      GRADLE_ARGS: >-
+        -PchatAppId=${{ matrix.app_id }}
+        "-PchatAppName=${{ matrix.app_name }}"
+        -PchatVersionCode=${{ github.run_number }}
+        -PchatVersionName=0.1.${{ github.run_number }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install Capacitor
+        run: npm ci
+
+      - name: Copy the game into the app
+        run: node scripts/build-www.mjs
+        env:
+          GAME: ${{ matrix.game }}
+
+      - name: Sync the Android project
+        run: npx cap sync android
+
+      - name: Build the test app
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          eval ./gradlew assembleDebug --no-daemon $GRADLE_ARGS
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/app-debug.apk "../out/chat-le-tub-${{ matrix.game }}-test-${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chat-le-tub-${{ matrix.game }}-test-app
+          path: app/out/*.apk
+          compression-level: 0
+          retention-days: 30
+
+      - name: Build the Google Play upload file (.aab)
+        if: matrix.game == 'v2' && env.HAS_UPLOAD_KEY == 'true'
+        working-directory: app/android
+        env:
+          CHAT_UPLOAD_STORE_PASSWORD: ${{ secrets.CHAT_UPLOAD_STORE_PASSWORD }}
+          CHAT_UPLOAD_KEY_ALIAS: ${{ secrets.CHAT_UPLOAD_KEY_ALIAS }}
+          CHAT_UPLOAD_KEY_PASSWORD: ${{ secrets.CHAT_UPLOAD_KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.CHAT_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export CHAT_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.jks"
+          eval ./gradlew bundleRelease --no-daemon $GRADLE_ARGS
+          cp app/build/outputs/bundle/release/app-release.aab "../out/chat-le-tub-${{ github.run_number }}.aab"
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.game == 'v2' && env.HAS_UPLOAD_KEY == 'true'
+        with:
+          name: chat-le-tub-play-upload
+          path: app/out/*.aab
+          retention-days: 30

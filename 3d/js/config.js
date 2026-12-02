@@ -65,6 +65,9 @@ const ROOMS={count:7,startStalls:1,stallPrice:10}; // every room starts with 1 s
 /* a cat that reaches its room while every stall there is taken gets a ding (Phill): it has DING.max; losing the last one drops it a stage.
    Dings come back in full whenever its stage changes (Claude's pick). waitSec: how long it stands at the full room's door (Claude's pick) */
 const DING={max:3,waitSec:1.2};
+/* 3D (Phill 2026-12-02): cats sit on a stall longer, and a cat that finds its room full lines up behind the door until a stall frees up.
+   useSec: seconds on the stall before readiness adds SIGNS.stallLinger (Claude's pick: was 1-2). lineGap: yard units between cats in line (Claude's pick) */
+const STALL_USE={useSec:[5,8],lineGap:.6};
 /* kittens (Phill, 2026-12-01): one kitten is dropped off at the front gate every everyDays days; you may turn the dropper away
    (tap them before they reach the gate) turnAways times in any perDays days. Kittens need nothing, grow up in growDays days (Phill 2026-12-01: drop-offs every 2 days, grown in 4; was 9 and 10)
    and are Steady. walkSec: how long the dropper takes from the street to the gate (Claude's pick). releaseBackDays: a released orphan is back
@@ -530,6 +533,7 @@ const PREP={
    a treat of its own, and if it doesn't get one in time it sulks: it slips a stage and learns slower for a few days */
 const TREAT_RUSH={
   radius:13,                   // circle radius, % of the original floor's width
+  reach3d:3,                   // 3D (Phill 2026-12-02: much smaller): only cats within this many yard units of the treated cat come running (Claude's pick; the path round is about 26)
   speed:1.6,                   // the others run this many times faster than they walk
   demandSec:10,                // seconds a cat in the circle waits for its treat
   sulkDays:3,sulkGrow:.6,      // a cat that didn't get one learns this many times as fast for this many days

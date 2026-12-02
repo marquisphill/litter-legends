@@ -884,7 +884,7 @@ function updateAgents(dt, t) {
     // (inside it, it's in the room view); out by house 7 when it leaves or escapes
     const house = c ? clamp((c.stage | 0) + 1, 1, 7) : 1;
     // it walks to its house's door when V2 sends it to its stall, goes in once it's on a stall, and waits at the door when the room is full
-    const atDoor = !!(w.onBox || w.denied || (w.toStall && !w.blocked)), wantIn = !!w.onBox;
+    const atDoor = !!(w.onBox || w.denied || w.queued != null || (w.toStall && !w.blocked)), wantIn = !!w.onBox;
     const leaving = w.mode === 'escape' || w.mode === 'leave';
     if (!a.seen) { // where it was before a refresh (Phill), else its own spot laid on the path, never all at Room 1
       const sv = savedPos[w.id], q = sv ? null : (fin(w.x) && fin(w.y) ? v2ToPath(w.x, w.y) : null);
@@ -894,7 +894,11 @@ function updateAgents(dt, t) {
     }
     a.house = house;
     let ts, to, sp = WALK * (w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1);
-    if (atDoor) { ts = HOUSE_S[house]; to = 1; }
+    if (atDoor && w.queued != null && typeof lineSpot === 'function') { // waiting in line (Phill 2026-12-02): one behind the other along the path from the door
+      const k = lineSpot(w); // first in line at the door, the rest back the way they came (toward the house before)
+      ts = clamp(HOUSE_S[house] - k * STALL_USE.lineGap / PLEN, 0, 1); to = k ? 0.8 : 1;
+    }
+    else if (atDoor) { ts = HOUSE_S[house]; to = 1; }
     else if (leaving) { ts = 1; to = 0; }
     else if ((w.mode === 'feast' || w.mode === 'demand') && feast && agents.get(feast.id) && agents.get(feast.id).seen) {
       // treat rush (Phill): the others run to the treated cat itself and crowd round it on the path
@@ -1407,26 +1411,47 @@ window.panTo = () => {}; // V2's academy pans don't apply to the yard map (it sh
 
 const pointers = new Map();
 let drag = null, pinch = null, suppressClick = false;
-const ZOOM_MIN = 0.35; // the closest pinch zoom
+const ZOOM_MIN = 0.35, ZOOM_MAX = 1.5; // the closest and farthest zoom (Phill 2026-12-02: less restricted; was 1.3 out)
+const YARD_MID = new THREE.Vector3(0, 0, -1.4);
 let followId = null, followZoom = false;
+// Camera controls (Phill 2026-12-02: smoother, freer): one finger / left mouse drags the yard around at any zoom; two fingers pinch to zoom,
+// move together to pan and twist to turn; right mouse (or Ctrl + drag) turns and tilts; the wheel zooms. Zooming back out drifts the
+// yard back to the middle, so all the way out it is centered. Dragging lets go of Follow.
+function zoomTo(z) {
+  z = THREE.MathUtils.clamp(z, ZOOM_MIN, ZOOM_MAX);
+  if (z > YC.zoom && YC.fovGoal === 30) { const f = YC.zoom >= 1 ? 1 : THREE.MathUtils.clamp((z - YC.zoom) / (1 - YC.zoom), 0, 1); YC.target.lerp(YARD_MID, f); }
+  YC.zoom = z; followZoom = false;
+}
+function letGoFollow() { if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null); followZoom = false; }
+const twoUp = () => { const [a, b] = [...pointers.values()]; return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
 wrap.addEventListener('pointerdown', (e) => {
-  if (e.button > 0) return;
+  if (e.button === 1 || e.button > 2) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: YC.zoom }; if (drag) drag.moved = true; }
+  if (pointers.size === 1) drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, turn: e.button === 2 || e.ctrlKey };
+  if (pointers.size === 2) { const g = twoUp(); pinch = { ...g, z: YC.zoom, d0: g.d }; if (drag) drag.moved = true; }
   YC.goal = null;
 }, true);
+wrap.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('pointermove', (e) => {
   if (!pointers.has(e.pointerId)) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size >= 2 && pinch) { if (view.mode === 'map') { const [a, b] = [...pointers.values()]; YC.zoom = THREE.MathUtils.clamp(pinch.z * pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), ZOOM_MIN, 1.3); followZoom = false; } return; }
+  if (pointers.size >= 2 && pinch) {
+    if (view.mode === 'map') {
+      const g = twoUp(); letGoFollow();
+      zoomTo(pinch.z * pinch.d0 / g.d);
+      Yard.panYard(g.mx - pinch.mx, g.my - pinch.my);
+      let da = g.ang - pinch.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); YC.yaw -= da;
+      pinch.mx = g.mx; pinch.my = g.my; pinch.ang = g.ang;
+    }
+    return;
+  }
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 10) { drag.moved = true; yard.classList.add('dragging'); }
+  if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.moved = true; yard.classList.add('dragging'); if (view.mode === 'map') letGoFollow(); }
   if (drag.moved) {
     if (view.mode === 'room') Room.swingRoom(-dx * 1.6 / Math.max(320, wrap.clientWidth));
-    else if (YC.zoom < 0.95) Yard.panYard(dx, dy); // zoomed in: drag moves around the yard
-    else { YC.yaw = THREE.MathUtils.clamp(YC.yaw - dx * 0.006, -0.9, 0.9); YC.pitch = THREE.MathUtils.clamp(YC.pitch + dy * 0.004, 0.45, 1.35); }
+    else if (drag.turn) { YC.yaw -= dx * 0.006; YC.pitch = THREE.MathUtils.clamp(YC.pitch + dy * 0.004, 0.3, 1.45); }
+    else Yard.panYard(dx, dy);
   }
   drag.x = e.clientX; drag.y = e.clientY;
 });
@@ -1434,6 +1459,7 @@ const endPointer = (e) => {
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinch = null;
+  if (pointers.size === 1 && drag) { const [p] = [...pointers.values()]; drag.x = p.x; drag.y = p.y; drag.moved = true; } // one finger left after a pinch: carry on from where it is, no jump
   if (pointers.size === 0) {
     if (drag && drag.moved) { suppressClick = true; setTimeout(() => { suppressClick = false; }, 80); }
     else if (drag && view.mode === 'map' && (e.target === canvas || (wrap.contains(e.target) && !e.target.closest('button, [data-act], a, input')))) tapYard(e.clientX, e.clientY);
@@ -1443,7 +1469,7 @@ const endPointer = (e) => {
 addEventListener('pointerup', endPointer);
 addEventListener('pointercancel', endPointer);
 addEventListener('click', (e) => { if (suppressClick && wrap.contains(e.target)) { e.stopPropagation(); e.preventDefault(); suppressClick = false; } }, true);
-wrap.addEventListener('wheel', (e) => { e.preventDefault(); if (view.mode === 'map') { YC.zoom = THREE.MathUtils.clamp(YC.zoom * Math.exp(e.deltaY * 0.0012), ZOOM_MIN, 1.3); YC.goal = null; followZoom = false; } }, { passive: false });
+wrap.addEventListener('wheel', (e) => { e.preventDefault(); if (view.mode === 'map') { YC.goal = null; zoomTo(YC.zoom * Math.exp(e.deltaY * 0.0015)); } }, { passive: false });
 // a tap on a house opens its room
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function tapYard(x, y) {
@@ -1700,4 +1726,4 @@ function loopBody(now) {
 }
 resize();
 requestAnimationFrame(loop);
-window.__g3d = { scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };
+window.__g3d = { K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };

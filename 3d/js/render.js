@@ -305,7 +305,7 @@ function modalHTML(m){
   <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush, and it can't have treats), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
   <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
   <li><b>Staying longer:</b> after a golden graduation the owner asks if their cat can stay. Say yes and it stays as a fast-learning veteran; say no and the owner picks it up.</li>
-  <li><b>Treat rush:</b> give one cat a treat and the others come running. Tap 👋 Shoo! before they reach the circle; a cat that gets in wants a treat too, and sulks (slips a stage) if it doesn't get one in ${TREAT_RUSH.demandSec} seconds.</li>
+  <li><b>Treat rush:</b> give one cat a treat and the cats close by come running. Tap 👋 Shoo! before they reach the circle; a cat that gets in wants a treat too, and sulks (slips a stage) if it doesn't get one in ${TREAT_RUSH.demandSec} seconds.</li>
   <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟. Treats in a row to the same cat (within ${TREAT_SPAM.windowSec} seconds) each give half as much as the last one.</li>
   <li><b>Day ${LATE.day}</b>: your cats are old pros and learn ${LATE.grow}× faster. Every ${LATE.rushEvery} days is <b>⚡ Rush day</b>: ${LATE.rushCats} cats get one Rush each, for that day only. A Rush tries to push the cat ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance).</li>
   <li><b>🎯 Follow</b> on a cat's profile (or tapping the cat in a chat) locks the camera onto it. Tap the 🎯 tag on the academy to let go.</li>
@@ -317,7 +317,7 @@ function modalHTML(m){
   <li><b>Dirty rooms:</b> a room gets dirty when several cats use its stalls at the same time, so a room with one stall stays clean. New clients may smell a dirty room and ask a lower price: the more dirty rooms, the likelier. 🧽 One tap on the sponge cleans the room (free).</li>
   <li><b>Shop:</b> 🐟 Treats (always in stock), 🔮 Cat whisperer (see each cat's chance to move up for ${UPS.find(u=>u.id==='whisper').days} days; ⏳ next to the percent counts down the days left, then you can buy it again).</li>
   <li><b>Rooms.</b> Each training stage has its own house on the map (Room 1 to 7). When a cat goes to its stall it walks into its stage's room, and every cat at that stage shares that room's stalls. Tap a house to look inside; add a stall there for ${ROOMS.stallPrice} coins. Each stall in a room is room for one more cat in the academy.</li>
-  <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name). After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
+  <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name), then lines up behind the door and waits for a stall. After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
   <li><b>Giants.</b> A client's cat that misses its deadline comes back as a giant ${GIANT.backDays} day${GIANT.backDays===1?'':'s'} later. If more are waiting, every ${GIANT.everyDays} days one may stomp in (${Math.round(GIANT.chance*100)}% with one waiting, more with more). A giant comes through the front gate and walks slowly to a house: when it touches it, every stall in that house is gone. Tap it ${GIANT.shooTaps} times to shoo it away.</li>
   <li><b>Kittens.</b> Every ${KITTEN.everyDays} days someone walks up to the front gate to leave a kitten (they pay nothing). Tap them before they reach the gate to turn them away: ${KITTEN.turnAways} times in any ${KITTEN.perDays} days. Kittens play on the grass and grow up in ${KITTEN.growDays} days into orphans: no owner, no deadline, they train in the rooms like any cat. A cat on stage 1 that loses all its dings turns back into a kitten (a client's owner leaves).</li>
   <li><b>Attendants.</b> A graduated orphan can stay as an attendant or be released. Open a room and send an attendant there: for ${ATTEND.focusDays} days they look after it, and when they pass it they may move a cat there up ${ATTEND.stages} stages. A released orphan comes back as a client with a little human to train. Attendants also sweep up litter on the path and clean dirty rooms, before anything else.</li>
@@ -497,7 +497,17 @@ function denyRoom(w){const c=catOfW(w);w.denied=true;w.el.classList.add('denied'
   const r=dingCat(c);playSound('roomfull');
   if(r==='kitten'){floatAt(w.el,`🐣 Room full! ${c.name} is a kitten again`,false);lastKey='';render();return;}
   floatAt(w.el,r==='back'?`🔔 Room full! Back to ${STAGES[c.stage].toLowerCase()}`:`🔔 Room full! ${plural(dingsLeft(c),'ding')} left`,false);
-  lastKey='';render();}
+  lastKey='';render();
+  if(c&&r!=='back'&&r!=='kitten'){w.queued=c.stage;w.qT=performance.now();w.wait=0;} // 3D (Phill): it lines up behind the door and waits for a stall
+}
+const useTime=w=>rand(STALL_USE.useSec[0],STALL_USE.useSec[1])+(w.r||0)*SIGNS.stallLinger; // 3D: longer on the stall (Phill 2026-12-02)
+function leaveLine(w){w.queued=null;w.qT=0;if(w.denied){w.denied=false;w.el.classList.remove('denied');}}
+function lineSpot(w){let k=0;for(const o of walkers.values())if(o!==w&&o.queued===w.queued&&o.qT<w.qT)k++;return k;} // 0 = first in line
+/* a cat waiting in line: first in line takes the next free stall; anything that pulls it away (stage change, treat rush, lid, nap) takes it out of line */
+function lineTick(w){const c=catOfW(w);
+  if(!c||(c.stage|0)!==w.queued||w.mode||w.blocked||c.graduating||napping(c)||celebrating.has(w.id)){leaveLine(w);return false;}
+  if(lineSpot(w)>0||roomFull(w))return true;
+  leaveLine(w);w.el.classList.add('atstall');w.wait=useTime(w);hopUp(w);startUse(w);newTarget(w,w.slot);return true;}
 function hopUp(w){const p=boxSpot(w);if(!p)return;w.stallNo=freeStallNo(w);w.spot={x:w.x,y:w.y};w.x=p.x;w.y=p.y;w.onBox=true;hopFx(w);place(w);}
 function freeStallNo(w){const c=catOfW(w),used=new Set();if(c)for(const o of walkers.values()){if(o!==w&&o.onBox){const oc=catOfW(o);if(oc&&oc.stage===c.stage)used.add(o.stallNo);}}
   let k=0;while(used.has(k))k++;return k;}
@@ -514,6 +524,7 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
     if(w.use&&(w.mode||w.blocked||celebrating.has(w.id)))endUse(w); // pulled away (treat rush, escape, lid, ceremony): no result
     if(celebrating.has(w.id)||w.mode==='demand')continue;
     {const c=catOfW(w),nap=!!c&&!w.mode&&(napping(c)||!!c.stayAsk||!!c.orphanAsk);if(w.nap!==nap){w.nap=nap;w.el.classList.toggle('napping',nap&&napping(c));}if(nap){if(w.use)endUse(w);continue;}}
+    if(w.queued!=null&&lineTick(w))continue;
     if(w.wait>0){w.wait-=dt;if(w.use)useBar(w);continue;}
     if(w.use)useDone(w);
     if(w.onBox)hopDown(w);
@@ -523,7 +534,7 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
     const dx=t.x-w.x,dy=(t.y-w.y)/A*1.75*0.57,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt*(w.mode==='escape'?(w.escSpeed||1):w.mode==='feast'||w.fast?TREAT_RUSH.speed:1);
     if(dist<=stepLen){w.x=t.x;w.y=t.y;w.path.shift();
       if(!w.path.length&&!w.mode){w.fast=false;const atStall=w.toStall||w.blocked;w.el.classList.toggle('atstall',atStall);
-        w.wait=atStall?rand(1,2)+w.r*SIGNS.stallLinger:rand(1,3.5)*(1-.5*w.r);
+        w.wait=atStall?useTime(w):rand(1,3.5)*(1-.5*w.r);
         if(w.toStall&&!w.blocked){if(roomFull(w))denyRoom(w);else{hopUp(w);startUse(w);}}
         if(!w.blocked)newTarget(w,w.slot);}}
     else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');const f=stepLen/dist;w.x+=dx*f;w.y+=(t.y-w.y)*f;if(Math.abs(dx)>.3)w.face=dx<0?-1:1;}
@@ -641,13 +652,14 @@ function escaped(w){if(w.mode!=='escape')return;if(frozenAt){clearTimeout(w.escT
   const c=escapeCat(w.id);if(!c){stopEscape(w);return;}w.mode=null;playSound('escaped');
   if(lineChat===c.id)lineChat=null;unread.delete(c.id);lastKey='';render();
   const[en]=c.french?pick(ESCAPE.ownerFr):[pick(ESCAPE.owner)];if(!calm())phoneNote(c,fill(en,{...c,days:daysOf(c)}),true,'complaint');} // no texts during the tutorial
+const near3d=(a,b)=>{const g=window.__g3d,A=g&&g.agents.get(a),B=g&&g.agents.get(b);if(!A||!B||!A.seen||!B.seen||B.inside)return false;return Math.hypot(A.pos.x-B.pos.x,A.pos.z-B.pos.z)*(g.K||1)<=TREAT_RUSH.reach3d;}; // 3D: only cats near the treated one (yard units)
 /* ===== TREAT RUSH: one cat gets a treat, the others come running. Shoo them before they reach the circle;
    a cat that makes it in demands a treat of its own, and sulks if it doesn't get one in time ===== */
 let feast=null; // {id: the treated cat, cx, cy: circle centre (floor %), zone, shoo button, t0}
 const catOfW=w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;return c&&c.id===w.id?c:null;};
 const feastR=()=>TREAT_RUSH.radius; // circle radius, % of the floor's width
 function startFeast(id){if(feast||reuniting||!tutAt(4))return; /* treat rushes start with T4 */ const host=walkers.get(id);if(!host||host.mode||celebrating.has(id))return;
-  const runners=[...walkers.values()].filter(w=>{const c=catOfW(w);return w.id!==id&&c&&!c.human&&!w.onBox&&!w.use&&!c.blocked&&!c.graduating&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';}); // 3D (Phill): every cat not on a stall rushes, practice cats and orphans too
+  const runners=[...walkers.values()].filter(w=>{const c=catOfW(w);return w.id!==id&&c&&!c.human&&!w.onBox&&!w.use&&!c.blocked&&!c.graduating&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden'&&near3d(id,w.id);}); // 3D (Phill): cats near the treated one rush (not on a stall), practice cats and orphans too
   if(!runners.length)return;
   host.wait=TREAT_RUSH.holdSec;host.path=[];
   const z=document.createElement('div');z.className='treatzone';z.style.cssText=`left:${host.x}%;top:${host.y}%;width:${feastR()*2}%`;$('fx').appendChild(z);

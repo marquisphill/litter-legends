@@ -959,13 +959,13 @@ export function penYardView() {
 }
 // Check for giants (Phill): the kitten pen's spot, tilted up to the horizon, where giants walk in from
 export function giantYardView() {
-  const eye = new THREE.Vector3(0, 0, PEN_VIEW.eyeZ), target = new THREE.Vector3(0, 0, LAYOUT.frontZ + GIANT_VIEW.lookOut);
+  const eye = new THREE.Vector3(0, 0, GIANT_VIEW.eyeZ), target = new THREE.Vector3(0, 0, LAYOUT.frontZ + GIANT_VIEW.lookOut);
   const flat = target.z - eye.z, pitch = Math.atan2(GIANT_VIEW.eyeY, flat), d = Math.hypot(flat, GIANT_VIEW.eyeY);
   const yaw = Math.round((cam.yaw - Math.PI) / (Math.PI * 2)) * Math.PI * 2 + Math.PI;
-  cam.fovGoal = camera.aspect < 1 ? PEN_VIEW.fovTall : PEN_VIEW.fov;
+  cam.fovGoal = camera.aspect < 1 ? GIANT_VIEW.fovTall : GIANT_VIEW.fov;
   cam.goal = { yaw, pitch, zoom: d / fitDistance(), target, d };
 }
-const GIANT_VIEW = { eyeY: 3.8, lookOut: 26 }; // eye above the gate's sign, so the path out to the horizon shows over it (Claude's picks)
+const GIANT_VIEW = { eyeZ: -4.2, eyeY: 8, lookOut: 6, fov: 64, fovTall: 86 }; // Phill 2026-12-02: eye over the lawn's round end, in front of house 4 so no building blocks it, a wide lens; the gate and the path out to the horizon show (Claude's picks)
 const PEN_VIEW = { eyeZ: -4.0, lookZ: 0.9, pitch: 0.78, pitchTall: 0.92, dist: 14.5, distTall: 23, fov: 45 }; // Phill's screenshot (2026-12-02): from above the lawn's round end, looking down over the whole lawn to the gate (numbers Claude's)
 export function resetYardView() { cam.fovGoal = YARD_FOV; cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: VIEW.target.clone() }; }
 

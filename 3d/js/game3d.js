@@ -664,12 +664,23 @@ const selRingMat = ringMat('#f2b400', 0.95), twinRingMat = ringMat('#ff6f8a', 0.
 const zzzTex = canvasTex(128, 64, (x) => { x.font = '700 40px Fredoka, sans-serif'; x.lineWidth = 6; x.strokeStyle = '#fffaf3'; x.fillStyle = '#6b55b0'; x.strokeText('z', 18, 52); x.fillText('z', 18, 52); x.font = '700 30px Fredoka, sans-serif'; x.strokeText('z', 56, 36); x.fillText('z', 56, 36); x.font = '700 22px Fredoka, sans-serif'; x.strokeText('z', 88, 22); x.fillText('z', 88, 22); });
 function makeZzz() { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: zzzTex, transparent: true, depthWrite: false })); s.scale.set(0.5, 0.25, 1); return s; }
 
+// Each character moves in its own way (Phill 2026-12-02: no walking in step or mirroring): its own walking pace, stride
+// rate, idle sway clock, tail rhythm and a lane of its own across the path. Ranges in MOVE_RANDOM (Claude's picks).
+const MOVE_RANDOM = { pace: [0.8, 1.2], gait: [0.85, 1.15], idleRate: [0.8, 1.2], tail: [0.8, 1.2], lane: 0.3 };
+function quirks(a) {
+  const R = MOVE_RANDOM;
+  a.pace = rnd(R.pace[0], R.pace[1]); a.gait = rnd(R.gait[0], R.gait[1]); a.rate = rnd(R.idleRate[0], R.idleRate[1]);
+  a.tOff = rnd(0, 100); a.tailK = rnd(R.tail[0], R.tail[1]); a.lane = rnd(-R.lane, R.lane);
+  a.walkPhase = rnd(0, Math.PI * 2); a.tailClock = rnd(0, Math.PI * 2);
+  return a;
+}
 // one cat on the floor (or a dog): its model plus its animation state
 function newAgent(look, key) {
   const rig = buildCat(look);
   world.add(rig.root);
   const a = { rig, key, pos: new THREE.Vector3(), y: 0, yaw: 0, wWalk: 0, wSit: 0, wUse: 0, wTense: 0, wSleep: 0, walkPhase: 0, tailClock: 0,
     blinkAt: rnd(1, 4), blinkT: -1, earAt: rnd(2, 5), earT: -1, hop: null, onBox: false, seen: false, prev: null, spin: 0, shake: 0 };
+  quirks(a);
   a.shadow = makeShadow(0.95);
   a.sel = new THREE.Mesh(G.tor(0.42, 0.035, Math.PI * 2, 32), selRingMat); a.sel.rotation.x = -Math.PI / 2; a.sel.visible = false; world.add(a.sel);
   a.twin = new THREE.Mesh(gm('disc', () => new THREE.CircleGeometry(0.55, 28)), twinRingMat); a.twin.rotation.x = -Math.PI / 2; a.twin.visible = false; world.add(a.twin);
@@ -680,8 +691,10 @@ function dropAgent(a) { world.remove(a.rig.root); world.remove(a.shadow); world.
 
 // pose a cat rig from weights (walk, sit, use the box, tense, sleep) plus hop/spin/shake extras
 function poseCat(a, dt, t, o) {
+  t = t * (a.rate || 1) + (a.tOff || 0); // its own idle clock, so idle cats never sway together
+  if (a.clockSet == null) { a.clockSet = 1; a.blinkAt = t + rnd(0.3, 4); a.earAt = t + rnd(1, 6); } // first blink / ear twitch on its own clock
   const r = a.rig, w = a.wWalk, s = a.wSit, u = a.wUse, te = a.wTense, sl = a.wSleep;
-  if (w > 0.05) a.walkPhase += dt * (o.speed || 1) * 9.5;
+  if (w > 0.05) a.walkPhase += dt * (o.speed || 1) * 9.5 * (a.gait || 1);
   const ph = a.walkPhase, sinP = Math.sin(ph);
   const breathe = Math.sin(t * 2.2) * 0.012;
   r.body.position.y = CAT_SCALE * (Math.abs(sinP) * 0.065 * w - 0.21 * s - 0.08 * te - 0.12 * sl - (o.sneak ? 0.1 : 0));
@@ -701,7 +714,7 @@ function poseCat(a, dt, t, o) {
   r.neck.rotation.z = Math.sin(t * 0.8 + 1) * 0.06 * (1 - w) + Math.sin(t * 9) * 0.05 * u;
   // tail: speed from V2's readiness tail period (fast = ready), droops when tense, high when eager
   const period = o.tailPeriod || 2.4;
-  a.tailClock += dt * (Math.PI * 2 / period) * (1 + 0.6 * w);
+  a.tailClock += dt * (Math.PI * 2 / period) * (1 + 0.6 * w) * (a.tailK || 1);
   const amp = 0.22 + 0.15 * w + 0.15 * u - 0.12 * s - 0.15 * sl;
   r.tailBase.rotation.x = -0.75 - 0.75 * s + 0.4 * u + 0.9 * te - 0.35 * (o.eager || 0) + 0.6 * sl;
   r.tailBase.rotation.y = 0.9 * Math.max(s, sl);
@@ -829,6 +842,7 @@ const WALK = 1.25;
 const DOOR_SEC = 1.9; // seconds to walk from the path through a house door (Claude's pick) // yard units a second a cat walks on the path (Claude's pick; the V2 floor maps onto a much longer path)
 // move an agent's (s, o) toward a target along the path, never across the lawn
 function stepPath(a, ts, to, speed, dt) {
+  speed *= a.pace || 1; // its own walking pace
   const ds = ts - a.s, max = speed * dt / PLEN;
   a.s += clamp(ds, -max, max);
   a.o = damp(a.o, to, 2.5, dt);
@@ -888,7 +902,7 @@ function updateAgents(dt, t) {
       ts = clamp(h.s + (k % 2 ? 1 : -1) * (0.5 + 0.45 * Math.floor(k / 2)) / PLEN, 0, 1); 
       to = clamp(h.o + (k % 3 - 1) * 0.5, -0.9, 0.9); // spots 0.5, then 0.95… yard units either side of it, spread across the path
     }
-    else { const q = v2ToPath(w.x, w.y); ts = q.s; to = q.o; }
+    else { const q = v2ToPath(w.x, w.y); ts = q.s; to = clamp(q.o + (a.lane || 0), -0.85, 0.85); } // its own lane across the path
     let moving = false;
     if (a.inH > 0 && !wantIn) a.inH = Math.max(0, a.inH - dt / DOOR_SEC);           // coming back out of the house
     else if (wantIn && Math.abs(a.s - ts) * PLEN < 0.12) a.inH = Math.min(1, a.inH + dt / DOOR_SEC); // through the door
@@ -990,7 +1004,8 @@ function newKitAgent(k, at) {
   const a = Kit.kittenState(Kit.buildKitten(coatOf(k.coat)));
   world.add(a.rig.root);
   a.shadow = makeShadow(0.6);
-  a.x = at.x; a.z = at.z; a.yaw = Math.PI; a.tgt = lawnPoint(); a.wait = rnd(0.5, 2); a.trot = 0; a.walk = 0;
+  a.x = at.x; a.z = at.z; a.yaw = Math.PI; a.tgt = lawnPoint(); a.wait = rnd(0.5, 2); a.trot = rnd(0, Math.PI * 2); a.walk = 0;
+  quirks(a);
   return a;
 }
 let dropLanded = null; // where the drop-off kitten landed (yard units), so the lawn kitten starts there
@@ -1007,14 +1022,16 @@ function updateKittens(dt, t) {
     }
     let moving = false;
     if (a.wait > 0) a.wait -= dt;
-    else { const dx = a.tgt.x - a.x, dz = a.tgt.z - a.z, d = Math.hypot(dx, dz), st = 0.7 * dt;
-      if (d <= st) { a.x = a.tgt.x; a.z = a.tgt.z; a.tgt = lawnPoint(); a.wait = rnd(1.5, 5); a.wSitGoal = Math.random() < 0.5 ? 1 : 0; }
+    else { const dx = a.tgt.x - a.x, dz = a.tgt.z - a.z, d = Math.hypot(dx, dz), st = 0.7 * a.pace * dt;
+      if (d <= st) { a.x = a.tgt.x; a.z = a.tgt.z; a.tgt = lawnPoint(); a.wait = Math.random() < 0.2 ? rnd(5, 10) : rnd(0.8, 4.5); a.wSitGoal = Math.random() < 0.5 ? 1 : 0; }
       else { a.x += dx / d * st; a.z += dz / d * st; moving = true; a.wSitGoal = 0; a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); } }
     a.rig.root.position.copy(toLocal(a.x, a.z)); a.rig.root.rotation.y = a.yaw;
     a.shadow.position.set(a.rig.root.position.x, 0.01, a.rig.root.position.z);
-    Kit.poseKitten(a, dt, t);
+    const tk = t * a.rate + a.tOff;
+    if (a.clockSet == null) { a.clockSet = 1; a.blinkAt = tk + rnd(0.3, 4); a.earAt = tk + rnd(1, 6); a.flickAt = tk + rnd(1, 6); }
+    Kit.poseKitten(a, dt, tk);
     a.walk = damp(a.walk, moving ? 1 : 0, 10, dt);
-    if (a.walk > 0.02) { a.trot += dt * 13; const sp = Math.sin(a.trot); a.rig.body.position.y += Math.abs(sp) * 0.05 * a.walk; a.rig.legs.forEach((l, i) => { l.rotation.x += (i ? -sp : sp) * 0.7 * a.walk; }); a.rig.arms.forEach((m, i) => { m.rotation.x += (i ? sp : -sp) * 0.6 * a.walk; }); }
+    if (a.walk > 0.02) { a.trot += dt * 13 * a.gait; const sp = Math.sin(a.trot); a.rig.body.position.y += Math.abs(sp) * 0.05 * a.walk; a.rig.legs.forEach((l, i) => { l.rotation.x += (i ? -sp : sp) * 0.7 * a.walk; }); a.rig.arms.forEach((m, i) => { m.rotation.x += (i ? sp : -sp) * 0.6 * a.walk; }); }
   });
   for (const [id, a] of kitAgents) if (!seen.has(id)) { world.remove(a.rig.root); world.remove(a.shadow); kitAgents.delete(id); }
 }
@@ -1186,6 +1203,7 @@ function agentFromRig(rig, key) {
   world.add(rig.root);
   const a = { rig, key, pos: new THREE.Vector3(), y: 0, yaw: 0, wWalk: 0, wSit: 0, wUse: 0, wTense: 0, wSleep: 0, walkPhase: 0, tailClock: 0,
     blinkAt: rnd(1, 4), blinkT: -1, earAt: rnd(2, 5), earT: -1, hop: null, onBox: false, seen: false, prev: null, spin: 0, shake: 0 };
+  quirks(a);
   a.shadow = makeShadow(0.95);
   a.sel = new THREE.Mesh(G.tor(0.42, 0.035, Math.PI * 2, 32), selRingMat); a.sel.rotation.x = -Math.PI / 2; a.sel.visible = false; world.add(a.sel);
   a.twin = new THREE.Mesh(gm('disc', () => new THREE.CircleGeometry(0.55, 28)), twinRingMat); a.twin.rotation.x = -Math.PI / 2; a.twin.visible = false; world.add(a.twin);

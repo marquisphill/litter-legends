@@ -32,7 +32,8 @@ A standalone fork of the V2 game (`v2/`, copied 2026-12-01) with its academy dra
 
 ## Dirty rooms and the kitten pen view (Phill 2026-12-01)
 - Rooms get dirty, not stalls. When a cat finishes on a stall while k other cats are using that room's stalls, the room gets dirty with chance k × `ROOMDIRT.perCat` (0.3, Claude's pick), so a one-stall room never gets dirty. A dirty room's only effect is the smell price (new clients may smell it and lower their price; Phill's rule). One tap on 🧽 Clean (over the house on the map, or in the room view) cleans it. `S.roomDirty`, `roomDirty`/`cleanRoom` in game.js; `setRoom(stage, n, now, dirty)` in room3d.js draws dirty litter and stink lines.
-- Kitten pen button beside View: `penYardView()` in yard3d.js puts the eye over the back of the lawn (z −4), dead center, looking at the front gates, with a wider lens (58°, 78° on tall screens). View puts the normal 30° lens back.
+- Kitten pen button beside View (camera matched to Phill's screenshot, 2026-12-02): `penYardView()` in yard3d.js looks down from above the lawn's round end over the whole lawn to the front gates (`PEN_VIEW`: aim z 0.9, tilt 0.78, distance 14.5, 45° lens; tall screens tilt 0.92 and back off to 23 so the whole lawn fits). View puts the normal 30° lens back. A camera move now keeps re-aiming until the lens has settled.
+- Random movement (Phill 2026-12-02, no walking in step): every cat, kitten and attendant gets its own walking pace (0.8–1.2×), stride rate (0.85–1.15×), idle sway clock, tail rhythm, a lane of its own across the path (±0.3), and random starting points for its stride, tail, blinks and ear twitches (`MOVE_RANDOM`, `quirks()` in game3d.js). Kittens also rest 0.8–4.5 s between strolls, sometimes 5–10 s.
 - Follow glides to the cat and zooms to the closest zoom (0.35); cats walk through their house door and the room opens once they're inside; tapping a cat outside an open room goes back to the map.
 
 ## Giants (Phill 2026-12-01)

@@ -837,7 +837,11 @@ function v2ToPath(x, y) {
   return { s: clamp((x - 3) / 94, 0, 1), o: clamp(1 - 2 * (y / m), -1, 1) };
 }
 const toLocal = (x, z, y = 0) => new THREE.Vector3(x / K, y / K, z / K);
-function floorPos(x, y) { const q = v2ToPath(x, y), [px, pz] = pathXZ(q.s, q.o); return toLocal(px, pz); }
+// the ground's height in world units at yard (x, z): on top of the cobbles, curbs, doorsteps, gate slab (Phill 2026-12-02: cats sank into the cobbles)
+const groundL = (x, z) => Yard.groundY(x, z) / K;
+// an agent's feet height, eased so a step up onto a curb or doorstep isn't a jump
+function settle(a, x, z, dt) { const g = groundL(x, z); a.gy = a.gy == null ? g : damp(a.gy, g, 18, dt); return a.gy; }
+function floorPos(x, y) { const q = v2ToPath(x, y), [px, pz] = pathXZ(q.s, q.o); return toLocal(px, pz, Yard.groundY(px, pz)); }
 const WALK = 1.25;
 const DOOR_SEC = 1.9; // seconds to walk from the path through a house door (Claude's pick) // yard units a second a cat walks on the path (Claude's pick; the V2 floor maps onto a much longer path)
 // move an agent's (s, o) toward a target along the path, never across the lawn
@@ -921,7 +925,7 @@ function updateAgents(dt, t) {
       moving = true;
     }
     if (a.outT > 0) { const gx = Yard.LAYOUT.arrowGate.x, gz = Yard.LAYOUT.frontZ + 1.1; px += (gx - px) * a.outT; pz += (gz - pz) * a.outT; moving = true; }
-    a.pos.copy(toLocal(px, pz));
+    a.pos.copy(toLocal(px, pz)); a.pos.y = settle(a, px, pz, dt);
     const hopLift = 0, squash = 1;
     const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
     a.prev.copy(a.pos);
@@ -973,7 +977,7 @@ function updateDogs(dt, t) {
     if (!a.seen) { a.s = 0; a.o = 0; const [x0, z0] = pathXZ(0, 0); a.prev = toLocal(x0, z0); a.seen = true; }
     const moving = stepPath(a, q.s, q.o, WALK * 2.2, dt);
     const [px, pz] = pathXZ(a.s, a.o);
-    a.pos.copy(toLocal(px, pz));
+    a.pos.copy(toLocal(px, pz)); a.pos.y = settle(a, px, pz, dt);
     const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
     a.prev.copy(a.pos);
     if (moving) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-12 * dt));
@@ -981,9 +985,9 @@ function updateDogs(dt, t) {
     a.shake = damp(a.shake, d.el.classList.contains('flinch') ? 1 : 0, 12, dt);
     poseCat(a, dt, t, { speed: 2, tailPeriod: 0.3, eager: 1 });
     a.rig.root.visible = a.shadow.visible = true;
-    a.rig.root.position.set(a.pos.x, Math.abs(Math.sin(a.walkPhase)) * 0.06 * a.wWalk, a.pos.z);
+    a.rig.root.position.set(a.pos.x, a.pos.y + Math.abs(Math.sin(a.walkPhase)) * 0.06 * a.wWalk, a.pos.z);
     a.rig.root.rotation.y = a.yaw;
-    a.shadow.position.set(a.pos.x, 0.012, a.pos.z);
+    a.shadow.position.set(a.pos.x, a.pos.y + 0.012, a.pos.z);
   }
   for (const [id, a] of dogAgents) if (!seen.has(id)) { dropAgent(a); dogAgents.delete(id); }
 }
@@ -1029,8 +1033,8 @@ function updateKittens(dt, t) {
     else { const dx = a.tgt.x - a.x, dz = a.tgt.z - a.z, d = Math.hypot(dx, dz), st = 0.7 * a.pace * dt;
       if (d <= st) { a.x = a.tgt.x; a.z = a.tgt.z; a.tgt = lawnPoint(); a.wait = Math.random() < 0.2 ? rnd(5, 10) : rnd(0.8, 4.5); a.wSitGoal = Math.random() < 0.5 ? 1 : 0; }
       else { a.x += dx / d * st; a.z += dz / d * st; moving = true; a.wSitGoal = 0; a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); } }
-    a.rig.root.position.copy(toLocal(a.x, a.z)); a.rig.root.rotation.y = a.yaw;
-    a.shadow.position.set(a.rig.root.position.x, 0.01, a.rig.root.position.z);
+    a.rig.root.position.copy(toLocal(a.x, a.z)); a.rig.root.position.y = settle(a, a.x, a.z, dt); a.rig.root.rotation.y = a.yaw;
+    a.shadow.position.set(a.rig.root.position.x, a.rig.root.position.y + 0.01, a.rig.root.position.z);
     const tk = t * a.rate + a.tOff;
     if (a.clockSet == null) { a.clockSet = 1; a.blinkAt = tk + rnd(0.3, 4); a.earAt = tk + rnd(1, 6); a.flickAt = tk + rnd(1, 6); }
     Kit.poseKitten(a, dt, tk);
@@ -1094,8 +1098,9 @@ function updateDropper(dt, t) {
     if (P.x > DROP_X0 + 1) { freeDropper(); return; }
   }
   const root = P.person.rig.root;
-  root.position.set(P.x / K, 0, P.z / K); root.rotation.y = P.yaw;
-  P.shadow.position.set(P.x / K, 0.01, P.z / K);
+  const py = settle(P, P.x, P.z, dt);
+  root.position.set(P.x / K, py, P.z / K); root.rotation.y = P.yaw;
+  P.shadow.position.set(P.x / K, py + 0.01, P.z / K);
   Kit.dropPose(P.person, P.kitten.handed ? null : P.kitten, P.d, dt, t, toWorldLocal, FWD_IN);
   if (!P.kitten.handed) { P.kitten.rig.root.rotation.y = P.yaw; Kit.poseKitten(P.kitten, dt, t); }
   // walking: the mock's person stands still, so swing the legs a little while they walk (Claude's addition)
@@ -1162,8 +1167,9 @@ function updateGiant(dt, t) {
   poseCat(a, dt, t, { speed: 1 / GIANT.slow, tailPeriod: 2.4 });
   const sc = GIANT.size;
   a.rig.root.scale.setScalar(sc);
-  a.rig.root.position.set(G.x / K, 0, G.z / K); a.rig.root.rotation.y = a.yaw;
-  a.shadow.scale.set(0.95 * sc, 0.95 * sc, 1); a.shadow.position.set(G.x / K, 0.012, G.z / K);
+  const gy = settle(a, G.x, G.z, dt);
+  a.rig.root.position.set(G.x / K, gy, G.z / K); a.rig.root.rotation.y = a.yaw;
+  a.shadow.scale.set(0.95 * sc, 0.95 * sc, 1); a.shadow.position.set(G.x / K, gy + 0.012, G.z / K);
 }
 function placeGiantBtn() {
   if (!giantA || view.mode !== 'map') { giantBtn.hidden = true; return; }
@@ -1241,12 +1247,12 @@ function updateAttendants(dt, t) {
         a.goal = null;
       }
     }
-    const [px, pz] = pathXZ(a.s, a.o), pos = toLocal(px, pz);
+    const [px, pz] = pathXZ(a.s, a.o), pos = toLocal(px, pz); pos.y = settle(a, px, pz, dt);
     if (a.prev) { const dx = pos.x - a.prev.x, dz = pos.z - a.prev.z; if (Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
     a.prev = pos.clone();
     a.wWalk = damp(a.wWalk, moving ? 1 : 0, 8, dt); a.wSit = damp(a.wSit, moving ? 0 : 0.6, 4, dt);
     a.rig.root.position.copy(pos); a.rig.root.rotation.y = a.yaw; a.rig.root.scale.setScalar(ATT_SCALE);
-    a.shadow.position.set(pos.x, 0.01, pos.z); a.ring.position.set(pos.x, 0.03, pos.z);
+    a.shadow.position.set(pos.x, pos.y + 0.01, pos.z); a.ring.position.set(pos.x, pos.y + 0.03, pos.z);
     poseCat(a, dt, t, { speed: 0.9, tailPeriod: 2 });
   });
   for (const [id, a] of attAgents) if (!seen.has(id)) { world.remove(a.ring); dropAgent(a); attAgents.delete(id); }

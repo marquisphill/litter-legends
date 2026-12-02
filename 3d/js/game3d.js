@@ -1732,4 +1732,10 @@ function loopBody(now) {
 }
 resize();
 requestAnimationFrame(loop);
-window.__g3d = { K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };
+function goAtt(id) { // HUD Attendants list (Phill 2026-12-02): glide over to that attendant
+  const a = attAgents.get(id); if (!a) return;
+  if (view.mode === 'room') setView('map');
+  const [x, z] = pathXZ(a.s, a.o); YC.fovGoal = 30; YC.goal = { yaw: Math.round(YC.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: 0.8, zoom: 0.45, target: new THREE.Vector3(x, 0, z) };
+  if (typeof leaveGiantMode === 'function') leaveGiantMode();
+}
+window.__g3d = { goAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };

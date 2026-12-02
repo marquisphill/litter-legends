@@ -965,8 +965,8 @@ export function giantYardView() {
   cam.fovGoal = camera.aspect < 1 ? GIANT_VIEW.fovTall : GIANT_VIEW.fov;
   cam.goal = { yaw, pitch, zoom: d / fitDistance(), target, d };
 }
-// Phill's screenshot (2026-12-02), zoomed out more: from behind houses 5 and 6, outside the fence, looking across the yard to the gate and the horizon (numbers Claude's)
-const GIANT_VIEW = { eye: [7, 9, -19], look: [-1, 0, 3], fov: 62, fovTall: 84 };
+// Phill's screenshot (2026-12-02, "exactly like this"): just behind and above house 4, dead center, looking over its roof down the middle to the gate and the horizon (numbers matched by Claude)
+const GIANT_VIEW = { eye: [0, 6, -13.6], look: [0, 0, 8], fov: 56, fovTall: 84 };
 const PEN_VIEW = { eyeZ: -4.0, lookZ: 0.9, pitch: 0.78, pitchTall: 0.92, dist: 14.5, distTall: 23, fov: 45 }; // Phill's screenshot (2026-12-02): from above the lawn's round end, looking down over the whole lawn to the gate (numbers Claude's)
 export function resetYardView() { cam.fovGoal = YARD_FOV; cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: VIEW.target.clone() }; }
 

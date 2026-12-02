@@ -43,6 +43,7 @@ const SOUNDS={
   // giant:{file:'sounds/giant.mp3',vol:.6},       // 3D: a giant walks in through the front gate (waiting for Phill's file; silent until then)
   // giantsmash:{file:'sounds/giant_smash.mp3',vol:.6}, // 3D: the giant touches a house and its stalls are gone (silent until Phill's file)
   // giantpoof:{file:'sounds/giant_poof.mp3',vol:.6},   // 3D: the giant is shooed away and goes poof (silent until Phill's file)
+  // giantview:{file:'music/giant_view.wav',vol:.45},   // 3D: music while the Check for giants view is up (the main theme stops there; silent until Phill's file, Phill 2026-12-02)
   // roomfull:{file:'sounds/room_full.mp3',vol:.6}, // 3D: a cat finds every stall in its stage room taken and gets a ding (waiting for Phill's file; silent until then)
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
   // woof:{file:'sounds/dog_woof.mp3',vol:.6},      // you took a dog in a cat costume and it runs in (waiting for the file; silent until then)
@@ -111,7 +112,9 @@ function syncWhisper(){const w=Audio_.whisperGain;if(!w)return;
   const t=Audio_.ctx.currentTime,len=on?WHISPER_MUSIC.fadeIn:WHISPER_MUSIC.fadeOut;
   for(const[g,to]of[[w,on?1:0],[Audio_.mainGain,on?0:1]]){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(to,t+len);}}
 function syncMusicVolume(){if(!Audio_.musicGain)return;const s=Audio_.settings;
-  Audio_.musicGain.gain.setTargetAtTime(s.muted||Audio_.hush>0?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}
+  Audio_.musicGain.gain.setTargetAtTime(s.muted||Audio_.hush>0||Audio_.viewMute?0:MUSIC.vol*s.music,Audio_.ctx.currentTime,.05);}
+/* 3D (Phill 2026-12-02): the main theme stops while the Check for giants view is up; Phill will send music for that view (silent slot 'giantview' until then) */
+function setViewMute(on){on=!!on;if(Audio_.viewMute===on)return;Audio_.viewMute=on;syncMusicVolume();}
 /* the game pauses when the tab is hidden, so the music does too */
 document.addEventListener('visibilitychange',()=>{const c=Audio_.ctx;if(!c)return;document.hidden?c.suspend():c.resume();});
 let SOUND_CALLS=0; // counts playSound calls, so a button press can tell whether it already made a sound

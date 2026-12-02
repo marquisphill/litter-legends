@@ -1418,7 +1418,7 @@ let followId = null, followZoom = false;
 // move together to pan and twist to turn; right mouse (or Ctrl + drag) turns and tilts; the wheel zooms. Zooming back out drifts the
 // yard back to the middle, so all the way out it is centered. Dragging lets go of Follow.
 function zoomTo(z) {
-  z = THREE.MathUtils.clamp(z, ZOOM_MIN, ZOOM_MAX);
+  z = THREE.MathUtils.clamp(z, Math.min(ZOOM_MIN, YC.zoom), ZOOM_MAX); // never jumps out when a fixed view sits closer than ZOOM_MIN
   if (z > YC.zoom && YC.fovGoal === 30) { const f = YC.zoom >= 1 ? 1 : THREE.MathUtils.clamp((z - YC.zoom) / (1 - YC.zoom), 0, 1); YC.target.lerp(YARD_MID, f); }
   YC.zoom = z; followZoom = false;
 }
@@ -1527,8 +1527,12 @@ giantViewBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null);
   if (view.mode === 'room') { if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); }
-  Yard.giantYardView();
+  Yard.giantYardView(); giantMode = true; if (typeof setViewMute === 'function') setViewMute(true);
 });
+// the giant view's quiet (Phill): the music comes back when you pick another view, open a room or follow a cat
+let giantMode = false;
+function leaveGiantMode() { if (!giantMode) return; giantMode = false; if (typeof setViewMute === 'function') setViewMute(false); }
+viewBtn.addEventListener('click', leaveGiantMode); penBtn.addEventListener('click', leaveGiantMode);
 const viewBtns = document.createElement('div');
 viewBtns.className = 'viewbtns';
 viewBtns.append(giantViewBtn, penBtn, viewBtn);
@@ -1695,6 +1699,7 @@ function loopBody(now) {
     updateTreatRing(t);
     followRoom(t);
     if (view.mode === 'room') {
+      leaveGiantMode();
       syncRoom(dt, t);
       Room.OUTLINE_K && (Room.OUTLINE_K.value = Room.OUTLINE_K.value); Kit.KIT_OUTK.value = Room.OUTLINE_K.value; // orphans in a room: the room's own thinning
       renderer.render(Room.roomScene, Room.roomCamera);
@@ -1704,6 +1709,7 @@ function loopBody(now) {
       const lockA = typeof camLock !== 'undefined' && camLock && agents.get(camLock);
       // Follow (Phill): the camera glides over to the cat and zooms in, slowly, to the closest zoom; then it keeps the cat centered
       const lockId = lockA ? camLock : null;
+      if (giantMode && lockId) leaveGiantMode();
       if (lockId !== followId) { followId = lockId; followZoom = !!lockId; if (lockId) { YC.goal = null; YC.fovGoal = 30; } }
       if (lockA && lockA.rig.root.visible) {
         const p = lockA.rig.root.position; YC.target.x = damp(YC.target.x, p.x * K, followZoom ? 1.0 : 1.6, dt); YC.target.z = damp(YC.target.z, p.z * K, followZoom ? 1.0 : 1.6, dt);

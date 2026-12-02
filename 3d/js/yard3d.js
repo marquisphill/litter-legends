@@ -959,13 +959,14 @@ export function penYardView() {
 }
 // Check for giants (Phill): the kitten pen's spot, tilted up to the horizon, where giants walk in from
 export function giantYardView() {
-  const eye = new THREE.Vector3(0, 0, GIANT_VIEW.eyeZ), target = new THREE.Vector3(0, 0, LAYOUT.frontZ + GIANT_VIEW.lookOut);
-  const flat = target.z - eye.z, pitch = Math.atan2(GIANT_VIEW.eyeY, flat), d = Math.hypot(flat, GIANT_VIEW.eyeY);
-  const yaw = Math.round((cam.yaw - Math.PI) / (Math.PI * 2)) * Math.PI * 2 + Math.PI;
+  const eye = new THREE.Vector3(...GIANT_VIEW.eye), target = new THREE.Vector3(...GIANT_VIEW.look);
+  const off = eye.clone().sub(target), flat = Math.hypot(off.x, off.z), pitch = Math.atan2(off.y, flat), d = off.length();
+  const want = Math.atan2(off.x, off.z), yaw = want + Math.round((cam.yaw - want) / (Math.PI * 2)) * Math.PI * 2; // the nearest turn, never a full spin
   cam.fovGoal = camera.aspect < 1 ? GIANT_VIEW.fovTall : GIANT_VIEW.fov;
   cam.goal = { yaw, pitch, zoom: d / fitDistance(), target, d };
 }
-const GIANT_VIEW = { eyeZ: -4.2, eyeY: 8, lookOut: 16, fov: 64, fovTall: 86 }; // lookOut 6 -> 16: tilted up so the horizon shows better (Phill 2026-12-02) // Phill 2026-12-02: eye over the lawn's round end, in front of house 4 so no building blocks it, a wide lens; the gate and the path out to the horizon show (Claude's picks)
+// Phill's screenshot (2026-12-02), zoomed out more: from behind houses 5 and 6, outside the fence, looking across the yard to the gate and the horizon (numbers Claude's)
+const GIANT_VIEW = { eye: [7, 9, -19], look: [-1, 0, 3], fov: 62, fovTall: 84 };
 const PEN_VIEW = { eyeZ: -4.0, lookZ: 0.9, pitch: 0.78, pitchTall: 0.92, dist: 14.5, distTall: 23, fov: 45 }; // Phill's screenshot (2026-12-02): from above the lawn's round end, looking down over the whole lawn to the gate (numbers Claude's)
 export function resetYardView() { cam.fovGoal = YARD_FOV; cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: VIEW.target.clone() }; }
 

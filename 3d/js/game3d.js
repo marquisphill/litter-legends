@@ -1540,6 +1540,9 @@ const hole = document.createElement('div');
 hole.className = 'hole3d';
 yard.appendChild(hole);
 hole.appendChild(viewBtns);
+// the Attendants square (Phill 2026-12-02): floats over the academy at the bottom left, like the view buttons on the right
+const attFloat = document.createElement('div'); attFloat.className = 'attfloat'; hole.appendChild(attFloat);
+function placeAttFloat() { const h = view.mode === 'map' && typeof window.attBtn === 'function' ? window.attBtn() : ''; if (attFloat.dataset.h !== h) { attFloat.dataset.h = h; attFloat.innerHTML = h; } }
 for (const id of ['alerts', 'camtag']) { const el = document.getElementById(id); if (el) hole.appendChild(el); }
 // the room view's bar: which room, who's in it, back to the map
 const roomBar = document.createElement('div');
@@ -1725,6 +1728,7 @@ function loopBody(now) {
     placeDropBtn();
     placeCleanBtns();
     placeGiantBtn();
+    placeAttFloat();
   }
   fpsN++; fpsT += dt;
   if (fpsT > 2) { const fps = fpsN / fpsT; window.__fps3d = Math.round(fps); if (fps < 40 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.5); renderer.setPixelRatio(pixelRatio); size = ''; } fpsN = 0; fpsT = 0; }

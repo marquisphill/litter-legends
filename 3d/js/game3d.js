@@ -542,6 +542,9 @@ function lookOf(c) {
 const lookKey = (c) => { if (!c) return 'none'; if (c.dog) return 'dog'; if (c.human) return 'human' + c.who; if (c.orphan) return 'orphan' + c.coat; const ch = typeof rigOf === 'function' ? rigOf(c) : c.char; return ch && LOOKS[ch] ? ch : 'v1' + c.color + c.stripe + c.pers; };
 
 const CAT_SCALE = 0.78;
+// Phill (2026-12-02): tails must show while cats walk the yard. From the yard's high camera a room-size tail was a hairline
+// hidden behind the cat, so yard cats get a thicker, longer tail held further back (numbers Claude's; the rooms keep theirs).
+const YARD_TAIL = { thick: 1.25, minR: 0.14, len: 1.35, back: 0.15, curl: 0.08, sitLift: 0.07 }; // sitLift curls the longer tail round the paws so it stays above the ground
 function buildCat(L) {
   const lc = L.line, lw = 0.0022;
   const root = new THREE.Group(), body = grp(root);
@@ -566,13 +569,15 @@ function buildCat(L) {
   r.tailBase = parent;
   const style = L.tail || 'tuft';
   const radii = style === 'fluffy' ? [0.08, 0.12, 0.15, 0.17, 0.17, 0.14, 0.09] : style === 'plain' || style === 'striped' ? [0.065, 0.065, 0.065, 0.065, 0.065, 0.06, 0.055] : style === 'puff' ? [0.05, 0.05, 0.05, 0.18] : [0.07, 0.09, 0.115, 0.135, 0.14, 0.12, 0.075];
-  radii.forEach((rad, i) => {
-    const seg = grp(parent, [0, i === 0 ? 0 : 0.13, 0]);
+  const T = YARD_TAIL;
+  radii.forEach((rad0, i) => {
+    const rad = style === 'puff' ? rad0 * T.thick : Math.max(rad0 * T.thick, T.minR);
+    const seg = grp(parent, [0, i === 0 ? 0 : 0.13 * T.len, 0]);
     const col = style === 'tuft' ? (i < 3 ? L.fur : L.dark) : style === 'fluffy' ? (i < 5 ? L.fur : L.dark) : style === 'striped' ? (i % 2 ? L.dark : L.fur) : style === 'plain' ? (L.spots && i > 4 ? L.dark : L.dark === L.line ? L.fur : L.dark) : L.fur;
-    part(seg, G.sph(rad, 10, 8), col, { pos: [0, 0.07, 0], scale: [1, 1.5, 0.8], line: lc, lw });
+    part(seg, G.sph(rad, 10, 8), col, { pos: [0, 0.07 * T.len, 0], scale: [1, 1.5, 0.8], line: lc, lw });
     r.tail.push(seg); parent = seg;
   });
-  if (style === 'tuft') part(r.tail[r.tail.length - 1], G.cone(0.06, 0.16, 8), L.dark, { pos: [0, 0.2, 0], line: lc, lw });
+  if (style === 'tuft') part(r.tail[r.tail.length - 1], G.cone(0.06 * T.thick, 0.16 * T.thick, 8), L.dark, { pos: [0, 0.2 * T.len, 0], line: lc, lw });
   // head
   const neck = r.neck = grp(body, [0, 0.98, 0.02]);
   r.head = part(neck, G.sph(0.5, 20, 14), L.fur, { pos: [0, 0.32, 0], scale: round ? [1.16, 0.88, 0.98] : [1.12, 0.9, 0.95], line: lc, lw });
@@ -716,9 +721,9 @@ function poseCat(a, dt, t, o) {
   const period = o.tailPeriod || 2.4;
   a.tailClock += dt * (Math.PI * 2 / period) * (1 + 0.6 * w) * (a.tailK || 1);
   const amp = 0.22 + 0.15 * w + 0.15 * u - 0.12 * s - 0.15 * sl;
-  r.tailBase.rotation.x = -0.75 - 0.75 * s + 0.4 * u + 0.9 * te - 0.35 * (o.eager || 0) + 0.6 * sl;
+  r.tailBase.rotation.x = -0.75 - YARD_TAIL.back * (1 - s) - 0.75 * s + 0.4 * u + 0.9 * te - 0.35 * (o.eager || 0) + 0.6 * sl;
   r.tailBase.rotation.y = 0.9 * Math.max(s, sl);
-  r.tail.forEach((seg, i) => { if (!i) return; seg.rotation.x = 0.12 - 0.16 * s - 0.05 * u + 0.1 * te; seg.rotation.z = Math.sin(a.tailClock - i * 0.6) * amp * (0.5 + i * 0.15); });
+  r.tail.forEach((seg, i) => { if (!i) return; seg.rotation.x = 0.12 - YARD_TAIL.curl * (1 - s) + YARD_TAIL.sitLift * s - 0.16 * s - 0.05 * u + 0.1 * te; seg.rotation.z = Math.sin(a.tailClock - i * 0.6) * amp * (0.5 + i * 0.15); });
   // ears: twitch now and then; flat back when tense
   if (t > a.earAt) { a.earT = 0; a.earAt = t + rnd(3, 7); a.earSide = Math.random() < 0.5 ? 0 : 1; }
   let tw = 0; if (a.earT >= 0) { a.earT += dt / 0.25; tw = a.earT < 1 ? Math.sin(a.earT * Math.PI) : 0; if (a.earT >= 1) a.earT = -1; }

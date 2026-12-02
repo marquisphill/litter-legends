@@ -965,7 +965,7 @@ export function giantYardView() {
   cam.fovGoal = camera.aspect < 1 ? GIANT_VIEW.fovTall : GIANT_VIEW.fov;
   cam.goal = { yaw, pitch, zoom: d / fitDistance(), target, d };
 }
-const GIANT_VIEW = { eyeZ: -4.2, eyeY: 8, lookOut: 6, fov: 64, fovTall: 86 }; // Phill 2026-12-02: eye over the lawn's round end, in front of house 4 so no building blocks it, a wide lens; the gate and the path out to the horizon show (Claude's picks)
+const GIANT_VIEW = { eyeZ: -4.2, eyeY: 8, lookOut: 16, fov: 64, fovTall: 86 }; // lookOut 6 -> 16: tilted up so the horizon shows better (Phill 2026-12-02) // Phill 2026-12-02: eye over the lawn's round end, in front of house 4 so no building blocks it, a wide lens; the gate and the path out to the horizon show (Claude's picks)
 const PEN_VIEW = { eyeZ: -4.0, lookZ: 0.9, pitch: 0.78, pitchTall: 0.92, dist: 14.5, distTall: 23, fov: 45 }; // Phill's screenshot (2026-12-02): from above the lawn's round end, looking down over the whole lawn to the gate (numbers Claude's)
 export function resetYardView() { cam.fovGoal = YARD_FOV; cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: VIEW.target.clone() }; }
 
@@ -1003,7 +1003,7 @@ export function updateYard(dt) {
     if (g.d) g.zoom = g.d / fitDistance();
     cam.yaw = damp(cam.yaw, g.yaw, 5, dt); cam.pitch = damp(cam.pitch, g.pitch, 5, dt); cam.zoom = damp(cam.zoom, g.zoom, 5, dt);
     cam.target.lerp(g.target, 1 - Math.exp(-5 * dt));
-    if (Math.abs(cam.yaw - g.yaw) + Math.abs(cam.pitch - g.pitch) + Math.abs(cam.zoom - g.zoom) < 0.002 && Math.abs(camera.fov - cam.fovGoal) < 0.05) cam.goal = null; // keep re-aiming zoom until the lens has settled too
+    if (Math.abs(cam.yaw - g.yaw) + Math.abs(cam.pitch - g.pitch) + Math.abs(cam.zoom - g.zoom) < 0.002 && Math.abs(camera.fov - cam.fovGoal) < 0.05 && cam.target.distanceTo(g.target) < 0.01) cam.goal = null; // Phill 2026-12-02: wait for the pan too, so one tap brings a fixed view all the way back // keep re-aiming zoom until the lens has settled too
   } else if (!drag) { cam.yaw += cam.vYaw; cam.vYaw *= Math.exp(-6 * dt); }
   if (Math.abs(camera.fov - cam.fovGoal) > 0.01) { camera.fov = damp(camera.fov, cam.fovGoal, 5, dt); camera.updateProjectionMatrix(); }
   placeCamera();

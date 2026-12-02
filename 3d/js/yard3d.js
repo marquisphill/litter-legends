@@ -56,6 +56,9 @@ const LAYOUT = {
           [-6.8, -11.6, 1.0], [6.4, -11.9, 1.1], [-13.5, -3.5, 0.9], [13.2, 4.0, 0.95]],
 };
 
+// heights of the cobble path and its curbs (buildPath), and the stepping stones outside the main gate; groundY() reads them
+export const PATH_TOP = 0.06, CURB_TOP = 0.14; // the heights buildPath() extrudes
+const GATE_STONES = [[-0.3, 7.25, 1.25], [0.35, 8.35, 1.15], [-0.25, 9.45, 1.1], [0.3, 10.55, 1.0], [-0.1, 11.6, 0.95]];
 
 // ---------- scene, lights (the renderer is the page's) ----------
 let canvas = { clientHeight: 800 }; // set by game3d.js (setYardCanvas)
@@ -339,7 +342,7 @@ function buildPath() {
   const cobble = cobbleTexture();
   cobble.wrapS = cobble.wrapT = THREE.RepeatWrapping;
   cobble.repeat.set(0.55, 0.55); // about 1.8 units per tile
-  const g = extrude(bandShape(-half, half, zEnd), 0.06);
+  const g = extrude(bandShape(-half, half, zEnd), PATH_TOP);
   g.rotateX(-Math.PI / 2);
   const path = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: cobble }));
   path.receiveShadow = true;
@@ -348,11 +351,10 @@ function buildPath() {
   // raised curbs on both edges, and the stepping stones outside the main gate
   bake('pathEdges', (F) => {
     for (const [a, b] of [[-half - curb, -half], [half, half + curb]]) {
-      add(F, extrude(bandShape(a, b, zEnd), 0.14), PAL.curb, { r: [-Math.PI / 2, 0, 0] });
+      add(F, extrude(bandShape(a, b, zEnd), CURB_TOP), PAL.curb, { r: [-Math.PI / 2, 0, 0] });
     }
     add(F, GEO.box, PAL.stone, { p: [0, 0.04, LAYOUT.frontZ + 0.75], s: [3.4, 0.08, 1.2] });
-    const stones = [[-0.3, 7.25, 1.25], [0.35, 8.35, 1.15], [-0.25, 9.45, 1.1], [0.3, 10.55, 1.0], [-0.1, 11.6, 0.95]];
-    for (const [x, z, k] of stones) add(F, GEO.cyl8, PAL.stone, { p: [x, 0.04, z], s: [0.62 * k, 0.08, 0.45 * k] });
+    for (const [x, z, k] of GATE_STONES) add(F, GEO.cyl8, PAL.stone, { p: [x, 0.04, z], s: [0.62 * k, 0.08, 0.45 * k] });
   });
 }
 
@@ -773,6 +775,27 @@ export function doorPoint(n, out = 0.9, side = 0) {
   const h = houseOf(n), k = HOUSE.D / 2 + 0.05 + out, s = Math.sin(h.yaw), c = Math.cos(h.yaw);
   return new THREE.Vector3(h.x + s * k + c * side, 0, h.z + c * k - s * side);
 }
+// How high the ground is at (x, z) in yard units: the cobble path, its curbs, a house's doorstep and plinth,
+// the slab and stepping stones at the main gate; 0 on the grass. Walkers stand on this so they never sink
+// into the stones (Phill 2026-12-02: cats looked like they were swimming in the cobbles).
+export function groundY(x, z) {
+  let y = 0;
+  const { r, cz, half, curb } = LAYOUT.path;
+  if (z <= LAYOUT.frontZ - 0.05) {
+    const off = Math.abs((z >= cz ? Math.abs(x) : Math.hypot(x, z - cz)) - r);
+    if (off <= half) y = PATH_TOP; else if (off <= half + curb) y = CURB_TOP;
+  }
+  for (const h of LAYOUT.houses) {
+    const dx = x - h.x, dz = z - h.z;
+    if (dx * dx + dz * dz > 9) continue;
+    const s = Math.sin(h.yaw), c = Math.cos(h.yaw), lx = c * dx - s * dz, lz = s * dx + c * dz, W = h.w || HOUSE.W;
+    if (Math.abs(lx) <= (W + 0.26) / 2 && Math.abs(lz) <= (HOUSE.D + 0.26) / 2) y = Math.max(y, HOUSE.plinth);
+    else if (Math.abs(lx) <= 0.71 && lz >= HOUSE.D / 2 && lz <= HOUSE.D / 2 + 0.5) y = Math.max(y, 0.14); // doorstep
+  }
+  if (Math.abs(x) <= 1.7 && Math.abs(z - (LAYOUT.frontZ + 0.75)) <= 0.6) y = Math.max(y, 0.08); // slab outside the main gate
+  for (const [sx, sz, k] of GATE_STONES) { const ex = (x - sx) / (0.62 * k), ez = (z - sz) / (0.45 * k); if (ex * ex + ez * ez <= 1) y = Math.max(y, 0.08); }
+  return y;
+}
 // where house n's door meets the cobble path
 export function pathPoint(n) {
   const d = doorPoint(n, 0.9), { r, cz } = LAYOUT.path;
@@ -863,13 +886,14 @@ export function syncYardCats(list, dt, t, speed) {
     let lift = 0;
     if (a.hop >= 0) { a.hop += dt / 0.45; lift = Math.sin(Math.PI * Math.min(a.hop, 1)) * 0.3; if (a.hop >= 1) a.hop = -1; }
     a.rig.root.visible = vis > 0.02; a.shadow.visible = vis > 0.02;
-    a.rig.root.position.set(c.x, lift, c.z);
+    const gy = groundY(c.x, c.z);
+    a.rig.root.position.set(c.x, gy + lift, c.z);
     a.rig.root.rotation.y = c.yaw;
     a.rig.root.scale.setScalar(YARD_CAT * Math.max(0.02, vis));
     a.wWalk = damp(a.wWalk, c.moving ? 1 : 0, 10, dt); a.wSit = damp(a.wSit, c.sitting ? 1 : 0, 6, dt);
     a.wTense = damp(a.wTense, c.tense ? 0.7 : 0, 5, dt);
     poseCat(a, dt, t, { tailPeriod: c.tense ? 0.9 : 2.2, speed: speed * 1.15 });
-    a.shadow.position.set(c.x, 0.012, c.z);
+    a.shadow.position.set(c.x, gy + 0.012, c.z);
     const sh = 0.7 * vis * (1 - Math.min(0.5, lift * 2)); a.shadow.scale.set(sh, sh, 1);
   }
   for (const [id, a] of yardCats) if (!seen.has(id)) { a.rig.root.visible = false; a.shadow.visible = false; }

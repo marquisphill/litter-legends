@@ -754,7 +754,7 @@ function along(pts, p, out) {
   }
   return 0;
 }
-// list: [{ id, look, phase, p, stall, tense }] for the cats inside the room being shown
+// list: [{ id, look, phase, p, stall, tense, tail }] (tail: seconds per swing from the cat's readiness) for the cats inside the room being shown
 export function syncRoomCats(list, dt, t) {
   const seen = new Set();
   for (const c of list) {
@@ -780,7 +780,7 @@ export function syncRoomCats(list, dt, t) {
     a.rig.root.visible = true;
     a.wWalk = damp(a.wWalk, walk, 10, dt); a.wSit = damp(a.wSit, sit, 8, dt); a.wUse = damp(a.wUse, use, 4, dt);
     a.wTense = damp(a.wTense, c.tense ? 0.6 : 0, 5, dt);
-    poseCat(a, dt, t, { tailPeriod: 1.8, speed: 1 });
+    poseCat(a, dt, t, { tailPeriod: c.tail || 1.8, speed: 1 }); // Phill (2026-12-03): the readiness tail inside the room too (fast = ready)
   }
   for (const [id, a] of roomCats) if (!seen.has(id)) { a.rig.root.visible = false; a.seen = false; }
   roomSolid(dt, seen);

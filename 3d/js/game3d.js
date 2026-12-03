@@ -707,6 +707,8 @@ function leanTail(a, dt) {
   const mag = Math.max(Math.min(1, 3 * Math.abs(s2)), Math.abs(Math.cos(ph)));
   a.tailLean = damp(a.tailLean || 0, YARD_TAIL.lean * a.leanSide * mag, 4, dt);
 }
+// 0 = slowest readiness swing (SIGNS.tailSlow), 1 = fastest (SIGNS.tailFast)
+const wagOf = (period) => clamp((SIGNS.tailSlow - period) / (SIGNS.tailSlow - SIGNS.tailFast), 0, 1);
 function poseCat(a, dt, t, o) {
   t = t * (a.rate || 1) + (a.tOff || 0); // its own idle clock, so idle cats never sway together
   if (a.clockSet == null) { a.clockSet = 1; a.blinkAt = t + rnd(0.3, 4); a.earAt = t + rnd(1, 6); } // first blink / ear twitch on its own clock
@@ -732,7 +734,7 @@ function poseCat(a, dt, t, o) {
   // tail: speed from V2's readiness tail period (fast = ready), droops when tense, high when eager
   const period = o.tailPeriod || 2.4;
   a.tailClock += dt * (Math.PI * 2 / period) * (1 + 0.6 * w) * (a.tailK || 1);
-  const amp = 0.22 + 0.15 * w + 0.15 * u - 0.12 * s - 0.15 * sl;
+  const amp = 0.22 + 0.15 * w + 0.15 * u - 0.12 * s - 0.15 * sl + NEXT_LINGER.wagAmp * (o.wag || 0) * (1 - sl);
   r.tailBase.rotation.x = -0.75 - YARD_TAIL.back * (1 - s) - 0.75 * s + 0.4 * u + 0.9 * te - 0.35 * (o.eager || 0) + 0.6 * sl;
   r.tailBase.rotation.y = 0.9 * Math.max(s, sl);
   r.tailBase.rotation.z = a.tailLean || 0;
@@ -974,6 +976,8 @@ function updateAgents(dt, t) {
     // it walks to its house's door when V2 sends it to its stall, goes in once it's on a stall, and waits at the door when the room is full
     const atDoor = !!(w.onBox || w.denied || w.queued != null || (w.toStall && !w.blocked)), wantIn = !!w.onBox;
     const leaving = w.mode === 'escape' || w.mode === 'leave';
+    // Phill (2026-12-03): readiness shows by lingering at the NEXT stage's house (stage 7: by the arch out), NEXT_LINGER in config.js
+    const lastStage = house >= 7, lingerNext = !!(w.toNext || w.atNext) && !atDoor && !leaving && !w.mode && !w.blocked && !w.nap;
     if (!a.seen) { // where it was before a refresh (Phill), else its own spot laid on the path, never all at Room 1
       const sv = savedPos[w.id], q = sv ? null : (fin(w.x) && fin(w.y) ? v2ToPath(w.x, w.y) : null);
       a.s = sv ? sv[0] : q && fin(q.s) ? q.s : Math.random(); a.o = sv ? sv[1] : q && fin(q.o) ? q.o : 0;
@@ -988,6 +992,7 @@ function updateAgents(dt, t) {
     }
     else if (atDoor) { ts = HOUSE_S[house]; to = 1; }
     else if (leaving) { ts = 1; to = 0; }
+    else if (lingerNext) { ts = lastStage ? 1 : HOUSE_S[house + 1]; to = lastStage ? 0 : 1; } // a ready cat hangs round its next stage (Phill 2026-12-03)
     else if ((w.mode === 'feast' || w.mode === 'demand') && feast && agents.get(feast.id) && agents.get(feast.id).seen) {
       // treat rush (Phill): the others run to the treated cat itself and crowd round it on the path
       const h = agents.get(feast.id), k = rushSlot(w.id);
@@ -1000,7 +1005,13 @@ function updateAgents(dt, t) {
     else if (wantIn && (Math.abs(a.s - ts) * PLEN < 0.12 || (a.stuckT > SOLID.stuck && Math.abs(a.s - ts) * PLEN < 0.7))) a.inH = Math.min(1, a.inH + dt / DOOR_SEC); // through the door
     else moving = stepPath(a, ts, to, sp, dt);
     if (leaving && a.s > 0.995) a.outT = Math.min(1, a.outT + dt / 1.2); else a.outT = Math.max(0, a.outT - dt);
+    // the linger only starts once the 3D cat is really at the door (it walks the long way round the path)
+    const atNext = lingerNext && Math.abs(a.s - ts) * PLEN < 0.6; // 0.6: a neighbour at the same door may nudge it a step aside
+    if (w.atNext && lingerNext && !atNext && w.wait > 0 && (a.holdT || 0) < NEXT_LINGER.holdMax) { w.wait += dt; a.holdT = (a.holdT || 0) + dt; }
+    if (!w.atNext) a.holdT = 0;
+    a.gateT = damp(a.gateT || 0, lingerNext && lastStage && a.s > 0.97 ? 0.3 : 0, 3, dt); // stage 7: a step toward the arch graduates leave by
     let [px, pz] = pathXZ(a.s, a.o);
+    if (a.gateT > 0.001) { const gx = Yard.LAYOUT.arrowGate.x, gz = Yard.LAYOUT.frontZ + 1.1; px += (gx - px) * a.gateT; pz += (gz - pz) * a.gateT; }
     // through the door (Phill: show it walking in, not vanishing): path → doorstep → on through the doorway, where the wall hides it
     if (a.inH > 0) {
       const step = Yard.doorPoint(house, 0.7), inn = Yard.doorPoint(house, -0.75);
@@ -1014,6 +1025,10 @@ function updateAgents(dt, t) {
     const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
     a.prev.copy(a.pos);
     if (moving && Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); // a nudge from a neighbour doesn't turn it
+    else if (!moving && atNext && w.atNext) { // facing the next house's door (or the arch out), the way a cat waits to be let in
+      const d = lastStage ? { x: Yard.LAYOUT.arrowGate.x, z: Yard.LAYOUT.frontZ + 1.1 } : Yard.doorPoint(house + 1, 0);
+      a.yaw += angleTo(a.yaw, Math.atan2(d.x - a.pos.x * K, d.z - a.pos.z * K)) * (1 - Math.exp(-5 * dt));
+    }
     else if (!moving && cls.contains('atstall') || w.mode === 'demand') a.yaw += angleTo(a.yaw, 0) * (1 - Math.exp(-5 * dt));
     a.inside = a.inH >= 0.98;
     const nap = cls.contains('napping') || (w.nap && c && c.stayAsk);
@@ -1026,10 +1041,11 @@ function updateAgents(dt, t) {
     const cele = cls.contains('celebrate') || (c && celebrating.has(c.id));
     let extra = 0;
     if (cele) { a.spin += dt * 5; extra = Math.abs(Math.sin(t * 6)) * 0.35; } else a.spin = damp(a.spin, Math.round(a.spin / (Math.PI * 2)) * Math.PI * 2, 6, dt);
-    if (w.mode === 'demand' || (cls.contains('eager') && cls.contains('atstall'))) extra = Math.max(extra, Math.abs(Math.sin(t * 7)) * 0.16);
+    if (w.mode === 'demand' || (cls.contains('eager') && (cls.contains('atstall') || (atNext && w.atNext && !moving)))) extra = Math.max(extra, Math.abs(Math.sin(t * 7)) * 0.16);
     a.shake = damp(a.shake, cls.contains('scared') || cls.contains('caught') ? 1 : 0, 12, dt);
     const tail = parseFloat(w.el.style.getPropertyValue('--tail')) || 2.4;
-    poseCat(a, dt, t, { speed: w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1, sneak: w.mode === 'escape', squash, tailPeriod: cls.contains('tense') ? 0.5 : tail, eager: cls.contains('eager') ? 1 : 0, cheer: cele ? 1 : 0 });
+    // Phill (2026-12-03): fast tail = ready, so a tense (nervous) cat keeps its slow readiness swing and droops it (it used to flick at 0.5 s and look ready)
+    poseCat(a, dt, t, { speed: w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1, sneak: w.mode === 'escape', squash, tailPeriod: tail, wag: wagOf(tail), eager: cls.contains('eager') ? 1 : 0, cheer: cele ? 1 : 0 });
     const gone = hidden || a.inside || a.outT >= 0.98;
     a.solid = !gone && a.inH <= 0 && a.outT <= 0; // solid on the path (not while going through a door or out the gate)
     a.rig.root.visible = !gone;
@@ -1501,7 +1517,7 @@ function syncRoom(dt, t) {
     else { const e = t - rec.out; if (e < 0.5) { phase = 'hopdown'; p = e / 0.5; } else { inTimes.delete(c.id); return; } }
     if (on) rec.stall = Math.max(0, Math.min(n - 1, w.stallNo | 0));
     const k2 = rec.stall | 0;
-    shown.push({ id: c.id, look: rigOf ? rigOf(c) : c.char, build: c.orphan ? () => orphanRig(c.coat) : null, phase, p, stall: k2, tense: w && w.el.classList.contains('tense') });
+    shown.push({ id: c.id, look: rigOf ? rigOf(c) : c.char, build: c.orphan ? () => orphanRig(c.coat) : null, phase, p, stall: k2, tense: w && w.el.classList.contains('tense'), tail: w ? parseFloat(w.el.style.getPropertyValue('--tail')) || 0 : 0 });
     if (view.focusCat === c.id) Room.setFocusStall(k2, t);
   });
   Room.syncRoomCats(shown, dt, t);

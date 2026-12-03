@@ -309,7 +309,7 @@ function modalHTML(m){
   return `<h2>How to play</h2>
   <p><b>Level 1 goal:</b> four stalls and a 5-star cat toilet-training academy.${lvl()>1?` <b>You're on Level ${lvl()}.</b>`:''}</p>
   <ul><li><b>Take clients.</b> Click someone waiting outside to see their cat, the pay and the deadline. Each open stall holds one cat.</li>
-  <li><b>Watch the cat.</b> Ready cats hang out by their stall, wag fast, stand tall and hop while they wait. Nervous cats roam, crouch with flat ears and drag their tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse.</li>
+  <li><b>Watch the cat.</b> Ready cats wag their tail fast and linger by the door of the next stage's house (on the last stage, by the arch out), standing tall and hopping. They also go to their own room more. Nervous cats roam, crouch with flat ears and drag a slow tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse, Gremlins are hard to read.</li>
   <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage${SWEEP_ON?`, ${Math.round((CFG.messyRegress-1)*100)}% more likely while there's litter to sweep`:''}). Too late and the deadline passes.</li>
   <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush, and it can't have treats), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
   <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
@@ -473,9 +473,15 @@ const messY=y=>{const sh=stallH(),fence=100-1.5-sh+sh*.22;return 8+Math.min(1,Ma
 function stallSpot(i){const g=geo();return{x:g.left[i]+g.w/2+rand(-2,2),y:walkMaxY-rand(.5,2.5)};}
 /* after a turn on its litter box a cat always takes a walk around the academy (somewhere well away) before it may go back */
 function wanderPoint(w){let best=null,bd=-1;for(let k=0;k<8;k++){const p=randomFreePoint(),d=Math.abs(p.x-w.x)+Math.abs(p.y-w.y)*.6;if(d>bd){bd=d;best=p;}if(d>30)break;}return best;}
-function newTarget(w,i,force){const g=geo(),r=w.r||0,wasBox=w.toStall&&!force;
+/* 3D (Phill 2026-12-03): ready cats also linger around their NEXT stage (NEXT_LINGER): the floor spot that lies on the path at the
+   next house's door (stage 7: the end of the path by the arch out). Never twice in a row, so the cat still roams in between */
+function nextSpot(w){const c=catOfW(w),g3=window.__g3d;if(!c||!g3||!g3.HOUSE_S)return randomFreePoint();
+  const st=c.stage|0,s=st>=6?1:g3.HOUSE_S[st+2];const[i,j]=nearestFree(...cellOf(3+94*s,walkMaxY*.06));return cellPt(i,j);}
+const nextTime=w=>rand(NEXT_LINGER.sec[0],NEXT_LINGER.sec[1])+(w.r||0)*NEXT_LINGER.linger;
+function newTarget(w,i,force){const g=geo(),r=w.r||0,wasBox=w.toStall&&!force,wasNext=w.toNext;
   w.toStall=!!force||(!wasBox&&Math.random()<SIGNS.stallMin+(SIGNS.stallMax-SIGNS.stallMin)*r&&g.left[i]!=null);
-  const t=w.toStall?stallSpot(i):wasBox?wanderPoint(w):randomFreePoint();w.path=findPath(w.x,w.y,t.x,t.y);}
+  w.toNext=!w.toStall&&!force&&!wasNext&&Math.random()<NEXT_LINGER.min+(NEXT_LINGER.max-NEXT_LINGER.min)*r;
+  const t=w.toStall?stallSpot(i):w.toNext?nextSpot(w):wasBox?wanderPoint(w):randomFreePoint();w.path=findPath(w.x,w.y,t.x,t.y);}
 function mood(w){const c=S.slots[w.slot]&&S.slots[w.slot].cat;if(!c||c.id!==w.id)return;const r=c.graduating?1:c.blocked?0:readiness(c);w.r=r;
   w.el.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
   w.el.classList.toggle('tense',r<SIGNS.tenseBelow);w.el.classList.toggle('eager',r>SIGNS.eagerAbove);
@@ -545,11 +551,12 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
     if(!t){if(w.mode==='escape')escaped(w);else if(w.mode==='leave'){w.el.remove();walkers.delete(w.id);}else if(w.mode==='feast')arriveFeast(w);else if(!w.blocked)newTarget(w,w.slot);continue;}
     const dx=t.x-w.x,dy=(t.y-w.y)/A*1.75*0.57,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt*(w.mode==='escape'?(w.escSpeed||1):w.mode==='feast'||w.fast?TREAT_RUSH.speed:1);
     if(dist<=stepLen){w.x=t.x;w.y=t.y;w.path.shift();
-      if(!w.path.length&&!w.mode){w.fast=false;const atStall=w.toStall||w.blocked;w.el.classList.toggle('atstall',atStall);
-        w.wait=atStall?useTime(w):rand(1,3.5)*(1-.5*w.r);
+      if(!w.path.length&&!w.mode){w.fast=false;const atStall=w.toStall||w.blocked,atNext=!atStall&&!!w.toNext;w.el.classList.toggle('atstall',atStall);
+        w.atNext=atNext;w.el.classList.toggle('atnext',atNext); // 3D: waiting by the next stage's door
+        w.wait=atStall?useTime(w):atNext?nextTime(w):rand(1,3.5)*(1-.5*w.r);
         if(w.toStall&&!w.blocked){if(roomFull(w))denyRoom(w);else{hopUp(w);startUse(w);}}
         if(!w.blocked)newTarget(w,w.slot);}}
-    else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');const f=stepLen/dist;w.x+=dx*f;w.y+=(t.y-w.y)*f;if(Math.abs(dx)>.3)w.face=dx<0?-1:1;}
+    else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');if(w.atNext){w.atNext=false;w.el.classList.remove('atnext');}const f=stepLen/dist;w.x+=dx*f;w.y+=(t.y-w.y)*f;if(Math.abs(dx)>.3)w.face=dx<0?-1:1;}
     place(w);if(w.cta)placeCta(w);if(w.mode==='feast'&&inZone(w))arriveFeast(w);}
   if(!document.hidden&&dogs.length)dogsStep(dt);
   if(feast&&(!walkers.has(feast.id)||![...walkers.values()].some(w=>w.mode==='feast')||Date.now()-feast.t0>TREAT_RUSH.holdSec*1000))endFeast();

@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030334';
-import * as Kit from './kitten3d.js?v=202612030334';
-import * as Room from './room3d.js?v=202612030334';
+import * as Yard from './yard3d.js?v=202612030338';
+import * as Kit from './kitten3d.js?v=202612030338';
+import * as Room from './room3d.js?v=202612030338';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1538,15 +1538,54 @@ let drag = null, pinch = null, suppressClick = false;
 const ZOOM_MIN = 0.35, ZOOM_MAX = 1.5; // the closest and farthest zoom (Phill 2026-12-02: less restricted; was 1.3 out)
 const YARD_MID = new THREE.Vector3(0, 0, -1.4);
 let followId = null, followZoom = false;
+// Close-up (Phill 2026-12-03): tapping a cat's profile picture swings the camera in front of that cat, looking down at 45°, close
+// enough to see its whole body and tail, and keeps following it. It ends (normal camera back) when Follow lets go (drag, pinch,
+// ✕ on the follow tag, a view button, another cat) or the profile closes (another cat picked, or the card gone).
+// pitch: 45° down. fill: how much of the open window the cat's bigger side fills (0.5, Claude's pick). ease / turn: how fast the
+// camera glides after it and swings round as it turns (Claude's picks).
+const CLOSE = { pitch: Math.PI / 4, fill: 0.5, ease: 2.2, turn: 1.4, zoomEase: 2.2 };
+let closeId = null, closeFit = null, closeOwnLock = false, closeLocked = false; // closeLocked: Follow took the cat too (not on layouts without Follow)
+const closeBox = new THREE.Box3(), closeSz = new THREE.Vector3();
+function startClose(id) {
+  const a = agents.get(id); if (!a) return;
+  if (typeof setCamLock === 'function' && (typeof camLock === 'undefined' || camLock !== id)) { setCamLock(id); closeOwnLock = true; }
+  else closeOwnLock = false;
+  closeLocked = typeof camLock !== 'undefined' && camLock === id;
+  closeId = id; closeFit = null; followId = id; followZoom = false; YC.goal = null; YC.fovGoal = 30; YC.vYaw = 0;
+  leaveGiantMode();
+}
+function endClose(release) {
+  if (!closeId) return;
+  if (release && closeOwnLock && typeof camLock !== 'undefined' && camLock === closeId && typeof setCamLock === 'function') setCamLock(null);
+  closeId = null; closeFit = null; closeOwnLock = false; closeLocked = false;
+}
+// the cat's size and the height of its middle, measured once from the drawing (tail included)
+function measureClose(a) {
+  a.rig.root.updateMatrixWorld(true);
+  closeBox.setFromObject(a.rig.root); closeBox.getSize(closeSz);
+  const rootY = a.rig.root.position.y * K;
+  closeFit = { size: THREE.MathUtils.clamp(Math.max(closeSz.x, closeSz.y, closeSz.z), 0.15, 1.2), mid: (closeBox.min.y + closeBox.max.y) / 2 - rootY }; // size capped: a hidden part can't push the camera far out
+}
+function closeUp(a, dt) {
+  if (!closeFit) measureClose(a);
+  const p = a.rig.root.position;
+  YC.goal = null; YC.vYaw = 0;
+  YC.target.x = damp(YC.target.x, p.x * K, CLOSE.ease, dt);
+  YC.target.z = damp(YC.target.z, p.z * K, CLOSE.ease, dt);
+  YC.target.y = damp(YC.target.y, p.y * K + closeFit.mid, CLOSE.ease, dt);
+  YC.yaw += angleTo(YC.yaw, a.yaw) * (1 - Math.exp(-CLOSE.turn * dt)); // the camera on the side the cat faces: a front view
+  YC.pitch = damp(YC.pitch, CLOSE.pitch, CLOSE.zoomEase, dt);
+  YC.zoom = damp(YC.zoom, Yard.zoomForDist(Yard.distToFit(closeFit.size, CLOSE.fill)), CLOSE.zoomEase, dt);
+}
 // Camera controls (Phill 2026-12-02: smoother, freer): one finger / left mouse drags the yard around at any zoom; two fingers pinch to zoom,
 // move together to pan and twist to turn; right mouse (or Ctrl + drag) turns and tilts; the wheel zooms. Zooming back out drifts the
 // yard back to the middle, so all the way out it is centered. Dragging lets go of Follow.
 function zoomTo(z) {
   z = THREE.MathUtils.clamp(z, Math.min(ZOOM_MIN, YC.zoom), ZOOM_MAX); // never jumps out when a fixed view sits closer than ZOOM_MIN
   if (z > YC.zoom && YC.fovGoal === 30) { const f = YC.zoom >= 1 ? 1 : THREE.MathUtils.clamp((z - YC.zoom) / (1 - YC.zoom), 0, 1); YC.target.lerp(YARD_MID, f); }
-  YC.zoom = z; followZoom = false;
+  YC.zoom = z; followZoom = false; endClose(false);
 }
-function letGoFollow() { if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null); followZoom = false; }
+function letGoFollow() { endClose(false); if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null); followZoom = false; }
 const twoUp = () => { const [a, b] = [...pointers.values()]; return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
 wrap.addEventListener('pointerdown', (e) => {
   if (e.button === 1 || e.button > 2) return;
@@ -1617,6 +1656,17 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   const id = b.dataset.id || (b.classList.contains('portrait') && typeof selCat !== 'undefined' ? selCat : null); if (!id) return;
   if (b.dataset.act === 'camlock' && typeof camLock !== 'undefined' && camLock === id) return; // turning Follow off
+  // the profile picture: the close-up (Phill 2026-12-03). It's a camera button of its own, so it works with No follow lock on too.
+  if (b.classList.contains('portrait')) {
+    if (skipRoom === id) skipRoom = null;
+    setTimeout(() => {
+      const a = agents.get(id); if (!a) return;
+      if (a.inside || (a.w && a.w.onBox)) { openCatRoom(id); return; } // inside its house: its room, as before
+      if (view.mode === 'room') { if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); }
+      startClose(id);
+    }, 0);
+    return;
+  }
   if (typeof noFollow !== 'undefined' && noFollow && b.dataset.act !== 'camlock') return; // No follow lock: picking a cat keeps the view
   if (skipRoom === id) skipRoom = null;
   setTimeout(() => {
@@ -1632,13 +1682,13 @@ document.addEventListener('click', (e) => {
 const viewBtn = document.createElement('button');
 viewBtn.className = 'viewbtn'; viewBtn.type = 'button'; viewBtn.textContent = '⟲ View';
 viewBtn.setAttribute('aria-label', 'Reset the 3D view');
-viewBtn.addEventListener('click', (e) => { e.stopPropagation(); resetView(); });
+viewBtn.addEventListener('click', (e) => { e.stopPropagation(); endClose(true); resetView(); });
 // Kitten pen view (Phill): a button beside View that looks out at the gates from inside the lawn
 const penBtn = document.createElement('button');
 penBtn.className = 'viewbtn'; penBtn.type = 'button'; penBtn.textContent = 'Kitten pen';
 penBtn.setAttribute('aria-label', 'Look out at the gates from the kitten pen');
 penBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
+  e.stopPropagation(); endClose(true);
   if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null);
   if (view.mode === 'room') { if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); }
   Yard.penYardView();
@@ -1648,7 +1698,7 @@ const giantViewBtn = document.createElement('button');
 giantViewBtn.className = 'viewbtn'; giantViewBtn.type = 'button'; giantViewBtn.textContent = 'Check for giants';
 giantViewBtn.setAttribute('aria-label', 'Look out to the horizon for giants');
 giantViewBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
+  e.stopPropagation(); endClose(true);
   if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null);
   if (view.mode === 'room') { if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); }
   Yard.giantYardView(); giantMode = true; if (typeof setViewMute === 'function') setViewMute(true);
@@ -1657,9 +1707,20 @@ giantViewBtn.addEventListener('click', (e) => {
 let giantMode = false;
 function leaveGiantMode() { if (!giantMode) return; giantMode = false; if (typeof setViewMute === 'function') setViewMute(false); }
 viewBtn.addEventListener('click', leaveGiantMode); penBtn.addEventListener('click', leaveGiantMode);
+// No follow lock (Phill 2026-12-03): moved out of the cat panel into a floating pill with the other camera buttons; the game's own
+// click handler (data-act="nofollow") switches it, and placeNoFollow keeps its look in step
+const nfBtn = document.createElement('button');
+nfBtn.className = 'viewbtn nofollow3d'; nfBtn.type = 'button'; nfBtn.dataset.act = 'nofollow'; nfBtn.textContent = 'No follow lock';
+nfBtn.title = "When on, tapping a cat doesn't move the camera";
+function placeNoFollow() {
+  const on = typeof noFollow !== 'undefined' && !!noFollow, show = typeof camAvail !== 'function' || camAvail();
+  if (nfBtn.classList.contains('on') !== on) { nfBtn.classList.toggle('on', on); nfBtn.setAttribute('aria-pressed', String(on)); }
+  if (nfBtn.hidden === show) nfBtn.hidden = !show;
+}
+placeNoFollow();
 const viewBtns = document.createElement('div');
 viewBtns.className = 'viewbtns';
-viewBtns.append(giantViewBtn, penBtn, viewBtn);
+viewBtns.append(nfBtn, giantViewBtn, penBtn, viewBtn);
 const hole = document.createElement('div');
 hole.className = 'hole3d';
 yard.appendChild(hole);
@@ -1837,11 +1898,17 @@ function loopBody(now) {
       // Follow (Phill): the camera glides over to the cat and zooms in, slowly, to the closest zoom; then it keeps the cat centered
       const lockId = lockA ? camLock : null;
       if (giantMode && lockId) leaveGiantMode();
-      if (lockId !== followId) { followId = lockId; followZoom = !!lockId; if (lockId) { YC.goal = null; YC.fovGoal = 30; } }
-      if (lockA && lockA.rig.root.visible) {
+      const lkNow = typeof camLock !== 'undefined' ? camLock : null;
+      if (closeId && (closeLocked ? lkNow !== closeId : !!lkNow)) endClose(false); // Follow let go or moved to another cat
+      if (closeId && (typeof selCat === 'undefined' || selCat !== closeId || !document.getElementById('portrait'))) endClose(true); // the profile closed
+      if (lockId !== followId && !(closeId && !lockId)) { followId = lockId; followZoom = !!lockId && !closeId; if (lockId) { YC.goal = null; YC.fovGoal = 30; } }
+      const closeA = closeId && agents.get(closeId);
+      if (closeA && closeA.rig.root.visible) closeUp(closeA, dt);
+      else if (lockA && lockA.rig.root.visible) {
         const p = lockA.rig.root.position; YC.target.x = damp(YC.target.x, p.x * K, followZoom ? 1.0 : 1.6, dt); YC.target.z = damp(YC.target.z, p.z * K, followZoom ? 1.0 : 1.6, dt);
         if (followZoom) { YC.zoom = damp(YC.zoom, ZOOM_MIN, 0.6, dt); if (YC.zoom - ZOOM_MIN < 0.004) followZoom = false; }
       }
+      if (!closeId && YC.target.y) { YC.target.y = damp(YC.target.y, 0, 3, dt); if (Math.abs(YC.target.y) < 1e-3) YC.target.y = 0; } // the close-up's aim at the cat's middle sinks back to the ground
       // outlines (Phill): as now when zoomed all the way in, thinner as the camera pulls back (screen-space lines would look thick on small far cats)
       const of = THREE.MathUtils.clamp(ZOOM_MIN / Math.max(0.05, YC.zoom), OUT_MINF, 1);
       Room.OUTLINE_K.value = 0.6 * of; OUTK.value = 0.55 * of; Kit.KIT_OUTK.value = of;
@@ -1853,6 +1920,7 @@ function loopBody(now) {
     placeCleanBtns();
     placeGiantBtn();
     placeAttFloat();
+    placeNoFollow();
   }
   fpsN++; fpsT += dt;
   if (fpsT > 2) { const fps = fpsN / fpsT; window.__fps3d = Math.round(fps); if (fps < 40 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.5); renderer.setPixelRatio(pixelRatio); size = ''; } fpsN = 0; fpsT = 0; }

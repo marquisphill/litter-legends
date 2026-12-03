@@ -6,7 +6,7 @@ function load(saved){
     localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v},removeItem:k=>{delete store[k]}}};
   if(saved)store['chat-le-tub-3d']=saved;else delete store['chat-le-tub-3d'];
   vm.createContext(ctx);
-  let code=['3d/js/config.js','3d/js/game.js'].map(f=>fs.readFileSync(require('path').join(__dirname,'..',f),'utf8')).join('\n;\n');
+  let code=['3d/js/config.js','3d/js/game.js'].map(f=>fs.readFileSync(require('path').join(__dirname,'..',f),'utf8')).join('\n;\n').replace('\n;\n','\n;TUT3.on=false; // the opening without the 3D tutorial (tests/sim_tutorial3d.js covers the tutorial)\n;\n');
   code+='\n;globalThis.__=()=>({S,newOffer,nextDay,hourTick,dropArrive,dropTurnAway,advance,graduate,releaseGraduate,keepAttendant,releaseOrphan,lineCap,dropCheck});';
   vm.runInContext(code,ctx);return ctx.__();
 }

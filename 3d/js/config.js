@@ -107,6 +107,42 @@ const GIANT={
 /* the 3D opening (Phill 2026-12-03): no clients, client texts or drop-offs until the player has raised the first orphan and chosen Keep or Release */
 const OPENING={welcome:'Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Someone is bringing your first kitten. Raise it into an orphan and train it all the way through, and clients will start lining up.',
   open:'🎉 Word got around about your first orphan! Clients are starting to line up, and people will start leaving kittens at the gate.'};
+/* ===== 3D TUTORIAL (Phill 2026-12-03; js/tut3d.js). Five phases, each started by something that happens in play, and the HUD
+   shows a little more as it goes. 1 practice cats → 2 orphans (a practice cat reaches stage 4) → 3 the first client (the first orphan
+   is kept) → 4 shop, dings, kittens, treat rush (that client's cat graduates) → 5 the first giant (TUT3.giantAfter client graduations).
+   One short tip per moment, at least gapSec seconds of play apart. Reset replays it; Skip tutorial opens everything at once ===== */
+const TUT3={on:true,
+  gapSec:60,       // at least this many seconds of play between two tips (Claude's pick)
+  firstSec:3,      // the first tip shows this many seconds after a new game starts (Claude's pick)
+  kitsAt:3,        // a practice cat reaching this stage (0 = stage 1, so 3 = stage 4) starts the orphan phase (Phill)
+  firstKits:2,     // kittens in the first drop-off (Phill)
+  giantAfter:4,    // client cats graduated before the first giant comes (Phill: "maybe 4")
+  readyAt:.7,      // how ready a practice cat must look before the "ready" tip points it out (Claude's pick)
+  welcome:'Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure.',
+  /* the tips: title, one line, and an optional "More" line. {cat} = the cat it's about, {n} = a number it needs */
+  tips:{
+    hi:{title:'Meet Corner and Panela',text:'Your own practice cats. Watch one, and press **Advance** when it looks ready for the next step.',more:'Each Advance tries to move the cat one step closer to the toilet. Seven steps and it graduates. No deadline, no pressure.',at:'advance'},
+    ready:{title:'{cat} looks ready',text:'A fast-wagging tail, or hanging around the next room\'s door, means a cat is ready. Try **Advance**.',more:'Personalities bend the signs: a Diva looks readier than she is, a Scaredy looks worse, and a Gremlin is hard to read.',at:'advance'},
+    treat:{title:'Not yet',text:'{cat} wasn\'t ready. A **treat** builds confidence, so the next try is likelier to work.',more:'Treats in a row give less each time. Watch first, treat a nervous cat, then Advance.',at:'treat'},
+    kittens:{title:'Kittens at the gate!',text:'Someone left you two kittens. In a few days they grow up into orphans that train with your cats.',more:'Tap **Kitten pen** to look in on them.',at:'pen'},
+    dirty:{title:'Messy rooms',text:'The rooms your cats used got dirty. Tap **🧽 Clean** over a house to clean it.',more:'Rooms get dirty when several cats use them at once. Keep them clean.',at:'clean'},
+    orphan:{title:'{cat} grew up',text:'Orphans have no owner and no deadline. Train them all the way, like your practice cats.',at:'advance'},
+    keep:{title:'{cat} graduated',text:'Tap **Keep** and {cat} becomes an attendant: they clean rooms and help cats in them move up.',more:'Open a room and send your attendant there. Releasing an orphan comes later.',at:'keep'},
+    release:{title:'Keep or release',text:'Now you can **Release** an orphan too. Released cats go out into the world, and might come back bigger and stronger.',at:'release'},
+    client:{title:'Your first client',text:'Clients pay you to train their cat before a deadline. Open **Contracts** to take them in.',more:'Miss the deadline and the owner takes their cat home unfinished.',at:'door'},
+    days:{title:'The clock is ticking',text:'**Day** shows the date. {cat} is due on day {n}: graduate them before then.',more:'The days left are on the cat\'s card. The sooner they graduate, the bigger the tip.',at:'day'},
+    haggle:{title:'Talk to the owner',text:'Open **Chat** to haggle: ask for more coins, a treat donation, or more time.',more:'The right reply at the right moment works and cheers the owner up. The wrong one backfires.',at:'chat'},
+    paid:{title:'Paid!',text:'Your first client paid you in **coins**, and the academy earned a star point.',more:'Stars bring better-paying clients. Coins buy things in the shop.',at:'stars'},
+    shop:{title:'The shop is open',text:'Buy treats and the **Cat whisperer**: it shows each cat\'s real odds for a while.',more:'Inside a room, **+ Stall** adds a stall, so more cats can use that room at once.',at:'shop'},
+    ding:{title:'Room full: a ding',text:'{cat} found every stall taken. {n} dings and a cat drops back a stage. More stalls means less waiting.',more:'A cat that keeps dropping ends up a kitten again.',at:null},
+    kitten:{title:'Back to a kitten',text:'{cat} dropped all the way back and is a kitten again. The owner left, and the kitten grows up into an orphan.',at:null},
+    rush:{title:'Treat rush!',text:'One treat and the other cats come running. Tap **Shoo!** on the ones you don\'t want to feed.',more:'A cat left waiting in the circle without a treat sulks for a while.',at:null},
+    giant:{title:'{cat} is back',text:'Remember {cat}? Released cats can come back as giants, and a giant wrecks the stalls of the room it reaches.',at:null},
+    done:{title:'That\'s the academy',text:'You\'ve seen it all. Clients will keep coming, and you\'ll find more as you go. Good luck!',at:null}},
+  ok:'Got it',moreBtn:'More',skip:'Skip tutorial',skipSure:'Tap again to skip',
+  /* a client whose cat dropped all the way back to a kitten texts you (Phill) */
+  angry:["I am APPALLED. I brought you a cat and you turned {name} back into a KITTEN?!","A kitten?! {name} was nearly done! I'm speechless. Never again.","You had ONE job. {name} is a kitten now. Unbelievable.","How do you turn a grown cat into a kitten? I want an explanation. I'm done with this academy."],
+  giantLog:'👣 {name} came back, and they\'re HUGE! Heading for Room {room}.'};
 const KITTEN={everyDays:2,turnAways:3,perDays:5,growDays:4,pers:'steady',walkSec:14,releaseBackDays:1,
   humanNames:{dave:'Dave',blueshirt:'Martin',cardigan:'Laurent'},
   coats:['Leek','Lavender','Teal','Peach','Cloud','Snow','Cocoa'], // kitten coats: KITTEN_PRESETS in Phill's mock (js/kitten3d.js)

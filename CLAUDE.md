@@ -110,6 +110,8 @@ Capacitor wrapper; setup and install steps in `app/ANDROID.md`. `.github/workflo
 
 ## Open items (update every session)
 
+- **3D tutorial (built 2026-12-03, `3d/README.md` "The tutorial"):** checked in Node only (`tests/sim_tutorial3d.js`), no browser here, so the tip cards and HUD reveal need a look on the live link. Open: dings land at once when a room is full (no countdown); whether Phill wants a timer. Tip wording and the 60 s gap are Claude's picks.
+
 - **V2 questions to Phill (2026-11-29, doc "Chat le Tub V2: kept / changed / new"):** Tofu's personality; owner names (V2 keeps "<cat>'s owner"); fixes to V2 only from now on? (Door → Contracts and the Contract # strip came in with the demo layout.)
 - **UI art:** ChatGPT has only the style board for frames (buttons/panels are drawn in CSS to match it); the full frame PNG pack in the hand-off kit (`ui-kit/Chat-le-Tub-UI-Kit.zip`) is still optional. Some of ChatGPT's 66 vector-drawn icons look flatter than its 12 painted ones.
 - **Scenery (built 2026-11-30):** ask Phill whether he wants to redraw Claude's stage fixtures (stools, training seat, lid, padlock) and whether he'll make more client characters (only his three clients and seven cats are used, so they repeat; Phill 2026-11-30: no V1 characters).

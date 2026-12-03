@@ -295,7 +295,7 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
     ${catSay&&catSay.id===c.id&&catSay.until>Date.now()?`<div class="sayrow"><div class="catsay" role="status">${esc(catSay.text)}</div></div>`:`<div class="tprog"><b>Training Progress</b><span>${STAGES[c.stage]}</span></div>`}
     <ol class="pips" aria-label="Stage ${c.stage+1} of 7" title="${STAGES[c.stage]}">${STAGES.map((s,k)=>`<li class="${k<c.stage?'done':k===c.stage?'now':''}">${k<c.stage?'✓':k+1}</li>`).join('')}</ol>
     <p class="cue" id="dc"></p>
-    ${c.graduating?`<div class="gradbanner">🎓</div>`:c.orphanAsk?`<div class="actions"><button class="treat attrelease" data-act="attrelease" data-id="${c.id}" title="Release ${esc(c.name)}: they come back as a client with a little human"><b>Release</b></button><button class="advance attkeep" data-act="attkeep" data-id="${c.id}" title="Keep ${esc(c.name)} as an attendant">Keep</button></div>`:c.stayAsk?`<div class="actions"><button class="advance stayyes" data-act="stayyes" data-id="${c.id}">${STAY_ASK.yes}</button><button class="treat stayno" data-act="stayno" data-id="${c.id}"><b>${STAY_ASK.no}</b></button></div>`
+    ${c.graduating?`<div class="gradbanner">🎓</div>`:c.orphanAsk?`<div class="actions"><button class="treat attrelease" data-act="attrelease" data-id="${c.id}" ${c.keepOnly&&t3on()?'disabled title="You can release an orphan later"':`title="Release ${esc(c.name)}: they come back as a client with a little human"`}><b>Release</b></button><button class="advance attkeep" data-act="attkeep" data-id="${c.id}" title="Keep ${esc(c.name)} as an attendant">Keep</button></div>`:c.stayAsk?`<div class="actions"><button class="advance stayyes" data-act="stayyes" data-id="${c.id}">${STAY_ASK.yes}</button><button class="treat stayno" data-act="stayno" data-id="${c.id}"><b>${STAY_ASK.no}</b></button></div>`
       :napping(c)?`<div class="actions"><button class="advance nap" disabled>${SPAM.napBtn.replace('{day}',c.napUntil)}</button><button class="treat" data-act="treat" data-i="${i}" id="dt"><b>🐟 Give treat</b><small id="dtl"></small></button></div>`:c.blocked?`<button class="advance lid" data-act="lid" data-i="${i}">Lift lid</button>`
       :(canRush(c)?`<button class="rush" data-act="rush" data-i="${i}" ${rushing?'disabled':''} title="Rush day: try to jump ${LATE.rushSteps} stages at once (${Math.round(LATE.rushChance*100)}% chance). Once, today only">⚡ Rush +${LATE.rushSteps}<small>${Math.round(LATE.rushChance*100)}% · once, today only</small></button>`:'')
       +`<div class="actions"><button class="advance" data-act="adv" data-i="${i}" ${rushing?'disabled':''}>${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt"><b>🐟 Give treat</b><small id="dtl"></small></button></div>`}
@@ -328,7 +328,7 @@ function modalHTML(m){
   <li><b>Rooms.</b> Each training stage has its own house on the map (Room 1 to 7). When a cat goes to its stall it walks into its stage's room, and every cat at that stage shares that room's stalls. Tap a house to look inside; add a stall there for ${ROOMS.stallPrice} coins. Each stall in a room is room for one more cat in the academy.</li>
   <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name), then lines up behind the door and waits its turn: first there, first in. Gremlins sometimes try to cut to the front, and only get away with it some of the time. After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
   <li><b>Giants.</b> A client's cat that misses its deadline comes back as a giant ${GIANT.backDays} day${GIANT.backDays===1?'':'s'} later. If more are waiting, every ${GIANT.everyDays} days one may stomp in (${Math.round(GIANT.chance*100)}% with one waiting, more with more). A giant comes through the front gate and walks slowly to a house: when it touches it, every stall in that house is gone. Tap it ${GIANT.shooTaps} times to shoo it away.</li>
-  <li><b>Your first orphan.</b> The academy opens with Corner and Panela and one kitten someone drops off at the gate. The kitten grows up into an orphan; train it through all seven stages and decide to keep or release it. Only then do clients start lining up and people start leaving more kittens. Until then nobody texts you.</li>
+  ${S.t3?`<li><b>Your first orphan.</b> When Corner or Panela reaches stage ${TUT3.kitsAt+1}, someone leaves ${TUT3.firstKits} kittens at the gate. They grow up into orphans; train one through all seven stages and keep it, and your first client comes. Once that client's cat graduates, clients line up and kittens keep coming.</li>`:`<li><b>Your first orphan.</b> The academy opens with Corner and Panela and one kitten someone drops off at the gate. The kitten grows up into an orphan; train it through all seven stages and decide to keep or release it. Only then do clients start lining up and people start leaving more kittens. Until then nobody texts you.</li>`}
   <li><b>Kittens.</b> Every ${KITTEN.everyDays} days someone walks up to the front gate to leave a kitten (they pay nothing). Tap them before they reach the gate to turn them away: ${KITTEN.turnAways} times in any ${KITTEN.perDays} days. Kittens play on the grass and grow up in ${KITTEN.growDays} days into orphans: no owner, no deadline, they train in the rooms like any cat. A cat on stage 1 that loses all its dings turns back into a kitten (a client's owner leaves).</li>
   <li><b>Attendants.</b> A graduated orphan can stay as an attendant or be released. The first one you keep is your Attendant Leader; the square at the bottom left of the academy lists all your attendants. Open a room and send an attendant there: for ${ATTEND.focusDays} days they look after it, and when they pass it they may move a cat there up ${ATTEND.stages} stages. A released orphan comes back as a client with a little human to train. Attendants also ${SWEEP_ON?'sweep up litter on the path and ':''}clean dirty rooms, before anything else.</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
@@ -337,7 +337,7 @@ function modalHTML(m){
   <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Once you've seen <b>both</b> owners bring it up in chat, you can reunite them 💞.</li>
   <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
   <li>${SWEEP_ON?'Click litter piles to sweep them. ':''}Lift the lid if someone leaves it down.</li>
-  <li><b>Tutorial:</b> a new game teaches you step by step (T1 basics with Corner and Panela, T2 your first client, T3 the line outside, T4 escapes and treat rushes, T5 French owners and twins); after that a card pops up the first time you meet anything new. The game holds still while a card is up. Skip it any time; Reset game starts it again.</li></ul>
+  <li><b>Tutorial:</b> a new game teaches you as you play: Corner and Panela first, then orphans, your first client, the shop, dings, kittens and treat rushes, then giants. Each tip pops up when its moment comes, and the HUD shows a little more as you go. The game holds still while a tip is up. Skip tutorial opens everything at once; Reset game starts it again.</li></ul>
   <h3>Sound</h3>
   <label class="vol">Sound effects <input type="range" min="0" max="1" step="0.05" data-vol="sfx" value="${Audio_.settings.sfx}"></label>
   <label class="vol">Music <input type="range" min="0" max="1" step="0.05" data-vol="music" value="${Audio_.settings.music}"></label>
@@ -366,8 +366,10 @@ function starBar(st){const el=$('stars');if(!el)return;
   const t=`Academy rating: ${st} of 5 stars. `+(st>=5?'Top rating.':`${need} more graduate${need>1?'s':''} to star ${st+1}.`);el.title=t;el.setAttribute('aria-label',t);}
 /* V2: the readiness pill from the demos. It comes with the Cat whisperer only (Phill, 2026-11-29) and follows the personality-bent readiness the player sees, not the real odds */
 function readyPill(c){const r=readiness(c);const[cls,t]=r>SIGNS.eagerAbove?['hi','✨ Ready for Next Step!']:r>=SIGNS.tenseBelow?['mid','🤔 Getting there…']:['low','😿 Nervous'];return `<span class="rpill ${cls}">${t}</span>`;}
-function live(){{const sc=selCatObj(),nc=!!(sc&&sc.orphan),nd=!hasClients();document.querySelectorAll('.side>.tabs').forEach(t=>{if(t.classList.contains('nochat')!==nc)t.classList.toggle('nochat',nc);if(t.classList.contains('nodoor')!==nd)t.classList.toggle('nodoor',nd);});
-  if(nd&&$('side').dataset.tab==='door')$('side').dataset.tab='cats';} // an orphan adult has no owner: no Chat button while one is selected (Phill 2026-12-02)
+function live(){{const sc=selCatObj(),nc=!!(sc&&sc.orphan)||!t3show('chat'),nd=!hasClients()||!t3show('door'),nk=!t3show('cats'),cols=4-nc-nd-nk; // 3D tutorial: tabs appear as it goes
+    document.querySelectorAll('.side>.tabs').forEach(t=>{if(t.classList.contains('nochat')!==nc)t.classList.toggle('nochat',nc);if(t.classList.contains('nodoor')!==nd)t.classList.toggle('nodoor',nd);if(t.classList.contains('nocats')!==nk)t.classList.toggle('nocats',nk);
+      const g=cols<4?`repeat(${cols},minmax(0,1fr))`:'';if(t.dataset.cols!==g){t.dataset.cols=g;if(g)t.style.setProperty('grid-template-columns',g,'important');else t.style.removeProperty('grid-template-columns');}});
+  if(nd&&$('side').dataset.tab==='door'||nk&&$('side').dataset.tab==='catlist')$('side').dataset.tab='cats';} // an orphan adult has no owner: no Chat button while one is selected (Phill 2026-12-02)
   for(const t of document.querySelectorAll('.backtimer')){const q=S.queue.find(x=>x.id===t.dataset.id);if(q&&q.backSec!=null)t.textContent=`⏳ ${q.backSec}s`;}const st=stars();
   /* coins landing in the bank ring the coin sound; during a ceremony the count waits until the reward lands */
   if(lastCoins===null)lastCoins=S.coins;
@@ -512,9 +514,14 @@ function boxSpot(w){const g=geo(),i=w.slot,c=catOfW(w),at=c&&litterSpot(c);if(!a
 function roomFull(w){const c=catOfW(w);if(!c||!S.rooms)return false;const n=S.rooms[c.stage]||0;let used=0;
   for(const o of walkers.values()){if(o===w||!o.onBox)continue;const oc=catOfW(o);if(oc&&oc.stage===c.stage)used++;}return used>=n;}
 /* the room is full: the cat waits at the door a moment and gets a ding (3 dings and it drops a stage) */
-function denyRoom(w){const c=catOfW(w);w.denied=true;w.el.classList.add('denied');w.wait=DING.waitSec;endUse(w);
+function denyRoom(w){const c=catOfW(w);
+  if(c&&t3ph()<4){endUse(w);w.queued=c.stage;w.qT=performance.now();w.wait=0;return;} // 3D tutorial: no dings before phase 4, the cat just waits its turn
+  w.denied=true;w.el.classList.add('denied');w.wait=DING.waitSec;endUse(w);
   const r=dingCat(c);playSound('roomfull');
-  if(r==='kitten'){floatAt(w.el,`🐣 Room full! ${c.name} is a kitten again`,false);lastKey='';render();return;}
+  if(r==='ding'&&typeof t3Event==='function')t3Event('ding',c);
+  if(r==='kitten'){floatAt(w.el,`🐣 Room full! ${c.name} is a kitten again`,false);
+    if(!c.tutorial&&!c.orphan)setTimeout(()=>notify(c,pick(TUT3.angry).replaceAll('{name}',c.name),true,'complaint'),900); // the owner is appalled (Phill)
+    if(typeof t3Event==='function')t3Event('kitten',c);lastKey='';render();return;}
   floatAt(w.el,r==='back'?`🔔 Room full! Back to ${STAGES[c.stage].toLowerCase()}`:`🔔 Room full! ${plural(dingsLeft(c),'ding')} left`,false);
   lastKey='';render();
   if(c&&r!=='back'&&r!=='kitten'){w.queued=c.stage;w.qT=performance.now();w.wait=0;} // 3D (Phill): it lines up behind the door and waits for a stall
@@ -672,7 +679,7 @@ function unfreeze(p){if(feast)feast.t0+=p;for(const w of walkers.values())if(w.d
 /* to the door, then straight up through it into the street */
 function exitPath(w){return findPath(w.x,w.y,ENTRY.x,ENTRY.y).concat([{x:ENTRY.x,y:1.5},{x:ENTRY.x,y:-9}]);}
 function maybeEscape(){const now=Date.now();
-  if(document.hidden||frozenAt||openModal||reuniting||!tutAt(4)||S.day<ESCAPE.fromDay||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
+  if(document.hidden||frozenAt||openModal||reuniting||!tutAt(4)||t3ph()<4||S.day<ESCAPE.fromDay||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
   const pool=[...walkers.values()].filter(w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;
     return c&&c.id===w.id&&!c.tutorial&&!c.graduating&&!c.blocked&&!napping(c)&&!c.stayAsk&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
   if(!pool.length)return;nextEscape=now+rand(...ESCAPE.gap)*1000;startEscape(pick(pool));}
@@ -698,7 +705,7 @@ const near3d=(a,b)=>{const g=window.__g3d,A=g&&g.agents.get(a),B=g&&g.agents.get
 let feast=null; // {id: the treated cat, cx, cy: circle centre (floor %), zone, shoo button, t0}
 const catOfW=w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;return c&&c.id===w.id?c:null;};
 const feastR=()=>TREAT_RUSH.radius; // circle radius, % of the floor's width
-function startFeast(id){if(feast||reuniting||!tutAt(4))return; /* treat rushes start with T4 */ const host=walkers.get(id);if(!host||host.mode||celebrating.has(id))return;
+function startFeast(id){if(feast||reuniting||!tutAt(4)||t3ph()<4)return; /* 3D tutorial: treat rushes start in phase 4 */ /* treat rushes start with T4 */ const host=walkers.get(id);if(!host||host.mode||celebrating.has(id))return;
   const runners=[...walkers.values()].filter(w=>{const c=catOfW(w);return w.id!==id&&c&&!c.human&&!w.onBox&&!w.use&&!c.blocked&&!c.graduating&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden'&&near3d(id,w.id);}); // 3D (Phill): cats near the treated one rush (not on a stall), practice cats and orphans too
   if(!runners.length)return;
   host.wait=TREAT_RUSH.holdSec;host.path=[];

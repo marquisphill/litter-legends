@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030422';
-import * as Kit from './kitten3d.js?v=202612030422';
-import * as Room from './room3d.js?v=202612030422';
+import * as Yard from './yard3d.js?v=202612030513';
+import * as Kit from './kitten3d.js?v=202612030513';
+import * as Room from './room3d.js?v=202612030513';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1320,8 +1320,8 @@ giantBtn.addEventListener('click', (e) => {
   const left = typeof giantTap === 'function' ? giantTap() : -1;
   if (left < 0) return;
   if (left === 0) { if (giantA) Yard.pop(Yard.starTex, new THREE.Vector3(giantA.x, 1.6, giantA.z), 8, 0.7); if (typeof playSound === 'function') playSound('giantpoof'); freeGiant(); return; }
-  giantBtn.querySelector('b').textContent = left; giantBtn.classList.remove('bump'); void giantBtn.offsetWidth; giantBtn.classList.add('bump');
-  if (giantA) giantA.a.shake = 1;
+  const b = giantBtn.querySelector('b'); if (b) b.textContent = left; giantBtn.classList.remove('bump'); void giantBtn.offsetWidth; giantBtn.classList.add('bump');
+  if (giantA) { giantA.a.shake = 1; giantA.flinch = 1; } // it flinches and stops for a moment (the tutorial never says to tap it: Phill)
 });
 function freeGiant() { if (giantA) { dropAgent(giantA.a); giantA = null; } giantBtn.hidden = true; }
 function giantRoute(n) {
@@ -1333,14 +1333,17 @@ function updateGiant(dt, t) {
   if (!g) { if (giantA) freeGiant(); return; }
   if (!giantA || giantA.gid !== g.gid) {
     freeGiant();
-    const a = newAgent(lookOf(g.cat), 'giant'); a.sel.visible = false;
+    const a = g.cat.orphan ? agentFromRig(orphanRig(g.cat.coat), 'giant') : newAgent(lookOf(g.cat), 'giant'); a.sel.visible = false; // the tutorial's giant is a released orphan
+    if (g.cat.orphan) a.rad = SOLID.kitten * KITTEN.orphanSize;
     const pts = giantRoute(g.target + 1);
     giantA = { gid: g.gid, a, pts, k: g.hit ? pts.length - 1 : 1, x: pts[g.hit ? pts.length - 1 : 0].x, z: pts[g.hit ? pts.length - 1 : 0].z, back: !!g.hit };
-    giantBtn.innerHTML = 'Shoo! <b>' + (GIANT.shooTaps - (g.taps || 0)) + '</b>';
-    giantBtn.setAttribute('aria-label', 'Tap the giant to shoo it away');
+    const quiet = !!g.tut; // the tutorial's giant: no "Shoo!" label, the player finds out by tapping (Phill)
+    giantBtn.classList.toggle('quiet', quiet);
+    giantBtn.innerHTML = quiet ? '' : 'Shoo! <b>' + (GIANT.shooTaps - (g.taps || 0)) + '</b>';
+    giantBtn.setAttribute('aria-label', quiet ? 'The giant' : 'Tap the giant to shoo it away');
     if (typeof playSound === 'function') playSound('giant');
   }
-  const G = giantA, a = G.a, sp = WALK / GIANT.slow;
+  const G = giantA, a = G.a; G.flinch = Math.max(0, (G.flinch || 0) - dt * 2.5); const sp = WALK / GIANT.slow * (G.flinch > 0.4 ? 0 : 1);
   const goal = G.pts[G.k];
   const dx = goal.x - G.x, dz = goal.z - G.z, dist = Math.hypot(dx, dz);
   let moving = true;
@@ -1359,8 +1362,8 @@ function updateGiant(dt, t) {
   a.wWalk = damp(a.wWalk, moving ? 1 : 0, 8, dt);
   a.shake = damp(a.shake, 0, 6, dt);
   poseCat(a, dt, t, { speed: 1 / GIANT.slow, tailPeriod: 2.4 });
-  const sc = GIANT.size;
-  a.rig.root.scale.setScalar(sc);
+  const sc = GIANT.size, fl = Math.sin(Math.min(1, G.flinch || 0) * Math.PI); // a tapped giant squashes down and back up
+  a.rig.root.scale.set(sc * (1 + 0.08 * fl), sc * (1 - 0.14 * fl), sc * (1 + 0.08 * fl));
   const gy = settle(a, G.x, G.z, dt);
   a.rig.root.position.set(G.x / K, gy, G.z / K); a.rig.root.rotation.y = a.yaw;
   a.shadow.scale.set(0.95 * sc, 0.95 * sc, 1); a.shadow.position.set(G.x / K, gy + 0.012, G.z / K);
@@ -1789,7 +1792,7 @@ viewBtn.setAttribute('aria-label', 'Reset the 3D view');
 viewBtn.addEventListener('click', (e) => { e.stopPropagation(); endClose(true); resetView(); });
 // Kitten pen view (Phill): a button beside View that looks out at the gates from inside the lawn
 const penBtn = document.createElement('button');
-penBtn.className = 'viewbtn'; penBtn.type = 'button'; penBtn.textContent = 'Kitten pen';
+penBtn.className = 'viewbtn penbtn3d'; penBtn.type = 'button'; penBtn.textContent = 'Kitten pen';
 penBtn.setAttribute('aria-label', 'Look out at the gates from the kitten pen');
 penBtn.addEventListener('click', (e) => {
   e.stopPropagation(); endClose(true);
@@ -1799,7 +1802,7 @@ penBtn.addEventListener('click', (e) => {
 });
 // Check for giants (Phill): the kitten pen's spot, tilted up to the horizon where giants walk in from
 const giantViewBtn = document.createElement('button');
-giantViewBtn.className = 'viewbtn'; giantViewBtn.type = 'button'; giantViewBtn.textContent = 'Check for giants';
+giantViewBtn.className = 'viewbtn giantbtn3d'; giantViewBtn.type = 'button'; giantViewBtn.textContent = 'Check for giants';
 giantViewBtn.setAttribute('aria-label', 'Look out to the horizon for giants');
 giantViewBtn.addEventListener('click', (e) => {
   e.stopPropagation(); endClose(true);
@@ -1984,8 +1987,9 @@ function loopBody(now) {
     updateDogs(dt, t);
     updateClients(dt, t);
     updateKittens(dt, t);
-    updateDropper(dt, t);
-    updateGiant(dt, t);
+    const hold = typeof tutPause === 'function' && tutPause(); // a tutorial tip is up: the drop-off and the giant wait too
+    updateDropper(hold ? 0 : dt, t);
+    updateGiant(hold ? 0 : dt, t);
     updateAttendants(dt, t);
     updatePiles();
     updateTreatRing(t);

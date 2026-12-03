@@ -142,3 +142,25 @@ html body .listpop .lpclose { flex: none; width: 38px !important; height: 38px !
 html.g3d .attfloat { position: absolute; left: 10px; bottom: 10px; z-index: 5; }
 html body .attfloat .catface.attbtn { position: relative; display: block; width: 56px; height: 56px; box-shadow: 0 3px 8px rgba(60,26,79,.3); }
 html body .catface.attbtn .attn { position: absolute; right: -6px; top: -7px; z-index: 2; min-width: 18px; height: 18px; border-radius: 9px; background: #7b6cf6; color: #fff; font: 700 11px/18px Fredoka, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
+/* the tutorial's giant: no label, just the giant to tap (it flinches; nothing says to tap it: Phill 2026-12-03) */
+.giant3d.quiet { background: transparent; border: 0; box-shadow: none; min-width: 140px; min-height: 180px; transform: translate(-50%, -25%); }
+.giant3d.quiet.bump { animation: none; }
+/* ===== 3D TUTORIAL (js/tut3d.js): the HUD shows a little more in each phase ===== */
+html.t3-hidestars #stars, html.t3-hidestars .ribbonrow .hudrow.icons { display: none !important; }
+html.t3-hideday .hud .stat.day, html.t3-hideday #catdetail .ccline, html.t3-hideday #dd, html.t3-hideday #catdetail .contract { display: none !important; }
+html.t3-hidecoins .hud .stat.coins, html.t3-hidecoins .hud .stat.treats { display: none !important; }
+html.t3-hidecats .catsbtn, html.t3-hidecats .catrow.fold .catfaces, html.t3-hidecats .catrow.fold .rowsep, html.t3-hidecats .viewbtns > .penbtn3d { display: none !important; }
+html.t3-hidedoor #catdetail .contract, html.t3-hidedoor .stackcard.free { display: none !important; }
+html.t3-hidenf .viewbtns > .nofollow3d { display: none !important; }
+html.t3-hidegiant .viewbtns > .giantbtn3d { display: none !important; }
+html.t3-hidestall .add3d { display: none !important; }
+html body .side > .tabs.nocats [data-t=catlist] { display: none !important; }
+html.t3-noshop .side > .tabs [data-t=ups] { opacity: .45; filter: grayscale(1); cursor: not-allowed; }
+/* the tip card reuses the old tutorial's #tut card; the "More" line opens under the text */
+#tut .t3more { display: block; margin: 6px 0 0; font-size: .92em; opacity: .9; }
+#tut .t3morebtn { background: none; border: 0; padding: 0 2px; font: 700 14px Fredoka, sans-serif; color: #6b55b0; text-decoration: underline; cursor: pointer; }
+#tut.t3 .tutspot { pointer-events: none; }
+/* Skip tutorial: a small pill in the HUD row while the tutorial runs */
+.t3skipbtn { margin-left: auto; padding: 4px 12px; border-radius: 999px; font: 700 13px Fredoka, sans-serif; color: #3c2448; background: #fffaf3; border: 2px solid #3c2448; cursor: pointer; white-space: nowrap; }
+.t3skipbtn.armed { background: #f0849a; }
+.t3skipbtn[hidden] { display: none; }

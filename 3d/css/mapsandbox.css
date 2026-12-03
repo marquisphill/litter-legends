@@ -1,0 +1,23 @@
+/* the new map's sandbox (map.html): the scene fills the screen; camera and character buttons float on top, in the game's pill style */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #e7dcef; touch-action: none; overscroll-behavior: none; }
+body { font: 600 13px/1.2 'Fredoka', system-ui, sans-serif; color: #3c2448; -webkit-user-select: none; user-select: none; }
+#c { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
+.pill { min-height: 34px; padding: 4px 12px; border-radius: 999px; font: 600 13px/1 'Fredoka', system-ui, sans-serif; color: #3c2448;
+  background: #fffaf3; border: 2.5px solid #3c2448; box-shadow: 0 3px 0 #3c2448; cursor: pointer; white-space: nowrap; flex: none; }
+.pill:active { transform: translateY(3px); box-shadow: none; }
+.pill.on { background: #3c2448; color: #fffaf3; }
+.pill.gold.on { background: #f2b400; color: #3c2448; }
+.bar { position: fixed; left: 0; right: 0; display: flex; gap: 6px 8px; padding: 8px 10px; pointer-events: none; z-index: 5; }
+.bar > * { pointer-events: auto; }
+/* places: one row along the top, scrolls sideways on narrow screens */
+.places { top: env(safe-area-inset-top, 0); overflow-x: auto; scrollbar-width: none; padding-bottom: 12px; }
+.places::-webkit-scrollbar { display: none; }
+.tag { align-self: center; padding: 5px 10px; border-radius: 999px; background: rgba(255, 250, 243, .88); font-size: 12px; flex: none; pointer-events: none; }
+/* characters (left) and the camera pill (right), along the bottom */
+.chars { bottom: env(safe-area-inset-bottom, 0); flex-wrap: wrap; align-items: flex-end; max-width: calc(100% - 20px); }
+.chars .sep { width: 2px; align-self: stretch; margin: 4px 2px; background: rgba(60, 36, 72, .25); border-radius: 2px; flex: none; }
+.cams { bottom: calc(env(safe-area-inset-bottom, 0) + 52px); justify-content: flex-end; flex-wrap: wrap-reverse; }
+.note { position: fixed; left: 10px; top: 60px; z-index: 5; max-width: min(320px, calc(100% - 20px)); padding: 6px 10px; border-radius: 12px;
+  background: rgba(255, 250, 243, .9); font-size: 12px; pointer-events: none; transition: opacity .6s; }
+.note.gone { opacity: 0; }
+@media (max-width: 560px) { .pill { min-height: 30px; padding: 3px 10px; font-size: 12px; } .cams { bottom: calc(env(safe-area-inset-bottom, 0) + 90px); } }

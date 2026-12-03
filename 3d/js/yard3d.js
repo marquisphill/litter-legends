@@ -8,7 +8,7 @@
 // Reference for Claude Code, not game code: see proto3d/HANDOFF.md.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import { buildCat, poseCat, LOOKS } from './room3d.js?v=202612030556';
+import { buildCat, poseCat, LOOKS } from './room3d.js?v=202612030611';
 // ---------- palette ----------
 const PAL = { // from the 2D game (v2 skin): cream faces, plum lines, lavender bands, gold glow, leaf greens
   grass: '#93cf88', grassDark: '#7dbd78', grassLight: '#ace0a2',
@@ -413,8 +413,7 @@ function addGate(name, label, group, leaves) {
   group.userData = { kind: 'gate', gate: GATES.length };
   GATES.push({ name, label, group, leaves, t: 0, goal: 0 });
 }
-function buildMainGate() {
-  const { x, half } = LAYOUT.mainGate, z = LAYOUT.frontZ;
+function buildMainGate(x = LAYOUT.mainGate.x, z = LAYOUT.frontZ, yaw = 0, half = LAYOUT.mainGate.half) {
   const g = bake('mainGate', (F) => {
     for (const sx of [-1, 1]) { // stone pillars with a lantern on the front
       const px = sx * (half + 0.38);
@@ -429,7 +428,7 @@ function buildMainGate() {
     add(F, GEO.box, PAL.metal, { p: [0, 1.95, -0.02], s: [half * 2 + 0.1, 0.07, 0.07] });
     sign(F, 7, 1.05, 1.05, { p: [0, 2.55, 0.03] });
     sign(F, 10, 1.05, 1.05, { p: [0, 2.55, -0.01], r: [0, Math.PI, 0] });
-  }, { x, z });
+  }, { x, z, yaw });
   // two iron leaves, hinged at the pillars, with bars and an arched top rail
   const leafW = half - 0.04, leaves = [];
   for (const sx of [-1, 1]) {
@@ -486,15 +485,22 @@ function smallGate(F, half, isEntrance) {
     sign(F, 9, 0.9, 0.9, { p: [0, 1.48, 0.065] });
   }
 }
+// A small gate in a fence: the paw-plaque wood door (entrance) or the open arch with the arrow board (exit).
+function smallGateAt(key, label, isEntrance, x, z, half, yaw = 0, noDoor = false) {
+  const w = half * 2 - 0.08;
+  const g = bake(key, (F) => smallGate(F, half, isEntrance), { x, z, yaw });
+  if (noDoor) return g;
+  // entrance hinges on its left post, exit on its right, so both open away from the main gate path
+  const side = isEntrance ? -1 : 1;
+  const pivot = hinged(g, key + 'Door', side * (w / 2), (F) => woodDoor(F, w, isEntrance ? 0.72 : 0.6, isEntrance, side > 0));
+  addGate(key, label, g, [{ pivot, open: -side * 1.75 }]);
+  return g;
+}
 function buildSmallGates() {
   const z = LAYOUT.frontZ;
   for (const [key, label, isEntrance] of [['pawGate', 'Entrance', true], ['arrowGate', 'Exit', false]]) {
-    const { x, half } = LAYOUT[key], w = half * 2 - 0.08;
-    const g = bake(key, (F) => smallGate(F, half, isEntrance), { x, z });
-    // entrance hinges on its left post, exit on its right, so both open away from the main gate path
-    const side = isEntrance ? -1 : 1;
-    const pivot = hinged(g, key + 'Door', side * (w / 2), (F) => woodDoor(F, w, isEntrance ? 0.72 : 0.6, isEntrance, side > 0));
-    addGate(key, label, g, [{ pivot, open: -side * 1.75 }]);
+    const { x, half } = LAYOUT[key];
+    smallGateAt(key, label, isEntrance, x, z, half);
   }
 }
 
@@ -608,30 +614,34 @@ function tuft(F, x, z, r) {
     add(F, GEO.cone4, i ? PAL.grassDark : PAL.grassLight, { p: [x + Math.cos(a) * 0.06, 0.1, z + Math.sin(a) * 0.06], r: [Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35], s: [0.035, 0.22 + r() * 0.08, 0.035] });
   }
 }
+// the lawn's toys: tunnel tube (a ring, extruded), cube with round holes, little arched bridge
+function tunnel(F, x, z, yaw) {
+  const T = frame(F, x, 0, z, yaw);
+  const ring = new THREE.Shape(); ring.absarc(0, 0, 0.42, 0, Math.PI * 2, false);
+  const hole = new THREE.Path(); hole.absarc(0, 0, 0.3, 0, Math.PI * 2, true); ring.holes.push(hole);
+  add(T, extrude(ring, 1.5, 18), PAL.tube, { p: [-0.75, 0.42, 0], r: [0, Math.PI / 2, 0] });
+  for (const e of [-0.75, 0.69]) add(T, extrude(ring, 0.06, 18), PAL.tubeRim, { p: [e, 0.42, 0], r: [0, Math.PI / 2, 0], s: [1.05, 1.05, 1] });
+}
+function cube(F, x, z, yaw) {
+  const C = frame(F, x, 0, z, yaw);
+  add(C, GEO.box, PAL.fence, { p: [0, 0.45, 0], s: [0.9, 0.9, 0.9] });
+  for (const [rx, ry, px, pz] of [[0, 0, 0, 0.452], [0, Math.PI, 0, -0.452], [0, Math.PI / 2, 0.452, 0], [0, -Math.PI / 2, -0.452, 0]]) {
+    add(C, new THREE.CircleGeometry(0.18, 16), PAL.doorIn, { p: [px, 0.45, pz], r: [rx, ry, 0] });
+  }
+  add(C, new THREE.CircleGeometry(0.16, 16), PAL.doorIn, { p: [0, 0.902, 0], r: [-Math.PI / 2, 0, 0] });
+}
+function bridge(F, x, z, yaw) {
+  const B = frame(F, x, 0, z, yaw);
+  add(B, extrude(archFrame(1.1, 0, 0.26), 0.8, 16), PAL.wood, { p: [0, 0, -0.4] });
+  for (const sz of [-1, 1]) add(B, extrude(archFrame(1.1, 0, 0.3), 0.06, 16), PAL.woodDk, { p: [0, 0, sz * 0.4 - (sz > 0 ? 0 : 0.06)] });
+}
 const OBSTACLES = []; // circles the cats and the ball keep out of: [x, z, radius]
 function buildProps() {
   const P = LAYOUT.props;
   bake('props', (F) => {
-    // tunnel tube (a ring, extruded)
-    const t = P.tunnel, T = frame(F, t.x, 0, t.z, t.yaw);
-    const ring = new THREE.Shape(); ring.absarc(0, 0, 0.42, 0, Math.PI * 2, false);
-    const hole = new THREE.Path(); hole.absarc(0, 0, 0.3, 0, Math.PI * 2, true); ring.holes.push(hole);
-    add(T, extrude(ring, 1.5, 18), PAL.tube, { p: [-0.75, 0.42, 0], r: [0, Math.PI / 2, 0] });
-    for (const e of [-0.75, 0.69]) add(T, extrude(ring, 0.06, 18), PAL.tubeRim, { p: [e, 0.42, 0], r: [0, Math.PI / 2, 0], s: [1.05, 1.05, 1] });
-    OBSTACLES.push([t.x, t.z, 0.95]);
-    // cube with round holes
-    const c = P.cube, C = frame(F, c.x, 0, c.z, c.yaw);
-    add(C, GEO.box, PAL.fence, { p: [0, 0.45, 0], s: [0.9, 0.9, 0.9] });
-    for (const [rx, ry, px, pz] of [[0, 0, 0, 0.452], [0, Math.PI, 0, -0.452], [0, Math.PI / 2, 0.452, 0], [0, -Math.PI / 2, -0.452, 0]]) {
-      add(C, new THREE.CircleGeometry(0.18, 16), PAL.doorIn, { p: [px, 0.45, pz], r: [rx, ry, 0] });
-    }
-    add(C, new THREE.CircleGeometry(0.16, 16), PAL.doorIn, { p: [0, 0.902, 0], r: [-Math.PI / 2, 0, 0] });
-    OBSTACLES.push([c.x, c.z, 0.75]);
-    // little arched bridge
-    const b = P.bridge, B = frame(F, b.x, 0, b.z, b.yaw);
-    add(B, extrude(archFrame(1.1, 0, 0.26), 0.8, 16), PAL.wood, { p: [0, 0, -0.4] });
-    for (const sz of [-1, 1]) add(B, extrude(archFrame(1.1, 0, 0.3), 0.06, 16), PAL.woodDk, { p: [0, 0, sz * 0.4 - (sz > 0 ? 0 : 0.06)] });
-    OBSTACLES.push([b.x, b.z, 1.0]);
+    const t = P.tunnel; tunnel(F, t.x, t.z, t.yaw); OBSTACLES.push([t.x, t.z, 0.95]);
+    const c = P.cube; cube(F, c.x, c.z, c.yaw); OBSTACLES.push([c.x, c.z, 0.75]);
+    const b = P.bridge; bridge(F, b.x, b.z, b.yaw); OBSTACLES.push([b.x, b.z, 1.0]);
     // bushes, rocks, grass tufts
     for (const [x, z, k] of P.bushes) { bush(F, x, z, k); OBSTACLES.push([x, z, 0.55 * k + 0.1]); }
     P.rocks.forEach(([x, z, k], i) => { rock(F, x, z, k, i); OBSTACLES.push([x, z, k + 0.12]); });
@@ -650,15 +660,14 @@ function onPath(x, z, m = 0) {
 }
 
 // ---------- trees outside the fence ----------
+function tree(F, x, z, k, i) {
+  const T = frame(F, x, 0, z, i * 1.3);
+  add(T, GEO.cyl8, PAL.trunk, { p: [0, 0.55 * k, 0], s: [0.2 * k, 1.1 * k, 0.2 * k] });
+  const crowns = [[0, 1.75, 0, 0.95], [0.6, 1.5, 0.2, 0.7], [-0.55, 1.55, 0.15, 0.72], [0.1, 1.45, 0.6, 0.68], [-0.1, 1.5, -0.55, 0.7], [0.15, 2.35, 0.05, 0.62]];
+  for (const [px, py, pz, r] of crowns) add(T, GEO.sphLo, py > 2 || px > 0.4 ? PAL.leafLight : PAL.leaf, { p: [px * k, py * k, pz * k], s: [r * k, r * k * 0.92, r * k] });
+}
 function buildTrees() {
-  bake('trees', (F) => {
-    LAYOUT.trees.forEach(([x, z, k], i) => {
-      const T = frame(F, x, 0, z, i * 1.3);
-      add(T, GEO.cyl8, PAL.trunk, { p: [0, 0.55 * k, 0], s: [0.2 * k, 1.1 * k, 0.2 * k] });
-      const crowns = [[0, 1.75, 0, 0.95], [0.6, 1.5, 0.2, 0.7], [-0.55, 1.55, 0.15, 0.72], [0.1, 1.45, 0.6, 0.68], [-0.1, 1.5, -0.55, 0.7], [0.15, 2.35, 0.05, 0.62]];
-      for (const [px, py, pz, r] of crowns) add(T, GEO.sphLo, py > 2 || px > 0.4 ? PAL.leafLight : PAL.leaf, { p: [px * k, py * k, pz * k], s: [r * k, r * k * 0.92, r * k] });
-    });
-  });
+  bake('trees', (F) => { LAYOUT.trees.forEach(([x, z, k], i) => tree(F, x, z, k, i)); });
 }
 
 // ---------- soft round shadows (for things that move) ----------
@@ -1013,6 +1022,19 @@ export function resizeYard(w, h, top, dock) {
 }
 let yardFitK = 1;
 export function updateYard(dt) {
+  animateYard(dt);
+  if (cam.goal) {
+    const g = cam.goal;
+    if (g.d) g.zoom = g.d / fitDistance();
+    cam.yaw = damp(cam.yaw, g.yaw, 5, dt); cam.pitch = damp(cam.pitch, g.pitch, 5, dt); cam.zoom = damp(cam.zoom, g.zoom, 5, dt);
+    cam.target.lerp(g.target, 1 - Math.exp(-5 * dt));
+    if (Math.abs(cam.yaw - g.yaw) + Math.abs(cam.pitch - g.pitch) + Math.abs(cam.zoom - g.zoom) < 0.002 && Math.abs(camera.fov - cam.fovGoal) < 0.05 && cam.target.distanceTo(g.target) < 0.01) cam.goal = null; // Phill 2026-12-02: wait for the pan too, so one tap brings a fixed view all the way back // keep re-aiming zoom until the lens has settled too
+  } else if (!drag) { cam.yaw += cam.vYaw; cam.vYaw *= Math.exp(-6 * dt); }
+  if (Math.abs(camera.fov - cam.fovGoal) > 0.01) { camera.fov = damp(camera.fov, cam.fovGoal, 5, dt); camera.updateProjectionMatrix(); }
+  placeCamera();
+}
+// houses bouncing, gates swinging, hearts and sparkles floating (the new map's sandbox uses this without the old camera)
+export function animateYard(dt) {
   clock += dt;
   let moved = false;
   for (const hs of houses) {
@@ -1031,15 +1053,6 @@ export function updateYard(dt) {
     moved = true;
   }
   if (moved) shadowDirty = true;
-  if (cam.goal) {
-    const g = cam.goal;
-    if (g.d) g.zoom = g.d / fitDistance();
-    cam.yaw = damp(cam.yaw, g.yaw, 5, dt); cam.pitch = damp(cam.pitch, g.pitch, 5, dt); cam.zoom = damp(cam.zoom, g.zoom, 5, dt);
-    cam.target.lerp(g.target, 1 - Math.exp(-5 * dt));
-    if (Math.abs(cam.yaw - g.yaw) + Math.abs(cam.pitch - g.pitch) + Math.abs(cam.zoom - g.zoom) < 0.002 && Math.abs(camera.fov - cam.fovGoal) < 0.05 && cam.target.distanceTo(g.target) < 0.01) cam.goal = null; // Phill 2026-12-02: wait for the pan too, so one tap brings a fixed view all the way back // keep re-aiming zoom until the lens has settled too
-  } else if (!drag) { cam.yaw += cam.vYaw; cam.vYaw *= Math.exp(-6 * dt); }
-  if (Math.abs(camera.fov - cam.fovGoal) > 0.01) { camera.fov = damp(camera.fov, cam.fovGoal, 5, dt); camera.updateProjectionMatrix(); }
-  placeCamera();
   for (let i = pops.length - 1; i >= 0; i--) {
     const s = pops[i], age = (clock - s.userData.born) / s.userData.life;
     if (age >= 1) { scene.remove(s); s.material.dispose(); pops.splice(i, 1); continue; }
@@ -1051,11 +1064,17 @@ export function updateYard(dt) {
 
 // ---------- build the yard (the mock's start-up, minus the ball and lawn cat) ----------
 makeAtlas();
-buildGround();
-buildPath();
-buildFence();
-buildMainGate();
-buildSmallGates();
-buildHouses();
-buildProps();
-buildTrees();
+// the new map (Phill 2026-12-03, js/map3d.js) builds its own yard from the shapes below; pages that load it set CLT_MAP = 'new'
+if (globalThis.CLT_MAP !== 'new') {
+  buildGround();
+  buildPath();
+  buildFence();
+  buildMainGate();
+  buildSmallGates();
+  buildHouses();
+  buildProps();
+  buildTrees();
+}
+// the shape builders, for the new map (js/map3d.js)
+export { PAL, GEO, MATS, frame, add, bake, bakeGroup, hinged, addGate, sign, extrude, arch, archFrame, buildGround, fencePost, fenceRun,
+  lantern, buildMainGate, smallGateAt, buildHouse, bush, rock, tuft, tree, tunnel, cube, bridge, blob, rand, cobbleTexture, canvasTex };

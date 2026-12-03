@@ -312,7 +312,7 @@ function modalHTML(m){
   <li><b>Watch the cat.</b> Ready cats wag their tail fast and linger by the door of the next stage's house (on the last stage, by the arch out), standing tall and hopping. They also go to their own room more. Nervous cats roam, crouch with flat ears and drag a slow tail. Personalities can fool you: Divas look readier than they are, Scaredy cats look worse, Gremlins are hard to read.</li>
   <li><b>Advance or wait.</b> Too early and the cat loses confidence (and a client's cat may slip back a stage${SWEEP_ON?`, ${Math.round((CFG.messyRegress-1)*100)}% more likely while there's litter to sweep`:''}). Too late and the deadline passes.</li>
   <li><b>Don't spam Advance.</b> ${SPAM.presses} presses in ${SPAM.windowSec} seconds and the cat gets fed up: it naps 💤 until ${SPAM.napBeforeDays} days before its deadline (it only wakes for a treat rush, and it can't have treats), then it's harder to graduate. Do it again and it runs away, and you lose a whole star.</li>
-  <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. Nobody left in line and nobody inside: game over. Once cats are in again, clients come back one a day.</li>
+  <li><b>Keep someone in the academy.</b> With no cats inside, a client in line gives up and walks away every half day. Two walk away: you lose half a star; every two after that: a whole star. ${GAMEOVER_ON?'Nobody left in line and nobody inside: game over. ':''}Once cats are in again, clients come back one a day.</li>
   <li><b>Staying longer:</b> after a golden graduation the owner asks if their cat can stay. Say yes and it stays as a fast-learning veteran; say no and the owner picks it up.</li>
   <li><b>Treat rush:</b> give one cat a treat and the cats close by come running. Tap 👋 Shoo! before they reach the circle; a cat that gets in wants a treat too, and sulks (slips a stage) if it doesn't get one in ${TREAT_RUSH.demandSec} seconds.</li>
   <li><b>Treats</b> boost confidence right away. Donated treats go first; after that each one costs ${CFG.treatCost} coins. Stock up in the shop 🐟. Treats in a row to the same cat (within ${TREAT_SPAM.windowSec} seconds) each give half as much as the last one.</li>
@@ -1066,7 +1066,7 @@ function walkOff(wk){if(wk.o){const el=document.querySelector(`#clients .client[
       g.animate([{transform:'translateX(0)',opacity:1},{transform:`translateX(${Math.max(140,innerWidth-r.left)}px)`,opacity:0}],{duration:2200,easing:'ease-in'}).onfinish=()=>g.remove();}
     if(wk.lost)FX.push({slot:0,text:`⭐ −${wk.st===.5?'½':wk.st} star`,bad:true});}
   lastKey='';render();if(wk.over)gameOver();}
-function gameOver(){if(!S.over||$('gameover'))return;playSound('gameover');const d=document.createElement('div');d.id='gameover';
+function gameOver(){if(!GAMEOVER_ON||!S.over||$('gameover'))return;playSound('gameover');const d=document.createElement('div');d.id='gameover';
   d.innerHTML=`<div class="gocard" role="dialog" aria-live="assertive"><b>${WALKOUT.over}</b><p>${WALKOUT.overText}</p><button data-act="restart">${WALKOUT.again}</button></div>`;document.body.appendChild(d);}
 /* ===== CLICKS ===== */
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});

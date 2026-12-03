@@ -46,6 +46,7 @@ A standalone fork of the V2 game (`v2/`, copied 2026-12-01) with its academy dra
 
 ## Attendants clean (Phill 2026-12-01)
 - **Sweeping is hidden** (Phill 2026-12-03, may come back): `SWEEP_ON=false` at the top of `js/config.js`. No litter piles on the floor (trouble is only the lid left down), no Sweep alert, card, shop item or help lines, and a save's leftover piles are cleared on load. All the sweeping code stays; set `SWEEP_ON=true` to bring it back. Room cleaning is unchanged.
+- **Game over is off** (Phill 2026-12-03, "for now"): `GAMEOVER_ON=false` at the top of `js/config.js`. With nobody inside, line clients still walk off every half day and cost stars, but an empty line plus an empty academy no longer ends the game: no Game over card, the clock keeps running, kitten drop-offs keep coming. A save that had ended in game over carries on when loaded. The help line about it is hidden. Set it true to bring the rule back (`walkTick` in game.js, `gameOver` in render.js). Test: `node tests/sim_gameover3d.js`.
 - Attendants sweep floor-litter piles (nearest first) and clean dirty rooms before their other walks (`cleanJob` in game3d.js; one attendant per job; `ATTEND.sweepSec` 1.5 s, Claude's pick).
 - The HUD's row of cat faces keeps its scroll when the panel rebuilds (`render` wraps `renderCore` in render.js).
 

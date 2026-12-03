@@ -140,12 +140,12 @@ function hourTick(){const mess=S.event&&S.event.type==='litter';S.slots.forEach(
 /* nobody in the academy: every half day a random client walks away; every pair costs stars; nobody left = game over */
 function walkTick(){if(!tutDone()||S.over||!S.opened)return null; // 3D opening: no clients yet, so nobody walks off and no game over
   if(S.slots.some(s=>s.cat)){S.idleH=0;S.walked=0;return null;}
-  if(!S.queue.length){S.over=true;save();return{over:true};}
+  if(!S.queue.length){if(!GAMEOVER_ON)return null;S.over=true;save();return{over:true};} // game over off: nobody left to walk off, so nothing happens
   S.idleH=(S.idleH||0)+1;if(S.idleH<WALKOUT.everyHours)return null;S.idleH=0;
   const o=S.queue.splice(Math.floor(Math.random()*S.queue.length),1)[0];S.walked=(S.walked||0)+1;log(WALKOUT.log.replaceAll('{name}',o.name));
   let lost=0,st=0;if(S.walked%2===0){st=S.walked===2?WALKOUT.firstPairStars:WALKOUT.pairStars;lost=loseStars(st);
     log(WALKOUT.loss.replace('{n}',S.walked).replace('{s}',st===.5?'half a':st===1?'a':st));}
-  if(!S.queue.length)S.over=true;save();return{o,lost,st,over:!!S.over};}
+  if(!S.queue.length&&GAMEOVER_ON)S.over=true;save();return{o,lost,st,over:!!S.over};}
 function nextDay(){S.day++;if(S.whisperUntil===S.day)log('🔮 The Cat whisperer wore off. Buy it again in the shop to keep seeing the odds.');
   const mess=S.event&&S.event.type==='litter';
   S.slots.forEach((sl,i)=>{const c=sl.cat;if(!c||c.graduating)return;
@@ -583,6 +583,7 @@ function giantGone(){if(!S.giant)return;S.giant=null;save();}
 function giantTap(){const g=S.giant;if(!g)return -1;g.taps=(g.taps||0)+1;if(g.taps>=GIANT.shooTaps){log(`💨 You shooed the giant ${g.cat.name} away.`);S.giant=null;save();return 0;}return GIANT.shooTaps-g.taps;}
 if(!S.test1000){S.test1000=true;S.coins=Math.max(S.coins,CFG.startCoins);save();} // testing: a game already going gets topped up to the start coins once
 if(!S.giantPool){S.giantPool=[];S.giantNext=S.day+GIANT.everyDays;save();} // 3D giants
+if(!GAMEOVER_ON&&S.over){S.over=false;S.idleH=0;save();} // game over switched off: a save that ended in game over carries on
 if(S.opened==null){S.opened=true;save();} // 3D opening: saves from before it already have clients, so they carry on as they were
 if(S.dropNext==null&&S.opened){S.dropNext=S.day+KITTEN.everyDays;S.kittens=S.kittens||[];save();}
 if(S.dropNext!=null&&S.dropNext>S.day+KITTEN.everyDays)S.dropNext=S.day+KITTEN.everyDays; // faster drop-offs (Phill): saves waiting on the old 9 days come sooner

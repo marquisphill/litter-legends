@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030357';
-import * as Kit from './kitten3d.js?v=202612030357';
-import * as Room from './room3d.js?v=202612030357';
+import * as Yard from './yard3d.js?v=202612030404';
+import * as Kit from './kitten3d.js?v=202612030404';
+import * as Room from './room3d.js?v=202612030404';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1601,53 +1601,69 @@ let drag = null, pinch = null, suppressClick = false;
 const ZOOM_MIN = 0.35, ZOOM_MAX = 1.5; // the closest and farthest zoom (Phill 2026-12-02: less restricted; was 1.3 out)
 const YARD_MID = new THREE.Vector3(0, 0, -1.4);
 let followId = null, followZoom = false;
-// Close-up (Phill 2026-12-03): tapping a cat's profile picture swings the camera to the kitten pen side of that cat, looking down at 45°, close
+// Close-up (Phill 2026-12-03): tapping a cat's profile picture swings the camera to the kitten pen side of that cat, at almost eye level, close
 // enough to see its whole body and tail, and keeps following it. It ends (normal camera back) when Follow lets go (drag, pinch,
 // ✕ on the follow tag, a view button, another cat) or the profile closes (another cat picked, or the card gone).
-// pitch: 45° down. fill: how much of the open window the cat's bigger side fills (0.5, Claude's pick). ease / turn: how fast the
-// camera glides after it and swings round as it turns (Claude's picks).
-const CLOSE = { pitch: Math.PI / 4, fill: 0.5, ease: 2.2, turn: 1.4, zoomEase: 2.2 };
-let closeId = null, closeFit = null, closeOwnLock = false, closeLocked = false; // closeLocked: Follow took the cat too (not on layouts without Follow)
-const closeBox = new THREE.Box3(), closeSz = new THREE.Vector3();
+// Phill (2026-12-03, after trying it): keep the cat centered while it walks, and look from almost eye level so the buildings
+// behind it show. pitch: 0.15 rad (about 9° down, Claude's pick). frame: the height, in yard units, kept in view around a cat
+// at scale 1 (a yard cat is about 0.7 tall, 0.9 with the tail out; Claude's pick), × the cat's own scale (orphans are bigger).
+// fill: how much of the open window that frame fills. mid: the cat's middle, where the camera aims. glide: how fast the aim
+// catches up after the tap (afterwards it rides with the cat, so walking never pulls it off center). turn / zoomEase: swing-round
+// and zoom rates. reach: how far past the lawn's middle line the camera may sit, so it stays over the pen.
+const CLOSE = { pitch: 0.15, frame: 0.9, fill: 0.5, mid: 0.32, glide: 3, turn: 1.4, zoomEase: 2.2, reach: 1.0,
+  propH: 1.15, rockH: 0.5, clear: 0.15 }; // propH / rockH: how tall a lawn prop (tunnel, cube, bridge, bush) / a rock is; when one stands between the camera and the cat, the camera tilts up just enough to look over it (+ clear)
+let closeId = null, closeOff = null, closeOwnLock = false, closeLocked = false; // closeLocked: Follow took the cat too (not on layouts without Follow)
+const closeAim = new THREE.Vector3();
 function startClose(id) {
   const a = agents.get(id); if (!a) return;
   if (typeof setCamLock === 'function' && (typeof camLock === 'undefined' || camLock !== id)) { setCamLock(id); closeOwnLock = true; }
   else closeOwnLock = false;
   closeLocked = typeof camLock !== 'undefined' && camLock === id;
-  closeId = id; closeFit = null; followId = id; followZoom = false; YC.goal = null; YC.fovGoal = 30; YC.vYaw = 0;
+  closeId = id; closeOff = null; followId = id; followZoom = false; YC.goal = null; YC.fovGoal = 30; YC.vYaw = 0;
   leaveGiantMode();
 }
 function endClose(release) {
   if (!closeId) return;
   if (release && closeOwnLock && typeof camLock !== 'undefined' && camLock === closeId && typeof setCamLock === 'function') setCamLock(null);
-  closeId = null; closeFit = null; closeOwnLock = false; closeLocked = false;
-}
-// the cat's size and the height of its middle, measured once from the drawing (tail included)
-function measureClose(a) {
-  a.rig.root.updateMatrixWorld(true);
-  closeBox.setFromObject(a.rig.root); closeBox.getSize(closeSz);
-  const rootY = a.rig.root.position.y * K;
-  closeFit = { size: THREE.MathUtils.clamp(Math.max(closeSz.x, closeSz.y, closeSz.z), 0.15, 1.2), mid: (closeBox.min.y + closeBox.max.y) / 2 - rootY }; // size capped: a hidden part can't push the camera far out
+  closeId = null; closeOff = null; closeOwnLock = false; closeLocked = false;
 }
 // Phill (2026-12-03): the close-up camera always sits on the kitten pen side of the cat, looking out at it, so the houses and
 // what's going on behind the cat show. The camera's yaw = the way from the cat to the nearest point of the lawn's middle line
 // (x 0, from the round end's center at the path's cz to 1 unit short of the front fence). null when the cat is on that line.
 function penSide(x, z) {
   const P = Yard.LAYOUT.path, cz = THREE.MathUtils.clamp(z, P.cz, Yard.LAYOUT.frontZ - 1);
-  const dx = 0 - x, dz = cz - z;
-  return Math.hypot(dx, dz) < 0.3 ? null : Math.atan2(dx, dz);
+  const dx = 0 - x, dz = cz - z, d = Math.hypot(dx, dz);
+  return d < 0.3 ? null : { yaw: Math.atan2(dx, dz), d };
+}
+// the lowest tilt that sees the cat over every lawn prop between it and the camera (the camera's spot on the ground at that yaw)
+function overProps(aim, yaw, dist) {
+  let pitch = CLOSE.pitch;
+  const flat = dist * Math.cos(CLOSE.pitch), ux = Math.sin(yaw), uz = Math.cos(yaw);
+  for (const [ox, oz, r] of Yard.OBSTACLES) {
+    const t = (ox - aim.x) * ux + (oz - aim.z) * uz; // how far along the line from the cat toward the camera
+    if (t <= 0 || t >= flat + r) continue;
+    const side = Math.abs((ox - aim.x) * uz - (oz - aim.z) * ux);
+    if (side >= r) continue;
+    const near = Math.max(0.2, t - Math.sqrt(r * r - side * side)); // where the line enters the prop
+    const h = (r < 0.5 ? CLOSE.rockH : CLOSE.propH) + CLOSE.clear - aim.y;
+    if (h > 0) pitch = Math.max(pitch, Math.atan2(h, near));
+  }
+  return Math.min(pitch, 1.0);
 }
 function closeUp(a, dt) {
-  if (!closeFit) measureClose(a);
-  const p = a.rig.root.position;
+  const p = a.rig.root.position, sc = a.rig.root.scale.x || 1;
+  closeAim.set(p.x * K, p.y * K + CLOSE.mid * sc, p.z * K);
+  // the aim rides with the cat; only the gap left from the tap glides shut, so the cat stays centered as it walks
+  if (!closeOff) closeOff = YC.target.clone().sub(closeAim);
+  closeOff.multiplyScalar(Math.exp(-CLOSE.glide * dt));
   YC.goal = null; YC.vYaw = 0;
-  YC.target.x = damp(YC.target.x, p.x * K, CLOSE.ease, dt);
-  YC.target.z = damp(YC.target.z, p.z * K, CLOSE.ease, dt);
-  YC.target.y = damp(YC.target.y, p.y * K + closeFit.mid, CLOSE.ease, dt);
-  const want = penSide(p.x * K, p.z * K);
-  if (want != null) YC.yaw += angleTo(YC.yaw, want) * (1 - Math.exp(-CLOSE.turn * dt));
-  YC.pitch = damp(YC.pitch, CLOSE.pitch, CLOSE.zoomEase, dt);
-  YC.zoom = damp(YC.zoom, Yard.zoomForDist(Yard.distToFit(closeFit.size, CLOSE.fill)), CLOSE.zoomEase, dt);
+  YC.target.copy(closeAim).add(closeOff);
+  const pen = penSide(closeAim.x, closeAim.z);
+  if (pen) YC.yaw += angleTo(YC.yaw, pen.yaw) * (1 - Math.exp(-CLOSE.turn * dt));
+  let dist = Yard.distToFit(CLOSE.frame * sc, CLOSE.fill);
+  if (pen) dist = Math.min(dist, (pen.d + CLOSE.reach) / Math.cos(CLOSE.pitch)); // never past the far side of the pen
+  YC.pitch = damp(YC.pitch, overProps(closeAim, YC.yaw, dist), CLOSE.zoomEase, dt);
+  YC.zoom = damp(YC.zoom, Yard.zoomForDist(dist), CLOSE.zoomEase, dt);
 }
 // Camera controls (Phill 2026-12-02: smoother, freer): one finger / left mouse drags the yard around at any zoom; two fingers pinch to zoom,
 // move together to pan and twist to turn; right mouse (or Ctrl + drag) turns and tilts; the wheel zooms. Zooming back out drifts the

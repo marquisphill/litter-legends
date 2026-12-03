@@ -1548,3 +1548,5 @@ html body .snext .eico img{height:.95em}html body .snext .eico{vertical-align:-.
 
 /* an orphan adult is selected: no owner, so no Chat button (Phill 2026-12-02) */
 html body .side>.tabs.nochat .chattab{display:none!important}html body .side>.tabs.nochat{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+/* no clients yet (or none left): no Contracts button (Phill 2026-12-03) */
+html body .side>.tabs.nodoor [data-t=door]{display:none!important}html body .side>.tabs.nodoor{grid-template-columns:repeat(3,minmax(0,1fr))!important}html body .side>.tabs.nochat.nodoor{grid-template-columns:repeat(2,minmax(0,1fr))!important}

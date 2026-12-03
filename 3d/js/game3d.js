@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030611';
-import * as Kit from './kitten3d.js?v=202612030611';
-import * as Room from './room3d.js?v=202612030611';
+import * as Yard from './yard3d.js?v=202612030621';
+import * as Kit from './kitten3d.js?v=202612030621';
+import * as Room from './room3d.js?v=202612030621';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1631,6 +1631,9 @@ let followId = null, followZoom = false;
 // then ("zoom out more") fill 0.28 and reach 3.2 (the camera still stays over the lawn), about a third farther again.
 const CLOSE = { pitch: 0.15, frame: 0.9, fill: 0.28, mid: 0.32, glide: 3, turn: 1.4, zoomEase: 2.2, reach: 3.2,
   propH: 1.15, rockH: 0.5, clear: 0.15 }; // propH / rockH: how tall a lawn prop (tunnel, cube, bridge, bush) / a rock is; when one stands between the camera and the cat, the camera tilts up just enough to look over it (+ clear)
+// View mode (Phill 2026-12-03, the tracker lines): the overview the game starts in and ⟲ View brings back. Kitten pen, Check for giants,
+// the close-up and Follow end it; dragging, pinching and zooming the overview keep it. Only ⟲ View starts it again.
+let viewCam = true;
 let closeId = null, closeOff = null, closeOwnLock = false, closeLocked = false; // closeLocked: Follow took the cat too (not on layouts without Follow)
 const closeAim = new THREE.Vector3();
 function startClose(id) {
@@ -1638,6 +1641,7 @@ function startClose(id) {
   if (typeof setCamLock === 'function' && (typeof camLock === 'undefined' || camLock !== id)) { setCamLock(id); closeOwnLock = true; }
   else closeOwnLock = false;
   closeLocked = typeof camLock !== 'undefined' && camLock === id;
+  viewCam = false;
   closeId = id; closeOff = null; followId = id; followZoom = false; YC.goal = null; YC.fovGoal = 30; YC.vYaw = 0;
   leaveGiantMode();
 }
@@ -1814,6 +1818,7 @@ giantViewBtn.addEventListener('click', (e) => {
 let giantMode = false;
 function leaveGiantMode() { if (!giantMode) return; giantMode = false; if (typeof setViewMute === 'function') setViewMute(false); }
 viewBtn.addEventListener('click', leaveGiantMode); penBtn.addEventListener('click', leaveGiantMode);
+viewBtn.addEventListener('click', () => { viewCam = true; }); penBtn.addEventListener('click', () => { viewCam = false; }); giantViewBtn.addEventListener('click', () => { viewCam = false; });
 // No follow lock (Phill 2026-12-03): moved out of the cat panel into a floating pill with the other camera buttons; the game's own
 // click handler (data-act="nofollow") switches it, and placeNoFollow keeps its look in step
 const nfBtn = document.createElement('button');
@@ -1832,6 +1837,75 @@ const hole = document.createElement('div');
 hole.className = 'hole3d';
 yard.appendChild(hole);
 hole.appendChild(viewBtns);
+
+/* Tracker lines (Phill 2026-12-03): on slab phones, while the more-cats faces are open over the academy and the camera is in View
+   mode, a thin blue line runs from each face to its cat and follows it every frame. Claude's picks: a cat inside its house gets a
+   dashed line to that house's door; a cat off the edge of the academy window gets a line to that edge with an arrowhead pointing
+   its way; a face scrolled out of the column, or a cat that isn't on the map (going out the gate), gets no line. */
+const TRACK = { color: '#3b63e0', width: 2, halo: 4, dot: 3.5, arrow: 8, edge: 4, mid: 0.4 }; // mid: where on the cat the line ends, world units above its feet (a cat is about 1 tall)
+const SVGNS = 'http://www.w3.org/2000/svg';
+const trackSvg = document.createElementNS(SVGNS, 'svg');
+trackSvg.setAttribute('class', 'track3d'); trackSvg.setAttribute('aria-hidden', 'true'); trackSvg.style.display = 'none';
+document.body.appendChild(trackSvg);
+const trackLines = new Map(); // cat id -> { g, halo, line, dot, arrow }
+function trackEl(id) {
+  let t = trackLines.get(id); if (t) return t;
+  const g = document.createElementNS(SVGNS, 'g'), mk = (n) => { const e = document.createElementNS(SVGNS, n); g.appendChild(e); return e; };
+  t = { g, halo: mk('line'), line: mk('line'), dot: mk('circle'), arrow: mk('polygon') };
+  t.halo.setAttribute('class', 'trh'); t.line.setAttribute('class', 'trl'); t.dot.setAttribute('class', 'trd'); t.arrow.setAttribute('class', 'tra');
+  t.dot.setAttribute('r', TRACK.dot);
+  trackSvg.appendChild(g); trackLines.set(id, t); return t;
+}
+// the part of the line from s to e inside box b: the end point (with t, how far along), or null when the line never enters the box
+function clipEnd(s, e, b) {
+  let t0 = 0, t1 = 1; const dx = e.x - s.x, dy = e.y - s.y;
+  for (const [p, q] of [[-dx, s.x - b.l], [dx, b.r - s.x], [-dy, s.y - b.t], [dy, b.b - s.y]]) {
+    if (p === 0) { if (q < 0) return null; continue; }
+    const r = q / p;
+    if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+  }
+  return t1 > t0 ? { x: s.x + dx * t1, y: s.y + dy * t1, t: t1 } : null;
+}
+const trackV = new THREE.Vector3();
+function placeTrackers() {
+  const st = document.querySelector('body > .catstack'), side = document.getElementById('side'), chat = document.getElementById('chatsheet');
+  const lk = typeof camLock !== 'undefined' ? camLock : null;
+  if (lk) viewCam = false; // Follow took over the camera
+  const on = !!st && viewCam && view.mode === 'map' && !closeId && !lk && !giantMode && cr
+    && (typeof foldQ === 'undefined' || !foldQ.matches) && (!chat || chat.hidden) && !(side && /^(door|catlist|ups)$/.test(side.dataset.tab || ''));
+  const used = new Set();
+  if (on) {
+    const wr = wrap.getBoundingClientRect(), sr = st.getBoundingClientRect();
+    const box = { l: wr.left + TRACK.edge, r: wr.right - TRACK.edge, t: wr.top + TRACK.edge, b: wr.bottom - TRACK.edge };
+    for (const f of st.querySelectorAll('.catface[data-id]')) {
+      const id = f.dataset.id, a = agents.get(id); if (!a) continue;
+      const fr = f.getBoundingClientRect();
+      const fy = (fr.top + fr.bottom) / 2; if (fy < sr.top || fy > sr.bottom) continue; // scrolled out of the column
+      let inside = false;
+      if (a.rig.root.visible) { const p = a.rig.root.position; trackV.set(p.x, p.y + TRACK.mid * (a.rig.root.scale.x || 1), p.z); }
+      else if (a.inside && a.house) { const d = Yard.doorPoint(a.house, 0.1); trackV.set(d.x / K, 0.45 / K, d.z / K); inside = true; }
+      else continue;
+      const e = screenOf(trackV); if (!(e.z < 1)) continue; // behind the camera
+      const c = { x: (fr.left + fr.right) / 2, y: fy }, dx = e.x - c.x, dy = e.y - c.y;
+      if (Math.hypot(dx, dy) < fr.width / 2) continue; // the cat is right under its own face
+      const k = Math.min((fr.width / 2 + 1) / Math.max(1e-6, Math.abs(dx)), (fr.height / 2 + 1) / Math.max(1e-6, Math.abs(dy)));
+      const s = { x: c.x + dx * k, y: c.y + dy * k }; // where the line leaves the face's edge
+      const offEdge = e.x < box.l || e.x > box.r || e.y < box.t || e.y > box.b;
+      const end = offEdge ? clipEnd(s, e, box) : e; if (!end) continue;
+      const t = trackEl(id); used.add(id); t.g.style.display = '';
+      for (const ln of [t.halo, t.line]) { ln.setAttribute('x1', s.x.toFixed(1)); ln.setAttribute('y1', s.y.toFixed(1)); ln.setAttribute('x2', end.x.toFixed(1)); ln.setAttribute('y2', end.y.toFixed(1)); }
+      t.g.classList.toggle('inroom', inside); t.g.classList.toggle('offmap', offEdge);
+      if (offEdge) { // an arrowhead at the edge, pointing on toward the cat
+        const ang = Math.atan2(e.y - s.y, e.x - s.x), A = TRACK.arrow, ca = Math.cos(ang), sa = Math.sin(ang);
+        const pt = (u, v) => (end.x + u * ca - v * sa).toFixed(1) + ',' + (end.y + u * sa + v * ca).toFixed(1);
+        t.arrow.setAttribute('points', pt(0, 0) + ' ' + pt(-A, -A * 0.55) + ' ' + pt(-A, A * 0.55));
+      } else { t.dot.setAttribute('cx', end.x.toFixed(1)); t.dot.setAttribute('cy', end.y.toFixed(1)); }
+    }
+  }
+  for (const [id, t] of trackLines) if (!used.has(id)) { if (!agents.has(id)) { t.g.remove(); trackLines.delete(id); } else t.g.style.display = 'none'; }
+  const show = used.size > 0; if ((trackSvg.style.display !== 'none') !== show) trackSvg.style.display = show ? '' : 'none';
+}
+window.__g3dTrack = { get viewCam() { return viewCam; }, lines: () => [...trackLines].filter(([, t]) => t.g.style.display !== 'none').map(([id, t]) => ({ id, x1: +t.line.getAttribute('x1'), y1: +t.line.getAttribute('y1'), x2: +t.line.getAttribute('x2'), y2: +t.line.getAttribute('y2'), inroom: t.g.classList.contains('inroom'), offmap: t.g.classList.contains('offmap') })) };
 // the Attendants square (Phill 2026-12-02): floats over the academy at the bottom left, like the view buttons on the right
 const attFloat = document.createElement('div'); attFloat.className = 'attfloat'; hole.appendChild(attFloat);
 function placeAttFloat() { const h = view.mode === 'map' && typeof window.attBtn === 'function' ? window.attBtn() : ''; if (attFloat.dataset.h !== h) { attFloat.dataset.h = h; attFloat.innerHTML = h; } }
@@ -2031,6 +2105,7 @@ function loopBody(now) {
     placeGiantBtn();
     placeAttFloat();
     placeNoFollow();
+    placeTrackers();
   }
   fpsN++; fpsT += dt;
   if (fpsT > 2) { const fps = fpsN / fpsT; window.__fps3d = Math.round(fps); if (fps < 40 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.5); renderer.setPixelRatio(pixelRatio); size = ''; } fpsN = 0; fpsT = 0; }

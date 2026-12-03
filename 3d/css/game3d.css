@@ -173,3 +173,13 @@ html.t3-noshop .side > .tabs [data-t=ups] { opacity: .45; filter: grayscale(1); 
   font: 600 13px Fredoka, Nunito, sans-serif; color: var(--ink, #4a2f5c); background: #fff8ec; border: 2px solid var(--ol, #6b4a7a); border-radius: 999px;
   padding: 1px 8px; box-shadow: 0 2px 0 rgba(0,0,0,.12); display: inline-flex; align-items: center; gap: 3px; }
 #cats .dingcount .eico img { width: 14px; height: 14px; }
+/* tracker lines from the open cat faces to their cats in View mode (Phill 2026-12-03; game3d.js placeTrackers): just under the faces */
+.track3d { position: fixed; left: 0; top: 0; width: 100vw; height: 100dvh; pointer-events: none; z-index: 449; overflow: visible; }
+.track3d .trh { stroke: rgba(255,255,255,.75); stroke-width: 4; stroke-linecap: round; }
+.track3d .trl { stroke: #3b63e0; stroke-width: 2; stroke-linecap: round; }
+.track3d .trd { fill: #3b63e0; stroke: #fff; stroke-width: 1.5; }
+.track3d .tra { fill: #3b63e0; stroke: #fff; stroke-width: 1.2; stroke-linejoin: round; display: none; }
+.track3d .offmap .tra { display: inline; }
+.track3d .offmap .trd { display: none; }
+.track3d .inroom .trl, .track3d .inroom .trh { stroke-dasharray: 5 4; }
+.track3d .inroom .trd { fill: #fff; stroke: #3b63e0; stroke-width: 2; }

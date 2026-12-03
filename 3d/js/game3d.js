@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030415';
-import * as Kit from './kitten3d.js?v=202612030415';
-import * as Room from './room3d.js?v=202612030415';
+import * as Yard from './yard3d.js?v=202612030422';
+import * as Kit from './kitten3d.js?v=202612030422';
+import * as Room from './room3d.js?v=202612030422';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -925,13 +925,22 @@ function solidPush(a, rem, dt) {
   return side;
 }
 // move an agent's (s, o) toward a target along the path, never across the lawn, never through anybody
+// Standing cats don't slide (Phill 2026-12-03): fix / done / rate = how far off its lane (share of the path's half width) a
+// standing cat may be before it steps over, how close counts as there, how fast it steps. A cat that is moved while it stands
+// (stepping over, or nudged by a passer-by) is drawn taking steps: speed / full = yard units a second where its feet start / are
+// fully walking. All Claude's picks.
+const SLIDE = { fix: 0.12, done: 0.015, rate: 4, speed: 0.03, full: 0.2 };
+const stepW = (a, moving, dx, dz, dt) => (moving ? 1 : clamp((Math.hypot(dx, dz) * K / Math.max(dt, 1e-3) - SLIDE.speed) / (SLIDE.full - SLIDE.speed), 0, 1));
 function stepPath(a, ts, to, speed, dt) {
   speed *= a.pace || 1; // its own walking pace
   const [x0, z0] = pathXZ(a.s, a.o);
   const ds = ts - a.s, max = speed * dt / PLEN, wants = Math.abs(ds) > max * 0.25;
   const press = a.stuckT > 0.3 && Math.abs(ds) * PLEN < 1.2 ? 0.2 : 1; // held up right by its spot: it stops shoving the cats already there
   a.s += clamp(ds, -max * press, max * press);
-  a.o = damp(a.o, clamp(to + (a.dodge || 0), -0.95, 0.95), 2.5, dt);
+  // across the path: a walker eases into its lane as it goes. Phill (2026-12-03): standing cats slid. A cat standing still no
+  // longer creeps sideways after its lane: it waits until it is SLIDE.fix off, then steps over in one go (and is drawn stepping).
+  const oGoal = clamp(to + (a.dodge || 0), -0.95, 0.95), oOff = Math.abs(oGoal - a.o);
+  if (wants || a.oFix || oOff > SLIDE.fix) { a.oFix = !wants && oOff > SLIDE.done; a.o = damp(a.o, oGoal, a.oFix ? SLIDE.rate : 2.5, dt); }
   const side = solidPush(a, wants ? (ts - a.s) * PLEN : 0, dt); solidPush(a, 0, dt); // a second pass settles a squeeze between several
   if (side) {
     if (!a.dodgeDir) { a.dodgeDir = side; a.flipT = 0; }
@@ -1099,7 +1108,7 @@ function updateAgents(dt, t) {
     else if (!moving && cls.contains('atstall') || w.mode === 'demand') a.yaw += angleTo(a.yaw, 0) * (1 - Math.exp(-5 * dt));
     a.inside = a.inH >= 0.98;
     const nap = cls.contains('napping') || (w.nap && c && c.stayAsk);
-    a.wWalk = damp(a.wWalk, moving ? 1 : 0, 10, dt);
+    a.wWalk = damp(a.wWalk, stepW(a, moving, dx, dz, dt), 10, dt); // moved while standing (stepping over, nudged): its feet step, it doesn't slide
     a.wSit = damp(a.wSit, !moving && cls.contains('atstall') ? 1 : 0, 6, dt);
     a.wUse = damp(a.wUse, 0, 5, dt);
     a.wTense = damp(a.wTense, cls.contains('tense') || cls.contains('scared') || w.denied ? 1 : 0, 5, dt);
@@ -1150,7 +1159,7 @@ function updateDogs(dt, t) {
     const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
     a.prev.copy(a.pos);
     if (moving) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-12 * dt));
-    a.wWalk = damp(a.wWalk, moving ? 1 : 0, 12, dt);
+    a.wWalk = damp(a.wWalk, stepW(a, moving, dx, dz, dt), 12, dt);
     a.shake = damp(a.shake, d.el.classList.contains('flinch') ? 1 : 0, 12, dt);
     poseCat(a, dt, t, { speed: 2, tailPeriod: 0.3, eager: 1 });
     a.rig.root.visible = a.shadow.visible = true;
@@ -1434,8 +1443,9 @@ function updateAttendants(dt, t) {
     }
     const [px, pz] = pathXZ(a.s, a.o), pos = toLocal(px, pz); pos.y = settle(a, px, pz, dt);
     if (a.prev) { const dx = pos.x - a.prev.x, dz = pos.z - a.prev.z; if (moving && Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
+    const mdx = a.prev ? pos.x - a.prev.x : 0, mdz = a.prev ? pos.z - a.prev.z : 0, stepK = stepW(a, moving, mdx, mdz, dt);
     a.prev = pos.clone();
-    a.wWalk = damp(a.wWalk, moving ? 1 : 0, 8, dt); a.wSit = damp(a.wSit, moving ? 0 : 0.6, 4, dt);
+    a.wWalk = damp(a.wWalk, stepK, 8, dt); a.wSit = damp(a.wSit, stepK > 0.5 ? 0 : 0.6, 4, dt);
     a.rig.root.position.copy(pos); a.rig.root.rotation.y = a.yaw; a.rig.root.scale.setScalar(ATT_SCALE);
     a.shadow.position.set(pos.x, pos.y + 0.01, pos.z); a.ring.position.set(pos.x, pos.y + 0.03, pos.z);
     poseCat(a, dt, t, { speed: 0.9, tailPeriod: 2 });
@@ -1614,8 +1624,9 @@ let followId = null, followZoom = false;
 // fill: how much of the open window that frame fills. mid: the cat's middle, where the camera aims. glide: how fast the aim
 // catches up after the tap (afterwards it rides with the cat, so walking never pulls it off center). turn / zoomEase: swing-round
 // and zoom rates. reach: how far past the lawn's middle line the camera may sit, so it stays over the pen (the lawn is 3.3 each
-// side of it). Phill (2026-12-03, "too close, zoom out a bit"): fill 0.5 → 0.38 and reach 1.0 → 2.4, about a third farther back.
-const CLOSE = { pitch: 0.15, frame: 0.9, fill: 0.38, mid: 0.32, glide: 3, turn: 1.4, zoomEase: 2.2, reach: 2.4,
+// side of it). Phill (2026-12-03, "too close, zoom out a bit"): fill 0.5 → 0.38 and reach 1.0 → 2.4, about a third farther back;
+// then ("zoom out more") fill 0.28 and reach 3.2 (the camera still stays over the lawn), about a third farther again.
+const CLOSE = { pitch: 0.15, frame: 0.9, fill: 0.28, mid: 0.32, glide: 3, turn: 1.4, zoomEase: 2.2, reach: 3.2,
   propH: 1.15, rockH: 0.5, clear: 0.15 }; // propH / rockH: how tall a lawn prop (tunnel, cube, bridge, bush) / a rock is; when one stands between the camera and the cat, the camera tilts up just enough to look over it (+ clear)
 let closeId = null, closeOff = null, closeOwnLock = false, closeLocked = false; // closeLocked: Follow took the cat too (not on layouts without Follow)
 const closeAim = new THREE.Vector3();

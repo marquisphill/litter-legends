@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030352';
-import * as Kit from './kitten3d.js?v=202612030352';
-import * as Room from './room3d.js?v=202612030352';
+import * as Yard from './yard3d.js?v=202612030357';
+import * as Kit from './kitten3d.js?v=202612030357';
+import * as Room from './room3d.js?v=202612030357';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1601,7 +1601,7 @@ let drag = null, pinch = null, suppressClick = false;
 const ZOOM_MIN = 0.35, ZOOM_MAX = 1.5; // the closest and farthest zoom (Phill 2026-12-02: less restricted; was 1.3 out)
 const YARD_MID = new THREE.Vector3(0, 0, -1.4);
 let followId = null, followZoom = false;
-// Close-up (Phill 2026-12-03): tapping a cat's profile picture swings the camera in front of that cat, looking down at 45°, close
+// Close-up (Phill 2026-12-03): tapping a cat's profile picture swings the camera to the kitten pen side of that cat, looking down at 45°, close
 // enough to see its whole body and tail, and keeps following it. It ends (normal camera back) when Follow lets go (drag, pinch,
 // ✕ on the follow tag, a view button, another cat) or the profile closes (another cat picked, or the card gone).
 // pitch: 45° down. fill: how much of the open window the cat's bigger side fills (0.5, Claude's pick). ease / turn: how fast the
@@ -1629,6 +1629,14 @@ function measureClose(a) {
   const rootY = a.rig.root.position.y * K;
   closeFit = { size: THREE.MathUtils.clamp(Math.max(closeSz.x, closeSz.y, closeSz.z), 0.15, 1.2), mid: (closeBox.min.y + closeBox.max.y) / 2 - rootY }; // size capped: a hidden part can't push the camera far out
 }
+// Phill (2026-12-03): the close-up camera always sits on the kitten pen side of the cat, looking out at it, so the houses and
+// what's going on behind the cat show. The camera's yaw = the way from the cat to the nearest point of the lawn's middle line
+// (x 0, from the round end's center at the path's cz to 1 unit short of the front fence). null when the cat is on that line.
+function penSide(x, z) {
+  const P = Yard.LAYOUT.path, cz = THREE.MathUtils.clamp(z, P.cz, Yard.LAYOUT.frontZ - 1);
+  const dx = 0 - x, dz = cz - z;
+  return Math.hypot(dx, dz) < 0.3 ? null : Math.atan2(dx, dz);
+}
 function closeUp(a, dt) {
   if (!closeFit) measureClose(a);
   const p = a.rig.root.position;
@@ -1636,7 +1644,8 @@ function closeUp(a, dt) {
   YC.target.x = damp(YC.target.x, p.x * K, CLOSE.ease, dt);
   YC.target.z = damp(YC.target.z, p.z * K, CLOSE.ease, dt);
   YC.target.y = damp(YC.target.y, p.y * K + closeFit.mid, CLOSE.ease, dt);
-  YC.yaw += angleTo(YC.yaw, a.yaw) * (1 - Math.exp(-CLOSE.turn * dt)); // the camera on the side the cat faces: a front view
+  const want = penSide(p.x * K, p.z * K);
+  if (want != null) YC.yaw += angleTo(YC.yaw, want) * (1 - Math.exp(-CLOSE.turn * dt));
   YC.pitch = damp(YC.pitch, CLOSE.pitch, CLOSE.zoomEase, dt);
   YC.zoom = damp(YC.zoom, Yard.zoomForDist(Yard.distToFit(closeFit.size, CLOSE.fill)), CLOSE.zoomEase, dt);
 }

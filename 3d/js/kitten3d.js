@@ -188,7 +188,7 @@ function poseKitten(k, dt, t) {
     else k.hopT = -1;
   }
   const breathe = Math.sin(t * 2.6) * 0.015;
-  r.body.position.y = S * (hop - 0.1 * s);
+  r.body.position.y = S * (hop + 0.006 - 0.07 * s); // sits down onto its paws, never through the ground (Phill 2026-12-03: nothing sinks into the ground)
   r.body.scale.set(S * (1 + (1 - sq) * 0.6), S * (sq + breathe), S);
   r.body.rotation.x = -0.05 * s;
   r.legs.forEach((l, i) => { l.rotation.x = -1.3 * s - (hop > 0.05 ? 0.35 : 0); l.rotation.z = (i ? 0.1 : -0.1) * s; });

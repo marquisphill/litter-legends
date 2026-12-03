@@ -542,6 +542,7 @@ function lookOf(c) {
 const lookKey = (c) => { if (!c) return 'none'; if (c.dog) return 'dog'; if (c.human) return 'human' + c.who; if (c.orphan) return 'orphan' + c.coat; const ch = typeof rigOf === 'function' ? rigOf(c) : c.char; return ch && LOOKS[ch] ? ch : 'v1' + c.color + c.stripe + c.pers; };
 
 const CAT_SCALE = 0.78;
+const REST_LIFT = 0.012; // how far (cat body units) the paws float over the ground, so they never dip into the cobbles (Claude's pick)
 // Phill (2026-12-02): tails must show while cats walk the yard. From the yard's high camera a room-size tail was a hairline
 // hidden behind the cat, so yard cats get a thicker, longer tail held further back (numbers Claude's; the rooms keep theirs).
 const YARD_TAIL = { thick: 1.25, minR: 0.14, len: 1.35, back: 0.15, curl: 0.08, sitLift: 0.07, lean: 1.2, flipAt: 0.25 };
@@ -716,7 +717,10 @@ function poseCat(a, dt, t, o) {
   if (w > 0.05) a.walkPhase += dt * (o.speed || 1) * 9.5 * (a.gait || 1);
   const ph = a.walkPhase, sinP = Math.sin(ph);
   const breathe = Math.sin(t * 2.2) * 0.012;
-  r.body.position.y = CAT_SCALE * (Math.abs(sinP) * 0.065 * w - 0.21 * s - 0.08 * te - 0.12 * sl - (o.sneak ? 0.1 : 0));
+  // Phill (2026-12-03): cats stopped on the path must stand ON the cobbles, never sink into them. So a crouch (tense, sneaking)
+  // only squashes and tilts the body over its planted feet, and sitting and napping drop it to the larger of the two (not both
+  // added up); REST_LIFT keeps the paws just clear of the stones. Checked pose by pose: the lowest point stays at or above the ground.
+  r.body.position.y = CAT_SCALE * (REST_LIFT + Math.abs(sinP) * 0.065 * w - Math.max(0.21 * s * s, 0.12 * sl * sl) + 0.016 * (o.sneak ? 1 : 0) + 0.012 * Math.min(s, te) + 0.06 * Math.min(s, sl)); // the last terms: a sneak's tilt, a tense or napping sit
   r.body.rotation.z = sinP * 0.06 * w + Math.sin(t * 9) * 0.04 * u + Math.sin(t * 40) * 0.08 * a.shake;
   r.body.rotation.x = -0.06 * s + 0.04 * w + 0.25 * sl + (o.sneak ? 0.25 : 0);
   r.body.rotation.y = a.spin;
@@ -1609,8 +1613,9 @@ let followId = null, followZoom = false;
 // at scale 1 (a yard cat is about 0.7 tall, 0.9 with the tail out; Claude's pick), × the cat's own scale (orphans are bigger).
 // fill: how much of the open window that frame fills. mid: the cat's middle, where the camera aims. glide: how fast the aim
 // catches up after the tap (afterwards it rides with the cat, so walking never pulls it off center). turn / zoomEase: swing-round
-// and zoom rates. reach: how far past the lawn's middle line the camera may sit, so it stays over the pen.
-const CLOSE = { pitch: 0.15, frame: 0.9, fill: 0.5, mid: 0.32, glide: 3, turn: 1.4, zoomEase: 2.2, reach: 1.0,
+// and zoom rates. reach: how far past the lawn's middle line the camera may sit, so it stays over the pen (the lawn is 3.3 each
+// side of it). Phill (2026-12-03, "too close, zoom out a bit"): fill 0.5 → 0.38 and reach 1.0 → 2.4, about a third farther back.
+const CLOSE = { pitch: 0.15, frame: 0.9, fill: 0.38, mid: 0.32, glide: 3, turn: 1.4, zoomEase: 2.2, reach: 2.4,
   propH: 1.15, rockH: 0.5, clear: 0.15 }; // propH / rockH: how tall a lawn prop (tunnel, cube, bridge, bush) / a rock is; when one stands between the camera and the cat, the camera tilts up just enough to look over it (+ clear)
 let closeId = null, closeOff = null, closeOwnLock = false, closeLocked = false; // closeLocked: Follow took the cat too (not on layouts without Follow)
 const closeAim = new THREE.Vector3();

@@ -77,6 +77,13 @@ const DING={max:3,waitSec:1.2};
 /* 3D (Phill 2026-12-02): cats sit on a stall longer, and a cat that finds its room full lines up behind the door until a stall frees up.
    useSec: seconds on the stall before readiness adds SIGNS.stallLinger (Claude's pick: was 1-2). lineGap: yard units between cats in line (Claude's pick) */
 const STALL_USE={useSec:[5,8],lineGap:.6};
+/* 3D (Phill 2026-12-03: "wait their turn like civilized cats. The only cats that can try to skip the line are the gremlins"):
+   a room's line stands single file along the houses' side of the path, STALL_USE.lineGap apart, the first one QUEUE.front yard units
+   from the door (the doorway stays clear for cats going in and out), every cat facing the front. Cats join at the back in the
+   order they really get there. cutChance: when a Gremlin heads to its room, the chance it plans to cut; if anyone is waiting when
+   it arrives it sidles up beside the first in line, and cutWin of the time it squeezes in at the front (otherwise it's sent to
+   the back). approachSec: the longest a cat may take reaching the line before its stall check runs anyway. Numbers are Claude's picks */
+const QUEUE={front:.55,cutChance:.25,cutWin:.5,approachSec:25};
 /* kittens (Phill, 2026-12-01): one kitten is dropped off at the front gate every everyDays days; you may turn the dropper away
    (tap them before they reach the gate) turnAways times in any perDays days. Kittens need nothing, grow up in growDays days (Phill 2026-12-01: drop-offs every 2 days, grown in 4; was 9 and 10)
    and are Steady. walkSec: how long the dropper takes from the street to the gate (Claude's pick). releaseBackDays: a released orphan is back

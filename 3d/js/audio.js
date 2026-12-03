@@ -45,6 +45,8 @@ const SOUNDS={
   // giantpoof:{file:'sounds/giant_poof.mp3',vol:.6},   // 3D: the giant is shooed away and goes poof (silent until Phill's file)
   // giantview:{file:'music/giant_view.wav',vol:.45},   // 3D: music while the Check for giants view is up (the main theme stops there; silent until Phill's file, Phill 2026-12-02)
   // roomfull:{file:'sounds/room_full.mp3',vol:.6}, // 3D: a cat finds every stall in its stage room taken and gets a ding (waiting for Phill's file; silent until then)
+  // linecut:{file:'sounds/line_cut.mp3',vol:.6},   // 3D: a Gremlin squeezes in at the front of a room's line (waiting for Phill's file; silent until then)
+  // linecaught:{file:'sounds/line_caught.mp3',vol:.6}, // 3D: a Gremlin tries to cut the line and is sent to the back (waiting for Phill's file; silent until then)
   // litterdone:{file:'sounds/litter_done.mp3',vol:.6}, // a cat finishes in the litter and its odds are checked (waiting for the file; silent until then)
   // woof:{file:'sounds/dog_woof.mp3',vol:.6},      // you took a dog in a cat costume and it runs in (waiting for the file; silent until then)
   dogcatch:{file:'sounds/dog_catch.wav',vol:.6},  // the dog reaches a cat: "The dog catches a cat (it loses 2 stages).wav", byte-identical; the cat's slip-back sound ('back') plays when it ends (playThen; Phill, 2026-11-29)

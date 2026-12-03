@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030334';
-import * as Kit from './kitten3d.js?v=202612030334';
-import * as Room from './room3d.js?v=202612030334';
+import * as Yard from './yard3d.js?v=202612030350';
+import * as Kit from './kitten3d.js?v=202612030350';
+import * as Room from './room3d.js?v=202612030350';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -939,6 +939,63 @@ function stepPath(a, ts, to, speed, dt) {
   return wants && moved;
 }
 
+// ===== lines at the doors (Phill 2026-12-03: cats "wait their turn like civilized cats"; only Gremlins may try to skip) =====
+// One line per house door. Cats waiting for a stall stand single file on the houses' side of the path, QUEUE.front yard units from
+// the door (the doorway stays clear for cats going in and out) and STALL_USE.lineGap apart, facing the front. The line runs toward
+// the middle of the horseshoe, where the path is long: houses 1-4 toward higher s, 5-7 toward lower s. Cats on their way join at
+// the back, nearest first; render.js only runs the stall check once a cat is at its spot (atLine), so the order is the order they
+// got there. Ready cats lingering at a door (NEXT_LINGER) stand single file on its other side; at the arch out, back from the arch.
+// A Gremlin trying to cut walks up the inner lane and stands beside the first in line (render.js decides if it gets away with it).
+const lineDir = (n) => (n <= 4 ? 1 : -1);
+function lineSpotAt(n, dir, dist, o) { // `dist` yard units from door n going `dir`; past the path's end the line folds back on the inner lane
+  let s = HOUSE_S[n] + dir * dist / PLEN;
+  if (s > 1) { s = 2 - s - 0.3 / PLEN; o -= 0.85; } else if (s < 0) { s = -s + 0.3 / PLEN; o -= 0.85; }
+  return { s: clamp(s, 0, 1), o };
+}
+const ARCH_XZ = () => [Yard.LAYOUT.arrowGate.x, Yard.LAYOUT.frontZ + 1.1];
+function lineRole(w, c) {
+  if (!c || w.nap || w.mode || w.blocked || !w.el.isConnected || w.el.style.visibility === 'hidden') return null;
+  const house = clamp((c.stage | 0) + 1, 1, 7);
+  if (w.queued != null) return { role: 'line', house };
+  if (w.onBox) return { role: 'box', house };
+  if (w.toStall) return { role: 'approach', house };
+  if (w.toNext || w.atNext) return house >= 7 ? { role: 'linger', house: 8 } : { role: 'linger', house: house + 1 };
+  return null;
+}
+function planLines(t) {
+  const doors = new Map(), at = (n) => { let d = doors.get(n); if (!d) doors.set(n, d = { q: [], ap: [], lg: [] }); return d; };
+  for (const w of walkers.values()) {
+    const a = agents.get(w.id); if (!a || !a.seen) continue;
+    const r = lineRole(w, catOfW(w)); a.role = r ? r.role : null; a.spot = null; a.faceTo = null;
+    if (!r || r.role === 'box') continue;
+    const d = at(r.house); (r.role === 'line' ? d.q : r.role === 'approach' ? d.ap : d.lg).push(a);
+  }
+  const gap = STALL_USE.lineGap, xz = (sp) => pathXZ(sp.s, sp.o);
+  const byLinger = (s0) => (x, y) => ((x.lingerT ? 0 : 1) - (y.lingerT ? 0 : 1)) || (x.lingerT && y.lingerT ? x.lingerT - y.lingerT : Math.abs(x.s - s0) - Math.abs(y.s - s0));
+  for (const [n, d] of doors) {
+    if (n === 8) { // stage 7: ready cats hang round the arch out, the first right by it, the rest back along the inner lane
+      d.lg.sort(byLinger(1));
+      d.lg.forEach((a, k) => { a.spot = k ? { s: 1 - k * gap / PLEN, o: -0.4 } : { s: 1, o: 0 }; a.faceTo = k ? xz(d.lg[k - 1].spot) : ARCH_XZ(); });
+      continue;
+    }
+    const dir = lineDir(n), door = Yard.doorPoint(n, 0), spot = (k) => lineSpotAt(n, dir, QUEUE.front + k * gap, 0.85);
+    d.q.sort((x, y) => (x.w.qT || 0) - (y.w.qT || 0)); // the order they got there
+    d.q.forEach((a, k) => { a.spot = spot(k); a.faceTo = k ? xz(spot(k - 1)) : [door.x, door.z]; });
+    let free = 0; // stalls nobody is using, when nobody is waiting: the first ones on their way walk straight to the door
+    if (!d.q.length) { const st = n - 1; let used = 0; for (const w of walkers.values()) if (w.onBox) { const c = catOfW(w); if (c && (c.stage | 0) === st) used++; } free = Math.max(0, ((S.rooms && S.rooms[st]) || 0) - used); }
+    const cutters = d.q.length ? d.ap.filter((a) => a.w.cutTry) : [];
+    const back = spot(d.q.length).s, rest = d.ap.filter((a) => !cutters.includes(a)).sort((x, y) => Math.abs(x.s - back) - Math.abs(y.s - back));
+    rest.forEach((a, k) => {
+      if (k < free) { a.spot = { s: HOUSE_S[n], o: 1, door: true }; a.faceTo = [door.x, door.z]; return; }
+      const j = d.q.length + k - free; a.spot = spot(j); a.faceTo = j ? xz(spot(j - 1)) : [door.x, door.z];
+    });
+    cutters.forEach((a, k) => { a.spot = { s: spot(k).s, o: 0.05, cut: true }; a.faceTo = [door.x, door.z]; }); // beside the first in line, on the inner lane
+    const lside = lineSpotAt.bind(null, n, -dir); // lingering ready cats: single file on the door's other side
+    d.lg.sort(byLinger(HOUSE_S[n]));
+    d.lg.forEach((a, k) => { a.spot = lside(QUEUE.front + k * gap, 0.85); a.faceTo = k ? xz(d.lg[k - 1].spot) : [door.x, door.z]; });
+  }
+}
+
 // each rushing cat gets its own spot round the treated cat (0, 1, 2… alternating sides)
 const rushSlots = new Map();
 function rushSlot(id) {
@@ -962,6 +1019,7 @@ function savePositions(t) {
 addEventListener('pagehide', () => { posSavedAt = -9; savePositions(0); });
 function updateAgents(dt, t) {
   const seen = new Set();
+  planLines(t);
   for (const w of walkers.values()) {
     const c = catOfW(w);
     const key = c ? lookKey(c) : (agents.get(w.id) || {}).key;
@@ -984,15 +1042,14 @@ function updateAgents(dt, t) {
       a.inH = sv && sv[2] ? 1 : 0; a.outT = 0; a.seen = true; a.yaw = sv && fin(sv[3]) ? sv[3] : Math.PI;
       const [x0, z0] = pathXZ(a.s, a.o); a.prev = toLocal(x0, z0);
     }
-    a.house = house; a.oMin = atDoor ? SOLID.doorSide : null;
+    a.house = house; a.oMin = a.role === 'line' || a.lineArrived ? Math.min(SOLID.doorSide, a.spot ? a.spot.o - 0.1 : 1, fin(a.o) ? a.o : 1) : null; // cats in line keep to the houses' side (never snapped across), so cats on their way get past on the inner lane
     let ts, to, sp = WALK * (w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1);
-    if (atDoor && w.queued != null && typeof lineSpot === 'function') { // waiting in line (Phill 2026-12-02): one behind the other along the path from the door
-      const k = lineSpot(w); // first in line at the door, the rest back the way they came (toward the house before)
-      ts = clamp(HOUSE_S[house] - k * STALL_USE.lineGap / PLEN, 0, 1); to = k ? 0.8 : 1;
-    }
+    const lineUp = a.spot && (a.role === 'line' || a.role === 'approach'); // in a room's line, or on the way to it (planLines, Phill 2026-12-03)
+    if (atDoor && lineUp) { ts = a.spot.s; to = a.spot.o; }
     else if (atDoor) { ts = HOUSE_S[house]; to = 1; }
     else if (leaving) { ts = 1; to = 0; }
-    else if (lingerNext) { ts = lastStage ? 1 : HOUSE_S[house + 1]; to = lastStage ? 0 : 1; } // a ready cat hangs round its next stage (Phill 2026-12-03)
+    else if (lingerNext && a.spot) { ts = a.spot.s; to = a.spot.o; } // a ready cat hangs round its next stage, single file (Phill 2026-12-03)
+    else if (lingerNext) { ts = lastStage ? 1 : HOUSE_S[house + 1]; to = lastStage ? 0 : 1; }
     else if ((w.mode === 'feast' || w.mode === 'demand') && feast && agents.get(feast.id) && agents.get(feast.id).seen) {
       // treat rush (Phill): the others run to the treated cat itself and crowd round it on the path
       const h = agents.get(feast.id), k = rushSlot(w.id);
@@ -1007,9 +1064,12 @@ function updateAgents(dt, t) {
     if (leaving && a.s > 0.995) a.outT = Math.min(1, a.outT + dt / 1.2); else a.outT = Math.max(0, a.outT - dt);
     // the linger only starts once the 3D cat is really at the door (it walks the long way round the path)
     const atNext = lingerNext && Math.abs(a.s - ts) * PLEN < 0.6; // 0.6: a neighbour at the same door may nudge it a step aside
+    if (atNext && w.atNext) a.lingerT = a.lingerT || t; else if (!lingerNext) a.lingerT = 0; // first there, first in the linger line
+    // got to its place in line (or the door): render.js runs the stall check now (atLine)
+    a.lineArrived = a.role === 'approach' && !!a.spot && (Math.abs(a.s - ts) * PLEN < (a.spot.door ? 0.3 : 0.4) || ((a.stuckT || 0) > 1 && Math.abs(a.s - ts) * PLEN < 1));
     if (w.atNext && lingerNext && !atNext && w.wait > 0 && (a.holdT || 0) < NEXT_LINGER.holdMax) { w.wait += dt; a.holdT = (a.holdT || 0) + dt; }
     if (!w.atNext) a.holdT = 0;
-    a.gateT = damp(a.gateT || 0, lingerNext && lastStage && a.s > 0.97 ? 0.3 : 0, 3, dt); // stage 7: a step toward the arch graduates leave by
+    a.gateT = damp(a.gateT || 0, lingerNext && lastStage && a.s > 0.97 && !(a.spot && a.spot.o < 0) ? 0.3 : 0, 3, dt); // stage 7: a step toward the arch graduates leave by
     let [px, pz] = pathXZ(a.s, a.o);
     if (a.gateT > 0.001) { const gx = Yard.LAYOUT.arrowGate.x, gz = Yard.LAYOUT.frontZ + 1.1; px += (gx - px) * a.gateT; pz += (gz - pz) * a.gateT; }
     // through the door (Phill: show it walking in, not vanishing): path → doorstep → on through the doorway, where the wall hides it
@@ -1024,7 +1084,10 @@ function updateAgents(dt, t) {
     const hopLift = 0, squash = 1;
     const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
     a.prev.copy(a.pos);
-    if (moving && Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); // a nudge from a neighbour doesn't turn it
+    // in line it faces the front (the cat ahead, or the door), even while shuffling up or stepping back a place (Phill 2026-12-03)
+    const holdFront = a.faceTo && a.inH <= 0 && ((atDoor && lineUp && (a.role === 'line' || a.lineArrived || Math.abs(a.s - ts) * PLEN < 0.9)) || (atNext && w.atNext && !moving));
+    if (holdFront) a.yaw += angleTo(a.yaw, Math.atan2(a.faceTo[0] - a.pos.x * K, a.faceTo[1] - a.pos.z * K)) * (1 - Math.exp(-6 * dt));
+    else if (moving && Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); // a nudge from a neighbour doesn't turn it
     else if (!moving && atNext && w.atNext) { // facing the next house's door (or the arch out), the way a cat waits to be let in
       const d = lastStage ? { x: Yard.LAYOUT.arrowGate.x, z: Yard.LAYOUT.frontZ + 1.1 } : Yard.doorPoint(house + 1, 0);
       a.yaw += angleTo(a.yaw, Math.atan2(d.x - a.pos.x * K, d.z - a.pos.z * K)) * (1 - Math.exp(-5 * dt));
@@ -1866,4 +1929,6 @@ function goAtt(id) { // HUD Attendants list (Phill 2026-12-02): glide over to th
   const [x, z] = pathXZ(a.s, a.o); YC.fovGoal = 30; YC.goal = { yaw: Math.round(YC.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: 0.8, zoom: 0.45, target: new THREE.Vector3(x, 0, z) };
   if (typeof leaveGiantMode === 'function') leaveGiantMode();
 }
-window.__g3d = { goAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };
+// render.js asks whether a cat on its way to its stall has reached its place in line (true), is still walking (false), or isn't in 3D (undefined)
+function atLine(id) { const a = agents.get(id); if (!a || !a.seen || a.role !== 'approach') return undefined; return !!a.lineArrived; }
+window.__g3d = { atLine, goAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };

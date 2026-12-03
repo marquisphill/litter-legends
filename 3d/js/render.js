@@ -324,7 +324,7 @@ function modalHTML(m){
   <li><b>Dirty rooms:</b> a room gets dirty when several cats use its stalls at the same time, so a room with one stall stays clean. New clients may smell a dirty room and ask a lower price: the more dirty rooms, the likelier. 🧽 One tap on the sponge cleans the room (free).</li>
   <li><b>Shop:</b> 🐟 Treats (always in stock), 🔮 Cat whisperer (see each cat's chance to move up for ${UPS.find(u=>u.id==='whisper').days} days; ⏳ next to the percent counts down the days left, then you can buy it again).</li>
   <li><b>Rooms.</b> Each training stage has its own house on the map (Room 1 to 7). When a cat goes to its stall it walks into its stage's room, and every cat at that stage shares that room's stalls. Tap a house to look inside; add a stall there for ${ROOMS.stallPrice} coins. Each stall in a room is room for one more cat in the academy.</li>
-  <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name), then lines up behind the door and waits for a stall. After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
+  <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name), then lines up behind the door and waits its turn: first there, first in. Gremlins sometimes try to cut to the front, and only get away with it some of the time. After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
   <li><b>Giants.</b> A client's cat that misses its deadline comes back as a giant ${GIANT.backDays} day${GIANT.backDays===1?'':'s'} later. If more are waiting, every ${GIANT.everyDays} days one may stomp in (${Math.round(GIANT.chance*100)}% with one waiting, more with more). A giant comes through the front gate and walks slowly to a house: when it touches it, every stall in that house is gone. Tap it ${GIANT.shooTaps} times to shoo it away.</li>
   <li><b>Your first orphan.</b> The academy opens with Corner and Panela and one kitten someone drops off at the gate. The kitten grows up into an orphan; train it through all seven stages and decide to keep or release it. Only then do clients start lining up and people start leaving more kittens. Until then nobody texts you.</li>
   <li><b>Kittens.</b> Every ${KITTEN.everyDays} days someone walks up to the front gate to leave a kitten (they pay nothing). Tap them before they reach the gate to turn them away: ${KITTEN.turnAways} times in any ${KITTEN.perDays} days. Kittens play on the grass and grow up in ${KITTEN.growDays} days into orphans: no owner, no deadline, they train in the rooms like any cat. A cat on stage 1 that loses all its dings turns back into a kitten (a client's owner leaves).</li>
@@ -478,6 +478,7 @@ const nextTime=w=>rand(NEXT_LINGER.sec[0],NEXT_LINGER.sec[1])+(w.r||0)*NEXT_LING
 function newTarget(w,i,force){const g=geo(),r=w.r||0,wasBox=w.toStall&&!force,wasNext=w.toNext;
   w.toStall=!!force||(!wasBox&&Math.random()<SIGNS.stallMin+(SIGNS.stallMax-SIGNS.stallMin)*r&&g.left[i]!=null);
   w.toNext=!w.toStall&&!force&&!wasNext&&Math.random()<NEXT_LINGER.min+(NEXT_LINGER.max-NEXT_LINGER.min)*r;
+  {const c=catOfW(w);w.cutTry=w.toStall&&!force&&!!c&&c.pers==='gremlin'&&Math.random()<QUEUE.cutChance;} // only Gremlins try to skip the line (Phill 2026-12-03)
   const t=w.toStall?stallSpot(i):w.toNext?nextSpot(w):wasBox?wanderPoint(w):randomFreePoint();w.path=findPath(w.x,w.y,t.x,t.y);}
 function mood(w){const c=S.slots[w.slot]&&S.slots[w.slot].cat;if(!c||c.id!==w.id)return;const r=c.graduating?1:c.blocked?0:readiness(c);w.r=r;
   w.el.style.setProperty('--tail',(SIGNS.tailSlow-(SIGNS.tailSlow-SIGNS.tailFast)*r).toFixed(2)+'s');
@@ -518,6 +519,23 @@ function denyRoom(w){const c=catOfW(w);w.denied=true;w.el.classList.add('denied'
 const useTime=w=>rand(STALL_USE.useSec[0],STALL_USE.useSec[1])+(w.r||0)*SIGNS.stallLinger; // 3D: longer on the stall (Phill 2026-12-02)
 function leaveLine(w){w.queued=null;w.qT=0;if(w.denied){w.denied=false;w.el.classList.remove('denied');}}
 function lineSpot(w){let k=0;for(const o of walkers.values())if(o!==w&&o.queued===w.queued&&o.qT<w.qT)k++;return k;} // 0 = first in line
+/* 3D (Phill 2026-12-03): cats wait their turn. A cat on its way to its stall first walks to its room's door (or the back of the line)
+   in the 3D yard; only then does the stall check run (arriveStall), so the line is in the order the cats really got there.
+   at3d: true = the 3D cat is at its spot, false = still walking, undefined = no 3D (the check runs at once) */
+const at3d=w=>{const g=window.__g3d;return g&&g.atLine?g.atLine(w.id):undefined;};
+const lineReady=w=>reduce||at3d(w)!==false||performance.now()-w.approach>QUEUE.approachSec*1000;
+function lineLen(st,me){let n=0;for(const o of walkers.values())if(o!==me&&o.queued===st)n++;return n;}
+function frontQT(st){let m=Infinity;for(const o of walkers.values())if(o.queued===st&&o.qT<m)m=o.qT;return m;}
+function arriveStall(w){const c=catOfW(w);w.approach=0;w.el.classList.add('atstall');w.wait=useTime(w);
+  const st=c.stage|0,ahead=lineLen(st,w),cut=!!w.cutTry&&ahead>0;w.cutTry=false;
+  if(roomFull(w)||ahead>0){ // nobody jumps the queue: a free stall goes to the first in line, newcomers join at the back
+    const fq=frontQT(st),full=roomFull(w);
+    if(full)denyRoom(w);else{w.queued=st;w.qT=performance.now();w.wait=0;}
+    if(cut&&w.queued!=null){const won=Math.random()<QUEUE.cutWin;if(won)w.qT=fq-1; // a Gremlin's try: squeezes in at the front, or is sent to the back
+      setTimeout(()=>{if(w.el.isConnected)floatAt(w.el,won?'😼 Cut in line!':'😾 No cutting! Back of the line',won);},full?700:0);playSound(won?'linecut':'linecaught');
+      if(!won){w.el.classList.remove('scared');void w.el.offsetWidth;w.el.classList.add('scared');setTimeout(()=>w.el.classList.remove('scared'),900);}}}
+  else{hopUp(w);startUse(w);}
+  newTarget(w,w.slot);}
 /* a cat waiting in line: first in line takes the next free stall; anything that pulls it away (stage change, treat rush, lid, nap) takes it out of line */
 function lineTick(w){const c=catOfW(w);
   if(!c||(c.stage|0)!==w.queued||w.mode||w.blocked||c.graduating||napping(c)||celebrating.has(w.id)){leaveLine(w);return false;}
@@ -538,7 +556,9 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
   if(!reduce&&!document.hidden)for(const w of walkers.values()){
     if(w.use&&(w.mode||w.blocked||celebrating.has(w.id)))endUse(w); // pulled away (treat rush, escape, lid, ceremony): no result
     if(celebrating.has(w.id)||w.mode==='demand')continue;
-    {const c=catOfW(w),nap=!!c&&!w.mode&&(napping(c)||!!c.stayAsk||!!c.orphanAsk);if(w.nap!==nap){w.nap=nap;w.el.classList.toggle('napping',nap&&napping(c));}if(nap){if(w.use)endUse(w);continue;}}
+    {const c=catOfW(w),nap=!!c&&!w.mode&&(napping(c)||!!c.stayAsk||!!c.orphanAsk);if(w.nap!==nap){w.nap=nap;w.el.classList.toggle('napping',nap&&napping(c));}if(nap){if(w.use)endUse(w);w.approach=0;continue;}}
+    if(!w.approach&&w.toStall&&!w.blocked&&!w.mode&&w.path&&w.path.length&&at3d(w)===true){w.path=[];w.approach=performance.now();} // the 3D cat got to the line first
+    if(w.approach){if(w.mode||w.blocked||!w.toStall||!catOfW(w))w.approach=0;else{if(lineReady(w))arriveStall(w);continue;}}
     if(w.queued!=null&&lineTick(w))continue;
     if(w.wait>0){w.wait-=dt;if(w.use)useBar(w);continue;}
     if(w.use)useDone(w);
@@ -548,11 +568,12 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
     if(!t){if(w.mode==='escape')escaped(w);else if(w.mode==='leave'){w.el.remove();walkers.delete(w.id);}else if(w.mode==='feast')arriveFeast(w);else if(!w.blocked)newTarget(w,w.slot);continue;}
     const dx=t.x-w.x,dy=(t.y-w.y)/A*1.75*0.57,dist=Math.hypot(dx,dy),stepLen=CFG.walkSpeed*dt*(w.mode==='escape'?(w.escSpeed||1):w.mode==='feast'||w.fast?TREAT_RUSH.speed:1);
     if(dist<=stepLen){w.x=t.x;w.y=t.y;w.path.shift();
-      if(!w.path.length&&!w.mode){w.fast=false;const atStall=w.toStall||w.blocked,atNext=!atStall&&!!w.toNext;w.el.classList.toggle('atstall',atStall);
+      if(!w.path.length&&!w.mode){w.fast=false;
+        if(w.toStall&&!w.blocked){w.approach=performance.now();w.wait=0;w.atNext=false;w.el.classList.remove('atnext');} // 3D: the stall check waits for the cat to reach the line (arriveStall)
+        else{const atStall=w.toStall||w.blocked,atNext=!atStall&&!!w.toNext;w.el.classList.toggle('atstall',atStall);
         w.atNext=atNext;w.el.classList.toggle('atnext',atNext); // 3D: waiting by the next stage's door
         w.wait=atStall?useTime(w):atNext?nextTime(w):rand(1,3.5)*(1-.5*w.r);
-        if(w.toStall&&!w.blocked){if(roomFull(w))denyRoom(w);else{hopUp(w);startUse(w);}}
-        if(!w.blocked)newTarget(w,w.slot);}}
+        if(!w.blocked)newTarget(w,w.slot);}}}
     else{if(w.el.classList.contains('atstall'))w.el.classList.remove('atstall');if(w.atNext){w.atNext=false;w.el.classList.remove('atnext');}const f=stepLen/dist;w.x+=dx*f;w.y+=(t.y-w.y)*f;if(Math.abs(dx)>.3)w.face=dx<0?-1:1;}
     place(w);if(w.cta)placeCta(w);if(w.mode==='feast'&&inZone(w))arriveFeast(w);}
   if(!document.hidden&&dogs.length)dogsStep(dt);

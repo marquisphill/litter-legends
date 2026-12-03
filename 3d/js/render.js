@@ -335,9 +335,9 @@ function modalHTML(m){
   <li><b>Dogs!</b> Once Corner and Panela are done, now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
   <li><b>Escapes:</b> from day ${ESCAPE.fromDay}, a client's cat may sneak out when nobody's watching. Tap 👆 Catch! before it reaches the door.</li>
   <li><b>Twins.</b> Two cats that look exactly alike? Their owners are generous and keep talking about a lost twin. Once you've seen <b>both</b> owners bring it up in chat, you can reunite them 💞.</li>
-  <li><b>Graduate</b> a cat for the fee, a tip for every day early, and a star point. A missed deadline loses a point.</li>
+  <li><b>Graduate</b> a client's cat for the fee, a tip for every day early, and a star point; every ${CFG.starAt[0]} star points earn a star. Your own cats and orphans earn no star points. A missed deadline loses a point.</li>
   <li>${SWEEP_ON?'Click litter piles to sweep them. ':''}Lift the lid if someone leaves it down.</li>
-  <li><b>Tutorial:</b> a new game teaches you as you play: Corner and Panela first, then orphans, your first client, the shop, dings, kittens and treat rushes, then giants. Each tip pops up when its moment comes, and the HUD shows a little more as you go. The game holds still while a tip is up. Skip tutorial opens everything at once; Reset game starts it again.</li></ul>
+  <li><b>Tutorial:</b> a new game teaches you as you play: Corner and Panela first, then orphans, your first client, the shop, dings, kittens and treat rushes, then giants. Each tip pops up when its moment comes (the days when a cat is running out of them, an escape as a cat slips out), and the HUD shows a little more as you go; treats come with your first client's cat. The game holds still while a tip is up. Skip tutorial opens everything at once; Reset game starts it again.</li></ul>
   <h3>Sound</h3>
   <label class="vol">Sound effects <input type="range" min="0" max="1" step="0.05" data-vol="sfx" value="${Audio_.settings.sfx}"></label>
   <label class="vol">Music <input type="range" min="0" max="1" step="0.05" data-vol="music" value="${Audio_.settings.music}"></label>
@@ -515,22 +515,24 @@ function roomFull(w){const c=catOfW(w);if(!c||!S.rooms)return false;const n=S.ro
   for(const o of walkers.values()){if(o===w||!o.onBox)continue;const oc=catOfW(o);if(oc&&oc.stage===c.stage)used++;}return used>=n;}
 /* the room is full: the cat waits in line with a countdown over it (DING.countSec); if no stall frees up for it before the count runs out
    it gets a ding (3 dings and it drops a stage), and the count starts again. Before tutorial phase 4 there are no dings: it just waits its turn */
-function dingStart(w){if(t3ph()<4||w.dingLeft!=null)return;w.dingLeft=DING.countSec;
+function dingStart(w){if(!t3cl()||w.dingLeft!=null)return;w.dingLeft=DING.countSec;
   const b=document.createElement('span');b.className='dingcount';b.setAttribute('aria-hidden','true');$('cats').appendChild(b);w.dct=b;
-  b.style.left=w.x+'%';b.style.top=w.y+'%';b.style.setProperty('--lift',(w.el.offsetHeight+6)+'px');dingShow(w);}
+  b.style.left=w.x+'%';b.style.top=w.y+'%';b.style.setProperty('--lift',(w.el.offsetHeight+6)+'px');dingShow(w);dingWarn(w);}
+/* the tutorial explains a ding while the first countdown runs, and warns before a stage-1 client cat's last ding turns it into a kitten */
+function dingWarn(w){const c=catOfW(w);if(!c||typeof t3Event!=='function')return;t3Event('ding',c,{id:w.id});
+  if(c.stage===0&&!c.tutorial&&dingsLeft(c)===1)t3Event('kitten',c,{id:w.id});}
 function dingShow(w){const b=w.dct;if(!b)return;const n=Math.max(1,Math.ceil(w.dingLeft));if(b.dataset.n!==String(n)){b.dataset.n=n;b.textContent='⏳ '+n;}
   b.style.zIndex=Math.max(135,Math.round(w.y)+60);}
 function dingStop(w){w.dingLeft=null;if(w.dct){w.dct.remove();w.dct=null;}}
 function dingTick(w,dt){if(w.dingLeft==null){if(roomFull(w))dingStart(w);return;} // a stall it was waiting behind got taken: the count starts now
   w.dingLeft-=dt;if(w.dingLeft>0){dingShow(w);return;}
-  w.dingLeft=DING.countSec;dingShow(w);denyRoom(w);}
+  w.dingLeft=DING.countSec;dingShow(w);denyRoom(w);if(w.dingLeft!=null)dingWarn(w);}
 function denyRoom(w){const c=catOfW(w);if(!c)return;
   w.denied=true;w.el.classList.add('denied');
   const r=dingCat(c);playSound('roomfull');
-  if(r==='ding'&&typeof t3Event==='function')t3Event('ding',c);
   if(r==='kitten'){leaveLine(w);floatAt(w.el,`🐣 Room full! ${c.name} is a kitten again`,false);
     if(!c.tutorial&&!c.orphan)setTimeout(()=>notify(c,pick(TUT3.angry).replaceAll('{name}',c.name),true,'complaint'),900); // the owner is appalled (Phill)
-    if(typeof t3Event==='function')t3Event('kitten',c);lastKey='';render();return;}
+    lastKey='';render();return;}
   if(r==='back')leaveLine(w);
   floatAt(w.el,r==='back'?`🔔 Room full! Back to ${STAGES[c.stage].toLowerCase()}`:`🔔 Room full! ${plural(dingsLeft(c),'ding')} left`,false);
   lastKey='';render();}
@@ -687,7 +689,7 @@ function unfreeze(p){if(feast)feast.t0+=p;for(const w of walkers.values())if(w.d
 /* to the door, then straight up through it into the street */
 function exitPath(w){return findPath(w.x,w.y,ENTRY.x,ENTRY.y).concat([{x:ENTRY.x,y:1.5},{x:ENTRY.x,y:-9}]);}
 function maybeEscape(){const now=Date.now();
-  if(document.hidden||frozenAt||openModal||reuniting||!tutAt(4)||t3ph()<4||S.day<ESCAPE.fromDay||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
+  if(document.hidden||frozenAt||openModal||reuniting||!tutAt(4)||!t3cl()||S.day<ESCAPE.fromDay||now-lastActive<ESCAPE.idleSec*1000||now<nextEscape)return;
   const pool=[...walkers.values()].filter(w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;
     return c&&c.id===w.id&&!c.tutorial&&!c.graduating&&!c.blocked&&!napping(c)&&!c.stayAsk&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden';});
   if(!pool.length)return;nextEscape=now+rand(...ESCAPE.gap)*1000;startEscape(pick(pool));}
@@ -713,7 +715,7 @@ const near3d=(a,b)=>{const g=window.__g3d,A=g&&g.agents.get(a),B=g&&g.agents.get
 let feast=null; // {id: the treated cat, cx, cy: circle centre (floor %), zone, shoo button, t0}
 const catOfW=w=>{const c=S.slots[w.slot]&&S.slots[w.slot].cat;return c&&c.id===w.id?c:null;};
 const feastR=()=>TREAT_RUSH.radius; // circle radius, % of the floor's width
-function startFeast(id){if(feast||reuniting||!tutAt(4)||t3ph()<4)return; /* 3D tutorial: treat rushes start in phase 4 */ /* treat rushes start with T4 */ const host=walkers.get(id);if(!host||host.mode||celebrating.has(id))return;
+function startFeast(id){if(feast||reuniting||!tutAt(4)||!t3cl())return; /* 3D tutorial: treat rushes start once a client cat is in */ /* treat rushes start with T4 */ const host=walkers.get(id);if(!host||host.mode||celebrating.has(id))return;
   const runners=[...walkers.values()].filter(w=>{const c=catOfW(w);return w.id!==id&&c&&!c.human&&!w.onBox&&!w.use&&!c.blocked&&!c.graduating&&!w.mode&&!celebrating.has(w.id)&&w.el.style.visibility!=='hidden'&&near3d(id,w.id);}); // 3D (Phill): cats near the treated one rush (not on a stall), practice cats and orphans too
   if(!runners.length)return;
   host.wait=TREAT_RUSH.holdSec;host.path=[];
@@ -899,7 +901,7 @@ function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{co
     setTimeout(()=>{flySprite(ceremonyTarget(c),$('gradbtn'),T.fly,()=>{
       shownGrads=S.grads.length;coinHold=Math.max(0,coinHold-1);bankWhy='🎓';live();if(STARUP.length)setTimeout(starUp,reduce?200:900);const g=$('gradbtn');g.classList.add('glow','pop');if(!reduce){ripple(g);confetti(g,22);}
       setTimeout(()=>{g.classList.remove('glow','pop');celebrating.delete(c.id);document.querySelectorAll('.rays').forEach(r=>r.remove());
-        const res=releaseGraduate(c.id);if(res==='levelup')levelUp();
+        const res=releaseGraduate(c.id);if(res==='levelup'){lastKey='';render();} // 3D (Phill 2026-12-03): the free stall comes quietly; the new-stall celebration is only for a stall you buy
         else if(res&&res.stay){const w2=walkers.get(c.id);if(w2){w2.el.classList.remove('celebrate','glow');w2.wait=0;}lastKey='';render();sayOwner(c,res.line,true,'reply');return;}
         render();},T.settle);});},T.glow);},T.celebrate);}
 function levelUp(){levelUntil=Date.now()+3500;newStall(true);setTimeout(render,3600);}
@@ -911,8 +913,10 @@ function newStall(lvl,i=S.slots.length-1){playSound('flush'); // just the toilet
 
 /* ===== A NEW STALL: the new toilet bursts into the middle of the screen with rays, party poppers and confetti (Phill, 2026-11-29) =====
    waits while a tutorial card or a star is up; its music (newstall, Phill's file to come) silences the main theme while it plays */
+/* 3D: a stall bought inside a room view (the row shows that room's stalls) */
+function roomStallUp(stage){stallShow++;setTimeout(()=>stallUp({room:stage}),reduce?200:STALLUP.delay);}
 function stallUp(lvl){if(tutPause()||document.querySelector('.starup')){setTimeout(()=>stallUp(lvl),400);return;}
-  const n=S.slots.length,max=stallCap(),box=document.createElement('div');
+  const rm=lvl&&lvl.room!=null,n=rm?(S.rooms[lvl.room]||1):S.slots.length,max=rm?n:stallCap(),box=document.createElement('div');if(rm)lvl=false;
   playSound('newstall');box.className='stallup';box.setAttribute('role','status');
   box.innerHTML=`<div class="stallcard">${reduce?'':'<span class="rays stallrays"></span>'}<div class="stallbig">${stallArt(null,false)}<span class="stallbow" aria-hidden="true">${BOW_SVG}</span></div>
     <div class="stalltitle">${lvl==='bonus'?STALLUP.bonusTitle:lvl?STALLUP.lvlTitle:STALLUP.title}</div>

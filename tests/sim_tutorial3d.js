@@ -24,8 +24,9 @@ console.log('## phase 1: practice cats only');
 let G=load(null),S=G.S;
 check(G.t3on()&&G.t3ph()===1,'a new game starts the tutorial in phase 1');
 check(!S.dropper&&!S.queue.length&&!S.opened,'nobody at the gate, nobody in line');
-check(!G.t3show('cats')&&!G.t3show('chat')&&!G.t3show('shop')&&!G.t3show('day')&&!G.t3show('coins'),'the HUD starts bare');
+check(!G.t3show('cats')&&!G.t3show('chat')&&!G.t3show('shop')&&!G.t3show('day')&&!G.t3show('coins')&&!G.t3show('treats'),'the HUD starts bare, no treats');
 const corner=cats(G).find(c=>c.tutorial&&!c.orphan);
+check(G.CFG.starAt[0]===5,'the first star takes 5 graduations');
 for(let d=0;d<4;d++)day(G);
 check(G.t3ph()===1&&!S.dropper,'still phase 1 after a few days of play');
 let k=0;while(corner.stage<G.TUT3.kitsAt-1&&k++<20)up(G,corner);G.t3Step();
@@ -41,7 +42,7 @@ G.dropArrive();check(S.kittens.length===G.TUT3.firstKits&&S.t3.kitsIn,'two kitte
 const someone=cats(G).find(c=>c.tutorial);check(G.dingCat(someone)==='wait','no dings yet (a cat just waits its turn)');
 for(let d=0;d<G.KITTEN.growDays+1;d++){day(G);check(!S.queue.length&&!S.dropper,'day '+S.day+': no clients, no new drop-offs');}
 const orph=cats(G).filter(c=>c.orphan);check(orph.length===2,'both kittens grew up into orphans');
-const [A,B]=orph;graduateCat(G,A);
+const [A,B]=orph;const rep0=S.rep;graduateCat(G,A);check(S.rep===rep0,'an orphan graduating earns no star point');
 check(A.orphanAsk&&A.keepOnly,'the first orphan to graduate can only be kept');
 check(G.releaseOrphan(A.id)===null&&cats(G).includes(A),'Release is locked for it');
 graduateCat(G,B);
@@ -53,20 +54,22 @@ console.log('## phase 3: the first client');
 G.keepAttendant(A.id);
 check(G.t3ph()===3&&S.attendants.length===1,'keeping the first orphan starts phase 3');
 check(S.queue.length===1&&!S.queue[0].dog&&!S.queue[0].french,'one plain client comes');
-check(G.t3show('chat')&&G.t3show('door')&&!G.t3show('day')&&!G.t3show('shop'),'Chat and Contracts appear');
+check(G.t3show('chat')&&G.t3show('door')&&!G.t3show('day')&&!G.t3show('shop')&&!G.t3show('treats'),'Chat and Contracts appear, still no treats or shop');
+check(G.dingCat(A)==='wait','no dings before a client cat is in');
 G.sendAway(S.queue[0].id);check(!S.queue.length,'sending the client away brings no one at once');
 G.t3Step();check(S.queue.length===1,'another client comes so the tutorial can go on');
 for(let d=0;d<3;d++){day(G);check(S.queue.length===1&&!S.dropper&&!S.opened,'day '+S.day+': still one client, no drop-offs (released orphan not back yet)');}
 const ci=G.accept(S.queue[0].id);const client=S.slots[ci].cat;
 check(client&&!S.queue.length,'taking the client brings no replacement');
-check(G.t3show('day')&&!G.t3show('coins'),'the Day appears with the first deadline');
-graduateCat(G,client);
+check(G.t3show('day')&&G.t3show('treats')&&G.t3show('shop')&&G.t3show('coins')&&!G.t3show('whisper'),'the first client cat brings the Day, treats, coins and the shop (no Cat whisperer yet)');
+check(G.dingCat(cats(G).find(c=>c.tutorial&&!c.graduating)||client)!=='wait','dings are on once a client cat is in');
+const rep1=S.rep;graduateCat(G,client);check(S.rep===rep1+1,'a client cat earns a star point');
 check(S.t3.cg===1&&G.t3show('coins')&&G.t3show('stars'),'the client graduates: coins and stars appear');
 
 console.log('## phase 4: shop, dings, kittens, treat rush');
 check(G.t3Step()===4&&G.t3ph()===4,'the first client graduation starts phase 4');
 check(S.opened&&S.queue.length===G.lineCap()&&G.t3show('shop')&&G.t3show('stall'),'clients line up and the shop opens');
-check(G.dingCat(cats(G).find(c=>!c.graduating))!=='wait','dings are on');
+check(G.t3show('whisper'),'the Cat whisperer comes to the shop');
 S.giantPool.push({id:'x',name:'Missed',pers:'steady',stage:0});check(!G.giantDay(),'no giants before phase 5, even with one waiting');
 for(let n=1;n<G.TUT3.giantAfter;n++){let o=S.queue.find(q=>!q.dog);if(!o){day(G);n--;continue;}const i=G.accept(o.id);if(i<0){day(G);n--;continue;}graduateCat(G,S.slots[i].cat);check(G.t3Step()===(n===G.TUT3.giantAfter-1?5:null),'client graduation '+(n+1));}
 

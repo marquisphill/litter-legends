@@ -10,21 +10,37 @@ t3Restart();
 /* the game waits while a tip is up (frame(), the clock, the drop-off and the giant all ask tutPause) */
 {const _tp=tutPause;tutPause=function(){return _tp()||!!t3Cur;};}
 {const _th=tutHide;tutHide=function(){_th();t3Cur=null;};}
-/* a failed Advance: the treat tip */
-{const _ta=tutAdvanced;tutAdvanced=function(out){_ta(out);if((out==='stay'||out==='back')&&t3on()){const c=selCatObj();if(c)t3Event('treat',c);}};}
-/* something happened that has a tip (ding, kitten, treat) */
-function t3Event(k,c){if(!t3on()||(S.t3.seen||{})[k]||t3Flags[k])return;t3Flags[k]={name:c&&c.name,n:DING.max};}
+/* a failed Advance: the treat tip (once treats are out, with the first client cat) */
+{const _ta=tutAdvanced;tutAdvanced=function(out){_ta(out);if((out==='stay'||out==='back')&&t3on()&&t3cl()){const c=selCatObj();if(c)t3Event('treat',c);}};}
+/* something happened that has a tip: ding / kitten (x.id = the walker whose countdown runs), treat. A tip whose moment has passed is
+   dropped (t3Live) and waits for the next time it happens */
+function t3Event(k,c,x){if(!t3on()||(S.t3.seen||{})[k])return;t3Flags[k]={name:c&&c.name,n:DING.max,at:Date.now(),...(x||{})};}
+const t3Counting=f=>{const w=f&&f.id&&walkers.get(f.id);return !!(w&&w.dingLeft!=null);};
+function t3Live(k){const f=t3Flags[k];if(!f)return null;
+  const ok=k==='treat'?Date.now()-f.at<TUT3.treatSec*1000:(k==='ding'||k==='kitten')?t3Counting(f):true;
+  if(!ok){delete t3Flags[k];return null;}return f;}
 /* ===== WHICH TIP IS DUE ===== */
 const t3Practice=()=>S.slots.map(s=>s.cat).filter(c=>c&&c.tutorial&&!c.orphan&&!c.graduating);
 const t3Cats=()=>S.slots.map(s=>s.cat).filter(c=>c&&!c.graduating);
 const T3_AT={advance:'#catdetail .actions .advance',treat:'#dt',pen:'.viewbtns > .penbtn3d',clean:'.clean3d:not([hidden])',keep:'#catdetail .attkeep',
-  release:'#catdetail .attrelease',door:'.side>.tabs [data-t=door]',day:'.hud .stat.day',chat:'.side>.tabs .chattab',stars:'#stars',shop:'.side>.tabs [data-t=ups], #ups'};
-/* the first tip whose moment is here, in order: [key, {name, n, sel (a cat to select), soon (may come sooner than the gap)}] */
+  release:'#catdetail .attrelease',door:'.side>.tabs [data-t=door]',day:'.hud .stat.day',chat:'.side>.tabs .chattab',stars:'#stars',shop:'.side>.tabs [data-t=ups], #ups',
+  catch:'#cats .catchme[data-act=catch]'};
+const t3Price=id=>{const u=UPS.find(x=>x.id===id);return u?upPrice(u):undefined;};
+/* the first tip whose moment is here: [key, {name, n, sel (a cat to select), soon (may come 10 s after the last tip), now (shows at once:
+   it's about to happen)}]. The phases only gate the big beats (kittens, the first client, the giant); the rest wait for their moment */
 function t3Due(){const t=S.t3,ph=t.ph,seen=k=>!!(t.seen||{})[k];
   if(!seen('hi'))return['hi'];
-  if(ph<=2){
-    if(!seen('ready')){const s=selCatObj(),c=[s,...t3Practice()].find(x=>x&&x.tutorial&&!x.orphan&&!x.graduating&&readiness(x)>=TUT3.readyAt&&!napping(x));if(c)return['ready',{name:c.name,sel:c.id}];}
-    if(!seen('treat')&&t3Flags.treat)return['treat',t3Flags.treat];}
+  /* about to happen: these don't wait */
+  if(!seen('escape')){const w=[...walkers.values()].find(x=>x.mode==='escape'),c=w&&catOfW(w);if(c)return['escape',{name:c.name,now:true}];}
+  if(!seen('kitten')){const f=t3Live('kitten');if(f)return['kitten',{...f,sel:f.id,now:true}];}
+  if(!seen('ding')){const f=t3Live('ding');if(f)return['ding',{...f,now:true}];}
+  if(!seen('rush')&&typeof feast!=='undefined'&&feast){const h=S.slots.map(s=>s.cat).find(c=>c&&c.id===feast.id);return['rush',{name:h&&h.name,now:true}];}
+  if(!seen('giant')&&S.giant&&S.giant.tut)return['giant',{name:S.giant.cat.name,now:true}];
+  const cls=t3Cats().filter(c=>!c.tutorial&&!c.orphan&&c.due!=null),dl=cls.find(c=>daysLeft(c)>=0&&daysLeft(c)<=TUT3.daysAt);
+  if(!seen('days')&&dl)return['days',{name:dl.name,n:dl.due,sel:dl.id,soon:true}];
+  if(!seen('treat')){const f=t3Live('treat');if(f)return['treat',{...f,soon:true}];}
+  if(!seen('ready')){const s=selCatObj(),c=[s,...t3Practice()].find(x=>x&&x.tutorial&&!x.orphan&&!x.graduating&&readiness(x)>=TUT3.readyAt&&!napping(x));if(c)return['ready',{name:c.name,sel:c.id}];}
+  /* the beats, in order */
   if(ph>=2){
     if(!seen('kittens')&&t.kitsIn)return['kittens'];
     if(!seen('dirty')&&seen('kittens')&&(S.roomDirty||[]).some(Boolean))return['dirty'];
@@ -32,19 +48,13 @@ function t3Due(){const t=S.t3,ph=t.ph,seen=k=>!!(t.seen||{})[k];
     if(!seen('orphan')&&seen('kittens')){const c=orph.find(x=>!x.orphanAsk);if(c)return['orphan',{name:c.name,sel:c.id}];}
     if(!seen('keep')){const c=orph.find(x=>x.orphanAsk&&x.keepOnly);if(c)return['keep',{name:c.name,sel:c.id,soon:true}];}
     if(!seen('release')&&(t.elig||0)>=2){const c=orph.find(x=>x.orphanAsk&&!x.keepOnly);if(c)return['release',{name:c.name,sel:c.id,soon:true}];}}
-  if(ph>=3){const cl=t3Cats().find(c=>!c.tutorial&&c.due!=null);
-    if(!seen('client')&&ph===3&&S.queue.length&&!cl)return['client',{soon:true}];
-    if(!seen('days')&&cl)return['days',{name:cl.name,n:cl.due,sel:cl.id,soon:!seen('client')}];
-    if(!seen('haggle')&&seen('days')&&cl)return['haggle',{name:cl.name,sel:cl.id}];}
-  if(ph>=4){
-    if(!seen('paid'))return['paid',{soon:true}];
-    if(!seen('shop')&&seen('paid'))return['shop'];
-    if(!seen('ding')&&t3Flags.ding)return['ding',t3Flags.ding];
-    if(!seen('kitten')&&t3Flags.kitten)return['kitten',{...t3Flags.kitten,soon:true}];
-    if(!seen('rush')&&typeof feast!=='undefined'&&feast){const h=S.slots.map(s=>s.cat).find(c=>c&&c.id===feast.id);return['rush',{name:h&&h.name,soon:true}];}}
-  if(ph>=5){
-    if(!seen('giant')&&S.giant&&S.giant.tut)return['giant',{name:S.giant.cat.name,soon:true}];
-    if(t.giantOn&&!S.giant)return['done',{soon:true}];}
+  if(ph>=3&&!seen('client')&&S.queue.length&&!cls.length&&!t.cg)return['client',{soon:true}];
+  if(!seen('haggle')&&cls.length)return['haggle',{name:cls[0].name,sel:cls[0].id}];
+  if(!seen('paid')&&t.cg)return['paid',{soon:true}];
+  const tp=t3Price('treats'),wp=t3Price('whisper');
+  if(!seen('shop')&&t3show('treats')&&tp!=null&&S.coins>=tp)return['shop'];
+  if(!seen('whisper')&&t3show('whisper')&&wp!=null&&S.coins>=wp&&!whisperOn())return['whisper'];
+  if(ph>=5&&t.giantOn&&!S.giant)return['done',{soon:true}];
   return null;}
 /* ===== SHOWING A TIP ===== */
 const t3Fill=(s,o)=>esc(s).replaceAll('{cat}',esc(o.name||'')).replaceAll('{n}',o.n!=null?o.n:'').replace(/\*\*(.+?)\*\*/g,'<b class="tutkey">$1</b>');
@@ -56,7 +66,8 @@ function t3Show(key,o={}){const d=TUT3.tips[key];if(!d)return;
     `<div class="tutfoot">${key==='done'?'':`<button class="tutskip" data-act="t3skip">${esc(TUT3.skip)}</button>`}<span class="tutn"></span><button class="tutnext" data-act="t3ok">${esc(TUT3.ok)}</button></div>`;
   el.hidden=false;document.body.classList.add('tutup');t3Place(true);playSound('tutorial'); // silent slot until Phill sends a file
   const nb=el.querySelector('.tutnext');if(nb&&!stacked.matches)nb.focus({preventScroll:true});}
-function t3Close(){if(!t3Cur)return;const k=t3Cur.key;(S.t3.seen=S.t3.seen||{})[k]=true;delete t3Flags[k];t3Cur=null;
+function t3Close(){if(!t3Cur)return;const k=t3Cur.key;(S.t3.seen=S.t3.seen||{})[k]=true;if(k==='kitten')S.t3.seen.ding=true; // the kitten warning already explains dings
+  delete t3Flags[k];t3Cur=null;
   const el=$('tut');if(el){el.hidden=true;el.classList.remove('t3');}document.body.classList.remove('tutup');t3Last=Date.now();tutLast=Date.now(); // client texts wait a little after a tip too
   if(k==='done')t3Finish();save();lastKey='';render();t3Hud();}
 function t3More(){if(!t3Cur||!t3Cur.d.more)return;const p=$('tut').querySelector('.tutcard p'),b=p&&p.querySelector('.t3morebtn');if(!b)return;
@@ -81,7 +92,7 @@ function t3Place(card){if(!t3Cur)return;const el=$('tut'),spot=el.querySelector(
 /* ===== THE HUD, A LITTLE MORE EACH PHASE ===== */
 let t3SkipBtn=null;
 function t3Hud(){const h=document.documentElement,on=t3on();
-  [['stars','stars'],['day','day'],['coins','coins'],['cats','cats'],['door','door'],['nf','nf'],['giant','giant'],['stall','stall']].forEach(([k,c])=>{const v=!t3show(k);if(h.classList.contains('t3-hide'+c)!==v)h.classList.toggle('t3-hide'+c,v);});
+  [['stars','stars'],['day','day'],['coins','coins'],['cats','cats'],['door','door'],['nf','nf'],['giant','giant'],['stall','stall'],['treats','treats'],['whisper','whisper']].forEach(([k,c])=>{const v=!t3show(k);if(h.classList.contains('t3-hide'+c)!==v)h.classList.toggle('t3-hide'+c,v);});
   const ns=!t3show('shop');if(h.classList.contains('t3-noshop')!==ns)h.classList.toggle('t3-noshop',ns);
   if(!t3SkipBtn){const row=document.querySelector('.hud .hudrow:not(.icons)');if(row){t3SkipBtn=document.createElement('button');t3SkipBtn.type='button';t3SkipBtn.className='t3skipbtn';t3SkipBtn.dataset.act='t3skip';t3SkipBtn.textContent=TUT3.skip;row.appendChild(t3SkipBtn);}}
   if(t3SkipBtn&&t3SkipBtn.hidden===on)t3SkipBtn.hidden=!on;}
@@ -91,8 +102,9 @@ function t3Tick(){if(!S)return;if(S.t3!==t3Ref)t3Restart(); // a new game (Reset
   if(!t3on()){if(t3Cur){t3Cur=null;const el=$('tut');if(el){el.hidden=true;el.classList.remove('t3');}document.body.classList.remove('tutup');}return;}
   const ph=t3Step();if(ph){lastKey='';render();t3Hud();}
   if(t3Cur){t3Place(++t3Cur.placed<5);return;}
-  if(document.hidden||openModal||!$('chatsheet').hidden||busyMoment())return;
-  const due=t3Due();if(!due)return;const o=due[1]||{},wait=o.soon?Math.min(t3Gap(),10000):t3Gap();
+  if(document.hidden||openModal||!$('chatsheet').hidden)return;
+  const due=t3Due();if(!due)return;if(!(due[1]||{}).now&&busyMoment())return; // a tip about something about to happen shows even mid-escape or mid-rush
+  const o=due[1]||{},wait=o.now?0:o.soon?Math.min(t3Gap(),10000):t3Gap();
   if(Date.now()-t3Last<wait)return;t3Show(due[0],o);}
 setInterval(t3Tick,250);
 /* buttons: Got it, More, Skip tutorial; the greyed Shop; tapping what a tip points at also closes it (and still does its job) */

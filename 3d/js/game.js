@@ -24,6 +24,7 @@ const tutAt=n=>tutDone()||(S.tut.stage||1)>=n;
 const t3on=()=>TUT3.on&&!!S.t3&&!S.t3.off&&(S.t3.ph||1)<6;
 const t3ph=()=>t3on()?(S.t3.ph||1):6;
 const t3show=k=>!t3on()||!!(S.t3.show&&S.t3.show[k]); // a HUD piece the tutorial has revealed (cats, chat, door, nf, day, coins, stars, shop, stall, giant)
+const t3cl=()=>t3show('client'); // a client cat has come into the academy: treats, escapes, dings and treat rushes can start (Phill 2026-12-03)
 function t3reveal(...ks){if(!t3on())return;const sh=S.t3.show=S.t3.show||{};ks.forEach(k=>{sh[k]=true;});}
 const napping=c=>c.napUntil!=null&&S.day<c.napUntil;
 const odds=c=>Math.min(CFG.maxOdds,c.comfort/100)*(c.spammed&&!napping(c)?SPAM.hardMult:1);
@@ -194,9 +195,9 @@ function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,b
   if(c.tutorial)pay=CFG.tutorialPay;else{tip=Math.max(0,daysLeft(c))*CFG.tipPerDay;bonus=Math.round(c.fee*MOOD.payPerPoint*Math.max(0,c.mood||0));pay=c.fee+tip+bonus;}
   if(c.tutorial)S.tutGrads=(S.tutGrads||0)+1;
   else if(t3on()){S.t3.cg=(S.t3.cg||0)+1;t3reveal('coins','stars');} // 3D tutorial: client graduations move it on (phase 4, then the giant)
-  S.coins+=pay;S.rep++;S.grads.unshift({name:c.name,color:c.color,days:S.day-c.start,pay});
+  S.coins+=pay;if(!c.tutorial)S.rep++;S.grads.unshift({name:c.name,color:c.color,days:S.day-c.start,pay});
   const extra=[tip&&`a ${tip}-coin tip`,bonus&&`a ${bonus}-coin happy-owner bonus`].filter(Boolean).join(' and ');
-  log(`🎓 ${c.name} graduated in ${S.day-c.start} days! +${pay} coins${extra?` (including ${extra})`:''} and a star point.`);
+  log(`🎓 ${c.name} graduated in ${S.day-c.start} days! +${pay} coins${extra?` (including ${extra})`:''}${c.tutorial?'':' and a star point'}.`); // 3D (Phill 2026-12-03): stars come from client cats only
   if(queueReturn(c)){c.willReturn=true;log(`💌 ${c.name}'s owner loved it here. They'll be back with ${c.name} in a few days.`);}
   if(stars()>before){log(`⭐ Your academy is now ${stars()} star${stars()>1?'s':''}. Clients will pay more.`);STARUP.push(stars());}
   if(stars()>=5&&!S.won){S.won=true;log('🏆 Five stars. You are a Litter Legend.');}
@@ -264,7 +265,7 @@ const clientsIn=()=>S.slots.filter(s=>s.cat&&!s.cat.orphan).length;
 const freeSlot=()=>clientsIn()<roomTotal()?S.slots.findIndex(s=>!s.cat):-1;
 function orphanSlot(){let i=S.slots.findIndex(s=>!s.cat);if(i<0){S.slots.push({cat:null});i=S.slots.length-1;}return i;}
 function accept(id){const k=S.queue.findIndex(o=>o.id===id),i=freeSlot();if(k<0||i<0)return -1;
-  const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;if(tutAt(4)&&lineFull()&&S.opened)S.queue.push(newOffer());t3reveal('day'); // 3D tutorial: the first client is the only one until their cat graduates // T2–T3 bring clients one at a time
+  const o=S.queue.splice(k,1)[0],c=newCat(o,false);updateCue(c);S.slots[i].cat=c;if(tutAt(4)&&lineFull()&&S.opened)S.queue.push(newOffer());t3reveal('day','client','treats','shop','coins'); // 3D tutorial: the first client cat brings treats (Phill) and the shop; the first client is the only one until their cat graduates // T2–T3 bring clients one at a time
   /* the owner's chat (and mood) follows the cat into the academy */
   Object.assign(c,{chat:o.chat||[],french:o.french,skin:o.skin,shirt:o.shirt,who:o.who,happy:o.happy,pos:o.pos||0,neg:o.neg||0,gifted:o.gifted,
     mood:o.mood||0,twinHeard:o.twinHeard,reunited:o.reunited});
@@ -462,7 +463,7 @@ function buyRoomStall(stage){if(!S.rooms||S.rooms[stage]==null||S.coins<ROOMS.st
 /* dings (Phill, 2026-12-01): a cat that finds its room full loses one. It has DING.max at each stage; losing the last drops it a stage.
    They come back in full when its stage changes (c.dingStage remembers the stage they were counted at) */
 const dingsLeft=c=>DING.max-(c.dingStage===c.stage?c.dings||0:0);
-function dingCat(c){if(t3ph()<4)return 'wait'; // 3D tutorial: no dings before phase 4 (the cat just waits its turn)
+function dingCat(c){if(!t3cl())return 'wait'; // 3D tutorial: no dings before the first client cat is in (the cat just waits its turn)
   if(c.dingStage!==c.stage){c.dingStage=c.stage;c.dings=0;}c.dings++;
   if(c.dings<DING.max){save();return 'ding';}
   c.dings=0; // Phill: at stage 1 the 3rd ding will turn it into a kitten (next feature); until then it stays on stage 1 with fresh dings
@@ -573,10 +574,12 @@ function t3Client(){let o=newOffer();for(let n=0;n<30&&(o.dog||o.french||twinOf(
 function t3Kept(){if(!t3on()||S.t3.ph!==2)return false;S.t3.ph=3;t3reveal('chat','door','nf');t3Client();log('🚶 Your first client is at the gate.');return true;}
 /* checked every tick (and by tests): returns the new phase when it changes */
 function t3Step(){if(!t3on())return null;const t=S.t3;
+  if(!(t.show||{}).client&&(t.ph>=4||t.cg||S.slots.some(x=>x.cat&&!x.cat.tutorial&&!x.cat.orphan)))t3reveal('client','treats','shop','coins','day'); // saves from before treats waited for the first client cat
+  if(t.ph>=4&&!(t.show||{}).whisper)t3reveal('whisper');
   if(t.ph===1){const hi=Math.max(-1,...S.slots.map(s=>s.cat&&s.cat.tutorial&&!s.cat.orphan?s.cat.stage|0:-1));
     if(hi>=TUT3.kitsAt){t.ph=2;t3reveal('cats');t3Kittens();for(let k=0;k<hi&&k<ROOMS.count;k++)S.roomDirty[k]=1; // Phill: the rooms the practice cats used all get dirty
       log('💩 The rooms your cats have used got dirty.');save();return 2;}}
-  if(t.ph===3){if(t.cg>=1){t.ph=4;t3reveal('shop','stall','coins','stars','day');openUp();save();return 4;} // clients line up, drop-offs start, the shop opens
+  if(t.ph===3){if(t.cg>=1){t.ph=4;t3reveal('shop','whisper','stall','coins','stars','day');openUp();save();return 4;} // clients line up, drop-offs start, the shop opens
     if(!S.queue.length&&!S.slots.some(s=>s.cat&&!s.cat.tutorial)){t3Client();save();}} // the first client was sent away (or ran off): another one comes
   if(t.ph===4&&(t.cg||0)>=TUT3.giantAfter&&!S.giant){t.ph=5;t3reveal('giant');t3Giant();save();return 5;}
   return null;}

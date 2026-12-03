@@ -148,7 +148,10 @@ html body .catface.attbtn .attn { position: absolute; right: -6px; top: -7px; z-
 /* ===== 3D TUTORIAL (js/tut3d.js): the HUD shows a little more in each phase ===== */
 html.t3-hidestars #stars, html.t3-hidestars .ribbonrow .hudrow.icons { display: none !important; }
 html.t3-hideday .hud .stat.day, html.t3-hideday #catdetail .ccline, html.t3-hideday #dd, html.t3-hideday #catdetail .contract { display: none !important; }
-html.t3-hidecoins .hud .stat.coins, html.t3-hidecoins .hud .stat.treats { display: none !important; }
+html.t3-hidecoins .hud .stat.coins { display: none !important; }
+/* treats come with the first client cat (Phill 2026-12-03): the HUD count, the Treat button and the shop's treats */
+html.t3-hidetreats .hud .stat.treats, html.t3-hidetreats #treatstat, html.t3-hidetreats #dt, html.t3-hidetreats #b-treats { display: none !important; }
+html.t3-hidewhisper #b-whisper { display: none !important; }
 html.t3-hidecats .catsbtn, html.t3-hidecats .catrow.fold .catfaces, html.t3-hidecats .catrow.fold .rowsep, html.t3-hidecats .viewbtns > .penbtn3d { display: none !important; }
 html.t3-hidedoor #catdetail .contract, html.t3-hidedoor .stackcard.free { display: none !important; }
 html.t3-hidenf .viewbtns > .nofollow3d { display: none !important; }

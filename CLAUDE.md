@@ -110,7 +110,7 @@ Capacitor wrapper; setup and install steps in `app/ANDROID.md`. `.github/workflo
 
 ## Open items (update every session)
 
-- **3D tutorial (built 2026-12-03, `3d/README.md` "The tutorial"):** checked in Node only (`tests/sim_tutorial3d.js`), no browser here, so the tip cards and HUD reveal need a look on the live link. Ding countdown added (10 s, Phill). Tip wording and the 60 s gap are Claude's picks.
+- **3D tutorial (built 2026-12-03, `3d/README.md` "The tutorial"):** checked in Node only (`tests/sim_tutorial3d.js`), no browser here, so the tip cards and HUD reveal need a look on the live link. Ding countdown added (10 s, Phill). Tips now wait for their moment in play and treats come with the first client cat; stars come from client cats only (first at 5); the new-stall card only on a bought stall (2026-12-03). Tip wording, the 60 s gap, `treatSec` 30 and stars after the first (10/15/20/25) are Claude's picks. Asked Phill whether to keep the free practice stall, the Friends Forever trio card and the day-100 / Rush day banner in 3D.
 
 - **V2 questions to Phill (2026-11-29, doc "Chat le Tub V2: kept / changed / new"):** Tofu's personality; owner names (V2 keeps "<cat>'s owner"); fixes to V2 only from now on? (Door → Contracts and the Contract # strip came in with the demo layout.)
 - **UI art:** ChatGPT has only the style board for frames (buttons/panels are drawn in CSS to match it); the full frame PNG pack in the hand-off kit (`ui-kit/Chat-le-Tub-UI-Kit.zip`) is still optional. Some of ChatGPT's 66 vector-drawn icons look flatter than its 12 painted ones.

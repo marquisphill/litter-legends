@@ -29,7 +29,7 @@ const CFG={
                          // a failed Advance never slips them back
   deadlineMin:7,deadlineMax:14,
   evtMinDays:2,evtMaxDays:4,
-  starAt:[1,3,6,10,15],  // total graduations needed for each star
+  starAt:[5,10,15,20,25],  // client cats graduated for each star (3D: practice cats and orphans earn none; Phill 2026-12-03: the first star at 5; the later steps are Claude's pick)
   queueSize:6,           // clients waiting outside
   lineStart:2,           // as the player gets started (tutorial ended or skipped) the line holds only this many clients (Phill: throttle; Claude's pick)
   lineGrowDays:3,        // ...and one more every this many days, up to queueSize. Until then a client you take isn't replaced right away
@@ -111,7 +111,10 @@ const OPENING={welcome:'Welcome to your academy. Corner and Panela are your own 
 /* ===== 3D TUTORIAL (Phill 2026-12-03; js/tut3d.js). Five phases, each started by something that happens in play, and the HUD
    shows a little more as it goes. 1 practice cats → 2 orphans (a practice cat reaches stage 4) → 3 the first client (the first orphan
    is kept) → 4 shop, dings, kittens, treat rush (that client's cat graduates) → 5 the first giant (TUT3.giantAfter client graduations).
-   One short tip per moment, at least gapSec seconds of play apart. Reset replays it; Skip tutorial opens everything at once ===== */
+   The phases are a loose guide (Phill 2026-12-03): most tips wait for their own moment in play, whatever the phase (the days tip when a
+   client cat is down to daysAt days, the escape tip as a cat starts slipping out, the ding tip while a countdown runs…). Treats come with the
+   first client cat. One short tip per moment, at least gapSec seconds of play apart; a tip about something about to happen doesn't wait.
+   Reset replays it; Skip tutorial opens everything at once ===== */
 const TUT3={on:true,
   gapSec:60,       // at least this many seconds of play between two tips (Claude's pick)
   firstSec:3,      // the first tip shows this many seconds after a new game starts (Claude's pick)
@@ -119,24 +122,28 @@ const TUT3={on:true,
   firstKits:2,     // kittens in the first drop-off (Phill)
   giantAfter:4,    // client cats graduated before the first giant comes (Phill: "maybe 4")
   readyAt:.7,      // how ready a practice cat must look before the "ready" tip points it out (Claude's pick)
+  daysAt:5,        // the days tip shows when a client cat is down to this many days (Phill: "when a cat is about to run out of days"; 5 = when its days turn red)
+  treatSec:30,     // the treat tip only shows within this many seconds of the failed Advance (Claude's pick)
   welcome:'Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure.',
   /* the tips: title, one line, and an optional "More" line. {cat} = the cat it's about, {n} = a number it needs */
   tips:{
     hi:{title:'Meet Corner and Panela',text:'Your own practice cats. Watch one, and press **Advance** when it looks ready for the next step.',more:'Each Advance tries to move the cat one step closer to the toilet. Seven steps and it graduates. No deadline, no pressure.',at:'advance'},
     ready:{title:'{cat} looks ready',text:'A fast-wagging tail, or hanging around the next room\'s door, means a cat is ready. Try **Advance**.',more:'Personalities bend the signs: a Diva looks readier than she is, a Scaredy looks worse, and a Gremlin is hard to read.',at:'advance'},
-    treat:{title:'Not yet',text:'{cat} wasn\'t ready. A **treat** builds confidence, so the next try is likelier to work.',more:'Treats in a row give less each time. Watch first, treat a nervous cat, then Advance.',at:'treat'},
+    treat:{title:'Not yet',text:'{cat} wasn\'t ready. Give a **treat**: it builds confidence, so the next try is likelier to work.',more:'Treats in a row give less each time. Watch first, treat a nervous cat, then Advance.',at:'treat'},
     kittens:{title:'Kittens at the gate!',text:'Someone left you two kittens. In a few days they grow up into orphans that train with your cats.',more:'Tap **Kitten pen** to look in on them.',at:'pen'},
     dirty:{title:'Messy rooms',text:'The rooms your cats used got dirty. Tap **🧽 Clean** over a house to clean it.',more:'Rooms get dirty when several cats use them at once. Keep them clean.',at:'clean'},
     orphan:{title:'{cat} grew up',text:'Orphans have no owner and no deadline. Train them all the way, like your practice cats.',at:'advance'},
     keep:{title:'{cat} graduated',text:'Tap **Keep** and {cat} becomes an attendant: they clean rooms and help cats in them move up.',more:'Open a room and send your attendant there. Releasing an orphan comes later.',at:'keep'},
     release:{title:'Keep or release',text:'Now you can **Release** an orphan too. Released cats go out into the world, and might come back bigger and stronger.',at:'release'},
     client:{title:'Your first client',text:'Clients pay you to train their cat before a deadline. Open **Contracts** to take them in.',more:'Miss the deadline and the owner takes their cat home unfinished.',at:'door'},
-    days:{title:'The clock is ticking',text:'**Day** shows the date. {cat} is due on day {n}: graduate them before then.',more:'The days left are on the cat\'s card. The sooner they graduate, the bigger the tip.',at:'day'},
+    days:{title:'{cat} is running out of days',text:'{cat}\'s owner wants them back on day {n}. Graduate them before then, or the owner takes them home unfinished.',more:'**Day** shows today\'s date, and the days left are on the cat\'s card. The sooner a cat graduates, the bigger the tip.',at:'day'},
+    escape:{title:'{cat} is slipping out!',text:'A cat left waiting too long tries to run off. Tap **Catch!** before {cat} gets out.',more:'Cats get restless when nothing happens for a while. Keep them moving through the rooms.',at:'catch'},
     haggle:{title:'Talk to the owner',text:'Open **Chat** to haggle: ask for more coins, a treat donation, or more time.',more:'The right reply at the right moment works and cheers the owner up. The wrong one backfires.',at:'chat'},
-    paid:{title:'Paid!',text:'Your first client paid you in **coins**, and the academy earned a star point.',more:'Stars bring better-paying clients. Coins buy things in the shop.',at:'stars'},
-    shop:{title:'The shop is open',text:'Buy treats and the **Cat whisperer**: it shows each cat\'s real odds for a while.',more:'Inside a room, **+ Stall** adds a stall, so more cats can use that room at once.',at:'shop'},
-    ding:{title:'Room full: a ding',text:'{cat} waited too long at a full room. When the countdown over a waiting cat runs out, it gets a ding. {n} dings and it drops back a stage.',more:'More stalls in a room means less waiting. A cat that keeps dropping ends up a kitten again.',at:null},
-    kitten:{title:'Back to a kitten',text:'{cat} dropped all the way back and is a kitten again. The owner left, and the kitten grows up into an orphan.',at:null},
+    paid:{title:'Paid!',text:'Your first client paid you in **coins**, and the academy earned a star point.',more:'Every 5 client cats you graduate earn the academy a star. Coins buy things in the shop.',at:'stars'},
+    shop:{title:'The shop',text:'You have enough coins for **treats**. Open the shop to stock up.',more:'Treats in a row give less each time, so spread them out.',at:'shop'},
+    whisper:{title:'The Cat whisperer',text:'The shop has the **Cat whisperer** now: for a while it shows each cat\'s real odds.',more:'Inside a room, **+ Stall** adds a stall, so more cats can use that room at once.',at:'shop'},
+    ding:{title:'Room full!',text:'{cat} is waiting at a full room. When the countdown over them runs out, they get a ding. {n} dings and they drop back a stage.',more:'More stalls in a room means less waiting. A cat that keeps dropping ends up a kitten again.',at:null},
+    kitten:{title:'{cat} is on the edge',text:'{cat} is on their last ding. One more and they turn back into a kitten, and the owner will be furious.',more:'A kitten grows up into an orphan with no owner. Free a stall in that room, or add one, before the countdown ends.',at:null},
     rush:{title:'Treat rush!',text:'One treat and the other cats come running. Tap **Shoo!** on the ones you don\'t want to feed.',more:'A cat left waiting in the circle without a treat sulks for a while.',at:null},
     giant:{title:'{cat} is back',text:'Remember {cat}? Released cats can come back as giants, and a giant wrecks the stalls of the room it reaches.',at:null},
     done:{title:'That\'s the academy',text:'You\'ve seen it all. Clients will keep coming, and you\'ll find more as you go. Good luck!',at:null}},

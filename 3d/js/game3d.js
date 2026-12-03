@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030523';
-import * as Kit from './kitten3d.js?v=202612030523';
-import * as Room from './room3d.js?v=202612030523';
+import * as Yard from './yard3d.js?v=202612030553';
+import * as Kit from './kitten3d.js?v=202612030553';
+import * as Room from './room3d.js?v=202612030553';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1852,6 +1852,7 @@ addBtn.addEventListener('click', (e) => {
   if (typeof playSound === 'function') playSound('flush');
   if (typeof render === 'function') { lastKey = ''; render(); }
   if (typeof live === 'function') live();
+  if (typeof roomStallUp === 'function') roomStallUp(view.stage); // the new-stall celebration (Phill 2026-12-03: only when you buy a stall)
   Room.setRoom(view.stage, roomStalls(view.stage), performance.now() / 1000, typeof roomDirty === 'function' && roomDirty(view.stage));
 });
 roomBar.appendChild(addBtn);

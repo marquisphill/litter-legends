@@ -773,6 +773,7 @@ export function syncRoomCats(list, dt, t) {
       yawGoal = c.phase === 'hopup' ? (c.p < 0.5 ? Math.PI : 0) : 0;
       sit = u;
     } else { pos.copy(seatP); yawGoal = 0; sit = 1; use = 0.35; }
+    a.walking = c.phase === 'in' || c.phase === 'out'; a.going = c.phase === 'in' ? 2 : a.walking ? 1 : 3; a.bz = pos.z;
     if (!a.seen || !a.rig.root.visible) { a.yaw = yawGoal; a.seen = true; }
     a.yaw += angleTo(a.yaw, yawGoal) * (1 - Math.exp(-10 * dt));
     a.rig.root.rotation.y = a.yaw;
@@ -782,6 +783,30 @@ export function syncRoomCats(list, dt, t) {
     poseCat(a, dt, t, { tailPeriod: c.tail || 1.8, speed: 1 }); // Phill (2026-12-03): the readiness tail inside the room too (fast = ready)
   }
   for (const [id, a] of roomCats) if (!seen.has(id)) { a.rig.root.visible = false; a.seen = false; }
+  roomSolid(dt, seen);
+}
+// Solid cats (Phill 2026-12-03: "they should be solid not like ghosts"): a cat walking along the front of the stalls never passes
+// through another cat. It steps out toward the front of the room (away from the stalls) to go round, starting a little before
+// they meet (ROOM_SOLID.ahead), and steps back into line once past. Cats on a stall or hopping onto it don't move; walking in goes
+// before walking out, and between two the same, the first one keeps its line. Numbers are Claude's picks.
+const ROOM_SOLID = { r: 0.42, ahead: 0.6, ease: 12 };
+function roomSolid(dt, seen) {
+  const list = [...seen].map((id) => roomCats.get(id)).filter(Boolean).sort((p, q) => q.going - p.going || (p.id < q.id ? -1 : 1));
+  const D = 2 * ROOM_SOLID.r, done = [];
+  for (const a of list) {
+    const pos = a.rig.root.position;
+    if (!a.walking) { a.lz = 0; done.push(a); continue; }
+    let want = 0, must = 0;
+    for (const b of done) { // the ones already placed this frame
+      const bp = b.rig.root.position, dx = Math.abs(pos.x - bp.x);
+      if (dx >= D + ROOM_SOLID.ahead || Math.abs(a.bz - bp.z) >= D) continue;
+      want = Math.max(want, bp.z + D + 0.04 - a.bz);
+      if (dx < D) must = Math.max(must, bp.z + Math.sqrt(D * D - dx * dx) - a.bz);
+    }
+    a.lz = Math.max(must, damp(a.lz || 0, want, ROOM_SOLID.ease, dt));
+    pos.z = a.bz + a.lz;
+    done.push(a);
+  }
 }
 // a point over a cat's head, for its name tag (null when it isn't drawn)
 export function roomCatTop(id, out) {

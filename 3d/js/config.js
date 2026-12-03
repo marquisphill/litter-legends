@@ -5,6 +5,9 @@
 /* sweeping (Phill, 2026-12-03: hidden for now, may come back): false = no litter piles on the floor, no Sweep alert, card or shop item,
    attendants only clean rooms. Stall/room cleaning still works. Set true to bring sweeping back; its code is all still here */
 const SWEEP_ON=false;
+/* game over (Phill, 2026-12-03: removed for now, may come back): false = the game never ends. With nobody in line and nobody inside,
+   clients still walk off and cost stars, but no Game over card and the clock keeps going (kitten drop-offs keep coming). Set true to bring it back */
+const GAMEOVER_ON=false;
 const CFG={
   secPerHour:1,          // real seconds per game hour (24 = one game day every 24 seconds)
   startCoins:1000, // testing (Phill 2026-12-01: "1000 coins to start with as I test"; was 50: ask before putting it back)

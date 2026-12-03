@@ -204,15 +204,13 @@ function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,b
   checkLevel();
   c.graduating=true; // the renderer plays the ceremony, then calls releaseGraduate()
   flash={i,type:'yay',until:Date.now()+700};FX.push({slot:i,text:'+'+pay+' coins'});save();}
-/* returns 'levelup' when this release finishes the tutorial (both starter cats graduated): a free extra stall */
 function releaseGraduate(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl)return null;
   if(sl.cat.staying)return askStay(sl.cat);
   if(sl.cat.orphan){Object.assign(sl.cat,{graduating:false,glowing:false,orphanAsk:true}); // waits for Keep / Release
     if(t3on()){S.t3.elig=(S.t3.elig||0)+1;if(S.t3.elig===1)sl.cat.keepOnly=true;} // 3D tutorial (Phill): the first orphan can only be kept; Release unlocks with the next one
     save();return null;}
   sl.cat=null;
-  if((S.tutGrads||0)>=STARTERS.length&&!S.tutorialReward){S.tutorialReward=true;S.rooms[0]++;fitRooms(); // 3D: the free stall goes in Room 1, where every cat starts
-    log('⬆ Corner and Panela both graduated. You earned a free extra stall in Room 1.');save();return 'levelup';}
+  // 3D: no free stall when Corner and Panela both graduate (Phill 2026-12-03)
   save();return null;}
 /* expel a cat / cancel its owner's contract: both simply leave (no pay, no penalty) */
 function expel(id){const sl=S.slots.find(s=>s.cat&&s.cat.id===id);if(!sl||sl.cat.graduating)return false;const c=sl.cat;sl.cat=null;

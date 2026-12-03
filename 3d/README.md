@@ -93,7 +93,7 @@ Five phases, saved as `S.t3` (`ph` 1–5, 6 = done; `seen` tips, `show` HUD piec
 
 ## Stars and the new-stall card (Phill 2026-12-03)
 - Only client cats earn star points; practice cats and orphans earn none. `CFG.starAt` is [5,10,15,20,25]: the first star at 5 client graduations (Phill), the later steps Claude's pick.
-- The new-stall celebration shows only when you buy a stall in a room (`roomStallUp(stage)` in render.js, called from the room's + Stall in game3d.js; its row shows that room's stalls). The free stall when both practice cats graduate comes quietly.
+- The new-stall celebration shows only when you buy a stall in a room (`roomStallUp(stage)` in render.js, called from the room's + Stall in game3d.js; its row shows that room's stalls). There is no free stall when both practice cats graduate (Phill 2026-12-03).
 
 ## Ding countdown (Phill 2026-12-03)
 - A cat that finds its room full lines up and a countdown shows over it (`⏳ 10`, `.dingcount` pinned over the 3D cat). If no stall frees up for it before the count runs out it gets a ding, and the count starts again; getting a stall clears it. 3 dings still drops a stage (a stage-1 client cat becomes a kitten). `DING.countSec` (10, Phill: "about 10 seconds") in config.js; `dingStart`/`dingTick`/`denyRoom` in render.js. The count holds while a tip is up or the tab is hidden. No countdown before the first client cat is in. Check: `node tests/sim_ding3d.js`.

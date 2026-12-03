@@ -901,8 +901,8 @@ function celebrate(c,held){if(!held)coinHold++;stopEscape(walkers.get(c.id));{co
     setTimeout(()=>{flySprite(ceremonyTarget(c),$('gradbtn'),T.fly,()=>{
       shownGrads=S.grads.length;coinHold=Math.max(0,coinHold-1);bankWhy='🎓';live();if(STARUP.length)setTimeout(starUp,reduce?200:900);const g=$('gradbtn');g.classList.add('glow','pop');if(!reduce){ripple(g);confetti(g,22);}
       setTimeout(()=>{g.classList.remove('glow','pop');celebrating.delete(c.id);document.querySelectorAll('.rays').forEach(r=>r.remove());
-        const res=releaseGraduate(c.id);if(res==='levelup'){lastKey='';render();} // 3D (Phill 2026-12-03): the free stall comes quietly; the new-stall celebration is only for a stall you buy
-        else if(res&&res.stay){const w2=walkers.get(c.id);if(w2){w2.el.classList.remove('celebrate','glow');w2.wait=0;}lastKey='';render();sayOwner(c,res.line,true,'reply');return;}
+        const res=releaseGraduate(c.id); // 3D (Phill 2026-12-03): no free stall when the practice cats graduate
+        if(res&&res.stay){const w2=walkers.get(c.id);if(w2){w2.el.classList.remove('celebrate','glow');w2.wait=0;}lastKey='';render();sayOwner(c,res.line,true,'reply');return;}
         render();},T.settle);});},T.glow);},T.celebrate);}
 function levelUp(){levelUntil=Date.now()+3500;newStall(true);setTimeout(render,3600);}
 /* a new stall opens: the toilet flush, the stall pops with confetti on the floor, then the big center-screen celebration (stallUp) */

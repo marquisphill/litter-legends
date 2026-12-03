@@ -326,7 +326,7 @@ function modalHTML(m){
   <li><b>Dirty rooms:</b> a room gets dirty when several cats use its stalls at the same time, so a room with one stall stays clean. New clients may smell a dirty room and ask a lower price: the more dirty rooms, the likelier. 🧽 One tap on the sponge cleans the room (free).</li>
   <li><b>Shop:</b> 🐟 Treats (always in stock), 🔮 Cat whisperer (see each cat's chance to move up for ${UPS.find(u=>u.id==='whisper').days} days; ⏳ next to the percent counts down the days left, then you can buy it again).</li>
   <li><b>Rooms.</b> Each training stage has its own house on the map (Room 1 to 7). When a cat goes to its stall it walks into its stage's room, and every cat at that stage shares that room's stalls. Tap a house to look inside; add a stall there for ${ROOMS.stallPrice} coins. Each stall in a room is room for one more cat in the academy.</li>
-  <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name), then lines up behind the door and waits its turn: first there, first in. Gremlins sometimes try to cut to the front, and only get away with it some of the time. After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
+  <li><b>Dings.</b> A cat that finds every stall in its room taken lines up behind the door and waits its turn: first there, first in. A countdown shows over it: if no stall frees up for it in ${DING.countSec} seconds it gets a ding 🔔 (the dots by its name), and the countdown starts again. Gremlins sometimes try to cut to the front, and only get away with it some of the time. After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
   <li><b>Giants.</b> A client's cat that misses its deadline comes back as a giant ${GIANT.backDays} day${GIANT.backDays===1?'':'s'} later. If more are waiting, every ${GIANT.everyDays} days one may stomp in (${Math.round(GIANT.chance*100)}% with one waiting, more with more). A giant comes through the front gate and walks slowly to a house: when it touches it, every stall in that house is gone. Tap it ${GIANT.shooTaps} times to shoo it away.</li>
   ${S.t3?`<li><b>Your first orphan.</b> When Corner or Panela reaches stage ${TUT3.kitsAt+1}, someone leaves ${TUT3.firstKits} kittens at the gate. They grow up into orphans; train one through all seven stages and keep it, and your first client comes. Once that client's cat graduates, clients line up and kittens keep coming.</li>`:`<li><b>Your first orphan.</b> The academy opens with Corner and Panela and one kitten someone drops off at the gate. The kitten grows up into an orphan; train it through all seven stages and decide to keep or release it. Only then do clients start lining up and people start leaving more kittens. Until then nobody texts you.</li>`}
   <li><b>Kittens.</b> Every ${KITTEN.everyDays} days someone walks up to the front gate to leave a kitten (they pay nothing). Tap them before they reach the gate to turn them away: ${KITTEN.turnAways} times in any ${KITTEN.perDays} days. Kittens play on the grass and grow up in ${KITTEN.growDays} days into orphans: no owner, no deadline, they train in the rooms like any cat. A cat on stage 1 that loses all its dings turns back into a kitten (a client's owner leaves).</li>
@@ -499,7 +499,7 @@ function syncWalkers(){if(!blockedCells)buildGrid();const ids=new Set();
       w.slot=i;mood(w);newTarget(w,i,c.blocked);$('cats').appendChild(el);walkers.set(c.id,w);}
     if(w.blocked!==c.blocked){w.blocked=c.blocked;w.el.innerHTML=walkerArt(c);if(c.blocked){stopEscape(w);endUse(w);newTarget(w,i,true);}}
     w.slot=i;mood(w);w.el.classList.toggle('sel',selCat===c.id);w.el.classList.toggle('twin',canReunite(c));w.el.classList.toggle('twinglow',twinGlow(c));place(w);});
-  for(const[id,w]of walkers)if(!ids.has(id)){if(w.mode==='leave')continue;if(w.cta){w.cta.remove();w.cta=null;}if(w.dem){w.dem.remove();w.dem=null;}endUse(w);const el=w.el;
+  for(const[id,w]of walkers)if(!ids.has(id)){if(w.mode==='leave')continue;if(w.cta){w.cta.remove();w.cta=null;}if(w.dem){w.dem.remove();w.dem=null;}dingStop(w);endUse(w);const el=w.el;
     /* the owner came for their cat: it walks out the door with them instead of vanishing */
     if((GONE.some(g=>g.id===id)||WALK_OUT.delete(id))&&!reduce&&el.style.visibility!=='hidden'){w.mode='leave';w.wait=0;w.path=exitPath(w);el.classList.remove('sel','twin');el.classList.add('going');continue;}
     walkers.delete(id);if(el.style.visibility==='hidden'){el.remove();continue;}el.classList.add('leave');setTimeout(()=>el.remove(),reduce?0:600);}}
@@ -513,21 +513,29 @@ function boxSpot(w){const g=geo(),i=w.slot,c=catOfW(w),at=c&&litterSpot(c);if(!a
 /* 3D rooms: every stall in the cat's stage room is taken by another cat on its box (S.rooms; Phill, 2026-12-01) */
 function roomFull(w){const c=catOfW(w);if(!c||!S.rooms)return false;const n=S.rooms[c.stage]||0;let used=0;
   for(const o of walkers.values()){if(o===w||!o.onBox)continue;const oc=catOfW(o);if(oc&&oc.stage===c.stage)used++;}return used>=n;}
-/* the room is full: the cat waits at the door a moment and gets a ding (3 dings and it drops a stage) */
-function denyRoom(w){const c=catOfW(w);
-  if(c&&t3ph()<4){endUse(w);w.queued=c.stage;w.qT=performance.now();w.wait=0;return;} // 3D tutorial: no dings before phase 4, the cat just waits its turn
-  w.denied=true;w.el.classList.add('denied');w.wait=DING.waitSec;endUse(w);
+/* the room is full: the cat waits in line with a countdown over it (DING.countSec); if no stall frees up for it before the count runs out
+   it gets a ding (3 dings and it drops a stage), and the count starts again. Before tutorial phase 4 there are no dings: it just waits its turn */
+function dingStart(w){if(t3ph()<4||w.dingLeft!=null)return;w.dingLeft=DING.countSec;
+  const b=document.createElement('span');b.className='dingcount';b.setAttribute('aria-hidden','true');$('cats').appendChild(b);w.dct=b;
+  b.style.left=w.x+'%';b.style.top=w.y+'%';b.style.setProperty('--lift',(w.el.offsetHeight+6)+'px');dingShow(w);}
+function dingShow(w){const b=w.dct;if(!b)return;const n=Math.max(1,Math.ceil(w.dingLeft));if(b.dataset.n!==String(n)){b.dataset.n=n;b.textContent='⏳ '+n;}
+  b.style.zIndex=Math.max(135,Math.round(w.y)+60);}
+function dingStop(w){w.dingLeft=null;if(w.dct){w.dct.remove();w.dct=null;}}
+function dingTick(w,dt){if(w.dingLeft==null){if(roomFull(w))dingStart(w);return;} // a stall it was waiting behind got taken: the count starts now
+  w.dingLeft-=dt;if(w.dingLeft>0){dingShow(w);return;}
+  w.dingLeft=DING.countSec;dingShow(w);denyRoom(w);}
+function denyRoom(w){const c=catOfW(w);if(!c)return;
+  w.denied=true;w.el.classList.add('denied');
   const r=dingCat(c);playSound('roomfull');
   if(r==='ding'&&typeof t3Event==='function')t3Event('ding',c);
-  if(r==='kitten'){floatAt(w.el,`🐣 Room full! ${c.name} is a kitten again`,false);
+  if(r==='kitten'){leaveLine(w);floatAt(w.el,`🐣 Room full! ${c.name} is a kitten again`,false);
     if(!c.tutorial&&!c.orphan)setTimeout(()=>notify(c,pick(TUT3.angry).replaceAll('{name}',c.name),true,'complaint'),900); // the owner is appalled (Phill)
     if(typeof t3Event==='function')t3Event('kitten',c);lastKey='';render();return;}
+  if(r==='back')leaveLine(w);
   floatAt(w.el,r==='back'?`🔔 Room full! Back to ${STAGES[c.stage].toLowerCase()}`:`🔔 Room full! ${plural(dingsLeft(c),'ding')} left`,false);
-  lastKey='';render();
-  if(c&&r!=='back'&&r!=='kitten'){w.queued=c.stage;w.qT=performance.now();w.wait=0;} // 3D (Phill): it lines up behind the door and waits for a stall
-}
+  lastKey='';render();}
 const useTime=w=>rand(STALL_USE.useSec[0],STALL_USE.useSec[1])+(w.r||0)*SIGNS.stallLinger; // 3D: longer on the stall (Phill 2026-12-02)
-function leaveLine(w){w.queued=null;w.qT=0;if(w.denied){w.denied=false;w.el.classList.remove('denied');}}
+function leaveLine(w){w.queued=null;w.qT=0;dingStop(w);if(w.denied){w.denied=false;w.el.classList.remove('denied');}}
 function lineSpot(w){let k=0;for(const o of walkers.values())if(o!==w&&o.queued===w.queued&&o.qT<w.qT)k++;return k;} // 0 = first in line
 /* 3D (Phill 2026-12-03): cats wait their turn. A cat on its way to its stall first walks to its room's door (or the back of the line)
    in the 3D yard; only then does the stall check run (arriveStall), so the line is in the order the cats really got there.
@@ -540,16 +548,16 @@ function arriveStall(w){const c=catOfW(w);w.approach=0;w.el.classList.add('atsta
   const st=c.stage|0,ahead=lineLen(st,w),cut=!!w.cutTry&&ahead>0;w.cutTry=false;
   if(roomFull(w)||ahead>0){ // nobody jumps the queue: a free stall goes to the first in line, newcomers join at the back
     const fq=frontQT(st),full=roomFull(w);
-    if(full)denyRoom(w);else{w.queued=st;w.qT=performance.now();w.wait=0;}
+    w.queued=st;w.qT=performance.now();w.wait=0;if(full)dingStart(w); // a full room: it lines up and the ding countdown starts
     if(cut&&w.queued!=null){const won=Math.random()<QUEUE.cutWin;if(won)w.qT=fq-1; // a Gremlin's try: squeezes in at the front, or is sent to the back
-      setTimeout(()=>{if(w.el.isConnected)floatAt(w.el,won?'😼 Cut in line!':'😾 No cutting! Back of the line',won);},full?700:0);playSound(won?'linecut':'linecaught');
+      floatAt(w.el,won?'😼 Cut in line!':'😾 No cutting! Back of the line',won);playSound(won?'linecut':'linecaught');
       if(!won){w.el.classList.remove('scared');void w.el.offsetWidth;w.el.classList.add('scared');setTimeout(()=>w.el.classList.remove('scared'),900);}}}
   else{hopUp(w);startUse(w);}
   newTarget(w,w.slot);}
 /* a cat waiting in line: first in line takes the next free stall; anything that pulls it away (stage change, treat rush, lid, nap) takes it out of line */
-function lineTick(w){const c=catOfW(w);
+function lineTick(w,dt){const c=catOfW(w);
   if(!c||(c.stage|0)!==w.queued||w.mode||w.blocked||c.graduating||napping(c)||celebrating.has(w.id)){leaveLine(w);return false;}
-  if(lineSpot(w)>0||roomFull(w))return true;
+  if(lineSpot(w)>0||roomFull(w)){dingTick(w,dt||0);return true;}
   leaveLine(w);w.el.classList.add('atstall');w.wait=useTime(w);hopUp(w);startUse(w);newTarget(w,w.slot);return true;}
 function hopUp(w){const p=boxSpot(w);if(!p)return;w.stallNo=freeStallNo(w);w.spot={x:w.x,y:w.y};w.x=p.x;w.y=p.y;w.onBox=true;hopFx(w);place(w);}
 function freeStallNo(w){const c=catOfW(w),used=new Set();if(c)for(const o of walkers.values()){if(o!==w&&o.onBox){const oc=catOfW(o);if(oc&&oc.stage===c.stage)used.add(o.stallNo);}}
@@ -569,7 +577,7 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const A=floor
     {const c=catOfW(w),nap=!!c&&!w.mode&&(napping(c)||!!c.stayAsk||!!c.orphanAsk);if(w.nap!==nap){w.nap=nap;w.el.classList.toggle('napping',nap&&napping(c));}if(nap){if(w.use)endUse(w);w.approach=0;continue;}}
     if(!w.approach&&w.toStall&&!w.blocked&&!w.mode&&w.path&&w.path.length&&at3d(w)===true){w.path=[];w.approach=performance.now();} // the 3D cat got to the line first
     if(w.approach){if(w.mode||w.blocked||!w.toStall||!catOfW(w))w.approach=0;else{if(lineReady(w))arriveStall(w);continue;}}
-    if(w.queued!=null&&lineTick(w))continue;
+    if(w.queued!=null&&lineTick(w,dt))continue;
     if(w.wait>0){w.wait-=dt;if(w.use)useBar(w);continue;}
     if(w.use)useDone(w);
     if(w.onBox)hopDown(w);
@@ -1189,7 +1197,7 @@ document.addEventListener('click',e=>{
   else if(a==='mute'){setMuted(!Audio_.settings.muted);syncMute();return;}
   else if(a==='close'){closeModal();return;}
   else if(a==='reset'){if(resetArm>Date.now()){playSound('reset');fresh();shownGrads=null;celebrating.clear();resetArm=0;syncReset();selCat=null;lineChat=null;unread.clear();coinHold=0;lastCoins=null;view='cat';doorPage=false;rushing=null;lateUntil=0;
-      camLock=null;camOut();endFeast();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();if(w.dem)w.dem.remove();endUse(w);clearTimeout(w.escT);}walkers.clear();GONE.length=0;
+      camLock=null;camOut();endFeast();for(const w of walkers.values()){w.el.remove();if(w.cta)w.cta.remove();if(w.dem)w.dem.remove();dingStop(w);endUse(w);clearTimeout(w.escT);}walkers.clear();GONE.length=0;
       /* and everything else that floats over the academy: loose dogs, the speech bubble, an owner's text, queued celebrations */
       for(const d of [...dogs])dogGone(d);hushOff();tutHide();tutDoor=false;tutPending=null;tutLast=Date.now();STARUP.length=0;document.querySelectorAll('.starup,.floatlabel').forEach(e=>e.remove());save();closeModal();}
     else{resetArm=Date.now()+3000;syncReset();if(openModal==='help')showModal('help');setTimeout(()=>{syncReset();if(openModal==='help')showModal('help');},3100);return;}}

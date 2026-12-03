@@ -75,8 +75,9 @@ const UPS=[
    a room's stalls are shared by every cat at that stage, and you add stalls inside the room view */
 const ROOMS={count:7,startStalls:1,stallPrice:10}; // every room starts with 1 stall (Phill); +1 stall = 10 coins, no cap (Phill)
 /* a cat that reaches its room while every stall there is taken gets a ding (Phill): it has DING.max; losing the last one drops it a stage.
-   Dings come back in full whenever its stage changes (Claude's pick). waitSec: how long it stands at the full room's door (Claude's pick) */
-const DING={max:3,waitSec:1.2};
+   Dings come back in full whenever its stage changes (Claude's pick). countSec: a cat waiting in line at a full room counts down this many seconds
+   (shown over it); a ding lands only if it's still waiting when the count runs out, then the count starts again (Phill 2026-12-03: "about 10 seconds") */
+const DING={max:3,countSec:10};
 /* 3D (Phill 2026-12-02): cats sit on a stall longer, and a cat that finds its room full lines up behind the door until a stall frees up.
    useSec: seconds on the stall before readiness adds SIGNS.stallLinger (Claude's pick: was 1-2). lineGap: yard units between cats in line (Claude's pick) */
 const STALL_USE={useSec:[5,8],lineGap:.6};
@@ -134,7 +135,7 @@ const TUT3={on:true,
     haggle:{title:'Talk to the owner',text:'Open **Chat** to haggle: ask for more coins, a treat donation, or more time.',more:'The right reply at the right moment works and cheers the owner up. The wrong one backfires.',at:'chat'},
     paid:{title:'Paid!',text:'Your first client paid you in **coins**, and the academy earned a star point.',more:'Stars bring better-paying clients. Coins buy things in the shop.',at:'stars'},
     shop:{title:'The shop is open',text:'Buy treats and the **Cat whisperer**: it shows each cat\'s real odds for a while.',more:'Inside a room, **+ Stall** adds a stall, so more cats can use that room at once.',at:'shop'},
-    ding:{title:'Room full: a ding',text:'{cat} found every stall taken. {n} dings and a cat drops back a stage. More stalls means less waiting.',more:'A cat that keeps dropping ends up a kitten again.',at:null},
+    ding:{title:'Room full: a ding',text:'{cat} waited too long at a full room. When the countdown over a waiting cat runs out, it gets a ding. {n} dings and it drops back a stage.',more:'More stalls in a room means less waiting. A cat that keeps dropping ends up a kitten again.',at:null},
     kitten:{title:'Back to a kitten',text:'{cat} dropped all the way back and is a kitten again. The owner left, and the kitten grows up into an orphan.',at:null},
     rush:{title:'Treat rush!',text:'One treat and the other cats come running. Tap **Shoo!** on the ones you don\'t want to feed.',more:'A cat left waiting in the circle without a treat sulks for a while.',at:null},
     giant:{title:'{cat} is back',text:'Remember {cat}? Released cats can come back as giants, and a giant wrecks the stalls of the room it reaches.',at:null},

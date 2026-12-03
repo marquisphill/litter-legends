@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030513';
-import * as Kit from './kitten3d.js?v=202612030513';
-import * as Room from './room3d.js?v=202612030513';
+import * as Yard from './yard3d.js?v=202612030523';
+import * as Kit from './kitten3d.js?v=202612030523';
+import * as Room from './room3d.js?v=202612030523';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1923,11 +1923,12 @@ function placeOverlays() {
   if (view.mode === 'room') return; // the yard's buttons are hidden in the room view (CSS: html.g3room)
   for (const [id, a] of agents) {
     const w = a.w; if (!w) continue;
-    if (!a.rig.root.visible) { OFF(w.el); if (w.cta) OFF(w.cta); if (w.dem) OFF(w.dem); if (w.use && w.use.bar) OFF(w.use.bar); continue; }
+    if (!a.rig.root.visible) { OFF(w.el); if (w.cta) OFF(w.cta); if (w.dem) OFF(w.dem); if (w.dct) OFF(w.dct); if (w.use && w.use.bar) OFF(w.use.bar); continue; }
     const feet = a.rig.root.position;
     const h = pin(w.el, feet, a.wSleep > 0.5 ? 0.75 : 1.15, 0.8) || 40;
     if (w.cta) pinAt(w.cta, feet, h);
     if (w.dem) pinAt(w.dem, feet, h + 6);
+    if (w.dct) pinAt(w.dct, feet, h + 6); // the ding countdown over a cat waiting at a full room
     if (w.use && w.use.bar) pinAt(w.use.bar, feet, h + 4);
     if (feast && feast.shoo && feast.id === id) pinAt(feast.shoo, feet, h + 10);
   }

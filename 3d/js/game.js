@@ -12,7 +12,7 @@ const stars=()=>CFG.starAt.filter(t=>S.rep>=t).length;
 /* tutorial stages T1–T5 (S.tut.stage): nothing shows up before its tutorial; 6 = done. Off, skipped or old saves: everything is on */
 const tutDone=()=>!TUTORIAL.on||!S.tut||!!S.tut.off||(S.tut.stage||0)>5;
 /* still learning: the tutorial just ended and its first-time cards for dirty litter and sweeping haven't all shown (CALM) */
-const calm=()=>!tutDone()||(TUTORIAL.on&&!!S.tut&&!S.tut.off&&S.tut.doneDay!=null&&S.day<S.tut.doneDay+CALM.days&&!CALM.cards.every(k=>S.tut.seen&&S.tut.seen[k]));
+const calm=()=>!tutDone()||(TUTORIAL.on&&!!S.tut&&!S.tut.off&&S.tut.doneDay!=null&&S.day<S.tut.doneDay+CALM.days&&!CALM.cards.filter(k=>SWEEP_ON||k!=='mess').every(k=>S.tut.seen&&S.tut.seen[k]));
 /* how many clients the line can hold now: few as the player gets started, growing to CFG.queueSize (Phill: throttle) */
 function lineCap(){const t=S.tut;if(!TUTORIAL.on||!t)return CFG.queueSize;if(!tutDone())return CFG.lineStart;
   const base=t.doneDay!=null?t.doneDay:t.skipDay;if(base==null)return CFG.queueSize; // older saves: full line
@@ -178,7 +178,7 @@ function advance(i){const c=S.slots[i]&&S.slots[i].cat;if(!c||c.blocked||c.gradu
 /* chance a failed Advance slips a client's cat back a stage: higher while the academy is messy (a dirty stall or litter on the floor to sweep) */
 /* the Cat whisperer lasts UPS.whisper.days game days after you buy it */
 const whisperOn=()=>(S.whisperUntil||0)>S.day,whisperLeft=()=>Math.max(0,(S.whisperUntil||0)-S.day);
-const messy=()=>!!(S.event&&S.event.type==='litter'); // 3D: a dirty room doesn't count (Phill's rule: the smell price is dirt's only effect)
+const messy=()=>SWEEP_ON&&!!(S.event&&S.event.type==='litter'); // 3D: a dirty room doesn't count (Phill's rule: the smell price is dirt's only effect)
 const slipChance=()=>Math.min(1,CFG.regressChance*(messy()?CFG.messyRegress:1));
 function graduate(i){const sl=S.slots[i],c=sl.cat,before=stars();let pay,tip=0,bonus=0;
   if(c.orphan){S.grads.unshift({name:c.name,color:c.color,days:S.day-c.start,pay:0});log(`🎓 ${c.name} the orphan graduated! Keep them as an attendant or release them.`);
@@ -435,7 +435,7 @@ function sweep(k){if(!S.event||!S.event.spots)return;S.event.spots.splice(k,1);i
 function disaster(){const lidable=S.slots.map(s=>s.cat).filter(c=>c&&c.stage>=3&&!c.blocked&&!c.graduating);
   if(lidable.length&&Math.random()<CFG.lidChance){const c=pick(lidable);
     c.blocked=true;log(`🚽 Someone left the lid down. ${c.name} is stuck and losing days.`);}
-  else if(!S.event){S.event={type:'litter',spots:Array.from({length:CFG.litterPiles},()=>({x:rand(12,88),y:rand(22,58)}))};
+  else if(!S.event&&SWEEP_ON){S.event={type:'litter',spots:Array.from({length:CFG.litterPiles},()=>({x:rand(12,88),y:rand(22,58)}))};
     log('🧹 Litter got tracked across the floor. No cat improves until you sweep up every pile.');}}
 /* ===== LEVELS (LEVELS in config.js) ===== */
 const LAST_LEVEL=LEVELS.length-1;
@@ -460,6 +460,7 @@ function dingCat(c){if(c.dingStage!==c.stage){c.dingStage=c.stage;c.dings=0;}c.d
   log(`🔔 ${c.name} found the room full three times. Back to: ${STAGES[c.stage].toLowerCase()}.`);save();return 'back';}
 /* the price of a shop item right now; null = sold out / already owned; undefined = not in the shop in this level */
 function upPrice(u){if(u.fromLevel&&lvl()<u.fromLevel)return undefined;
+  if(u.id==='sweep'&&!SWEEP_ON)return undefined; // sweeping hidden (SWEEP_ON in config.js)
   if(u.id==='bath'&&S.slots.length>=stallCap())return null;
   const L=levelInfo(),cheap=(L.prices||{})[u.id];
   if(u.id==='whisper')return whisperOn()?null:cheap!=null?cheap:u.cost[0]; // lasts UPS.whisper.days, then you can buy it again
@@ -504,6 +505,7 @@ if(!S.ups4){const was={flush:[120],litter:[80,200],bath:[150,350,600,900,1300,18
   S.up={bath:S.up.bath||0,whisper:S.up.whisper||0};if(back)S.coins+=back;S.ups4=true;
   log(`🛠 The shop now has three upgrades: Treats, New stall (up to four) and Cat whisperer.${back?` You got ${back} coins back for upgrades that are gone.`:''}`
     +(extra.length?` ${extra.map(c=>c.name).join(' and ')} went home (only four stalls now).`:''));save();}
+if(!SWEEP_ON&&S.event&&S.event.type==='litter')S.event=null; // sweeping hidden (SWEEP_ON): litter left on the floor in a save is gone
 if(!S.tut)S.tut={seen:{},off:true}; // saves from before the tutorial: no tutorial
 else if(S.tut.step!=null)S.tut={seen:{}}; // the first tutorial (one card after another) was in progress: start the new one
 else if(S.tut.done)S.tut={seen:{},practiceDone:true}; // finished or skipped the first tutorial: first-time cards from here on

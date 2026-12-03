@@ -85,6 +85,9 @@ const GIANT={
   fromFar:30,      // it walks in from this far out on the horizon, past the front gate (yard units; Claude's pick)
   shooTaps:10,     // taps to shoo it away (Phill: 50 -> 10, 2026-12-01)
 };
+/* the 3D opening (Phill 2026-12-03): no clients, client texts or drop-offs until the player has raised the first orphan and chosen Keep or Release */
+const OPENING={welcome:'Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Someone is bringing your first kitten. Raise it into an orphan and train it all the way through, and clients will start lining up.',
+  open:'🎉 Word got around about your first orphan! Clients are starting to line up, and people will start leaving kittens at the gate.'};
 const KITTEN={everyDays:2,turnAways:3,perDays:5,growDays:4,pers:'steady',walkSec:14,releaseBackDays:1,
   humanNames:{dave:'Dave',blueshirt:'Martin',cardigan:'Laurent'},
   coats:['Leek','Lavender','Teal','Peach','Cloud','Snow','Cocoa'], // kitten coats: KITTEN_PRESETS in Phill's mock (js/kitten3d.js)

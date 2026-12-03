@@ -14,7 +14,8 @@ const tutDone=()=>!TUTORIAL.on||!S.tut||!!S.tut.off||(S.tut.stage||0)>5;
 /* still learning: the tutorial just ended and its first-time cards for dirty litter and sweeping haven't all shown (CALM) */
 const calm=()=>!tutDone()||(TUTORIAL.on&&!!S.tut&&!S.tut.off&&S.tut.doneDay!=null&&S.day<S.tut.doneDay+CALM.days&&!CALM.cards.every(k=>S.tut.seen&&S.tut.seen[k]));
 /* how many clients the line can hold now: few as the player gets started, growing to CFG.queueSize (Phill: throttle) */
-function lineCap(){const t=S.tut;if(!TUTORIAL.on||!t)return CFG.queueSize;if(!tutDone())return CFG.lineStart;
+function lineCap(){const t=S.tut;if(!TUTORIAL.on||!t)return S.openDay!=null?Math.min(CFG.queueSize,CFG.lineStart+Math.floor((S.day-S.openDay)/CFG.lineGrowDays)):CFG.queueSize; // 3D: after the opening the line grows like the tutorial's throttle
+  if(!tutDone())return CFG.lineStart;
   const base=t.doneDay!=null?t.doneDay:t.skipDay;if(base==null)return CFG.queueSize; // older saves: full line
   return Math.min(CFG.queueSize,CFG.lineStart+Math.floor((S.day-base)/CFG.lineGrowDays));}
 const lineFull=()=>lineCap()>=CFG.queueSize; // ramp done: a client you take is replaced right away again
@@ -123,10 +124,11 @@ function updateCue(c){c.jit=PERS[c.pers].noise?rand(-.25,.25):rand(-.05,.05);}
 const readiness=c=>{const shown=odds(c)+PERS[c.pers].bias*.2+(c.jit||0);return Math.max(0,Math.min(1,(shown-.15)/.75));};
 function fresh(){
   S={day:1,hour:8,coins:CFG.startCoins,rep:0,up:{bath:0,whisper:0},ups4:true,grads:[],event:null,won:false,slots:[],queue:[],alumni:[],
-    log:['Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure. Clients will start lining up soon.']};
+    log:[OPENING.welcome]};
   S.slots=[];STARTERS.forEach(t=>S.slots.push({cat:newCat({...t,char:castFor(t.pers)},true)}));
   S.dropNext=S.day+KITTEN.everyDays;S.giantPool=[];S.giantNext=S.day+GIANT.everyDays;S.giant=null;S.kittens=[];S.attendants=[];S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);S.roomDirty=Array(ROOMS.count).fill(0);fitRooms(); // 3D: one house per stage; the academy holds as many cats as the rooms have stalls
-  S.tut={seen:{},stage:1};if(!tutDone())S.queue=[];else for(let k=0;k<CFG.queueSize;k++)S.queue.push(newOffer()); // T1: nobody waiting outside yet
+  S.tut={seen:{},stage:1};S.queue=[]; // 3D opening (Phill 2026-12-03): nobody outside until the first orphan graduates
+  S.opened=false;S.dropNext=null;S.dropper={id:uid(),look:pick(KITTEN.people),kit:kittenOf({}),t:0,first:true}; // the first kitten is on its way (can't be turned away)
   S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays));
   S.slots.forEach(sl=>{if(sl.cat)updateCue(sl.cat);});return S;}
 
@@ -136,7 +138,7 @@ function hourTick(){const mess=S.event&&S.event.type==='litter';S.slots.forEach(
 /* the tutorial is over (or skipped, or off): everything in the game is on */
 
 /* nobody in the academy: every half day a random client walks away; every pair costs stars; nobody left = game over */
-function walkTick(){if(!tutDone()||S.over)return null;
+function walkTick(){if(!tutDone()||S.over||!S.opened)return null; // 3D opening: no clients yet, so nobody walks off and no game over
   if(S.slots.some(s=>s.cat)){S.idleH=0;S.walked=0;return null;}
   if(!S.queue.length){S.over=true;save();return{over:true};}
   S.idleH=(S.idleH||0)+1;if(S.idleH<WALKOUT.everyHours)return null;S.idleH=0;
@@ -151,7 +153,7 @@ function nextDay(){S.day++;if(S.whisperUntil===S.day)log('🔮 The Cat whisperer
     updateCue(c);
     if(c.due!=null&&S.day>c.due){S.rep=Math.max(0,S.rep-CFG.missedRepLoss);log(`⏰ ${c.name}'s owner picked them up unfinished.${CFG.missedRepLoss?` You lost ${CFG.missedRepLoss} star point${CFG.missedRepLoss>1?'s':''}.`:''}`);sl.cat=null;S.missed=(S.missed||0)+1;FX.push({slot:i,text:'⏰ −1 point',bad:true});GONE.push(c);giantWaits(c);}});
   const skipWait=S.tut&&S.tut.skipDay!=null&&TUTORIAL.on&&(S.day-S.tut.skipDay)%CFG.skipArriveDays!==0; // skipped the tutorial: a client every few days
-  if(skipWait);else if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<lineCap();k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
+  if(skipWait||!S.opened);else if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<lineCap();k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
   if(S.day>=S.nextEvt){if(tutDone())disaster(); // the practice tutorial sets up its own trouble
     S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
   kittenDay(); // 3D: kitten droppers, kittens growing up, released orphans coming back, attendants' focus ending
@@ -518,14 +520,15 @@ if(!S.rooms){S.rooms=Array(ROOMS.count).fill(ROOMS.startStalls);const extra=S.sl
 checkLevel();
 
 /* ===== 3D: KITTENS, ORPHANS, ATTENDANTS (Phill, 2026-12-01; numbers in KITTEN / ATTEND in config.js) ===== */
-const kittenOf=(o)=>({id:uid(),name:o.name||pick(NAMES),char:o.char||castFor('steady'),coat:o.coat||pick(KITTEN.coats),born:S.day,grows:S.day+KITTEN.growDays,from:o.from||'drop'});
+function kittenOf(o){return{id:uid(),name:o.name||pick(NAMES),char:o.char||castFor('steady'),coat:o.coat||pick(KITTEN.coats),born:S.day,grows:S.day+KITTEN.growDays,from:o.from||'drop'};} // a function, so fresh() can use it before this line runs
 /* a kitten dropper walks up to the front gate every KITTEN.everyDays days; you can turn KITTEN.turnAways away in any KITTEN.perDays days */
 const turnsLeft=()=>Math.max(0,KITTEN.turnAways-(S.turned||[]).filter(d=>d>S.day-KITTEN.perDays).length);
-function dropCheck(){if(S.dropper||S.day<(S.dropNext||0))return false;
+function dropCheck(){if(!S.opened||S.dropper||S.day<(S.dropNext||0))return false; // 3D opening: no drop-offs until the first orphan graduates
   S.dropper={id:uid(),look:pick(KITTEN.people),kit:kittenOf({}),t:0};S.dropNext=S.day+KITTEN.everyDays;save();return true;}
 function dropArrive(){const d=S.dropper;if(!d)return null;S.dropper=null;(S.kittens=S.kittens||[]).push(d.kit);
   log(`🐣 Someone left a kitten, ${d.kit.name}, at the front gate.`);save();return d.kit;}
-function dropTurnAway(){if(!S.dropper||!turnsLeft())return false;S.dropper=null;(S.turned=S.turned||[]).push(S.day);
+function dropTurnAway(){if(!S.dropper||S.dropper.first||!turnsLeft())return false;S.dropper=null; // the first kitten can't be turned away
+  (S.turned=S.turned||[]).push(S.day);
   S.turned=S.turned.filter(d=>d>S.day-KITTEN.perDays);log('🙅 You turned a kitten dropper away.');save();return true;}
 /* a cat on stage 1 runs out of dings: it's a kitten again. A client's owner leaves (for now) and its deadline is gone (Phill) */
 function toKitten(c){const i=S.slots.findIndex(s=>s.cat===c);if(i<0)return false;S.slots[i].cat=null;
@@ -539,10 +542,13 @@ function growKittens(){const k=S.kittens||[],grown=k.filter(x=>S.day>=x.grows);i
 /* a graduated orphan: keep as an attendant, or release (they come back as a client with a little human) */
 function keepAttendant(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.orphanAsk)return null;S.slots[i].cat=null;
   const a={id:c.id,name:c.name,char:c.char,coat:c.coat,focus:null,until:0,last:-99};(S.attendants=S.attendants||[]).push(a);
-  log(`🧹 ${c.name} is an attendant now. Open a room and send them there to boost the cats in it.`);save();return a;}
+  log(`🧹 ${c.name} is an attendant now. Open a room and send them there to boost the cats in it.`);openUp();save();return a;}
 function releaseOrphan(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.orphanAsk)return null;S.slots[i].cat=null;
   (S.released=S.released||[]).push({name:c.name,char:c.char,coat:c.coat,at:S.day+KITTEN.releaseBackDays});
-  log(`👋 ${c.name} went out into the world. They'll be back with a human of their own.`);save();return c;}
+  log(`👋 ${c.name} went out into the world. They'll be back with a human of their own.`);openUp();save();return c;}
+/* 3D opening (Phill 2026-12-03): the first orphan's Keep / Release opens the academy: clients start lining up and drop-offs start */
+function openUp(){if(S.opened)return false;S.opened=true;S.openDay=S.day;S.dropNext=S.day+KITTEN.everyDays;
+  for(let k=0;k<lineCap();k++)S.queue.push(newOffer());log(OPENING.open);return true;}
 /* a released orphan comes back as a client, holding a little human (one of Phill's clients) who trains like a cat */
 function releasedOffer(r){const o=newOffer();if(o.dog){delete o.dog;}const who=freeClientArt()||pick(CLIENT_ART);
   Object.assign(o,{released:true,ownerName:r.name,ownerChar:r.char,ownerCoat:r.coat,who,char:undefined,name:KITTEN.humanNames[who]||pick(NAMES),stripe:'human.'+uid(),color:'#f0cfb4'});delete o.char;return o;}
@@ -575,6 +581,7 @@ function giantGone(){if(!S.giant)return;S.giant=null;save();}
 function giantTap(){const g=S.giant;if(!g)return -1;g.taps=(g.taps||0)+1;if(g.taps>=GIANT.shooTaps){log(`💨 You shooed the giant ${g.cat.name} away.`);S.giant=null;save();return 0;}return GIANT.shooTaps-g.taps;}
 if(!S.test1000){S.test1000=true;S.coins=Math.max(S.coins,CFG.startCoins);save();} // testing: a game already going gets topped up to the start coins once
 if(!S.giantPool){S.giantPool=[];S.giantNext=S.day+GIANT.everyDays;save();} // 3D giants
-if(S.dropNext==null){S.dropNext=S.day+KITTEN.everyDays;S.kittens=S.kittens||[];save();}
-if(S.dropNext>S.day+KITTEN.everyDays)S.dropNext=S.day+KITTEN.everyDays; // faster drop-offs (Phill): saves waiting on the old 9 days come sooner
+if(S.opened==null){S.opened=true;save();} // 3D opening: saves from before it already have clients, so they carry on as they were
+if(S.dropNext==null&&S.opened){S.dropNext=S.day+KITTEN.everyDays;S.kittens=S.kittens||[];save();}
+if(S.dropNext!=null&&S.dropNext>S.day+KITTEN.everyDays)S.dropNext=S.day+KITTEN.everyDays; // faster drop-offs (Phill): saves waiting on the old 9 days come sooner
 (S.kittens||[]).forEach(k=>{if(k.grows>k.born+KITTEN.growDays)k.grows=k.born+KITTEN.growDays;}); // and kittens grow in the new time

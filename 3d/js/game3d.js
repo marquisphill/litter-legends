@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030318';
-import * as Kit from './kitten3d.js?v=202612030318';
-import * as Room from './room3d.js?v=202612030318';
+import * as Yard from './yard3d.js?v=202612030333';
+import * as Kit from './kitten3d.js?v=202612030333';
+import * as Room from './room3d.js?v=202612030333';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1127,7 +1127,7 @@ function updateDropper(dt, t) {
   if (P.walk > 0.02) { P.step += dt * 9; const sp = Math.sin(P.step); P.person.rig.legs.forEach((l, i) => { l.rotation.x += (i ? -sp : sp) * 0.55 * P.walk; }); P.person.rig.body.position.y += Math.abs(sp) * 0.04 * P.walk; }
 }
 function placeDropBtn() {
-  if (!dropP || dropP.phase !== 'in' || view.mode !== 'map') { dropBtn.hidden = true; return; }
+  if (!dropP || dropP.phase !== 'in' || view.mode !== 'map' || (S.dropper && S.dropper.first)) { dropBtn.hidden = true; return; } // the first kitten (the opening) can't be turned away
   const a = screenOf(new THREE.Vector3(dropP.x / K, 2.7, dropP.z / K));
   const left = turnsLeft(), k = left + '|' + !!left;
   if (dropBtn.dataset.k !== k) { dropBtn.dataset.k = k; dropBtn.innerHTML = left ? 'Turn away <small>' + left + ' left</small>' : 'Kitten coming <small>no turn-aways left</small>'; dropBtn.disabled = !left; dropBtn.setAttribute('aria-label', left ? 'Turn the kitten dropper away (' + left + ' left)' : 'A kitten is coming (no turn-aways left)'); }

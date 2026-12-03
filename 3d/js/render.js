@@ -132,7 +132,7 @@ const contractNo=c=>String(c.no||(parseInt(String(c.id).replace(/\D/g,'').slice(
 function ownerFace(c){const o={...c,who:c.who};return `<svg viewBox="8 0 48 44" aria-hidden="true">${personArt(o)}</svg>`;}
 function contractStrip(c){
   if(!c)return `<button class="contract" data-act="tab" data-t="door"><span class="av">📜</span><span class="t"><b>Contracts</b><span>${plural(S.queue.length,'client')} waiting outside</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;
-  if(c.tutorial)return `<button class="contract" data-act="tab" data-t="door"><span class="av cat"><svg viewBox="-36 -66 72 72" aria-hidden="true">${catArt(0,0,c)}</svg></span><span class="t"><b>Practice cat</b><span>${esc(c.name)} is your own cat: no deadline</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;
+  if(c.tutorial)return `<button class="contract" data-act="tab" data-t="door"><span class="av cat"><svg viewBox="-36 -66 72 72" aria-hidden="true">${catArt(0,0,c)}</svg></span><span class="t"><b>${c.orphan?'Orphan':'Practice cat'}</b><span>${esc(c.name)} is your own cat: no owner, no deadline</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;
   return `<button class="contract" data-act="tab" data-t="door"><span class="av">${ownerFace(c)}</span><span class="t"><b>Contract #${contractNo(c)}</b><span>${esc(c.name)}'s owner · ${esc(c.name)}</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;}
 /* ===== PHONES: THE ROW UNDER THE ACADEMY (Phill 2026-11-30) — a 🐱 button that opens floating face boxes of the other academy cats
    (the unfolded fold shows every cat's face in a row instead, scrolling sideways), then Follow / Reunite or mood / Expel ===== */
@@ -326,6 +326,7 @@ function modalHTML(m){
   <li><b>Rooms.</b> Each training stage has its own house on the map (Room 1 to 7). When a cat goes to its stall it walks into its stage's room, and every cat at that stage shares that room's stalls. Tap a house to look inside; add a stall there for ${ROOMS.stallPrice} coins. Each stall in a room is room for one more cat in the academy.</li>
   <li><b>Dings.</b> A cat that finds every stall in its room taken gets a ding 🔔 (the dots by its name), then lines up behind the door and waits for a stall. After ${DING.max} dings it drops back a stage. Dings come back whenever it changes stage.</li>
   <li><b>Giants.</b> A client's cat that misses its deadline comes back as a giant ${GIANT.backDays} day${GIANT.backDays===1?'':'s'} later. If more are waiting, every ${GIANT.everyDays} days one may stomp in (${Math.round(GIANT.chance*100)}% with one waiting, more with more). A giant comes through the front gate and walks slowly to a house: when it touches it, every stall in that house is gone. Tap it ${GIANT.shooTaps} times to shoo it away.</li>
+  <li><b>Your first orphan.</b> The academy opens with Corner and Panela and one kitten someone drops off at the gate. The kitten grows up into an orphan; train it through all seven stages and decide to keep or release it. Only then do clients start lining up and people start leaving more kittens. Until then nobody texts you.</li>
   <li><b>Kittens.</b> Every ${KITTEN.everyDays} days someone walks up to the front gate to leave a kitten (they pay nothing). Tap them before they reach the gate to turn them away: ${KITTEN.turnAways} times in any ${KITTEN.perDays} days. Kittens play on the grass and grow up in ${KITTEN.growDays} days into orphans: no owner, no deadline, they train in the rooms like any cat. A cat on stage 1 that loses all its dings turns back into a kitten (a client's owner leaves).</li>
   <li><b>Attendants.</b> A graduated orphan can stay as an attendant or be released. The first one you keep is your Attendant Leader; the square at the bottom left of the academy lists all your attendants. Open a room and send an attendant there: for ${ATTEND.focusDays} days they look after it, and when they pass it they may move a cat there up ${ATTEND.stages} stages. A released orphan comes back as a client with a little human to train. Attendants also ${SWEEP_ON?'sweep up litter on the path and ':''}clean dirty rooms, before anything else.</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
@@ -758,7 +759,7 @@ const phoneNote=(o,line,buzz,kind)=>notify(o,line,buzz,kind);
 function busyMoment(){return celebrating.size>0||(typeof stallShow==='number'&&stallShow>0)||reuniting||!!openModal||!!document.querySelector('.starup,#gameover,.walkoff')||!!feast||dogs.length>0||WALK_OUT.size>0||
   [...walkers.values()].some(w=>w.mode==='escape'||w.mode==='leave')||(typeof tutPause==='function'&&tutPause());}
 const sinceCard=()=>Date.now()-(typeof tutLast==='number'?tutLast:0);
-function showTip(){scheduleTip();
+function showTip(){scheduleTip();if(!S.opened)return; // 3D opening: no client texts while the first orphan is being raised (Phill 2026-12-03)
   if(!tutDone())return; // clients don't text during the tutorial (Phill)
   if(sinceCard()<CALM.quietSec*1000||busyMoment())return; // let the player take in a tutorial card first
   const easy=calm();if(easy&&Math.random()>1/CALM.slow)return; // still learning: fewer messages, and only nice ones
@@ -779,7 +780,7 @@ function showTip(){scheduleTip();
   if(kind==='praise')md=moodShift(o,MOOD.praise);else if(kind==='complaint'){o.upset=true;md=moodShift(o,MOOD.complaint);}
   if(sayOwner(o,line,true,kind)){(o.chat=o.chat||[]).push({from:'owner',text:line,tr,kind,fit});popMood(o,md);save();lastKey='';render();}}
 /* an owner who loved the academy is back in line: they say hello */
-function greetReturners(){if(greetT||busyMoment()||sinceCard()<CALM.quietSec*1000)return;const o=S.queue.find(q=>q.greet&&lineMayTalk(q));if(!o)return; // a returning owner's hello waits its turn like any line client
+function greetReturners(){if(!S.opened||greetT||busyMoment()||sinceCard()<CALM.quietSec*1000)return;const o=S.queue.find(q=>q.greet&&lineMayTalk(q));if(!o)return; // a returning owner's hello waits its turn like any line client
   greetT=setTimeout(()=>{greetT=null;if(!o.greet||!S.queue.includes(o))return;delete o.greet;lineStart(o);
     const[en,tr]=o.french?pick(MOOD.backFr):[pick(MOOD.back),null],f=t=>t&&fill(t,o);
     (o.chat=o.chat||[]).push({from:'owner',text:f(en),tr:f(tr),back:true});save();if(sayOwner(o,f(en),true,'back')){lastKey='';render();}},900);}

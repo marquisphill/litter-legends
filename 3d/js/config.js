@@ -48,6 +48,12 @@ const SIGNS={
   stallLinger:4,               // extra seconds a ready cat sits on its litter box (V2: was 10; Claude's pick 2026-11-30 so cats get back to walking around)
   tenseBelow:.35,eagerAbove:.7 // crouch/flat ears below this; eager hop above this
 };
+/* 3D (Phill 2026-12-03): a ready cat lingers around its NEXT stage: it goes and stands at the next house's door (stage 7: by the
+   arch out, where graduates leave), facing it, tail wagging, and waits there. The same readiness (bent by personality) drives it.
+   min/max: chance a walk that isn't to its own stall goes to the next house, at readiness 0 vs 1. sec: base wait there;
+   linger: extra seconds at readiness 1. holdMax: the wait doesn't start until the cat is actually at the door (up to this many s).
+   wagAmp: a ready tail also swings wider (radians added at readiness 1) so the fast wag reads from the yard camera. All Claude's picks. */
+const NEXT_LINGER={min:.05,max:.6,sec:[1.5,3],linger:6,holdMax:10,wagAmp:.12};
 
 /* weight = how often a new client's cat has this personality (bigger = more common; they don't need to add up to anything).
    fromStars = the academy rating needed before this personality shows up. fee / days = extra pay / shorter deadline.
@@ -648,7 +654,7 @@ const TUTORIAL={on:false, // hidden in 3D for now: Phill will give the steps for
   gapHours:12,  // from T2 on: at least this many game hours between two tutorial cards (and after the first graduation before T2), so the player gets breathing room (Claude's pick)
   waitKeys:['sulk','twins','reunite','missed','whisper','dirty','mess','lid','smell','back','prep','rushday','pros','french'], // first-time cards that wait for that gap too (the rest show the moment it happens: rush, escape, dog, nap, golden, gift)
   cards:{
-    hi:{at:'advance',title:'Welcome to Chat le Tub! 🐾',text:"Meet **Corner** and **Panela**, your very own cats. Watch them: a cat that's ready **hangs by its stall**, **wags fast** and **stands tall**. When one looks ready, hit **Advance** to move it a stage closer to the toilet!"},
+    hi:{at:'advance',title:'Welcome to Chat le Tub! 🐾',text:"Meet **Corner** and **Panela**, your very own cats. Watch them: a cat that's ready **wags fast** and **hangs by the next stage's door**. When one looks ready, hit **Advance** to move it a stage closer to the toilet!"},
     advUp:{at:'pips',title:'Nailed it! 🎉',text:"{cat} moved up a stage! 7 stages and they're on the big-kid toilet. Heads up: every stage is a little harder than the last."},
     advNo:{at:'portrait',title:'Ehh… not yet 😅',text:"{cat} wasn't feeling it. It loses a little **confidence**, and a client's cat might even slip back a stage (practice cats never do). Look before you leap!"},
     pers:{at:'pers',title:"Don't trust every face 🎭",text:"Corner is **Steady**: what you see is what you get. Panela is **Scaredy**: looks like a nervous wreck even when she's got it. Later you'll meet **Divas**, who fake it, and **Gremlins**, who are a total mystery."},

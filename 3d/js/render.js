@@ -130,8 +130,10 @@ ${dirty?`<button class="scrub" data-act="scrub" data-i="${i}" style="left:${(at[
 /* V2: the contract strip over the cat card (the demo's): who the cat belongs to; tap it for Contracts */
 const contractNo=c=>String(c.no||(parseInt(String(c.id).replace(/\D/g,'').slice(-3)||'0',10)%900+100)).padStart(3,'0');
 function ownerFace(c){const o={...c,who:c.who};return `<svg viewBox="8 0 48 44" aria-hidden="true">${personArt(o)}</svg>`;}
+/* 3D (Phill 2026-12-03): the Contracts button only shows while there are clients (in line or with a cat in the academy) */
+const hasClients=()=>clientCats().length>0;
 function contractStrip(c){
-  if(!c)return `<button class="contract" data-act="tab" data-t="door"><span class="av">📜</span><span class="t"><b>Contracts</b><span>${plural(S.queue.length,'client')} waiting outside</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;
+  if(!c)return !hasClients()?'':`<button class="contract" data-act="tab" data-t="door"><span class="av">📜</span><span class="t"><b>Contracts</b><span>${plural(S.queue.length,'client')} waiting outside</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;
   if(c.tutorial)return `<button class="contract" data-act="tab" data-t="door"><span class="av cat"><svg viewBox="-36 -66 72 72" aria-hidden="true">${catArt(0,0,c)}</svg></span><span class="t"><b>${c.orphan?'Orphan':'Practice cat'}</b><span>${esc(c.name)} is your own cat: no owner, no deadline</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;
   return `<button class="contract" data-act="tab" data-t="door"><span class="av">${ownerFace(c)}</span><span class="t"><b>Contract #${contractNo(c)}</b><span>${esc(c.name)}'s owner · ${esc(c.name)}</span></span><span class="medal" aria-hidden="true">🏅</span></button>`;}
 /* ===== PHONES: THE ROW UNDER THE ACADEMY (Phill 2026-11-30) — a 🐱 button that opens floating face boxes of the other academy cats
@@ -142,7 +144,7 @@ function faceHTML(c){const ch=rigOf(c),F=ch&&CAT_FACE[ch];let cx=0,cy=-40,sd=31;
 function catFace(c){return `<button class="catface ${c.id===selCat?'sel':''} ${unread.has(c.id)?'dot':''}" data-act="catface" data-id="${c.id}" aria-label="${esc(c.name)}${unread.has(c.id)?' (new message)':''}">${faceHTML(c)}<i>${esc(c.name)}</i>${napping(c)?'<u aria-hidden="true">💤</u>':''}</button>`;}
 function catRow(sc,cats){const all=cats.map(x=>x[0]);
   const acts=sc&&!sc.graduating?`${camAvail()?`<button class="rowbtn camlock ${camLock===sc.id?'on':''}" data-act="camlock" data-id="${sc.id}" aria-pressed="${camLock===sc.id}">🎯<span class="rl"> ${camLock===sc.id?'Following':'Follow'}</span></button>`:''}${canReunite(sc)?`<button class="rowbtn reunitebtn" data-act="reunite" data-id="${sc.id}" aria-label="Reunite the twins">💞<span class="rl"> Reunite</span></button>`:moodChip(sc).replace('class="mchip','class="rowbtn mchip')}${sc.tutorial?'':`<button class="rowbtn expel ${expelArm===sc.id?'armed':''}" data-act="expel" data-id="${sc.id}" title="Cancel the contract: ${esc(sc.name)} and their owner leave">${expelArm===sc.id?'Tap again':'🚪<span class="rl"> Expel</span>'}</button>`}`:'';
-  const nfBtn=camAvail()?`<button class="rowbtn nofollow ${noFollow?'on':''}" data-act="nofollow" aria-pressed="${noFollow}" title="When on, tapping a cat doesn't move the camera">No follow lock</button>`:'';
+  const nfBtn=''; // No follow lock is a floating pill with the camera buttons now (Phill 2026-12-03; game3d.js nfBtn)
   if(foldQ.matches)return `<div class="catrow fold"><div class="catfaces">${all.slice(0,ROW_MAX).map(catFace).join('')}${all.length>ROW_MAX?seeAllTile(all.length):''}</div>${all.length?'<span class="rowsep"></span>':''}<div class="rowacts">${acts}${nfBtn}</div></div>`;
   const others=all.filter(c=>c.id!==selCat);
   return `<div class="catrow"><button class="catsbtn ${catsOpen?'on':''}" data-act="catsopen" aria-expanded="${catsOpen}" aria-label="Cats in the academy" ${all.length?'':'disabled'}>🐱${all.length?`<b>${all.length}</b>`:''}</button><div class="rowacts">${acts}${nfBtn}</div>
@@ -183,7 +185,7 @@ function stackCard(c){const w=walkers.get(c.id),run=w&&w.mode==='escape',st=c.gr
     <span class="smeta"><span data-days="${c.id}">${c.tutorial?'⏳ ∞':''}</span>${badges?`<i>${badges}</i>`:''}</span>
     ${st?`<span class="sflag" aria-hidden="true">${{grad:'🎓',run:'🏃',want:'🐟',lid:'🚽'}[st]}</span>`:''}${unread.has(c.id)?'<span class="udot" aria-hidden="true"></span>':''}</button>`;}
 function stackCards(){const cats=S.slots.map(s=>s.cat).filter(Boolean),free=S.slots.filter(s=>!s.cat).length;
-  return cats.map(stackCard).join('')+(free?`<button class="stackcard free" data-act="tab" data-t="door" aria-label="${free} free stall${free>1?'s':''}: take a cat at the door"><b>＋</b><small>${free>1?free+' free':'Free'}</small></button>`:'');}
+  return cats.map(stackCard).join('')+(free&&hasClients()?`<button class="stackcard free" data-act="tab" data-t="door" aria-label="${free} free stall${free>1?'s':''}: take a cat at the door"><b>＋</b><small>${free>1?free+' free':'Free'}</small></button>`:'');}
 /* a number that just changed swells up with its +/− so the player sees what happened */
 function numSpan(o,field,title,txt){const b=bump&&bump.id===o.id&&bump.field===field;
   return `<span title="${title}" class="num ${b?'bump '+(bump.delta>0?'gain':'loss'):''}">${txt}${b?`<em class="delta">${bump.delta>0?'+':''}${bump.delta}${field==='days'?'d':''}</em>`:''}</span>`;}
@@ -364,7 +366,8 @@ function starBar(st){const el=$('stars');if(!el)return;
   const t=`Academy rating: ${st} of 5 stars. `+(st>=5?'Top rating.':`${need} more graduate${need>1?'s':''} to star ${st+1}.`);el.title=t;el.setAttribute('aria-label',t);}
 /* V2: the readiness pill from the demos. It comes with the Cat whisperer only (Phill, 2026-11-29) and follows the personality-bent readiness the player sees, not the real odds */
 function readyPill(c){const r=readiness(c);const[cls,t]=r>SIGNS.eagerAbove?['hi','✨ Ready for Next Step!']:r>=SIGNS.tenseBelow?['mid','🤔 Getting there…']:['low','😿 Nervous'];return `<span class="rpill ${cls}">${t}</span>`;}
-function live(){{const sc=selCatObj(),nc=!!(sc&&sc.orphan);document.querySelectorAll('.side>.tabs').forEach(t=>{if(t.classList.contains('nochat')!==nc)t.classList.toggle('nochat',nc);});} // an orphan adult has no owner: no Chat button while one is selected (Phill 2026-12-02)
+function live(){{const sc=selCatObj(),nc=!!(sc&&sc.orphan),nd=!hasClients();document.querySelectorAll('.side>.tabs').forEach(t=>{if(t.classList.contains('nochat')!==nc)t.classList.toggle('nochat',nc);if(t.classList.contains('nodoor')!==nd)t.classList.toggle('nodoor',nd);});
+  if(nd&&$('side').dataset.tab==='door')$('side').dataset.tab='cats';} // an orphan adult has no owner: no Chat button while one is selected (Phill 2026-12-02)
   for(const t of document.querySelectorAll('.backtimer')){const q=S.queue.find(x=>x.id===t.dataset.id);if(q&&q.backSec!=null)t.textContent=`⏳ ${q.backSec}s`;}const st=stars();
   /* coins landing in the bank ring the coin sound; during a ceremony the count waits until the reward lands */
   if(lastCoins===null)lastCoins=S.coins;
@@ -1164,7 +1167,7 @@ document.addEventListener('click',e=>{
     if(id==='treats'){if(ok){playSound('treat');popStat($('treatstat'),'+1 🐟');}else{playSound('notreats');b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');}live();return;}
     if(id==='sweep'){if(ok)sweptAll();return;}
     if(S.slots.length>n){render();newStall(false,n);if(STARUP.length)setTimeout(starUp,reduce?400:1800);return;}}
-  else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;{const w=walkers.get(b.dataset.id);if(w&&w.mode==='escape')catchCat(w);if(w&&w.mode==='demand'){feed(w.id);return;}if(w&&b.classList.contains('pick')&&!noFollow)panTo(w.x,w.y-5,true);}selCat=b.dataset.id;if(camLock)camLock=noFollow?null:selCat;lineChat=null;doorPage=false;$('side').dataset.tab='cats';view='cat';
+  else if(a==='select'){if(e.target.closest('button')&&e.target.closest('button')!==b)return;{const w=walkers.get(b.dataset.id);if(w&&w.mode==='escape')catchCat(w);if(w&&w.mode==='demand'){feed(w.id);return;}if(w&&b.classList.contains('pick')&&!noFollow)panTo(w.x,w.y-5,true);}selCat=b.dataset.id;if(b.classList.contains('walker')&&b.closest('#cats'))camLock=null;else if(camLock)camLock=noFollow?null:selCat;lineChat=null;doorPage=false;$('side').dataset.tab='cats';view='cat';
     render();return;}
   else if(a==='tab'){const t=b.dataset.t,sd=$('side');sd.dataset.tab=demoL()&&t!=='cats'&&sd.dataset.tab===t?'cats':t;
     if(demoL()&&t==='ups'&&!stacked.matches){sd.dataset.tab='cats';const u=$('ups');u.classList.remove('flash');void u.offsetWidth;u.classList.add('flash');}return;}

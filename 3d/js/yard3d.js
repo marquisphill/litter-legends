@@ -8,7 +8,7 @@
 // Reference for Claude Code, not game code: see proto3d/HANDOFF.md.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import { buildCat, poseCat, LOOKS } from './room3d.js?v=202612030004';
+import { buildCat, poseCat, LOOKS } from './room3d.js?v=202612030330';
 // ---------- palette ----------
 const PAL = { // from the 2D game (v2 skin): cream faces, plum lines, lavender bands, gold glow, leaf greens
   grass: '#93cf88', grassDark: '#7dbd78', grassLight: '#ace0a2',

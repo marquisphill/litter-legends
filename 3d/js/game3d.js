@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612030004';
-import * as Kit from './kitten3d.js?v=202612030004';
-import * as Room from './room3d.js?v=202612030004';
+import * as Yard from './yard3d.js?v=202612030330';
+import * as Kit from './kitten3d.js?v=202612030330';
+import * as Room from './room3d.js?v=202612030330';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -679,6 +679,7 @@ function quirks(a) {
   a.pace = rnd(R.pace[0], R.pace[1]); a.gait = rnd(R.gait[0], R.gait[1]); a.rate = rnd(R.idleRate[0], R.idleRate[1]);
   a.tOff = rnd(0, 100); a.tailK = rnd(R.tail[0], R.tail[1]); a.lane = rnd(-R.lane, R.lane);
   a.walkPhase = rnd(0, Math.PI * 2); a.tailClock = rnd(0, Math.PI * 2);
+  a.uid = ++solidUid; // for solid bodies: who steps which way when two meet
   return a;
 }
 // one cat on the floor (or a dog): its model plus its animation state
@@ -861,13 +862,79 @@ function settle(a, x, z, dt) { const g = groundL(x, z); a.gy = a.gy == null ? g 
 function floorPos(x, y) { const q = v2ToPath(x, y), [px, pz] = pathXZ(q.s, q.o); return toLocal(px, pz, Yard.groundY(px, pz)); }
 const WALK = 1.25;
 const DOOR_SEC = 1.9; // seconds to walk from the path through a house door (Claude's pick) // yard units a second a cat walks on the path (Claude's pick; the V2 floor maps onto a much longer path)
-// move an agent's (s, o) toward a target along the path, never across the lawn
+// Solid bodies (Phill 2026-12-03: "they should be solid not like ghosts"): every cat, dog and attendant on the path is a round
+// body (radius in yard units) and never walks through another one. After its step, a walker that overlaps another is pushed back
+// out (at most SOLID.push yard units a second, so it shuffles rather than jumps); one that bumps into somebody in its way steps
+// aside (SOLID.dodge, across the path) to go round them, then drifts back into its own lane. Kittens on the lawn do the same
+// among themselves; the giant is solid too and walkers get out of its way. Numbers are Claude's picks.
+const SOLID = { cat: 0.25, kitten: 0.2, push: 5, dodge: 1.6, dodgeMax: 1.4, dodgeBack: 0.8, stuck: 1.5, doorSide: 0.35, flip: 0.7 };
+let solidUid = 0;
+function pathJ(s, o) { // how a step in s and in o moves a walker on the ground (yard units): along and across the path
+  const e = 1e-3, sc = clamp(s, e, 1 - e), oc = clamp(o, -1 + e, 1 - e);
+  const [x1, z1] = pathXZ(sc + e, o), [x0, z0] = pathXZ(sc - e, o), [x3, z3] = pathXZ(s, oc + e), [x2, z2] = pathXZ(s, oc - e);
+  return { sx: (x1 - x0) / (2 * e), sz: (z1 - z0) / (2 * e), ox: (x3 - x2) / (2 * e), oz: (z3 - z2) / (2 * e) };
+}
+// everybody solid on the path this frame, as { a, x, z, r }; the giant (off the path) too
+function solidBodies(me) {
+  const out = [], add = (b) => { if (b !== me && b.solid && fin(b.s) && fin(b.o)) { const [x, z] = pathXZ(b.s, b.o); out.push({ a: b, x, z, r: b.rad || SOLID.cat }); } };
+  agents.forEach(add); dogAgents.forEach(add); attAgents.forEach(add);
+  if (giantA) out.push({ a: giantA.a, x: giantA.x, z: giantA.z, r: SOLID.cat * GIANT.size });
+  return out;
+}
+// push a walker on the path out of anybody it overlaps; returns the side to step to (+1 / -1 across the path) when someone is
+// in its way as it walks (rem = how far it still has to go along the path, yard units, + or -), else 0. Somebody standing on
+// the very spot it's heading for isn't in its way: it just waits beside them.
+function solidPush(a, rem, dt) {
+  const dir = Math.sign(rem);
+  const ra = a.rad || SOLID.cat, [ax, az] = pathXZ(a.s, a.o), J = pathJ(a.s, a.o);
+  const tl = Math.hypot(J.sx, J.sz) || 1, ol = Math.hypot(J.ox, J.oz) || 1;
+  let px = 0, pz = 0, side = 0;
+  for (const b of solidBodies(a)) {
+    let dx = ax - b.x, dz = az - b.z, d = Math.hypot(dx, dz);
+    const need = ra + b.r;
+    if (d >= need) continue;
+    if (d < 1e-5) { const k = (a.uid || 0) > (b.a.uid || 0) ? 1 : -1; dx = (J.ox / ol + J.sx / tl) * k; dz = (J.oz / ol + J.sz / tl) * k; d = Math.hypot(dx, dz); } // right on top: apart, on a slant
+    const nx = dx / d, nz = dz / d;
+    px += nx * (need - d); pz += nz * (need - d);
+    const ahead = -(nx * J.sx + nz * J.sz) / tl * dir; // 1 = straight ahead of it
+    if (dir && !side && ahead > 0.3 && Math.abs(rem) > ahead * d + 0.75 * need) { // they're in its way: go round on the side it's already on
+      const across = (nx * J.ox + nz * J.oz) / ol;
+      side = Math.abs(across) > 0.15 ? Math.sign(across) : Math.abs(a.o) > 0.5 ? -Math.sign(a.o) : ((a.uid || 0) % 2 ? 1 : -1);
+      if (a.o > 0.85 && side > 0) side = -1; else if (a.o < -0.85 && side < 0) side = 1; // no room past the edge
+    }
+  }
+  if (!px && !pz) return 0;
+  const L = Math.hypot(px, pz), cap = SOLID.push * dt;
+  if (L > cap) { px *= cap / L; pz *= cap / L; }
+  const det = J.sx * J.oz - J.ox * J.sz;
+  if (Math.abs(det) > 1e-6) {
+    let ds = (px * J.oz - J.ox * pz) / det, o2 = a.o + (J.sx * pz - px * J.sz) / det;
+    const lo = a.oMin == null ? -1 : a.oMin; // cats waiting at a door keep to the houses' side, so the rest can get by
+    if (o2 > 1 || o2 < lo) { // squeezed against the path's edge: the rest of the push goes along the path instead
+      const lost = (o2 > 1 ? o2 - 1 : lo - o2) * ol / tl, k = Math.abs(ds) > 1e-7 ? Math.sign(ds) : ((a.uid || 0) % 2 ? 1 : -1);
+      ds += k * lost; o2 = clamp(o2, lo, 1);
+    }
+    a.s = clamp(a.s + ds, 0, 1); a.o = o2;
+  }
+  return side;
+}
+// move an agent's (s, o) toward a target along the path, never across the lawn, never through anybody
 function stepPath(a, ts, to, speed, dt) {
   speed *= a.pace || 1; // its own walking pace
-  const ds = ts - a.s, max = speed * dt / PLEN;
-  a.s += clamp(ds, -max, max);
-  a.o = damp(a.o, to, 2.5, dt);
-  return Math.abs(ds) > max * 0.25;
+  const [x0, z0] = pathXZ(a.s, a.o);
+  const ds = ts - a.s, max = speed * dt / PLEN, wants = Math.abs(ds) > max * 0.25;
+  const press = a.stuckT > 0.3 && Math.abs(ds) * PLEN < 1.2 ? 0.2 : 1; // held up right by its spot: it stops shoving the cats already there
+  a.s += clamp(ds, -max * press, max * press);
+  a.o = damp(a.o, clamp(to + (a.dodge || 0), -0.95, 0.95), 2.5, dt);
+  const side = solidPush(a, wants ? (ts - a.s) * PLEN : 0, dt); solidPush(a, 0, dt); // a second pass settles a squeeze between several
+  if (side) {
+    if (!a.dodgeDir) { a.dodgeDir = side; a.flipT = 0; }
+    else if ((a.dodgeDir > 0 ? a.o > 0.88 : a.o < (a.oMin == null ? -1 : a.oMin) + 0.12) && (a.flipT = (a.flipT || 0) + dt) > SOLID.flip) { a.dodgeDir = -a.dodgeDir; a.flipT = 0; } // no way round on this side: try the other
+    a.dodge = clamp((a.dodge || 0) + a.dodgeDir * SOLID.dodge * dt, -SOLID.dodgeMax, SOLID.dodgeMax); }
+  else { a.dodgeDir = 0; a.dodge = damp(a.dodge || 0, 0, SOLID.dodgeBack, dt); }
+  const [x1, z1] = pathXZ(a.s, a.o), moved = Math.hypot(x1 - x0, z1 - z0) > speed * dt * 0.2;
+  a.stuckT = wants && !moved ? (a.stuckT || 0) + dt : 0; // how long it's been held up
+  return wants && moved;
 }
 
 // each rushing cat gets its own spot round the treated cat (0, 1, 2… alternating sides)
@@ -898,7 +965,7 @@ function updateAgents(dt, t) {
     const key = c ? lookKey(c) : (agents.get(w.id) || {}).key;
     seen.add(w.id);
     let a = agents.get(w.id);
-    if (!a || (c && a.key !== key)) { if (a) dropAgent(a); a = c && c.orphan ? agentFromRig(orphanRig(c.coat), key) : newAgent(c ? lookOf(c) : LOOKS.leek, key); if (c && c.human) humanize(a, c.who); agents.set(w.id, a); }
+    if (!a || (c && a.key !== key)) { if (a) dropAgent(a); a = c && c.orphan ? agentFromRig(orphanRig(c.coat), key) : newAgent(c ? lookOf(c) : LOOKS.leek, key); if (c && c.orphan) a.rad = SOLID.kitten * KITTEN.orphanSize; if (c && c.human) humanize(a, c.who); agents.set(w.id, a); }
     a.w = w;
     const cls = w.el.classList, hidden = !w.el.isConnected || w.el.style.visibility === 'hidden';
     // where the 3D cat goes: V2's spot laid on the path; to its stage's house when V2 sends it to its stall
@@ -913,7 +980,7 @@ function updateAgents(dt, t) {
       a.inH = sv && sv[2] ? 1 : 0; a.outT = 0; a.seen = true; a.yaw = sv && fin(sv[3]) ? sv[3] : Math.PI;
       const [x0, z0] = pathXZ(a.s, a.o); a.prev = toLocal(x0, z0);
     }
-    a.house = house;
+    a.house = house; a.oMin = atDoor ? SOLID.doorSide : null;
     let ts, to, sp = WALK * (w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1);
     if (atDoor && w.queued != null && typeof lineSpot === 'function') { // waiting in line (Phill 2026-12-02): one behind the other along the path from the door
       const k = lineSpot(w); // first in line at the door, the rest back the way they came (toward the house before)
@@ -930,7 +997,7 @@ function updateAgents(dt, t) {
     else { const q = v2ToPath(w.x, w.y); ts = q.s; to = clamp(q.o + (a.lane || 0), -0.85, 0.85); } // its own lane across the path
     let moving = false;
     if (a.inH > 0 && !wantIn) a.inH = Math.max(0, a.inH - dt / DOOR_SEC);           // coming back out of the house
-    else if (wantIn && Math.abs(a.s - ts) * PLEN < 0.12) a.inH = Math.min(1, a.inH + dt / DOOR_SEC); // through the door
+    else if (wantIn && (Math.abs(a.s - ts) * PLEN < 0.12 || (a.stuckT > SOLID.stuck && Math.abs(a.s - ts) * PLEN < 0.7))) a.inH = Math.min(1, a.inH + dt / DOOR_SEC); // through the door
     else moving = stepPath(a, ts, to, sp, dt);
     if (leaving && a.s > 0.995) a.outT = Math.min(1, a.outT + dt / 1.2); else a.outT = Math.max(0, a.outT - dt);
     let [px, pz] = pathXZ(a.s, a.o);
@@ -946,8 +1013,8 @@ function updateAgents(dt, t) {
     const hopLift = 0, squash = 1;
     const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
     a.prev.copy(a.pos);
-    if (Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt));
-    else if (cls.contains('atstall') || w.mode === 'demand') a.yaw += angleTo(a.yaw, 0) * (1 - Math.exp(-5 * dt));
+    if (moving && Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); // a nudge from a neighbour doesn't turn it
+    else if (!moving && cls.contains('atstall') || w.mode === 'demand') a.yaw += angleTo(a.yaw, 0) * (1 - Math.exp(-5 * dt));
     a.inside = a.inH >= 0.98;
     const nap = cls.contains('napping') || (w.nap && c && c.stayAsk);
     a.wWalk = damp(a.wWalk, moving ? 1 : 0, 10, dt);
@@ -964,6 +1031,7 @@ function updateAgents(dt, t) {
     const tail = parseFloat(w.el.style.getPropertyValue('--tail')) || 2.4;
     poseCat(a, dt, t, { speed: w.mode === 'escape' || w.mode === 'feast' || w.fast ? 1.8 : 1, sneak: w.mode === 'escape', squash, tailPeriod: cls.contains('tense') ? 0.5 : tail, eager: cls.contains('eager') ? 1 : 0, cheer: cele ? 1 : 0 });
     const gone = hidden || a.inside || a.outT >= 0.98;
+    a.solid = !gone && a.inH <= 0 && a.outT <= 0; // solid on the path (not while going through a door or out the gate)
     a.rig.root.visible = !gone;
     a.rig.root.scale.setScalar(1 - 0.5 * a.outT);
     a.rig.root.position.set(a.pos.x, a.pos.y + hopLift + extra, a.pos.z);
@@ -989,7 +1057,7 @@ function updateDogs(dt, t) {
   for (const d of dogs) {
     seen.add(d.o.id);
     let a = dogAgents.get(d.o.id);
-    if (!a) { a = newAgent(LOOKS.dog, 'dog'); dogAgents.set(d.o.id, a); }
+    if (!a) { a = newAgent(LOOKS.dog, 'dog'); a.solid = true; dogAgents.set(d.o.id, a); }
     a.d = d;
     const q = v2ToPath(d.x, d.y);
     if (!a.seen) { a.s = 0; a.o = 0; const [x0, z0] = pathXZ(0, 0); a.prev = toLocal(x0, z0); a.seen = true; }
@@ -1026,6 +1094,16 @@ function lawnPoint() {
   }
   return { x: 0, z: 3 };
 }
+// push a lawn kitten out of the other kittens and the giant (solid bodies, Phill 2026-12-03)
+function kitPush(a, dt) {
+  let px = 0, pz = 0;
+  const hit = (x, z, r) => { let dx = a.x - x, dz = a.z - z, d = Math.hypot(dx, dz); const need = SOLID.kitten + r; if (d >= need) return; if (d < 1e-5) { dx = 1; dz = 0; d = 1; } px += dx / d * (need - d); pz += dz / d * (need - d); };
+  for (const b of kitAgents.values()) if (b !== a && fin(b.x) && fin(b.z)) hit(b.x, b.z, SOLID.kitten);
+  if (giantA) hit(giantA.x, giantA.z, SOLID.cat * GIANT.size);
+  const L = Math.hypot(px, pz), cap = SOLID.push * dt;
+  if (L > cap) { px *= cap / L; pz *= cap / L; }
+  a.x += px; a.z += pz;
+}
 // a kitten on the lawn: Phill's kitten (kitten3d.js) in its coat, posed by the mock's poseKitten; walking adds a little trot
 function newKitAgent(k, at) {
   const a = Kit.kittenState(Kit.buildKitten(coatOf(k.coat)));
@@ -1051,7 +1129,12 @@ function updateKittens(dt, t) {
     if (a.wait > 0) a.wait -= dt;
     else { const dx = a.tgt.x - a.x, dz = a.tgt.z - a.z, d = Math.hypot(dx, dz), st = 0.7 * a.pace * dt;
       if (d <= st) { a.x = a.tgt.x; a.z = a.tgt.z; a.tgt = lawnPoint(); a.wait = Math.random() < 0.2 ? rnd(5, 10) : rnd(0.8, 4.5); a.wSitGoal = Math.random() < 0.5 ? 1 : 0; }
-      else { a.x += dx / d * st; a.z += dz / d * st; moving = true; a.wSitGoal = 0; a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); } }
+      else { a.x += dx / d * st; a.z += dz / d * st; moving = true; a.wSitGoal = 0; a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
+    }
+    // solid (Phill 2026-12-03): pushed back out of any kitten (or the giant) it walks into; held up too long, it picks somewhere else
+    const x0 = a.x, z0 = a.z; kitPush(a, dt);
+    if (moving && Math.hypot(a.x - x0, a.z - z0) > 0.35 * a.pace * dt) { moving = false; a.stuckT = (a.stuckT || 0) + dt; if (a.stuckT > SOLID.stuck) { a.tgt = lawnPoint(); a.wait = rnd(0.3, 1); a.stuckT = 0; } }
+    else a.stuckT = 0;
     a.rig.root.position.copy(toLocal(a.x, a.z)); a.rig.root.position.y = settle(a, a.x, a.z, dt); a.rig.root.rotation.y = a.yaw;
     a.shadow.position.set(a.rig.root.position.x, a.rig.root.position.y + 0.01, a.rig.root.position.z);
     const tk = t * a.rate + a.tOff;
@@ -1245,7 +1328,7 @@ function updateAttendants(dt, t) {
   (S.attendants || []).forEach((m) => {
     seen.add(m.id);
     let a = attAgents.get(m.id);
-    if (!a) { a = m.coat ? agentFromRig(orphanRig(m.coat), 'att' + m.coat) : newAgent(lookOf({ char: m.char, pers: 'steady' }), 'att' + m.char); a.s = 0; a.o = 0; a.goal = null; a.wait = 0; a.ring = new THREE.Mesh(G.tor(0.46, 0.05, Math.PI * 2, 28), attRingMat); a.ring.rotation.x = -Math.PI / 2; world.add(a.ring); attAgents.set(m.id, a); }
+    if (!a) { a = m.coat ? agentFromRig(orphanRig(m.coat), 'att' + m.coat) : newAgent(lookOf({ char: m.char, pers: 'steady' }), 'att' + m.char); a.s = 0; a.o = 0; a.goal = null; a.wait = 0; a.ring = new THREE.Mesh(G.tor(0.46, 0.05, Math.PI * 2, 28), attRingMat); a.ring.rotation.x = -Math.PI / 2; world.add(a.ring); a.solid = true; a.rad = SOLID.cat * ATT_SCALE * (m.coat ? KITTEN.orphanSize * SOLID.kitten / SOLID.cat : 1); attAgents.set(m.id, a); }
     const free = m.focus == null || S.day >= m.until;
     if (!a.goal) a.goal = cleanJob(a); // sweeping and cleaning first (Phill: attendants sweep and clean toilets)
     if (!a.goal) { const toRoom = !free && Math.random() < ATTEND.lingerChance; a.goal = toRoom ? { s: HOUSE_S[m.focus + 1], o: 0.8, room: true } : { s: Math.random(), o: rnd(-0.7, 0.7) }; }
@@ -1253,7 +1336,7 @@ function updateAttendants(dt, t) {
     if (a.wait > 0) a.wait -= dt;
     else {
       moving = stepPath(a, a.goal.s, a.goal.o, WALK * 0.9, dt);
-      if (!moving && Math.abs(a.s - a.goal.s) * PLEN < 0.15) {
+      if (!moving && (Math.abs(a.s - a.goal.s) * PLEN < 0.15 || a.stuckT > SOLID.stuck * 2)) { // there, or as close as the crowd lets it get
         if (a.goal.pile) { // sweep the pile it walked to
           const k = S.event && S.event.spots ? S.event.spots.indexOf(a.goal.pile) : -1;
           if (k >= 0) { sweep(k); if (typeof playSound === 'function') playSound('sweep'); const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 0.8, z), 3, 0.35); if (typeof render === 'function') { lastKey = ''; render(); } }
@@ -1267,7 +1350,7 @@ function updateAttendants(dt, t) {
       }
     }
     const [px, pz] = pathXZ(a.s, a.o), pos = toLocal(px, pz); pos.y = settle(a, px, pz, dt);
-    if (a.prev) { const dx = pos.x - a.prev.x, dz = pos.z - a.prev.z; if (Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
+    if (a.prev) { const dx = pos.x - a.prev.x, dz = pos.z - a.prev.z; if (moving && Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
     a.prev = pos.clone();
     a.wWalk = damp(a.wWalk, moving ? 1 : 0, 8, dt); a.wSit = damp(a.wSit, moving ? 0 : 0.6, 4, dt);
     a.rig.root.position.copy(pos); a.rig.root.rotation.y = a.yaw; a.rig.root.scale.setScalar(ATT_SCALE);

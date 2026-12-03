@@ -1545,3 +1545,6 @@ html body .snext .eico img{height:.95em}html body .snext .eico{vertical-align:-.
 .catrow{flex-direction:row-reverse}
 .catrow.fold .rowsep{order:0}
 .actions{direction:rtl}.actions>*{direction:ltr}
+
+/* an orphan adult is selected: no owner, so no Chat button (Phill 2026-12-02) */
+html body .side>.tabs.nochat .chattab{display:none!important}html body .side>.tabs.nochat{grid-template-columns:repeat(3,minmax(0,1fr))!important}

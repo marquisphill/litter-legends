@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612022348';
-import * as Kit from './kitten3d.js?v=202612022348';
-import * as Room from './room3d.js?v=202612022348';
+import * as Yard from './yard3d.js?v=202612030004';
+import * as Kit from './kitten3d.js?v=202612030004';
+import * as Room from './room3d.js?v=202612030004';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -544,7 +544,9 @@ const lookKey = (c) => { if (!c) return 'none'; if (c.dog) return 'dog'; if (c.h
 const CAT_SCALE = 0.78;
 // Phill (2026-12-02): tails must show while cats walk the yard. From the yard's high camera a room-size tail was a hairline
 // hidden behind the cat, so yard cats get a thicker, longer tail held further back (numbers Claude's; the rooms keep theirs).
-const YARD_TAIL = { thick: 1.25, minR: 0.14, len: 1.35, back: 0.15, curl: 0.08, sitLift: 0.07 }; // sitLift curls the longer tail round the paws so it stays above the ground
+const YARD_TAIL = { thick: 1.25, minR: 0.14, len: 1.35, back: 0.15, curl: 0.08, sitLift: 0.07, lean: 1.2, flipAt: 0.25 };
+// lean: a cat seen from the front or back holds its tail out to one side (radians), so it is never hidden behind the head or
+// pointed straight at the camera; side-on it stays straight. flipAt: how far round the cat turns before the tail swaps sides. // sitLift curls the longer tail round the paws so it stays above the ground
 function buildCat(L) {
   const lc = L.line, lw = 0.0022;
   const root = new THREE.Group(), body = grp(root);
@@ -695,6 +697,15 @@ function newAgent(look, key) {
 function dropAgent(a) { world.remove(a.rig.root); world.remove(a.shadow); world.remove(a.sel); world.remove(a.twin); world.remove(a.zzz); }
 
 // pose a cat rig from weights (walk, sit, use the box, tense, sleep) plus hop/spin/shake extras
+// Phill (2026-12-02): yard tails must always show. Turns a yard cat's tail out to the side the camera can see (YARD_TAIL.lean).
+function leanTail(a, dt) {
+  if (camera !== Yard.yardCamera) { a.tailLean = damp(a.tailLean || 0, 0, 4, dt); return; }
+  const p = a.rig.root.position, ph = a.yaw - Math.atan2(camera.position.x / K - p.x, camera.position.z / K - p.z);
+  const s2 = Math.sin(2 * ph);
+  if (Math.abs(s2) > YARD_TAIL.flipAt || !a.leanSide) a.leanSide = s2 < 0 ? -1 : 1;
+  const mag = Math.max(Math.min(1, 3 * Math.abs(s2)), Math.abs(Math.cos(ph)));
+  a.tailLean = damp(a.tailLean || 0, YARD_TAIL.lean * a.leanSide * mag, 4, dt);
+}
 function poseCat(a, dt, t, o) {
   t = t * (a.rate || 1) + (a.tOff || 0); // its own idle clock, so idle cats never sway together
   if (a.clockSet == null) { a.clockSet = 1; a.blinkAt = t + rnd(0.3, 4); a.earAt = t + rnd(1, 6); } // first blink / ear twitch on its own clock
@@ -723,6 +734,7 @@ function poseCat(a, dt, t, o) {
   const amp = 0.22 + 0.15 * w + 0.15 * u - 0.12 * s - 0.15 * sl;
   r.tailBase.rotation.x = -0.75 - YARD_TAIL.back * (1 - s) - 0.75 * s + 0.4 * u + 0.9 * te - 0.35 * (o.eager || 0) + 0.6 * sl;
   r.tailBase.rotation.y = 0.9 * Math.max(s, sl);
+  r.tailBase.rotation.z = a.tailLean || 0;
   r.tail.forEach((seg, i) => { if (!i) return; seg.rotation.x = 0.12 - YARD_TAIL.curl * (1 - s) + YARD_TAIL.sitLift * s - 0.16 * s - 0.05 * u + 0.1 * te; seg.rotation.z = Math.sin(a.tailClock - i * 0.6) * amp * (0.5 + i * 0.15); });
   // ears: twitch now and then; flat back when tense
   if (t > a.earAt) { a.earT = 0; a.earAt = t + rnd(3, 7); a.earSide = Math.random() < 0.5 ? 0 : 1; }
@@ -956,6 +968,7 @@ function updateAgents(dt, t) {
     a.rig.root.scale.setScalar(1 - 0.5 * a.outT);
     a.rig.root.position.set(a.pos.x, a.pos.y + hopLift + extra, a.pos.z);
     a.rig.root.rotation.y = a.yaw;
+    leanTail(a, dt);
     a.shadow.visible = !gone;
     a.shadow.position.set(a.pos.x, a.pos.y + 0.012, a.pos.z);
     a.sel.visible = !gone && cls.contains('sel');
@@ -992,6 +1005,7 @@ function updateDogs(dt, t) {
     a.rig.root.visible = a.shadow.visible = true;
     a.rig.root.position.set(a.pos.x, a.pos.y + Math.abs(Math.sin(a.walkPhase)) * 0.06 * a.wWalk, a.pos.z);
     a.rig.root.rotation.y = a.yaw;
+    leanTail(a, dt);
     a.shadow.position.set(a.pos.x, a.pos.y + 0.012, a.pos.z);
   }
   for (const [id, a] of dogAgents) if (!seen.has(id)) { dropAgent(a); dogAgents.delete(id); }

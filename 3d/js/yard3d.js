@@ -8,7 +8,7 @@
 // Reference for Claude Code, not game code: see proto3d/HANDOFF.md.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import { buildCat, poseCat, LOOKS } from './room3d.js?v=202612022348';
+import { buildCat, poseCat, LOOKS } from './room3d.js?v=202612030004';
 // ---------- palette ----------
 const PAL = { // from the 2D game (v2 skin): cream faces, plum lines, lavender bands, gold glow, leaf greens
   grass: '#93cf88', grassDark: '#7dbd78', grassLight: '#ace0a2',
@@ -991,7 +991,7 @@ export function giantYardView() {
 }
 // Phill's screenshot (2026-12-02, "exactly like this"): just behind and above house 4, dead center, looking over its roof down the middle to the gate and the horizon (numbers matched by Claude)
 const GIANT_VIEW = { eye: [0, 6, -13.6], look: [0, 0, 8], fov: 56, fovTall: 84 };
-const PEN_VIEW = { eyeZ: -4.0, lookZ: 0.9, pitch: 0.78, pitchTall: 0.92, dist: 14.5, distTall: 23, fov: 45 }; // Phill's screenshot (2026-12-02): from above the lawn's round end, looking down over the whole lawn to the gate (numbers Claude's)
+const PEN_VIEW = { eyeZ: -4.0, lookZ: 2.0, pitch: 0.68, pitchTall: 0.82, dist: 14.5, distTall: 23, fov: 45 }; // Phill's screenshot (2026-12-02): from above the lawn's round end, looking down over the whole lawn to the gate; then (2026-12-02) tilted up so the gate and the kitten drop-off people show: aim 0.9 → 2.0, pitch 0.78 → 0.68, tall 0.92 → 0.82 (numbers Claude's)
 export function resetYardView() { cam.fovGoal = YARD_FOV; cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: VIEW.target.clone() }; }
 
 // ---------- size + per-frame update ----------

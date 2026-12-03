@@ -45,7 +45,7 @@ function openChatId(){if(lineChat&&S.queue.some(o=>o.id===lineChat))return lineC
    (a notification alone doesn't count; tapping it opens the chat, which does). Returns true when something new was heard */
 function hearTwin(){let got=false;const sh=sheetChat();for(const id of[openChatId(),sh&&sh.id]){const o=id&&who(id);
   if(o&&!o.twinHeard&&twinOf(o)&&(o.chat||[]).some(m=>m.twin&&m.from==='owner')){o.twinHeard=true;got=true;if(canReunite(o))playSound('twins');}}if(got)save();return got;} // both owners heard: the Reunite button appears with Phill's "Twins spotted" sound
-function markUnread(o){if(openChatId()!==o.id)unread.set(o.id,(unread.get(o.id)||0)+1);}
+function markUnread(o){if(o&&o.orphan)return;if(openChatId()!==o.id)unread.set(o.id,(unread.get(o.id)||0)+1);}
 /* phones: the open chat fills the screen (null when there's none, or on bigger screens where it sits in the panel) */
 function sheetChat(){if(!stacked.matches&&!demoL())return null;const lc=lineChat&&S.queue.find(o=>o.id===lineChat);if(lc)return lc;const c=selCatObj();return view==='chat'&&c&&!c.tutorial?c:null;}
 function closeChat(){const cs=$('chatsheet');if(cs.hidden){lineChat=null;view='cat';return;}cs.classList.add('closing');
@@ -363,7 +363,8 @@ function starBar(st){const el=$('stars');if(!el)return;
   const t=`Academy rating: ${st} of 5 stars. `+(st>=5?'Top rating.':`${need} more graduate${need>1?'s':''} to star ${st+1}.`);el.title=t;el.setAttribute('aria-label',t);}
 /* V2: the readiness pill from the demos. It comes with the Cat whisperer only (Phill, 2026-11-29) and follows the personality-bent readiness the player sees, not the real odds */
 function readyPill(c){const r=readiness(c);const[cls,t]=r>SIGNS.eagerAbove?['hi','✨ Ready for Next Step!']:r>=SIGNS.tenseBelow?['mid','🤔 Getting there…']:['low','😿 Nervous'];return `<span class="rpill ${cls}">${t}</span>`;}
-function live(){for(const t of document.querySelectorAll('.backtimer')){const q=S.queue.find(x=>x.id===t.dataset.id);if(q&&q.backSec!=null)t.textContent=`⏳ ${q.backSec}s`;}const st=stars();
+function live(){{const sc=selCatObj(),nc=!!(sc&&sc.orphan);document.querySelectorAll('.side>.tabs').forEach(t=>{if(t.classList.contains('nochat')!==nc)t.classList.toggle('nochat',nc);});} // an orphan adult has no owner: no Chat button while one is selected (Phill 2026-12-02)
+  for(const t of document.querySelectorAll('.backtimer')){const q=S.queue.find(x=>x.id===t.dataset.id);if(q&&q.backSec!=null)t.textContent=`⏳ ${q.backSec}s`;}const st=stars();
   /* coins landing in the bank ring the coin sound; during a ceremony the count waits until the reward lands */
   if(lastCoins===null)lastCoins=S.coins;
   if(!coinHold){if(S.coins>lastCoins)bankIn(S.coins-lastCoins);lastCoins=S.coins;}else if(S.coins<lastCoins)lastCoins=S.coins;
@@ -731,7 +732,8 @@ function chatShowing(o){if(sheetL())return sheetChat()===o;if(lineChat===o.id)re
   return selCat===o.id&&(view==='chat'||book.matches);}
 /* the phone buzz is only for an upset owner (a complaint); every other text gets the happy-text sound */
 const textSound=kind=>kind==='complaint'?'talk':'happytext';
-function notify(o,line,buzz,kind){const el=$('phone'),inLine=S.queue.includes(o);
+function notify(o,line,buzz,kind){if(o&&o.orphan)return false; // orphan adults never have an owner to text (Phill 2026-12-02)
+  const el=$('phone'),inLine=S.queue.includes(o);
   if(inLine){sayBtn=o.id;markTalker(o.id);if(panView.matches&&Date.now()-lastActive>4000)panTo(45,-6,true);} // swipeable academy: show who's talking
   else markTalker(null);
   if(chatShowing(o)){clearTimeout(noteTimer);el.classList.remove('show');noteTimer=setTimeout(hushOff,TIP_SHOW*1000);if(buzz)playSound(textSound(kind));return true;}
@@ -1138,7 +1140,8 @@ document.addEventListener('click',e=>{
   else if(a==='tab'){const t=b.dataset.t,sd=$('side');sd.dataset.tab=demoL()&&t!=='cats'&&sd.dataset.tab===t?'cats':t;
     if(demoL()&&t==='ups'&&!stacked.matches){sd.dataset.tab='cats';const u=$('ups');u.classList.remove('flash');void u.offsetWidth;u.classList.add('flash');}return;}
   /* V2: the Chat tab opens the chat of whoever texted last and hasn't been read, else the selected cat's owner, else the first client in line */
-  else if(a==='chattab'){const ids=[...unread.keys()],sc=selCatObj(),lineO=id=>S.queue.find(o=>o.id===id),catO=id=>S.slots.map(s=>s.cat).find(c=>c&&c.id===id&&!c.tutorial);
+  else if(a==='chattab'){if((selCatObj()||{}).orphan)return; // orphans have no owner to text (Phill)
+    const ids=[...unread.keys()],sc=selCatObj(),lineO=id=>S.queue.find(o=>o.id===id),catO=id=>S.slots.map(s=>s.cat).find(c=>c&&c.id===id&&!c.tutorial);
     const id=ids.find(x=>lineO(x)||catO(x))||(sc&&!sc.tutorial?sc.id:null)||(S.slots.map(s=>s.cat).find(c=>c&&!c.tutorial&&!c.graduating)||{}).id||(S.queue[0]||{}).id;
     if(!id){$('side').dataset.tab='cats';floatAt(b,'Nobody to chat with yet');return;}
     $('side').dataset.tab='cats';doorPage=false;

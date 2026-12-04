@@ -6,9 +6,9 @@
 // label camera angles, saved in this browser, which he sends to Claude (Copy shots) to put into the game.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import * as Y from './yard3d.js?v=202612040524';
-import * as M from './map3d.js?v=202612040524';
-import * as C from './chars3d.js?v=202612040524';
+import * as Y from './yard3d.js?v=202612040535';
+import * as M from './map3d.js?v=202612040535';
+import * as C from './chars3d.js?v=202612040535';
 
 const K = Y.YARD_CAT; // characters live in a group scaled like the game's (the room's cats shrunk to the yard)
 const scene = Y.yardScene;
@@ -356,7 +356,15 @@ turnBtn.addEventListener('click', () => { // character shots: how the camera tur
 const act = (label, fn, cls = '') => { const b = el('button', 'pill ' + cls, label, { type: 'button' }); b.addEventListener('click', (e) => { e.stopPropagation(); fn(b); }); actRow.append(b); return b; };
 const goBtn = act('▶ Go', () => goShot(ED.slot));
 const saveBtn = act('Save', saveShot, 'gold');
-const lockBtn = act('🔓 Lock', () => { ED.slot.locked = !ED.slot.locked; storeShots(); syncPanel(); toast(ED.slot.locked ? 'Locked in. Unlock to change it.' : 'Unlocked.'); });
+// Lock in (Phill 2026-12-04: "I set the camera angle and lock it in"): one tap saves the camera as it is now for this screen
+// shape and locks the slot; tapping again unlocks it (the saved angle stays)
+const lockBtn = act('🔒 Lock in', () => {
+  const sl = ED.slot;
+  if (sl.locked) { sl.locked = false; storeShots(); syncPanel(); toast('Unlocked. The saved angle stays until you lock in a new one.'); return; }
+  if (sl.blank && !sl.label) { sl.label = 'Shot ' + sl.id.slice(4); labelIn.value = sl.label; }
+  sl[versionOf(sl).key] = currentShot(); sl.locked = true; ED.armSave = -1e9; storeShots(); syncPanel();
+  toast('Locked in the ' + (tall() ? 'Tall' : 'Wide') + ' version of “' + (sl.label || sl.id) + '”.');
+});
 const clearBtn = act('Clear', clearShot);
 const gameBtn = act("Game's now", () => { const g = ED.slot.game && ED.slot.game(); if (g) applyShot(ED.slot, g, false); });
 const onBtn = act('', () => { const i = chars.indexOf(sel); select(chars[(i + 1) % chars.length]); ED.lastPen = null; syncPanel(); });
@@ -469,7 +477,7 @@ function pickSlot(sl, go) {
 }
 function syncSlots() {
   for (const [sl, b] of slotBtns) {
-    b.textContent = (sl.locked ? '🔒 ' : '') + (sl.label || (sl.blank ? 'Blank ' + sl.id.slice(4) : sl.id)) + (sl.wide || sl.tall ? ' ' + (sl.wide ? '▭' : '') + (sl.tall ? '▯' : '') : '');
+    b.textContent = (sl.locked ? '🔒 ' : '') + (sl.label || (sl.blank ? 'Blank ' + sl.id.slice(4) : sl.id)) + (sl.wide || sl.tall ? ' ✓' + (sl.wide ? 'W' : '') + (sl.tall ? 'T' : '') : '');
     b.classList.toggle('on', sl === ED.slot); b.classList.toggle('blank', !!sl.blank && !sl.label);
   }
 }
@@ -483,7 +491,7 @@ function syncPanel() {
   turnBtn.hidden = !ch; turnBtn.textContent = TURNS[sl.turn || 'fixed']; turnBtn.disabled = locked;
   saveBtn.textContent = performance.now() - ED.armSave < 2500 ? 'Tap again to save' : 'Save ' + (v.key === 'tall' ? 'Tall' : 'Wide');
   saveBtn.disabled = locked; saveBtn.classList.toggle('on', performance.now() - ED.armSave < 2500);
-  lockBtn.textContent = locked ? '🔒 Locked' : '🔓 Lock'; lockBtn.classList.toggle('on', locked);
+  lockBtn.textContent = locked ? '🔒 Locked (tap to unlock)' : '🔒 Lock in ' + (v.key === 'tall' ? 'Tall' : 'Wide'); lockBtn.classList.toggle('on', locked);
   clearBtn.textContent = performance.now() - ED.armClear < 2500 ? 'Tap again to clear' : 'Clear';
   clearBtn.disabled = locked || !sl[v.key];
   gameBtn.hidden = !sl.game;

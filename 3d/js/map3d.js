@@ -10,7 +10,7 @@
 // Units are the old yard's (a house is 2.6 wide); game3d.js's characters live in a group scaled by Y.YARD_CAT.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import * as Y from './yard3d.js?v=202612040416';
+import * as Y from './yard3d.js?v=202612040524';
 
 const { PAL, GEO, frame, add, bake } = Y;
 const scene = Y.yardScene;
@@ -753,13 +753,17 @@ export function wayNearest(x, z, s0 = 0, s1 = 1) {
 // ---------- the game (index.html) plays on this map: yard3d.js hands its places, ground, size and views over to it ----------
 // views: the sandbox's whole-map view, Kitten pen and Check for giants (numbers Claude's, as on the sandbox page)
 export const VIEWS = {
-  pen: () => ({ target: new THREE.Vector3(PEN.x, 0, PEN.z + 3.2), yaw: 0, pitch: 0.7, dist: Math.max(19, (PEN.ax + 1.6) / (Math.tan(THREE.MathUtils.degToRad(22.5)) * Y.yardCamera.aspect)), fov: 45 }), // far enough back that the whole pen fits across the screen
-  giants: () => ({ target: new THREE.Vector3(GATE_POS.main.x * 0.5, 2.2, 22), yaw: Math.PI, pitch: 0.12, dist: 30, fov: Y.yardCamera.aspect < 0.8 ? 80 : 56 }),
+  pen: (a = Y.yardCamera.aspect) => ({ target: new THREE.Vector3(PEN.x, 0, PEN.z + 3.2), yaw: 0, pitch: 0.7, dist: Math.max(19, (PEN.ax + 1.6) / (Math.tan(THREE.MathUtils.degToRad(22.5)) * a)), fov: 45 }), // far enough back that the whole pen fits across the screen
+  giants: (a = Y.yardCamera.aspect) => ({ target: new THREE.Vector3(GATE_POS.main.x * 0.5, 2.2, 22), yaw: Math.PI, pitch: 0.12, dist: 30, fov: a < 0.8 ? 80 : 56 }),
+};
+// the game's whole-yard view on this map (the sandbox's shot editor reads it too, so its shots match the game's camera)
+export const GAME_CAM = {
+  view: { target: new THREE.Vector3(0, 0, -0.9), pitch: 0.92, tallDz: 2.4 }, // tallDz: on tall screens aim 2.4 nearer the front, so the client line clears the camera buttons (Claude's pick)
+  fit: { w: 15.4, wTall: 15.8, d: 14.4, dTall: 17, x: 15, z0: -16, z1: 14 }, // half width (wide / tall screens), half depth (dTall: tall screens, the street included; Claude's pick), how far the view may pan
 };
 if (Y.useMap && globalThis.CLT_GAME) Y.useMap({
   doorPoint, groundY, houseOf, OBST, views: VIEWS,
-  view: { target: new THREE.Vector3(0, 0, -0.9), pitch: 0.92, tallDz: 2.4 }, // tallDz: on tall screens aim 2.4 nearer the front, so the client line clears the camera buttons (Claude's pick)
-  fit: { w: 15.4, wTall: 15.8, d: 14.4, dTall: 17, x: 15, z0: -16, z1: 14 }, // half width (wide / tall screens), half depth (dTall: tall screens, the street included; Claude's pick), how far the view may pan
+  view: GAME_CAM.view, fit: GAME_CAM.fit,
   sun: { pos: new THREE.Vector3(-12, 22, 11), target: new THREE.Vector3(0, 0, -0.6), box: { left: -21, right: 21, top: 21, bottom: -21, near: 1, far: 70 } },
 });
 

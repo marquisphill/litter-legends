@@ -2,12 +2,13 @@
 // Chat le Tub 3D: the NEW map's sandbox (map.html, Phill 2026-12-03). Just the map (js/map3d.js), one cat walking the
 // path from house to house, and 5 clients waiting outside the front fence, with every camera button the game has
 // (View, Kitten pen, Check for giants, No follow lock, Follow, the close-up) plus a view for each place on the map.
-// Nothing here is saved and nothing in the game changes: the game (index.html) still draws the old map.
+// The game (index.html) draws this map too. Nothing here changes the game; 🎬 Shots (Phill 2026-12-04) lets Phill set and
+// label camera angles, saved in this browser, which he sends to Claude (Copy shots) to put into the game.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import * as Y from './yard3d.js?v=202612040416';
-import * as M from './map3d.js?v=202612040416';
-import * as C from './chars3d.js?v=202612040416';
+import * as Y from './yard3d.js?v=202612040524';
+import * as M from './map3d.js?v=202612040524';
+import * as C from './chars3d.js?v=202612040524';
 
 const K = Y.YARD_CAT; // characters live in a group scaled like the game's (the room's cats shrunk to the yard)
 const scene = Y.yardScene;
@@ -218,16 +219,18 @@ canvas.addEventListener('pointermove', (e) => {
   const p = ptrs.get(e.pointerId); if (!p || !drag) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) { drag.moved = true; cam.goal = null; if (!cam.close) stopFollow(); }
+  const fk = ED.fine ? 0.2 : 1; // Fine (shot editor): slower drags for precise moves
   if (!drag.moved) return;
   if (ptrs.size >= 2) { // pinch zoom + pan with two fingers
     const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (drag.d0) cam.dist = THREE.MathUtils.clamp(cam.dist * (drag.d0 / d), 2, 120);
+    if (drag.d0) cam.dist = THREE.MathUtils.clamp(cam.dist * (drag.d0 / d) ** fk, 1, 120);
     drag.d0 = d; panBy(dx / 2, dy / 2); return;
   }
-  if (drag.pan) panBy(dx, dy);
-  else { cam.yaw -= dx * 0.006; cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.005, 0.05, 1.45); }
+  if (drag.pan) panBy(dx * fk, dy * fk);
+  else { cam.yaw -= dx * 0.006 * fk; cam.pitch = THREE.MathUtils.clamp(cam.pitch + dy * 0.005 * fk, 0.05, 1.45); }
 });
 function panBy(dx, dy) {
+  if (shotAimsAtChar()) return; // a character shot keeps the character in the middle
   if (cam.follow) stopFollow();
   const k = cam.dist * 0.0016, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
   cam.target.x += (-dx * c - dy * s) * k; cam.target.z += (dx * s - dy * c) * k;
@@ -238,7 +241,7 @@ const up = (e) => {
   if (ptrs.size === 0) drag = null; else if (drag) drag.d0 = null;
 };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.goal = null; cam.dist = THREE.MathUtils.clamp(cam.dist * Math.exp(e.deltaY * 0.0015), 2, 120); }, { passive: false });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.goal = null; cam.dist = THREE.MathUtils.clamp(cam.dist * Math.exp(e.deltaY * 0.0015 * (ED.fine ? 0.2 : 1)), 1, 120); }, { passive: false });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function tap(x, y) {
   ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
@@ -249,13 +252,279 @@ function tap(x, y) {
   if (hh) { let g = hh.object; while (g && !(g.userData && g.userData.kind === 'house')) g = g.parent; if (g) { g.userData.bounce = 0; Y.pop(Y.starTex, g.position.clone().add(v3(0, 3.6, 0)), 3, 0.6); } }
 }
 
+// ---------- 🎬 Shots: Phill sets camera angles for the game (Phill 2026-12-04) ----------
+// While it is open the sandbox frames the picture exactly like the game: the game's lens (30°), its top bar and its button dock
+// (the shaded bands; the panel sits where the game's dock is), so the clear window shows what the game would show.
+// Each slot keeps a Wide version and a Tall version (tall = portrait phones, the way the game tells them apart); Save stores the
+// one for the screen it is on. Saved in this browser (localStorage); Copy shots copies them all to send to Claude.
+const deg = THREE.MathUtils.radToDeg, rad = THREE.MathUtils.degToRad;
+const GF = { top: 0, dock: 0, k: 1, aspect: 1 }; // the game's framing for this screen
+function gameBands(w, h) { // the game's top bar and button dock heights, measured in the game (2026-12-04)
+  return { top: w <= 560 || h <= 480 ? 78 : 72, dock: w <= 560 ? 286 : (h <= 480 ? 183 : 226) };
+}
+function gameFrame(w, h) { // Yard.resizeYard's projection, for the sandbox's camera
+  const b = gameBands(w, h), s = Math.max(0, b.dock - b.top * 0.6);
+  camera.aspect = w / (h + s); camera.setViewOffset(w, h + s, 0, s, w, h);
+  Object.assign(GF, b, { k: Math.max(120, h - b.top - b.dock) / (h + s), aspect: camera.aspect });
+  document.documentElement.style.setProperty('--gtop', b.top + 'px');
+  document.documentElement.style.setProperty('--gdock', b.dock + 'px');
+}
+const tall = () => (ED.open ? GF.aspect : camera.aspect) < 1;
+// the game's own numbers (yard3d's fitDistance / distToFit / homeTarget with the map's GAME_CAM), so the game's shots can be shown here
+function gameFit(pitch, fov = 30) {
+  const F = M.GAME_CAM.fit, a = camera.aspect, t0 = Math.tan(rad(fov / 2));
+  const dW = (a < 1 ? F.wTall : F.w) / (t0 * a);
+  const dH = ((a < 1 && F.dTall || F.d) * Math.sin(pitch) + 2.2 * Math.cos(pitch) + 0.6) / (t0 * GF.k);
+  return Math.max(dW, dH);
+}
+const distToFit = (size, fill, fov = 30) => { const t0 = Math.tan(rad(fov / 2)); return Math.max(size / (2 * fill * t0 * GF.k), size / (2 * fill * t0 * camera.aspect)); };
+function homeTarget() { const t = M.GAME_CAM.view.target.clone(); if (camera.aspect < 1) t.z += M.GAME_CAM.view.tallDz; return t; }
+function penYaw(x, z) { // game3d's penSide: from the cat toward the kitten pen's middle line
+  const cx = THREE.MathUtils.clamp(x, PEN.x - PEN.ax * 0.5, PEN.x + PEN.ax * 0.5), dx = cx - x, dz = PEN.z - z;
+  return Math.hypot(dx, dz) < 0.3 ? null : Math.atan2(dx, dz);
+}
+// the slots: the game's camera shots today, then blank ones for Phill to name
+const SLOTS = [
+  { id: 'whole', label: 'Whole yard', for: 'The view the game starts on, and the ⟲ View button', kind: 'map',
+    game: () => { const p = M.GAME_CAM.view.pitch; return { target: homeTarget(), yaw: 0, pitch: p, dist: gameFit(p), fov: 30 }; } },
+  { id: 'pen', label: 'Kitten pen', for: 'The Kitten pen camera button', kind: 'map', game: () => M.VIEWS.pen(camera.aspect) },
+  { id: 'giants', label: 'Check for giants', for: 'The Check for giants camera button', kind: 'map', game: () => M.VIEWS.giants(camera.aspect) },
+  { id: 'close', label: 'Close-up', for: "Tapping a cat's profile picture", kind: 'char', turn: 'pen',
+    game: () => ({ yaw: 0, pitch: 0.15, dist: distToFit(0.9, 0.28), fov: 30, h: 0.32 }) },
+  { id: 'follow', label: 'Follow', for: '🎯 Follow on a cat', kind: 'char', turn: 'keep',
+    game: () => ({ yaw: cam.yaw, pitch: cam.pitch, dist: 0.35 * gameFit(cam.pitch), fov: 30, h: 0 }) },
+];
+const BLANKS = 6; // blank slots (Claude's pick)
+for (let n = 1; n <= BLANKS; n++) SLOTS.push({ id: 'shot' + n, label: '', for: '', kind: 'map', blank: true });
+const TURNS = { pen: 'Turn: toward the pen', keep: 'Turn: keeps the current turn', fixed: 'Turn: fixed' };
+const STORE = 'chat-le-tub-3d-shots';
+function loadShots() {
+  let data = null; try { data = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { data = null; }
+  const saved = (data && data.shots) || {};
+  for (const sl of SLOTS) { const o = saved[sl.id]; if (!o) continue; for (const k of ['label', 'for', 'kind', 'turn', 'locked', 'wide', 'tall']) if (o[k] !== undefined) sl[k] = o[k]; }
+}
+function shotsJSON() {
+  const shots = {};
+  for (const sl of SLOTS) shots[sl.id] = { label: sl.label, for: sl.for, kind: sl.kind, turn: sl.kind === 'char' ? sl.turn || 'fixed' : undefined, locked: !!sl.locked, wide: sl.wide || null, tall: sl.tall || null };
+  return { v: 1, map: 'new', units: 'yard', note: 'Chat le Tub 3D camera shots from the map sandbox (wide = landscape screens, tall = portrait)', shots };
+}
+function storeShots() { try { localStorage.setItem(STORE, JSON.stringify(shotsJSON())); } catch (e) { toast("This browser couldn't save. Use Copy shots to keep them."); } }
+loadShots();
+
+const ED = { open: false, slot: SLOTS[0], fine: false, hold: false, h: 0.32, lastPen: null, armSave: -1e9, armClear: -1e9 };
+const isChar = () => ED.slot.kind === 'char';
+function shotAimsAtChar() { return ED.open && isChar(); }
+function charFeet(ch) { return ch.kind === 'cat' ? M.groundY(ch.pos.x, ch.pos.z) : 0; }
+function charAim(ch = sel) { return v3(ch.pos.x, charFeet(ch) + ED.h, ch.pos.z); }
+
+// --- the panel ---
+const shotsBtn = el('button', 'pill gold', '🎬 Shots', { type: 'button' });
+shotsBtn.addEventListener('click', (e) => { e.stopPropagation(); openShots(!ED.open); });
+places.insertBefore(shotsBtn, places.children[1]);
+const gband = el('div', 'gband'), gframe = el('div', 'gframe'); gframe.append(el('span', '', 'What the game shows'));
+const panel = el('div', 'shots');
+hud.append(gband, gframe, panel);
+const slotRow = el('div', 'srow slots'), nameRow = el('div', 'srow names'), actRow = el('div', 'srow acts'), fieldGrid = el('div', 'sgrid');
+panel.append(slotRow, nameRow, actRow, fieldGrid);
+const closeEd = el('button', 'pill', '✕', { type: 'button', 'aria-label': 'Close shots' });
+closeEd.addEventListener('click', () => openShots(false));
+slotRow.append(closeEd);
+const slotBtns = new Map();
+for (const sl of SLOTS) {
+  const b = el('button', 'pill slot', '', { type: 'button' });
+  b.addEventListener('click', () => pickSlot(sl, true));
+  slotRow.append(b); slotBtns.set(sl, b);
+}
+const labelIn = el('input', 'tin', null, { type: 'text', placeholder: 'Name this shot', 'aria-label': 'Shot name', maxlength: '40' });
+const forIn = el('input', 'tin for', null, { type: 'text', placeholder: 'What it is for in the game', 'aria-label': 'What the shot is for', maxlength: '120' });
+const kindBtn = el('button', 'pill', '', { type: 'button' });
+const turnBtn = el('button', 'pill', '', { type: 'button' });
+nameRow.append(labelIn, forIn, kindBtn, turnBtn);
+labelIn.addEventListener('input', () => { ED.slot.label = labelIn.value; storeShots(); syncSlots(); });
+forIn.addEventListener('input', () => { ED.slot.for = forIn.value; storeShots(); });
+kindBtn.addEventListener('click', () => { // blank slots: a shot of a place, or one that aims at a character
+  const sl = ED.slot; if (sl.locked || !sl.blank) return;
+  sl.kind = sl.kind === 'map' ? 'char' : 'map'; if (sl.kind === 'char' && !sl.turn) sl.turn = 'fixed';
+  if (sl.kind === 'char') { ED.h = 0.32; ED.lastPen = null; }
+  storeShots(); syncPanel();
+});
+turnBtn.addEventListener('click', () => { // character shots: how the camera turns round the character
+  const sl = ED.slot; if (sl.locked) return;
+  const order = ['pen', 'keep', 'fixed']; sl.turn = order[(order.indexOf(sl.turn || 'fixed') + 1) % 3]; ED.lastPen = null;
+  storeShots(); syncPanel();
+});
+const act = (label, fn, cls = '') => { const b = el('button', 'pill ' + cls, label, { type: 'button' }); b.addEventListener('click', (e) => { e.stopPropagation(); fn(b); }); actRow.append(b); return b; };
+const goBtn = act('▶ Go', () => goShot(ED.slot));
+const saveBtn = act('Save', saveShot, 'gold');
+const lockBtn = act('🔓 Lock', () => { ED.slot.locked = !ED.slot.locked; storeShots(); syncPanel(); toast(ED.slot.locked ? 'Locked in. Unlock to change it.' : 'Unlocked.'); });
+const clearBtn = act('Clear', clearShot);
+const gameBtn = act("Game's now", () => { const g = ED.slot.game && ED.slot.game(); if (g) applyShot(ED.slot, g, false); });
+const onBtn = act('', () => { const i = chars.indexOf(sel); select(chars[(i + 1) % chars.length]); ED.lastPen = null; syncPanel(); });
+const holdBtn = act('Hold cat', () => { ED.hold = !ED.hold; syncPanel(); });
+const fineBtn = act('Fine', () => { ED.fine = !ED.fine; syncPanel(); });
+act('📋 Copy shots', copyShots);
+
+// the number fields: type a value, or tap − / + (hold to repeat); Fine makes the steps 10× smaller
+const FIELDS = [
+  { k: 'yaw', label: 'Turn °', step: 1, get: () => deg(isChar() && (ED.slot.turn === 'pen') && ED.lastPen != null ? angleTo(ED.lastPen, cam.yaw) : cam.yaw), set: (v) => { cam.yaw = (isChar() && ED.slot.turn === 'pen' && ED.lastPen != null ? ED.lastPen : 0) + rad(v); } },
+  { k: 'pitch', label: 'Tilt °', step: 1, min: 3, max: 83, get: () => deg(cam.pitch), set: (v) => { cam.pitch = rad(v); } },
+  { k: 'dist', label: 'Distance', step: 0.5, min: 1, max: 120, get: () => cam.dist, set: (v) => { cam.dist = v; } },
+  { k: 'h', label: 'Height', step: 0.1, min: -2, max: 12, get: () => (isChar() ? ED.h : cam.target.y), set: (v) => { if (isChar()) ED.h = v; else cam.target.y = v; } },
+  { k: 'x', label: 'X', step: 0.25, map: true, get: () => cam.target.x, set: (v) => { cam.target.x = v; } },
+  { k: 'z', label: 'Z', step: 0.25, map: true, get: () => cam.target.z, set: (v) => { cam.target.z = v; } },
+  { k: 'fov', label: 'Lens °', step: 1, min: 10, max: 100, get: () => cam.fov, set: (v) => { cam.fov = v; } },
+];
+const fieldEls = [];
+for (const f of FIELDS) {
+  const box = el('label', 'sfield'), cap = el('span', 'cap', f.label), row = el('span', 'ctl');
+  const minus = el('button', 'step', '−', { type: 'button', 'aria-label': f.label + ' down' });
+  const input = el('input', 'num', null, { type: 'text', inputmode: 'decimal', 'aria-label': f.label });
+  const plus = el('button', 'step', '+', { type: 'button', 'aria-label': f.label + ' up' });
+  row.append(minus, input, plus); box.append(cap, row); fieldGrid.append(box);
+  const nudge = (sign) => { cam.goal = null; setField(f, f.get() + sign * f.step * (ED.fine ? 0.1 : 1)); };
+  for (const [b, sign] of [[minus, -1], [plus, 1]]) {
+    let rep = 0, wait = 0;
+    const stop = () => { clearTimeout(wait); clearInterval(rep); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); nudge(sign); wait = setTimeout(() => { rep = setInterval(() => nudge(sign), 60); }, 380); });
+    b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
+  }
+  const commit = () => { const v = parseFloat(input.value.replace(',', '.')); if (isFinite(v)) { cam.goal = null; setField(f, v); } input.blur(); };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') input.blur(); e.stopPropagation(); });
+  input.addEventListener('change', commit);
+  fieldEls.push({ f, box, input });
+}
+function setField(f, v) {
+  if (f.min != null) v = Math.max(f.min, v);
+  if (f.max != null) v = Math.min(f.max, v);
+  f.set(v);
+  if (f.k !== 'pitch' && f.k !== 'yaw') return;
+  cam.pitch = THREE.MathUtils.clamp(cam.pitch, rad(3), rad(83));
+}
+const fmt = (f, v) => (f.k === 'dist' || f.k === 'h' || f.k === 'x' || f.k === 'z' ? v.toFixed(ED.fine ? 2 : 2) : v.toFixed(1));
+
+// --- the shots themselves ---
+function versionOf(sl) { const t = tall(); return { key: t ? 'tall' : 'wide', other: t ? 'wide' : 'tall' }; }
+function currentShot() { // what Save stores for the open slot (yard units; dist also as a zoom of the game's whole-yard distance)
+  const o = { yaw: +cam.yaw.toFixed(4), pitch: +cam.pitch.toFixed(4), dist: +cam.dist.toFixed(3), fov: +cam.fov.toFixed(2),
+    zoom: +(cam.dist / gameFit(cam.pitch)).toFixed(4), screen: innerWidth + 'x' + innerHeight };
+  if (isChar()) { o.h = +ED.h.toFixed(3); if (ED.slot.turn === 'pen' && ED.lastPen != null) o.yaw = +angleTo(ED.lastPen, cam.yaw).toFixed(4); }
+  else { o.tx = +cam.target.x.toFixed(3); o.ty = +cam.target.y.toFixed(3); o.tz = +cam.target.z.toFixed(3); }
+  return o;
+}
+function applyShot(sl, s, saved) { // ease the camera to a shot (a saved one, or the game's: { target, yaw, pitch, dist, fov[, h] })
+  stopFollow();
+  if (sl.kind === 'char') {
+    ED.h = s.h != null ? s.h : 0.32;
+    const pen = penYaw(sel.pos.x, sel.pos.z); ED.lastPen = pen;
+    const turn = sl.turn || 'fixed', yaw = turn === 'pen' && pen != null ? pen + s.yaw : turn === 'keep' && !saved ? cam.yaw : s.yaw;
+    cam.goal = { yaw: cam.yaw + angleTo(cam.yaw, yaw), pitch: s.pitch, dist: s.dist, fov: s.fov || 30, target: charAim() };
+  } else {
+    const target = s.target ? s.target.clone() : v3(s.tx, s.ty, s.tz);
+    cam.goal = { yaw: cam.yaw + angleTo(cam.yaw, s.yaw), pitch: s.pitch, dist: s.dist, fov: s.fov || 30, target };
+  }
+}
+function goShot(sl) {
+  const v = versionOf(sl);
+  if (sl[v.key]) { applyShot(sl, sl[v.key], true); return; }
+  if (sl[v.other]) { applyShot(sl, sl[v.other], true); toast('No ' + (v.key === 'tall' ? 'Tall' : 'Wide') + ' version saved yet: showing the ' + (v.other === 'tall' ? 'Tall' : 'Wide') + ' one.'); return; }
+  if (sl.game) { applyShot(sl, sl.game(), false); toast("Not saved yet: showing the game's current angle."); return; }
+  toast('Not set yet. Move the camera, then Save.');
+}
+function saveShot() {
+  const sl = ED.slot; if (sl.locked) return;
+  const now = performance.now();
+  if (now - ED.armSave > 2500) { ED.armSave = now; ED.armClear = -1e9; syncPanel(); toast('Tap Save again to keep this angle.'); setTimeout(syncPanel, 2600); return; }
+  ED.armSave = -1e9;
+  if (sl.blank && !sl.label) { sl.label = 'Shot ' + sl.id.slice(4); labelIn.value = sl.label; }
+  sl[versionOf(sl).key] = currentShot(); storeShots(); syncPanel();
+  toast('Saved the ' + (tall() ? 'Tall' : 'Wide') + ' version of “' + (sl.label || sl.id) + '”.');
+}
+function clearShot() {
+  const sl = ED.slot, v = versionOf(sl); if (sl.locked || !sl[v.key]) return;
+  const now = performance.now();
+  if (now - ED.armClear > 2500) { ED.armClear = now; ED.armSave = -1e9; syncPanel(); toast('Tap Clear again to remove the ' + (v.key === 'tall' ? 'Tall' : 'Wide') + ' version.'); setTimeout(syncPanel, 2600); return; }
+  ED.armClear = -1e9; sl[v.key] = null; storeShots(); syncPanel(); toast('Cleared.');
+}
+function shotGame(id) { const sl = SLOTS.find((s) => s.id === id); return sl && sl.game ? sl.game() : null; }
+async function copyShots() {
+  const text = JSON.stringify(shotsJSON(), null, 1);
+  try { await navigator.clipboard.writeText(text); toast('Copied. Paste it in the chat with Claude.'); }
+  catch (e) { showCopyBox(text); }
+}
+function showCopyBox(text) { // when the browser won't copy: show the text to select and copy by hand
+  const back = el('div', 'copyback'), box = el('div', 'copybox'), ta = el('textarea', '', null, { readonly: '' }), ok = el('button', 'pill', 'Done', { type: 'button' });
+  ta.value = text; box.append(el('div', '', 'Select all and copy, then paste it in the chat with Claude.'), ta, ok); back.append(box); document.body.append(back);
+  ok.addEventListener('click', () => back.remove()); setTimeout(() => { ta.focus(); ta.select(); }, 30);
+}
+let toastEl = null, toastT = 0;
+function toast(msg) {
+  if (!toastEl) { toastEl = el('div', 'stoast'); document.body.append(toastEl); }
+  toastEl.textContent = msg; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 2600);
+}
+
+function pickSlot(sl, go) {
+  ED.slot = sl; ED.armSave = ED.armClear = -1e9; ED.lastPen = null;
+  if (sl.kind === 'char' && !sl.turn) sl.turn = 'fixed';
+  syncPanel(); if (go) goShot(sl);
+}
+function syncSlots() {
+  for (const [sl, b] of slotBtns) {
+    b.textContent = (sl.locked ? '🔒 ' : '') + (sl.label || (sl.blank ? 'Blank ' + sl.id.slice(4) : sl.id)) + (sl.wide || sl.tall ? ' ' + (sl.wide ? '▭' : '') + (sl.tall ? '▯' : '') : '');
+    b.classList.toggle('on', sl === ED.slot); b.classList.toggle('blank', !!sl.blank && !sl.label);
+  }
+}
+function syncPanel() {
+  const sl = ED.slot, v = versionOf(sl), locked = !!sl.locked, ch = sl.kind === 'char';
+  syncSlots();
+  if (document.activeElement !== labelIn) labelIn.value = sl.label || '';
+  if (document.activeElement !== forIn) forIn.value = sl.for || '';
+  labelIn.disabled = forIn.disabled = locked;
+  kindBtn.textContent = ch ? 'Aims at a character' : 'A place on the map'; kindBtn.disabled = locked || !sl.blank;
+  turnBtn.hidden = !ch; turnBtn.textContent = TURNS[sl.turn || 'fixed']; turnBtn.disabled = locked;
+  saveBtn.textContent = performance.now() - ED.armSave < 2500 ? 'Tap again to save' : 'Save ' + (v.key === 'tall' ? 'Tall' : 'Wide');
+  saveBtn.disabled = locked; saveBtn.classList.toggle('on', performance.now() - ED.armSave < 2500);
+  lockBtn.textContent = locked ? '🔒 Locked' : '🔓 Lock'; lockBtn.classList.toggle('on', locked);
+  clearBtn.textContent = performance.now() - ED.armClear < 2500 ? 'Tap again to clear' : 'Clear';
+  clearBtn.disabled = locked || !sl[v.key];
+  gameBtn.hidden = !sl.game;
+  onBtn.hidden = !ch; onBtn.textContent = 'On: ' + sel.name;
+  holdBtn.classList.toggle('on', ED.hold); holdBtn.textContent = ED.hold ? 'Cat held' : 'Hold cat';
+  fineBtn.classList.toggle('on', ED.fine);
+  for (const fe of fieldEls) { fe.box.hidden = !!fe.f.map && ch; fe.box.querySelector('.cap').textContent = fe.f.k === 'h' ? (ch ? 'Height (above feet)' : 'Height') : fe.f.k === 'yaw' && ch && sl.turn === 'pen' ? 'Turn ° (from pen side)' : fe.f.label; }
+  panel.dataset.ver = v.key;
+}
+function openShots(on) {
+  ED.open = on; document.body.classList.toggle('shotsopen', on); shotsBtn.classList.toggle('on', on);
+  size = ''; // reframe like the game (or back to the plain sandbox)
+  if (on) { stopFollow(); resize(); pickSlot(ED.slot, true); }
+  else { ED.hold = false; resize(); }
+}
+// each frame while open: character shots ride with the character (and turn with the pen side for a "toward the pen" shot);
+// the number fields show the camera's values
+function shotFrame(dt) {
+  if (isChar()) {
+    const aim = charAim();
+    if (cam.goal) cam.goal.target.copy(aim); else cam.target.lerp(aim, 1 - Math.exp(-12 * dt));
+    if (ED.slot.turn === 'pen') {
+      const p = penYaw(sel.pos.x, sel.pos.z);
+      if (p != null) { if (ED.lastPen != null) { const d = angleTo(ED.lastPen, p) * (1 - Math.exp(-1.4 * dt)); cam.yaw += d; if (cam.goal) cam.goal.yaw += d; ED.lastPen += d; } else ED.lastPen = p; }
+    }
+  }
+  for (const fe of fieldEls) if (document.activeElement !== fe.input && !fe.box.hidden) { const s = fmt(fe.f, fe.f.get()); if (fe.input.value !== s) fe.input.value = s; }
+  const t = tall() ? 'tall' : 'wide';
+  if (panel.dataset.ver !== t) syncPanel(); // the screen turned: Save now stores the other version
+}
+syncPanel();
+
 // ---------- the loop ----------
 let size = '', last = performance.now(), fpsN = 0, fpsT = 0;
 function resize() {
   const w = innerWidth, h = innerHeight, key = w + 'x' + h + 'x' + pixelRatio;
   if (key === size) return;
   const first = !size; size = key;
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  if (ED.open) gameFrame(w, h); else { camera.clearViewOffset(); camera.aspect = w / h; GF.k = 1; }
+  camera.updateProjectionMatrix();
   if (first) { const v = VIEWS.view(); cam.yaw = v.yaw; cam.pitch = v.pitch; cam.dist = v.dist; cam.target.copy(v.target); }
 }
 const tmp = new THREE.Vector3();
@@ -264,7 +533,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t = now / 1000;
   resize();
-  updateCat(dt, t);
+  updateCat(ED.open && ED.hold ? 0 : dt, t);
   updateClients(t);
   Y.animateYard(dt);
   // camera: follow the character it's locked on, ease to a goal
@@ -278,6 +547,7 @@ function frame(now) {
     cam.target.lerp(g.target, 1 - Math.exp(-5 * dt));
     if (Math.abs(cam.yaw - g.yaw) + Math.abs(cam.pitch - g.pitch) + Math.abs(cam.dist - g.dist) * 0.05 + Math.abs(cam.fov - g.fov) * 0.01 < 0.002 && cam.target.distanceTo(g.target) < 0.01) cam.goal = null;
   }
+  if (ED.open) shotFrame(dt);
   place();
   // the picked character's ring
   selRing.visible = !!sel;
@@ -305,8 +575,9 @@ function sim(sec) {
   if (log.worstAt === null) log.worst = 'never off the cobbles';
   return log;
 }
-window.__map = { M, cam, goTo, VIEWS, cat, chars, follow, select, stopFollow, sim };
+window.__map = { M, cam, goTo, VIEWS, cat, chars, follow, select, stopFollow, sim, ED, GF, SLOTS, openShots, shotGame };
 if (/[?&]check=1/.test(location.search)) console.log('MAPCHECK ' + JSON.stringify(M.checks()));
 const q = new URLSearchParams(location.search);
+if (q.get('shots')) setTimeout(() => openShots(true), 60);
 if (q.get('v')) { const fn = VIEWS[q.get('v')]; if (fn) setTimeout(() => { const v = fn(+q.get('n') || 1); Object.assign(cam, { yaw: v.yaw, pitch: v.pitch, dist: v.dist, fov: v.fov || 34 }); cam.target.copy(v.target); cam.goal = null; }, 50); }
 if (q.get('top')) setTimeout(() => { Object.assign(cam, { yaw: 0, pitch: 1.5, dist: +q.get('top'), fov: 34 }); cam.target.set(0, 0, -0.6); cam.goal = null; }, 50);

@@ -5,6 +5,7 @@
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
 import * as Yard from './yard3d.js?v=202612040327';
+import * as Map3D from './map3d.js?v=202612040327';
 import * as Kit from './kitten3d.js?v=202612040327';
 import * as Room from './room3d.js?v=202612040327';
 
@@ -838,22 +839,48 @@ function pileMesh() {
 }
 
 /* ================= the yard's cobbled path: where the game's cats walk (Phill: adult cats stay on the cobbles) ================= */
-const PATH = Yard.LAYOUT.path, ZEND = Yard.LAYOUT.frontZ - 0.45;
-const ARM = ZEND - PATH.cz, ARC = Math.PI * PATH.r, PLEN = 2 * ARM + ARC;
+// The new map (Phill 2026-12-04: "Yes, swap it in", map3d.js): the cobbles branch, so the cats walk one long walkway laid along
+// them (map3d's WAY): from past house 6 round the east side to the front, out the entry's east lane to just inside the main gate,
+// back up its west lane, round the west side and the back loop to the exit. Two stretches are walked both ways (the entry's two
+// lanes, and the bit past house 6): a cat may hop across there (wayStep) to take the short way. It's drawn sliding over smoothly.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-// s: 0..1 along the path, from the house-1 end round the back to the house-7 end; o: -1..1 across it (+ = outer edge, by the houses)
-function pathXZ(s, o) {
-  const u = clamp(s, 0, 1) * PLEN, rr = PATH.r + clamp(o, -1, 1) * (PATH.half - 0.25);
-  if (u <= ARM) return [-rr, ZEND - u];
-  if (u <= ARM + ARC) { const th = Math.PI + (u - ARM) / PATH.r; return [rr * Math.cos(th), PATH.cz + rr * Math.sin(th)]; }
-  return [rr, PATH.cz + (u - ARM - ARC)];
+const PLEN = Map3D.WAY.L;
+// s: 0..1 along the walkway; o: -1..1 across it (+ = the houses' side at each door)
+const pathXZ = Map3D.wayXZ;
+// where each house's door spur meets the walkway
+const HOUSE_S = Map3D.WAY.houseS.slice();
+// the shortest way from s to ts: straight along, or across one of the two shared stretches (a hop costs WAY_HOP yard units, so
+// straight wins a tie). Returns { s: where to head now } or { jump: the other lane's s }.
+const WAY_HOP = 0.3;
+const PORTALS = Map3D.WAY.portals.flatMap((p) => { // both ways round: from [a0, a1] to [b0, b1] (rev: the b side runs backward)
+  const fw = (s) => p.b0 + (p.rev ? (p.a1 - s) : (s - p.a0)) / (p.a1 - p.a0) * (p.b1 - p.b0);
+  const bw = (s) => p.a0 + (p.rev ? (p.b1 - s) : (s - p.b0)) / (p.b1 - p.b0) * (p.a1 - p.a0);
+  return [{ lo: p.a0, hi: p.a1, map: fw, inv: bw, lo2: p.b0, hi2: p.b1 }, { lo: p.b0, hi: p.b1, map: bw, inv: fw, lo2: p.a0, hi2: p.a1 }];
+});
+function wayStep(s, ts) {
+  let best = Math.abs(ts - s) * PLEN, go = { s: ts };
+  for (const P of PORTALS) {
+    const tIn = clamp(P.inv(clamp(ts, P.lo2, P.hi2)), P.lo, P.hi); // the hop-on point that lands right by the target
+    const on = s >= P.lo && s <= P.hi; // already on the shared stretch: it steps straight across (never back along it first)
+    for (const x of on ? [s] : [P.lo, P.hi, tIn]) {
+      const c = (Math.abs(x - s) + Math.abs(P.map(x) - ts)) * PLEN + WAY_HOP;
+      if (c < best - 1e-6) { best = c; go = Math.abs(x - s) * PLEN < 0.05 ? { jump: P.map(x), lo: P.lo2, hi: P.hi2 } : { s: x }; }
+    }
+  }
+  return go;
 }
-// where each house's door meets the path
-const HOUSE_S = [0];
-for (let n = 1; n <= 7; n++) {
-  const p = Yard.pathPoint(n); let best = 0, bd = 1e9;
-  for (let k = 0; k <= 1000; k++) { const [x, z] = pathXZ(k / 1000, 0), d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = k / 1000; } }
-  HOUSE_S[n] = best;
+// hop a walker across to the other lane: same spot on the ground (as near as the lanes allow); the rest is drawn easing away
+function wayJump(a, j) {
+  const [x0, z0] = pathXZ(a.s, a.o), q = Map3D.wayNearest(x0, z0, Math.max(0, j.lo - 0.002), Math.min(1, j.hi + 0.002));
+  a.s = q.s; a.o = clamp(q.o, -0.95, 0.95);
+  const [x1, z1] = pathXZ(a.s, a.o);
+  a.jx = (a.jx || 0) + x0 - x1; a.jz = (a.jz || 0) + z0 - z1;
+}
+// where a walker is drawn: its walkway spot plus what's left of a hop's slide (eased away; called once a frame per walker)
+function drawXZ(a, dt) {
+  let [x, z] = pathXZ(a.s, a.o);
+  if (a.jx || a.jz) { const k = Math.exp(-7 * dt); a.jx *= k; a.jz *= k; if (Math.hypot(a.jx, a.jz) < 0.003) a.jx = a.jz = 0; x += a.jx; z += a.jz; }
+  return [x, z];
 }
 // the V2 floor (x, y in %) laid along the path: x runs from house 1 round to house 7, y across the cobbles
 function v2ToPath(x, y) {
@@ -867,7 +894,26 @@ const groundL = (x, z) => Yard.groundY(x, z) / K;
 function settle(a, x, z, dt) { const g = groundL(x, z); a.gy = a.gy == null ? g : damp(a.gy, g, 18, dt); return a.gy; }
 function floorPos(x, y) { const q = v2ToPath(x, y), [px, pz] = pathXZ(q.s, q.o); return toLocal(px, pz, Yard.groundY(px, pz)); }
 const WALK = 1.25;
-const DOOR_SEC = 1.9; // seconds to walk from the path through a house door (Claude's pick) // yard units a second a cat walks on the path (Claude's pick; the V2 floor maps onto a much longer path)
+const DOOR_SEC = 1.9; // at least this many seconds to walk from the path through a house door (Claude's pick) // WALK: yard units a second a cat walks on the path (Claude's pick; the V2 floor maps onto a much longer path)
+// the way in to each house on the new map: from the walkway up the house's own cobbled spur to the doorstep, then on through the
+// doorway (where the wall hides the cat). DOOR_T[n]: seconds for the whole walk in, at a stroll (90% of WALK; Claude's pick)
+const DOOR_WALK = [null], DOOR_T = [0];
+for (let n = 1; n <= 7; n++) {
+  const sp = Map3D.STRANDS.find((q) => q.id === 'door' + n), pts = [];
+  for (let i = sp.n; i >= 0; i--) pts.push([sp.xs[i], sp.zs[i]]);
+  const inn = Map3D.doorPoint(n, -0.75); pts.push([inn.x, inn.z]);
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  DOOR_WALK[n] = { pts, cum, L: cum[cum.length - 1] };
+  DOOR_T[n] = Math.max(DOOR_SEC, (DOOR_WALK[n].L + 0.8) / (WALK * 0.9));
+}
+// a cat e (0..1) of the way in to house n, starting from (px, pz) on the walkway
+function doorWalk(n, px, pz, e) {
+  const D = DOOR_WALK[n], d0 = Math.hypot(D.pts[0][0] - px, D.pts[0][1] - pz), want = e * (d0 + D.L);
+  if (want <= d0) { const u = d0 > 1e-6 ? want / d0 : 1; return [px + (D.pts[0][0] - px) * u, pz + (D.pts[0][1] - pz) * u]; }
+  const w = want - d0; let i = 1; while (i < D.cum.length - 1 && D.cum[i] < w) i++;
+  const u = Math.min(1, (w - D.cum[i - 1]) / Math.max(1e-6, D.cum[i] - D.cum[i - 1])), [ax, az] = D.pts[i - 1], [bx, bz] = D.pts[i];
+  return [ax + (bx - ax) * u, az + (bz - az) * u];
+}
 // Solid bodies (Phill 2026-12-03: "they should be solid not like ghosts"): every cat, dog and attendant on the path is a round
 // body (radius in yard units) and never walks through another one. After its step, a walker that overlaps another is pushed back
 // out (at most SOLID.push yard units a second, so it shuffles rather than jumps); one that bumps into somebody in its way steps
@@ -933,15 +979,17 @@ const SLIDE = { fix: 0.12, done: 0.015, rate: 4, speed: 0.03, full: 0.2 };
 const stepW = (a, moving, dx, dz, dt) => (moving ? 1 : clamp((Math.hypot(dx, dz) * K / Math.max(dt, 1e-3) - SLIDE.speed) / (SLIDE.full - SLIDE.speed), 0, 1));
 function stepPath(a, ts, to, speed, dt) {
   speed *= a.pace || 1; // its own walking pace
-  const [x0, z0] = pathXZ(a.s, a.o);
-  const ds = ts - a.s, max = speed * dt / PLEN, wants = Math.abs(ds) > max * 0.25;
-  const press = a.stuckT > 0.3 && Math.abs(ds) * PLEN < 1.2 ? 0.2 : 1; // held up right by its spot: it stops shoving the cats already there
+  let way = wayStep(a.s, ts); // the short way there (across a shared stretch if that's shorter: hop over first)
+  if (way.jump != null) { wayJump(a, way); way = wayStep(a.s, ts); if (way.jump != null) way = { s: ts }; }
+  const [x0, z0] = pathXZ(a.s, a.o), goal = way.s;
+  const ds = goal - a.s, max = speed * dt / PLEN, wants = Math.abs(ds) > max * 0.25 || Math.abs(ts - goal) * PLEN > 0.05;
+  const press = a.stuckT > 0.3 && Math.abs(ts - a.s) * PLEN < 1.2 && goal === ts ? 0.2 : 1; // held up right by its spot: it stops shoving the cats already there
   a.s += clamp(ds, -max * press, max * press);
   // across the path: a walker eases into its lane as it goes. Phill (2026-12-03): standing cats slid. A cat standing still no
   // longer creeps sideways after its lane: it waits until it is SLIDE.fix off, then steps over in one go (and is drawn stepping).
   const oGoal = clamp(to + (a.dodge || 0), -0.95, 0.95), oOff = Math.abs(oGoal - a.o);
   if (wants || a.oFix || oOff > SLIDE.fix) { a.oFix = !wants && oOff > SLIDE.done; a.o = damp(a.o, oGoal, a.oFix ? SLIDE.rate : 2.5, dt); }
-  const side = solidPush(a, wants ? (ts - a.s) * PLEN : 0, dt); solidPush(a, 0, dt); // a second pass settles a squeeze between several
+  const side = solidPush(a, wants ? (goal - a.s) * PLEN + Math.sign(goal - a.s) * Math.abs(ts - goal) * PLEN : 0, dt); solidPush(a, 0, dt); // a second pass settles a squeeze between several
   if (side) {
     if (!a.dodgeDir) { a.dodgeDir = side; a.flipT = 0; }
     else if ((a.dodgeDir > 0 ? a.o > 0.88 : a.o < (a.oMin == null ? -1 : a.oMin) + 0.12) && (a.flipT = (a.flipT || 0) + dt) > SOLID.flip) { a.dodgeDir = -a.dodgeDir; a.flipT = 0; } // no way round on this side: try the other
@@ -955,17 +1003,20 @@ function stepPath(a, ts, to, speed, dt) {
 // ===== lines at the doors (Phill 2026-12-03: cats "wait their turn like civilized cats"; only Gremlins may try to skip) =====
 // One line per house door. Cats waiting for a stall stand single file on the houses' side of the path, QUEUE.front yard units from
 // the door (the doorway stays clear for cats going in and out) and STALL_USE.lineGap apart, facing the front. The line runs toward
-// the middle of the horseshoe, where the path is long: houses 1-4 toward higher s, 5-7 toward lower s. Cats on their way join at
+// the longer stretch of walkway beside each door, away from its neighbours' doors (LINE_DIR, Claude's picks for the new map: houses 6
+// and 7 toward lower s (house 6's runs on west along the back path), the rest toward higher s, so no line runs into the next door's). Cats on their way join at
 // the back, nearest first; render.js only runs the stall check once a cat is at its spot (atLine), so the order is the order they
 // got there. Ready cats lingering at a door (NEXT_LINGER) stand single file on its other side; at the arch out, back from the arch.
 // A Gremlin trying to cut walks up the inner lane and stands beside the first in line (render.js decides if it gets away with it).
-const lineDir = (n) => (n <= 4 ? 1 : -1);
-function lineSpotAt(n, dir, dist, o) { // `dist` yard units from door n going `dir`; past the path's end the line folds back on the inner lane
+const LINE_DIR = [0, 1, 1, 1, 1, 1, -1, -1], lineDir = (n) => LINE_DIR[n];
+const TAIL_END = Map3D.WAY.portals[1].b1; // the walkway's start (past house 6) is this same spot further along, walked the other way
+function lineSpotAt(n, dir, dist, o) { // `dist` yard units from door n going `dir`; past the walkway's start a line carries on along
+  // the same cobbles (further along the walkway, on the same side of them); past its end (the exit) it folds back on the inner lane
   let s = HOUSE_S[n] + dir * dist / PLEN;
-  if (s > 1) { s = 2 - s - 0.3 / PLEN; o -= 0.85; } else if (s < 0) { s = -s + 0.3 / PLEN; o -= 0.85; }
+  if (s > 1) { s = 2 - s - 0.3 / PLEN; o -= 0.85; } else if (s < 0) { s = TAIL_END - s; o = -o; }
   return { s: clamp(s, 0, 1), o };
 }
-const ARCH_XZ = () => [Yard.LAYOUT.arrowGate.x, Yard.LAYOUT.frontZ + 1.1];
+const ARCH_P = Map3D.gateSpot('exit', 1.1), ARCH_XZ = () => [ARCH_P.x, ARCH_P.z]; // just outside the exit gate, where cats leave the academy
 function lineRole(w, c) {
   if (!c || w.nap || w.mode || w.blocked || !w.el.isConnected || w.el.style.visibility === 'hidden') return null;
   const house = clamp((c.stage | 0) + 1, 1, 7);
@@ -1018,7 +1069,7 @@ function rushSlot(id) {
   return rushSlots.get(id);
 }
 // cats' spots on the path, kept in this browser so a refresh puts them back where they were (Phill 2026-12-01)
-const POS_KEY = 'chat-le-tub-3d-pos';
+const POS_KEY = 'chat-le-tub-3d-pos2'; // pos2: spots on the new map's walkway (the old map's spots don't fit it)
 let savedPos = {}; try { savedPos = JSON.parse(localStorage.getItem(POS_KEY) || '{}') || {}; } catch (e) { savedPos = {}; }
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 // only well-formed spots are used (a bad one, from a cat that had no spot yet, froze the game on every refresh)
@@ -1071,10 +1122,10 @@ function updateAgents(dt, t) {
     }
     else { const q = v2ToPath(w.x, w.y); ts = q.s; to = clamp(q.o + (a.lane || 0), -0.85, 0.85); } // its own lane across the path
     let moving = false;
-    if (a.inH > 0 && !wantIn) a.inH = Math.max(0, a.inH - dt / DOOR_SEC);           // coming back out of the house
-    else if (wantIn && (Math.abs(a.s - ts) * PLEN < 0.12 || (a.stuckT > SOLID.stuck && Math.abs(a.s - ts) * PLEN < 0.7))) a.inH = Math.min(1, a.inH + dt / DOOR_SEC); // through the door
+    if (a.inH > 0 && !wantIn) a.inH = Math.max(0, a.inH - dt / DOOR_T[a.inHouse || house]);           // coming back out of the house
+    else if (wantIn && (a.inH > 0 || Math.abs(a.s - ts) * PLEN < 0.12 || (a.stuckT > SOLID.stuck && Math.abs(a.s - ts) * PLEN < 0.7))) { if (a.inH <= 0) a.inHouse = house; a.inH = Math.min(1, a.inH + dt / DOOR_T[a.inHouse || house]); } // up the spur and through the door
     else moving = stepPath(a, ts, to, sp, dt);
-    if (leaving && a.s > 0.995) a.outT = Math.min(1, a.outT + dt / 1.2); else a.outT = Math.max(0, a.outT - dt);
+    if (leaving && (1 - a.s) * PLEN < 0.3) a.outT = Math.min(1, a.outT + dt / 1.2); else a.outT = Math.max(0, a.outT - dt);
     // the linger only starts once the 3D cat is really at the door (it walks the long way round the path)
     const atNext = lingerNext && Math.abs(a.s - ts) * PLEN < 0.6; // 0.6: a neighbour at the same door may nudge it a step aside
     if (atNext && w.atNext) a.lingerT = a.lingerT || t; else if (!lingerNext) a.lingerT = 0; // first there, first in the linger line
@@ -1082,17 +1133,13 @@ function updateAgents(dt, t) {
     a.lineArrived = a.role === 'approach' && !!a.spot && (Math.abs(a.s - ts) * PLEN < (a.spot.door ? 0.3 : 0.4) || ((a.stuckT || 0) > 1 && Math.abs(a.s - ts) * PLEN < 1));
     if (w.atNext && lingerNext && !atNext && w.wait > 0 && (a.holdT || 0) < NEXT_LINGER.holdMax) { w.wait += dt; a.holdT = (a.holdT || 0) + dt; }
     if (!w.atNext) a.holdT = 0;
-    a.gateT = damp(a.gateT || 0, lingerNext && lastStage && a.s > 0.97 && !(a.spot && a.spot.o < 0) ? 0.3 : 0, 3, dt); // stage 7: a step toward the arch graduates leave by
-    let [px, pz] = pathXZ(a.s, a.o);
-    if (a.gateT > 0.001) { const gx = Yard.LAYOUT.arrowGate.x, gz = Yard.LAYOUT.frontZ + 1.1; px += (gx - px) * a.gateT; pz += (gz - pz) * a.gateT; }
-    // through the door (Phill: show it walking in, not vanishing): path → doorstep → on through the doorway, where the wall hides it
-    if (a.inH > 0) {
-      const step = Yard.doorPoint(house, 0.7), inn = Yard.doorPoint(house, -0.75);
-      if (a.inH < 0.45) { const e = a.inH / 0.45; px += (step.x - px) * e; pz += (step.z - pz) * e; }
-      else { const e = (a.inH - 0.45) / 0.55; px = step.x + (inn.x - step.x) * e; pz = step.z + (inn.z - step.z) * e; }
-      moving = true;
-    }
-    if (a.outT > 0) { const gx = Yard.LAYOUT.arrowGate.x, gz = Yard.LAYOUT.frontZ + 1.1; px += (gx - px) * a.outT; pz += (gz - pz) * a.outT; moving = true; }
+    a.gateT = damp(a.gateT || 0, lingerNext && lastStage && (1 - a.s) * PLEN < 0.9 && !(a.spot && a.spot.o < 0) ? 0.3 : 0, 3, dt); // stage 7: a step toward the arch graduates leave by
+    let [px, pz] = drawXZ(a, dt);
+    if (a.gateT > 0.001) { px += (ARCH_P.x - px) * a.gateT; pz += (ARCH_P.z - pz) * a.gateT; }
+    // through the door (Phill: show it walking in, not vanishing): walkway → up its house's spur → on through the doorway, where the wall hides it
+    if (a.inH > 0) { [px, pz] = doorWalk(a.inHouse || house, px, pz, a.inH); moving = true; }
+    if (a.outT > 0) { px += (ARCH_P.x - px) * a.outT; pz += (ARCH_P.z - pz) * a.outT; moving = true; }
+    if (a.outT > 0.02 || a.gateT > 0.1) Yard.openGate('exitGate', 2.5); // the exit gate swings open for a cat going out
     a.pos.copy(toLocal(px, pz)); a.pos.y = settle(a, px, pz, dt);
     const hopLift = 0, squash = 1;
     const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
@@ -1102,7 +1149,7 @@ function updateAgents(dt, t) {
     if (holdFront) a.yaw += angleTo(a.yaw, Math.atan2(a.faceTo[0] - a.pos.x * K, a.faceTo[1] - a.pos.z * K)) * (1 - Math.exp(-6 * dt));
     else if (moving && Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); // a nudge from a neighbour doesn't turn it
     else if (!moving && atNext && w.atNext) { // facing the next house's door (or the arch out), the way a cat waits to be let in
-      const d = lastStage ? { x: Yard.LAYOUT.arrowGate.x, z: Yard.LAYOUT.frontZ + 1.1 } : Yard.doorPoint(house + 1, 0);
+      const d = lastStage ? ARCH_P : Yard.doorPoint(house + 1, 0);
       a.yaw += angleTo(a.yaw, Math.atan2(d.x - a.pos.x * K, d.z - a.pos.z * K)) * (1 - Math.exp(-5 * dt));
     }
     else if (!moving && cls.contains('atstall') || w.mode === 'demand') a.yaw += angleTo(a.yaw, 0) * (1 - Math.exp(-5 * dt));
@@ -1144,6 +1191,7 @@ function updateAgents(dt, t) {
   savePositions(t);
 }
 
+const DOG_IN = Map3D.WAY.K.inA / Map3D.WAY.M; // the walkway's end just inside the main gate
 function updateDogs(dt, t) {
   const seen = new Set();
   for (const d of dogs) {
@@ -1152,9 +1200,9 @@ function updateDogs(dt, t) {
     if (!a) { a = newAgent(LOOKS.dog, 'dog'); a.solid = true; dogAgents.set(d.o.id, a); }
     a.d = d;
     const q = v2ToPath(d.x, d.y);
-    if (!a.seen) { a.s = 0; a.o = 0; const [x0, z0] = pathXZ(0, 0); a.prev = toLocal(x0, z0); a.seen = true; }
+    if (!a.seen) { a.s = DOG_IN; a.o = 0; const [x0, z0] = pathXZ(a.s, 0); a.prev = toLocal(x0, z0); a.seen = true; Yard.openGate('main', 3); } // in through the main gate
     const moving = stepPath(a, q.s, q.o, WALK * 2.2, dt);
-    const [px, pz] = pathXZ(a.s, a.o);
+    const [px, pz] = drawXZ(a, dt);
     a.pos.copy(toLocal(px, pz)); a.pos.y = settle(a, px, pz, dt);
     const dx = a.pos.x - a.prev.x, dz = a.pos.z - a.prev.z;
     a.prev.copy(a.pos);
@@ -1177,14 +1225,16 @@ const ATT_SCALE = 1.08;
 const kitAgents = new Map(), attAgents = new Map();
 const coatOf = (name) => Kit.KITTEN_PRESETS[name] || Kit.KITTEN_COLORS;
 const personOf = (name) => Kit.PERSON_PRESETS[name] || Kit.PERSON_LOOK;
+// a spot in the kitten pen (the new map's fenced lawn in the middle), clear of its props
+const PEN = Map3D.PEN_AT, PEN_IN = Map3D.gateSpot('pen', -1.3); // PEN_IN: just inside the pen's gate
 function lawnPoint() {
   for (let n = 0; n < 40; n++) {
-    const x = rnd(-2.9, 2.9), z = rnd(-3.9, 4.6);
-    if (z < PATH.cz && Math.hypot(x, z - PATH.cz) > PATH.r - PATH.half - 0.35) continue;
+    const x = PEN.x + rnd(-PEN.ax, PEN.ax), z = PEN.z + rnd(-PEN.az, PEN.az);
+    if (!Map3D.inPen(x, z, 0.7)) continue;
     if (Yard.OBSTACLES.some(([ox, oz, r]) => Math.hypot(x - ox, z - oz) < r + 0.25)) continue;
     return { x, z };
   }
-  return { x: 0, z: 3 };
+  return { x: PEN_IN.x, z: PEN_IN.z };
 }
 // push a lawn kitten out of the other kittens and the giant (solid bodies, Phill 2026-12-03)
 function kitPush(a, dt) {
@@ -1212,20 +1262,25 @@ function updateKittens(dt, t) {
     seen.add(k.id);
     let a = kitAgents.get(k.id);
     if (!a) {
-      const at = k.from === 'drop' && dropLanded ? dropLanded : k.from === 'drop' ? { x: 0, z: Yard.LAYOUT.frontZ - 0.6 } : lawnPoint();
+      const at = k.from === 'drop' && dropLanded ? dropLanded : k.from === 'drop' ? { x: GATE_IN.x, z: GATE_IN.z } : lawnPoint();
       a = newKitAgent(k, at); kitAgents.set(k.id, a);
-      if (k.from === 'drop' && dropLanded) { a.tgt = { x: rnd(-1, 1), z: Yard.LAYOUT.frontZ - 1.6 }; a.wait = 0.4; dropLanded = null; }
+      if (k.from === 'drop') { a.path = Map3D.route(at.x, at.z, PEN_IN.x, PEN_IN.z).pts.map((p) => ({ x: p.x, z: p.z })); a.tgt = a.path.shift(); a.wait = 0.4; dropLanded = null; } // up the cobbles to the pen
       else if (k.from !== 'drop') Yard.pop(Yard.heartTex, new THREE.Vector3(a.x, 0.6, a.z), 3, 0.35);
     }
     let moving = false;
     if (a.wait > 0) a.wait -= dt;
     else { const dx = a.tgt.x - a.x, dz = a.tgt.z - a.z, d = Math.hypot(dx, dz), st = 0.7 * a.pace * dt;
-      if (d <= st) { a.x = a.tgt.x; a.z = a.tgt.z; a.tgt = lawnPoint(); a.wait = Math.random() < 0.2 ? rnd(5, 10) : rnd(0.8, 4.5); a.wSitGoal = Math.random() < 0.5 ? 1 : 0; }
+      if (d <= st && a.path && a.path.length) { a.x = a.tgt.x; a.z = a.tgt.z; a.tgt = a.path.shift(); } // on its way to the pen
+      else if (d <= st) { a.x = a.tgt.x; a.z = a.tgt.z; a.path = null; a.tgt = lawnPoint(); a.wait = Math.random() < 0.2 ? rnd(5, 10) : rnd(0.8, 4.5); a.wSitGoal = Math.random() < 0.5 ? 1 : 0; }
       else { a.x += dx / d * st; a.z += dz / d * st; moving = true; a.wSitGoal = 0; a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
     }
     // solid (Phill 2026-12-03): pushed back out of any kitten (or the giant) it walks into; held up too long, it picks somewhere else
     const x0 = a.x, z0 = a.z; kitPush(a, dt);
-    if (moving && Math.hypot(a.x - x0, a.z - z0) > 0.35 * a.pace * dt) { moving = false; a.stuckT = (a.stuckT || 0) + dt; if (a.stuckT > SOLID.stuck) { a.tgt = lawnPoint(); a.wait = rnd(0.3, 1); a.stuckT = 0; } }
+    if (a.path) { // the gates swing open as it walks through
+      if (Math.hypot(a.x - GATE_IN.x, a.z - GATE_IN.z) < 2.2) Yard.openGate('main', 2);
+      if (Math.hypot(a.x - PEN_IN.x, a.z - PEN_IN.z) < 2.6) Yard.openGate('penGate', 2.5);
+    }
+    if (moving && Math.hypot(a.x - x0, a.z - z0) > 0.35 * a.pace * dt) { moving = false; a.stuckT = (a.stuckT || 0) + dt; if (a.stuckT > SOLID.stuck && !a.path) { a.tgt = lawnPoint(); a.wait = rnd(0.3, 1); a.stuckT = 0; } }
     else a.stuckT = 0;
     a.rig.root.position.copy(toLocal(a.x, a.z)); a.rig.root.position.y = settle(a, a.x, a.z, dt); a.rig.root.rotation.y = a.yaw;
     a.shadow.position.set(a.rig.root.position.x, a.rig.root.position.y + 0.01, a.rig.root.position.z);
@@ -1241,7 +1296,11 @@ function updateKittens(dt, t) {
 // in their arms, then plays the mock's drop-off (bend down, set the kitten down, straighten up, wave) and walks away.
 // Tap them before they reach the gate to turn them away
 let dropP = null; // { id, person, kitten, x, z, yaw, phase: 'in' | 'drop' | 'out', d, walk }
-const DROP_Z = Yard.LAYOUT.frontZ + 2.1, GATE_Z = Yard.LAYOUT.frontZ + 0.55, DROP_X0 = 12;
+// the new map: they walk along the street outside the front fence from the right, up to the main gate, and set the kitten
+// down just inside it (DROP_*: the street spot in front of the gate, the gate, the street's far end; yard units)
+const MAIN = Map3D.GATES_AT.main, MAIN_OUT = { x: Math.sin(MAIN.yaw), z: Math.cos(MAIN.yaw) }; // the way out of the main gate
+const GATE_IN = Map3D.gateSpot('main', -1.2), DROP_FRONT = Map3D.gateSpot('main', 2.1), DROP_GATE = Map3D.gateSpot('main', 0.55);
+const DROP_FAR = { x: DROP_FRONT.x + MAIN_OUT.z * 12, z: DROP_FRONT.z - MAIN_OUT.x * 12 }; // 12 along the street, to the right
 const dropBtn = document.createElement('button');
 dropBtn.type = 'button'; dropBtn.className = 'drop3d'; dropBtn.hidden = true;
 document.body.appendChild(dropBtn);
@@ -1252,11 +1311,10 @@ dropBtn.addEventListener('click', (e) => {
   if (dropP) dropP.phase = 'out';
 });
 function dropPos(u) { // u 0..1 along: street → in front of the gate → up to the gate
-  const a = 0.8;
-  if (u < a) return { x: DROP_X0 * (1 - u / a), z: DROP_Z };
-  return { x: 0, z: DROP_Z + (GATE_Z - DROP_Z) * ((u - a) / (1 - a)) };
+  const a = 0.8, lerp = (p, q, e) => ({ x: p.x + (q.x - p.x) * e, z: p.z + (q.z - p.z) * e });
+  return u < a ? lerp(DROP_FAR, DROP_FRONT, u / a) : lerp(DROP_FRONT, DROP_GATE, (u - a) / (1 - a));
 }
-const _wl = new THREE.Vector3(), FWD_IN = new THREE.Vector3(0, 0, -1);
+const _wl = new THREE.Vector3(), FWD_IN = new THREE.Vector3(-MAIN_OUT.x, 0, -MAIN_OUT.z); // into the yard through the main gate
 const toWorldLocal = (v) => world.worldToLocal(v);
 function freeDropper() { if (!dropP) return; world.remove(dropP.person.rig.root); world.remove(dropP.shadow); if (dropP.kitten && !dropP.kitten.handed) world.remove(dropP.kitten.rig.root); dropP = null; dropBtn.hidden = true; }
 function updateDropper(dt, t) {
@@ -1267,7 +1325,7 @@ function updateDropper(dt, t) {
     const kitten = Kit.kittenState(Kit.buildKitten(coatOf(d.kit.coat)));
     kitten.rig.root.scale.setScalar(Kit.HELD_SCALE); kitten.wSitGoal = 1;
     world.add(person.rig.root, kitten.rig.root);
-    dropP = { id: d.id, person, kitten, x: DROP_X0, z: DROP_Z, yaw: -Math.PI / 2, phase: 'in', d: { phase: 'hold', t: 0, from: new THREE.Vector3(), to: new THREE.Vector3() }, walk: 0, step: 0, shadow: makeShadow(0.9) };
+    dropP = { id: d.id, person, kitten, x: DROP_FAR.x, z: DROP_FAR.z, yaw: Math.atan2(DROP_FRONT.x - DROP_FAR.x, DROP_FRONT.z - DROP_FAR.z), phase: 'in', d: { phase: 'hold', t: 0, from: new THREE.Vector3(), to: new THREE.Vector3() }, walk: 0, step: 0, shadow: makeShadow(0.9) };
   }
   if (!dropP) { dropBtn.hidden = true; return; }
   const P = dropP; let moving = false;
@@ -1275,7 +1333,7 @@ function updateDropper(dt, t) {
     d.t = Math.min(1, (d.t || 0) + dt / KITTEN.walkSec);
     const q = dropPos(d.t); if (Math.hypot(q.x - P.x, q.z - P.z) > 1e-4) { P.yaw = Math.atan2(q.x - P.x, q.z - P.z); moving = true; } P.x = q.x; P.z = q.z;
     if (d.t >= 0.95) Yard.openGate('main', 6);
-    if (d.t >= 1) { P.phase = 'drop'; P.yaw = Math.PI; P.d.phase = 'drop'; P.d.t = 0; }
+    if (d.t >= 1) { P.phase = 'drop'; P.yaw = MAIN.yaw + Math.PI; P.d.phase = 'drop'; P.d.t = 0; } // facing into the yard
   } else if (P.phase === 'drop') {
     if (P.d.t >= 1.35 && !P.kitten.handed) { // the kitten is on the ground: it's the academy's now
       _wl.copy(P.kitten.rig.root.position); dropLanded = { x: _wl.x * K, z: _wl.z * K };
@@ -1286,10 +1344,9 @@ function updateDropper(dt, t) {
     if (P.d.phase === 'done') P.phase = 'out';
   } else {
     P.phase = 'out';
-    const st = 2.2 * dt; moving = true;
-    if (P.z < DROP_Z - 0.05) { P.z = Math.min(DROP_Z, P.z + st); P.yaw = 0; }
-    else { P.x += st; P.yaw = Math.PI / 2; }
-    if (P.x > DROP_X0 + 1) { freeDropper(); return; }
+    const st = 2.2 * dt; moving = true; // back out to the street, then away along it
+    if (!P.onStreet) { const dx = DROP_FRONT.x - P.x, dz = DROP_FRONT.z - P.z, d = Math.hypot(dx, dz); if (d <= st) { P.x = DROP_FRONT.x; P.z = DROP_FRONT.z; P.onStreet = true; } else { P.x += dx / d * st; P.z += dz / d * st; P.yaw = Math.atan2(dx, dz); } }
+    else { const dx = DROP_FAR.x - DROP_FRONT.x, dz = DROP_FAR.z - DROP_FRONT.z, d = Math.hypot(dx, dz); P.x += dx / d * st; P.z += dz / d * st; P.yaw = Math.atan2(dx, dz); P.gone = (P.gone || 0) + st; if (P.gone > d + 1) { freeDropper(); return; } }
   }
   const root = P.person.rig.root;
   const py = settle(P, P.x, P.z, dt);
@@ -1324,9 +1381,10 @@ giantBtn.addEventListener('click', (e) => {
   if (giantA) { giantA.a.shake = 1; giantA.flinch = 1; } // it flinches and stops for a moment (the tutorial never says to tap it: Phill)
 });
 function freeGiant() { if (giantA) { dropAgent(giantA.a); giantA = null; } giantBtn.hidden = true; }
-function giantRoute(n) {
-  const fz = Yard.LAYOUT.frontZ, d = Yard.doorPoint(n, 1.3);
-  return [{ x: 0, z: fz + GIANT.fromFar }, { x: 0, z: fz + 0.4 }, { x: 0, z: fz - 1.6 }, { x: d.x, z: d.z }];
+function giantRoute(n) { // from far out in front of the main gate, in through it, then along the cobbles to the house's doorstep
+  const far = Map3D.gateSpot('main', GIANT.fromFar), out = Map3D.gateSpot('main', 0.4), d = Yard.doorPoint(n, 1.3);
+  const way = Map3D.route(GATE_IN.x, GATE_IN.z, d.x, d.z).pts.map((p) => ({ x: p.x, z: p.z }));
+  return [{ x: far.x, z: far.z }, { x: out.x, z: out.z }, { x: GATE_IN.x, z: GATE_IN.z }, ...way];
 }
 function updateGiant(dt, t) {
   const g = typeof S !== 'undefined' && S.giant;
@@ -1358,7 +1416,7 @@ function updateGiant(dt, t) {
     else { if (typeof giantGone === 'function') giantGone(); freeGiant(); return; }
     moving = false;
   } else { const st = Math.min(dist, sp * dt); G.x += dx / dist * st; G.z += dz / dist * st; a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-6 * dt)); }
-  if (Math.abs(G.z - Yard.LAYOUT.frontZ) < 2.2) Yard.openGate('main', 3);
+  if (Math.hypot(G.x - MAIN.x, G.z - MAIN.z) < 2.6) Yard.openGate('main', 3);
   a.wWalk = damp(a.wWalk, moving ? 1 : 0, 8, dt);
   a.shake = damp(a.shake, 0, 6, dt);
   poseCat(a, dt, t, { speed: 1 / GIANT.slow, tailPeriod: 2.4 });
@@ -1444,7 +1502,7 @@ function updateAttendants(dt, t) {
         a.goal = null;
       }
     }
-    const [px, pz] = pathXZ(a.s, a.o), pos = toLocal(px, pz); pos.y = settle(a, px, pz, dt);
+    const [px, pz] = drawXZ(a, dt), pos = toLocal(px, pz); pos.y = settle(a, px, pz, dt);
     if (a.prev) { const dx = pos.x - a.prev.x, dz = pos.z - a.prev.z; if (moving && Math.hypot(dx, dz) > 1e-4) a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-10 * dt)); }
     const mdx = a.prev ? pos.x - a.prev.x : 0, mdz = a.prev ? pos.z - a.prev.z : 0, stepK = stepW(a, moving, mdx, mdz, dt);
     a.prev = pos.clone();
@@ -1484,8 +1542,9 @@ function humanize(a, who) {
 }
 
 // clients wait in line outside the small door by house 1, along the front fence (Phill 2026-12-01)
-const LINE_Z = Yard.LAYOUT.frontZ + 0.95;
-function clientX(k) { return (Yard.LAYOUT.pawGate.x + 0.2 + k * 1.05) / K; }
+// the new map (Phill 2026-12-04): outside the front fence, right of the main gate, as on the map's sandbox page
+function clientX(k) { return (MAIN.x + Map3D.MAP.gate.half + 2.4 + k * 1.35) / K; }
+const clientZ = (x) => Map3D.fenceZ(x * K, 1) + 1.55; // x in world units; yard units back
 function updateClients(dt, t) {
   const seen = new Set(), els = document.getElementById('clients').children;
   S.queue.forEach((o, k) => {
@@ -1500,14 +1559,14 @@ function updateClients(dt, t) {
     const el = els[k], cls = el ? el.classList : { contains: () => false };
     const walking = Math.abs(tx - p.x) > 0.02;
     const talk = cls.contains('talking');
-    p.rig.root.position.set(p.x, (talk ? Math.abs(Math.sin(t * 6)) * 0.08 : 0) + (walking ? Math.abs(Math.sin(t * 9)) * 0.05 : 0), LINE_Z / K);
+    p.rig.root.position.set(p.x, (talk ? Math.abs(Math.sin(t * 6)) * 0.08 : 0) + (walking ? Math.abs(Math.sin(t * 9)) * 0.05 : 0), clientZ(p.x) / K);
     p.rig.root.rotation.y = walking ? -Math.PI / 2 : -0.5 + Math.sin(t * 0.4 + k) * 0.12;
     p.rig.head.rotation.z = Math.sin(t * 0.9 + k * 1.7) * 0.08 + (talk ? Math.sin(t * 5) * 0.1 : 0);
     p.rig.head.rotation.x = cls.contains('upset') ? 0.15 : 0;
     if (o.released) p.rig.root.rotation.y = walking ? -Math.PI / 2 : 0.2;
     if (p.rig.held) { p.rig.held.root.visible = !cls.contains('lent'); const hr = p.rig.held; hr.tail.forEach((s2, i) => { if (i) s2.rotation.z = Math.sin(t * 2 - i * 0.6) * 0.25; }); hr.neck.rotation.y = Math.sin(t * 0.7 + k) * 0.3; }
     p.ring.visible = cls.contains('sel');
-    p.ring.position.set(p.x, 0.02, LINE_Z / K);
+    p.ring.position.set(p.x, 0.02, clientZ(p.x) / K);
     p.k = k;
   });
   for (const [id, p] of clients3) if (!seen.has(id)) { world.remove(p.rig.root); world.remove(p.ring); clients3.delete(id); }
@@ -1616,7 +1675,7 @@ window.panTo = () => {}; // V2's academy pans don't apply to the yard map (it sh
 const pointers = new Map();
 let drag = null, pinch = null, suppressClick = false;
 const ZOOM_MIN = 0.35, ZOOM_MAX = 1.5; // the closest and farthest zoom (Phill 2026-12-02: less restricted; was 1.3 out)
-const YARD_MID = new THREE.Vector3(0, 0, -1.4);
+const YARD_MID = new THREE.Vector3(0, 0, -0.9); // the new map's middle (map3d.js useMap view)
 let followId = null, followZoom = false;
 // Close-up (Phill 2026-12-03): tapping a cat's profile picture swings the camera to the kitten pen side of that cat, at almost eye level, close
 // enough to see its whole body and tail, and keeps following it. It ends (normal camera back) when Follow lets go (drag, pinch,
@@ -1654,11 +1713,11 @@ function endClose(release) {
   closeId = null; closeOff = null; closeOwnLock = false; closeLocked = false;
 }
 // Phill (2026-12-03): the close-up camera always sits on the kitten pen side of the cat, looking out at it, so the houses and
-// what's going on behind the cat show. The camera's yaw = the way from the cat to the nearest point of the lawn's middle line
-// (x 0, from the round end's center at the path's cz to 1 unit short of the front fence). null when the cat is on that line.
+// what's going on behind the cat show. The camera's yaw = the way from the cat to the nearest point of the pen's middle line
+// (on the new map: along the pen's long side, through its middle, half its length). null when the cat is on that line.
 function penSide(x, z) {
-  const P = Yard.LAYOUT.path, cz = THREE.MathUtils.clamp(z, P.cz, Yard.LAYOUT.frontZ - 1);
-  const dx = 0 - x, dz = cz - z, d = Math.hypot(dx, dz);
+  const cx = THREE.MathUtils.clamp(x, PEN.x - PEN.ax * 0.5, PEN.x + PEN.ax * 0.5);
+  const dx = cx - x, dz = PEN.z - z, d = Math.hypot(dx, dz);
   return d < 0.3 ? null : { yaw: Math.atan2(dx, dz), d };
 }
 // the lowest tilt that sees the cat over every lawn prop between it and the camera (the camera's spot on the ground at that yaw)
@@ -2012,7 +2071,7 @@ function placeOverlays() {
   }
   for (const a of dogAgents.values()) { const d = a.d; if (!d) continue; const h = pin(d.el, a.rig.root.position, 1.1, 0.8) || 40; if (d.btn) pinAt(d.btn, a.rig.root.position, h); }
   const els = document.getElementById('clients').children;
-  for (const p of clients3.values()) { const el = els[p.k]; if (el) pin(el, new THREE.Vector3(p.x, 0.85, LINE_Z / K), 1.25, 0.55); }
+  for (const p of clients3.values()) { const el = els[p.k]; if (el) pin(el, new THREE.Vector3(p.x, 0.85, clientZ(p.x) / K), 1.25, 0.55); }
   // stalls: each V2 stall box sits on the door of its cat's house (the clean-up sponge with it); empty ones go off screen
   const se = document.getElementById('stalls').children, perHouse = {};
   for (let i = 0; i < se.length; i++) {

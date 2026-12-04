@@ -86,8 +86,8 @@ const STALL_USE={useSec:[5,8],lineGap:.6};
    from the door (the doorway stays clear for cats going in and out), every cat facing the front. Cats join at the back in the
    order they really get there. cutChance: when a Gremlin heads to its room, the chance it plans to cut; if anyone is waiting when
    it arrives it sidles up beside the first in line, and cutWin of the time it squeezes in at the front (otherwise it's sent to
-   the back). approachSec: the longest a cat may take reaching the line before its stall check runs anyway. Numbers are Claude's picks */
-const QUEUE={front:.55,cutChance:.25,cutWin:.5,approachSec:25};
+   the back). approachSec: the longest a cat may take reaching the line before its stall check runs anyway (25 → 60 on the new map, whose walks are longer). Numbers are Claude's picks */
+const QUEUE={front:.55,cutChance:.25,cutWin:.5,approachSec:60};
 /* kittens (Phill, 2026-12-01): one kitten is dropped off at the front gate every everyDays days; you may turn the dropper away
    (tap them before they reach the gate) turnAways times in any perDays days. Kittens need nothing, grow up in growDays days (Phill 2026-12-01: drop-offs every 2 days, grown in 4; was 9 and 10)
    and are Steady. walkSec: how long the dropper takes from the street to the gate (Claude's pick). releaseBackDays: a released orphan is back

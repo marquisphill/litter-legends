@@ -634,6 +634,135 @@ export function gateSpot(name, out) {
   return new THREE.Vector3(g.x + s * k, 0, g.z + c * k);
 }
 
+// ---------- the game's walkway (game3d.js): one long lane through the whole path, so the game's s/o walking model works here ----------
+// game3d.js moves its cats along one line s (0..1) and across it o (-1..1, + = the houses' side). This map's path branches, so the
+// walkway is laid as one chain that walks every branch: from just past house 6 on the back loop, back to the east join, up the east
+// side, out along the entry's east lane, round a U-turn just inside the main gate, back down its west lane, round the west side and
+// the back loop to the exit. Two "portals" let a walker skip what the chain walks twice: the east side's end and the west side's
+// start meet at the front join (the entry trip is skipped), and the first stretch past house 6 is the same stones walked both ways.
+// Every point of the walkway, for any o, stays on the cobbles (its width at each point comes from the stones on either side).
+// Numbers are Claude's picks: lane offset on the entry, how far inside the gate it turns, the edge margin (a cat's body radius).
+export const WAY = (() => {
+  const STEP = 0.05, LO = 0.38, MARGIN = 0.25, WMAX = 0.95, HAIR = { entry: 1.8, loop: 1.8, pull: 1.6 };
+  const E = byId('entry'), EA = byId('east'), LP = byId('loop');
+  const at = (st, i) => [st.xs[i], st.zs[i]];
+  const iJ2 = nearestOn(LP, EA.xs[EA.n], EA.zs[EA.n]).i;
+  const sp6 = byId('door6'), j6 = nearestOn(LP, sp6.xs[sp6.n], sp6.zs[sp6.n]).i;
+  const iStub = Math.min(LP.n, j6 + Math.round(1.6 / LP.ds));
+  const gIn = gateSpot('main', -1.15), iU = nearestOn(E, gIn.x, gIn.z).i;
+  const ramp = (d, L) => { const u = Math.min(1, Math.max(0, d / L)); return u * u * (3 - 2 * u); };
+  const P = [], mark = {};
+  const put = (x, z) => P.push([x, z]);
+  // 1. the stub: the back loop from past house 6 back to the east join
+  for (let i = iStub; i > iJ2; i--) put(...at(LP, i));
+  mark.j2a = P.length;
+  // 2. the east side, from the back join up to the front join
+  for (let i = EA.n; i >= 0; i--) put(...at(EA, i));
+  mark.j1a = P.length - 1;
+  // 3. out along the entry's east lane (its +side going out), the offset easing in from the join
+  const iB = E.n - Math.round(HAIR.entry / E.ds), iL = Math.round(HAIR.loop / LP.ds);
+  for (let i = E.n - 1; i >= iU; i--) { if (i === iB) mark.outA = P.length; const d = (E.n - i) * E.ds, k = LO * ramp(d, 1.6); put(E.xs[i] - E.tz[i] * k, E.zs[i] + E.tx[i] * k); }
+  mark.outB = P.length - 1;
+  // 4. the U-turn, bulging toward the gate
+  { const cx = E.xs[iU], cz = E.zs[iU], nx = -E.tz[iU], nz = E.tx[iU], tx = E.tx[iU], tz = E.tz[iU];
+    for (let k = 1; k < 16; k++) { const th = (k / 16) * Math.PI; put(cx + LO * (Math.cos(th) * nx - Math.sin(th) * tx), cz + LO * (Math.cos(th) * nz - Math.sin(th) * tz)); } }
+  // 5. back along its west lane, then a round turn (through the front join's open stones) into the west side
+  mark.inA = P.length;
+  for (let i = iU; i <= iB; i++) { const d = (E.n - i) * E.ds, k = LO * ramp(d, 1.6); put(E.xs[i] + E.tz[i] * k, E.zs[i] - E.tx[i] * k); }
+  mark.inB = P.length - 1;
+  { const [ax, az] = P[P.length - 1], bx = LP.xs[iL], bz = LP.zs[iL], g = Math.hypot(bx - ax, bz - az) * HAIR.pull;
+    const t0x = E.tx[iB] * g, t0z = E.tz[iB] * g, t1x = LP.tx[iL] * g, t1z = LP.tz[iL] * g;
+    for (let k = 1; k < 40; k++) { const u = k / 40, h00 = 2 * u ** 3 - 3 * u * u + 1, h10 = u ** 3 - 2 * u * u + u, h01 = -2 * u ** 3 + 3 * u * u, h11 = u ** 3 - u * u;
+      put(h00 * ax + h10 * t0x + h01 * bx + h11 * t1x, h00 * az + h10 * t0z + h01 * bz + h11 * t1z); } }
+  // 6. round the west side and the back loop to just inside the exit
+  const xIn = gateSpot('exit', -0.55), iX = nearestOn(LP, xIn.x, xIn.z).i;
+  mark.j1b = P.length;
+  for (let i = iL; i <= iX; i++) put(...at(LP, i));
+  // resample evenly, then round the corners (the joins, the U-turn) by smoothing near them only
+  const raw = [0]; for (let i = 1; i < P.length; i++) raw.push(raw[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const L = raw[raw.length - 1], M = Math.ceil(L / STEP), X = new Float64Array(M + 1), Z = new Float64Array(M + 1), R = new Float64Array(M + 1);
+  for (let k = 0, j = 0; k <= M; k++) {
+    const s = (k / M) * L; while (j < raw.length - 2 && raw[j + 1] < s) j++;
+    const u = (s - raw[j]) / Math.max(1e-9, raw[j + 1] - raw[j]); X[k] = P[j][0] + (P[j + 1][0] - P[j][0]) * u; Z[k] = P[j][1] + (P[j + 1][1] - P[j][1]) * u;
+    R[k] = raw[j] + (raw[j + 1] - raw[j]) * u;
+  }
+  const kOf = (pi) => Math.round((raw[Math.min(pi, raw.length - 1)] / L) * M);
+  const K = { j2a: kOf(mark.j2a), j1a: kOf(mark.j1a), j1b: kOf(mark.j1b), outA: kOf(mark.outA), outB: kOf(mark.outB), inA: kOf(mark.inA), inB: kOf(mark.inB) };
+  const corners = [[K.j2a, 26, 90], [K.j1a, 26, 90], [K.j1b, 12, 30]]; // the joins: [sample, reach, passes] (the U-turn is already round)
+  for (const [c, r, n] of corners) for (let pass = 0; pass < n; pass++) for (let k = Math.max(1, c - r); k <= Math.min(M - 1, c + r); k++) { X[k] = (X[k - 1] + 2 * X[k] + X[k + 1]) / 4; Z[k] = (Z[k - 1] + 2 * Z[k] + Z[k + 1]) / 4; }
+  // tangents, normals (+ = right of the way it runs: N = (tz, -tx))
+  const TX = new Float64Array(M + 1), TZ = new Float64Array(M + 1);
+  for (let k = 0; k <= M; k++) { const a = Math.max(0, k - 1), b = Math.min(M, k + 1), dx = X[b] - X[a], dz = Z[b] - Z[a], d = Math.hypot(dx, dz) || 1; TX[k] = dx / d; TZ[k] = dz / d; }
+  // how far it can reach to each side and stay on the stones (MARGIN in from the curb)
+  const reach = (k, sgn) => { const nx = TZ[k] * sgn, nz = -TX[k] * sgn; let d = 0; while (d < WMAX && pathF(X[k] + nx * (d + 0.02), Z[k] + nz * (d + 0.02)) < -MARGIN) d += 0.02; return d; };
+  let WP = new Float64Array(M + 1), WM = new Float64Array(M + 1);
+  for (let k = 0; k <= M; k++) { WP[k] = reach(k, 1); WM[k] = reach(k, -1); }
+  // never so wide that the inside of a bend folds over itself
+  for (let k = 0; k <= M; k++) {
+    for (const h of [1, 3, 6]) { // the bend measured over a few spans, the sharpest counts
+      const a = Math.max(0, k - h), b = Math.min(M, k + h), ta = Math.atan2(TX[a], TZ[a]), tb = Math.atan2(TX[b], TZ[b]);
+      let dth = tb - ta; while (dth > Math.PI) dth -= 2 * Math.PI; while (dth < -Math.PI) dth += 2 * Math.PI;
+      const kap = Math.abs(dth) / Math.max(1e-6, (b - a) * (L / M));
+      if (kap < 1e-3) continue;
+      const lim = 0.7 / kap, cr = TX[a] * TZ[b] - TZ[a] * TX[b]; // cr > 0: turns toward -N
+      if (cr > 0) WM[k] = Math.min(WM[k], lim); else WP[k] = Math.min(WP[k], lim);
+    }
+  }
+  // ease the widths so they change gently (a short running minimum, then a blur)
+  const ease = (W) => {
+    const m = new Float64Array(M + 1), r = 6;
+    for (let k = 0; k <= M; k++) { let v = Infinity; for (let j = Math.max(0, k - r); j <= Math.min(M, k + r); j++) v = Math.min(v, W[j] + Math.abs(j - k) * STEP * 0.6); m[k] = v; }
+    return m;
+  };
+  WP = ease(WP); WM = ease(WM);
+  // where each house's door spur meets the walkway: the nearest point with the door on its + side
+  const houseS = [0];
+  for (let n = 1; n <= 7; n++) {
+    const sp = byId('door' + n), jx = sp.xs[sp.n], jz = sp.zs[sp.n], d = doorPoint(n, 0);
+    let best = -1, bd = Infinity;
+    for (let k = 0; k <= M; k++) {
+      const dd = Math.hypot(X[k] - jx, Z[k] - jz); if (dd > 1.3 || dd >= bd) continue;
+      if (TZ[k] * (d.x - X[k]) - TX[k] * (d.z - Z[k]) <= 0) continue;
+      best = k; bd = dd;
+    }
+    houseS[n] = best / M;
+  }
+  // the portals: [a0, a1] ↔ [b0, b1] in s (rev: the b side runs the other way)
+  const kNear = (x, z, k0, k1) => { let b = k0, bd = Infinity; for (let k = k0; k <= k1; k++) { const d = (X[k] - x) ** 2 + (Z[k] - z) ** 2; if (d < bd) { bd = d; b = k; } } return b; };
+  // the entry's two lanes (side by side: either one's inner half covers the other), and the stretch past house 6 (walked both ways)
+  const stubEnd = K.j2a, tailA = kNear(X[stubEnd], Z[stubEnd], K.j1b, M), tailB = kNear(X[0], Z[0], K.j1b, M);
+  const portals = [{ a0: K.outA / M, a1: K.outB / M, b0: K.inA / M, b1: K.inB / M, rev: true }, { a0: 0, a1: stubEnd / M, b0: tailA / M, b1: tailB / M, rev: true }];
+  return { L, M, X, Z, TX, TZ, WP, WM, houseS, portals, K };
+})();
+// a point of the walkway: s 0..1 along, o -1..1 across (+ = right of the way it runs)
+export function wayXZ(s, o) {
+  const W = WAY, f = Math.min(1, Math.max(0, s)) * W.M, i = Math.min(W.M - 1, Math.floor(f)), u = f - i, oc = Math.min(1, Math.max(-1, o));
+  const x = W.X[i] + (W.X[i + 1] - W.X[i]) * u, z = W.Z[i] + (W.Z[i + 1] - W.Z[i]) * u;
+  let nx = W.TZ[i] + (W.TZ[i + 1] - W.TZ[i]) * u, nz = -(W.TX[i] + (W.TX[i + 1] - W.TX[i]) * u); const d = Math.hypot(nx, nz) || 1; nx /= d; nz /= d;
+  const w = oc >= 0 ? W.WP[i] + (W.WP[i + 1] - W.WP[i]) * u : W.WM[i] + (W.WM[i + 1] - W.WM[i]) * u;
+  return [x + nx * oc * w, z + nz * oc * w];
+}
+// the walkway point nearest (x, z) between s0 and s1: { s, o }
+export function wayNearest(x, z, s0 = 0, s1 = 1) {
+  const W = WAY, k0 = Math.max(0, Math.floor(s0 * W.M)), k1 = Math.min(W.M, Math.ceil(s1 * W.M));
+  let b = k0, bd = Infinity; for (let k = k0; k <= k1; k++) { const d = (W.X[k] - x) ** 2 + (W.Z[k] - z) ** 2; if (d < bd) { bd = d; b = k; } }
+  const nx = W.TZ[b], nz = -W.TX[b], off = (x - W.X[b]) * nx + (z - W.Z[b]) * nz, w = off >= 0 ? W.WP[b] : W.WM[b];
+  return { s: b / W.M, o: w > 1e-3 ? Math.max(-1, Math.min(1, off / w)) : 0 };
+}
+
+// ---------- the game (index.html) plays on this map: yard3d.js hands its places, ground, size and views over to it ----------
+// views: the sandbox's whole-map view, Kitten pen and Check for giants (numbers Claude's, as on the sandbox page)
+export const VIEWS = {
+  pen: () => ({ target: new THREE.Vector3(PEN.x, 0, PEN.z + 3.2), yaw: 0, pitch: 0.7, dist: Y.yardCamera.aspect < 0.8 ? 27 : 19, fov: 45 }),
+  giants: () => ({ target: new THREE.Vector3(GATE_POS.main.x * 0.5, 2.2, 22), yaw: Math.PI, pitch: 0.12, dist: 30, fov: Y.yardCamera.aspect < 0.8 ? 80 : 56 }),
+};
+if (Y.useMap && globalThis.CLT_GAME) Y.useMap({
+  doorPoint, groundY, houseOf, OBST, views: VIEWS,
+  view: { target: new THREE.Vector3(0, 0, -0.9), pitch: 0.92 },
+  fit: { w: 15.4, wTall: 15.8, d: 14.4, x: 15, z0: -16, z1: 14 }, // half width (wide / tall screens), half depth, how far the view may pan
+  sun: { pos: new THREE.Vector3(-12, 22, 11), target: new THREE.Vector3(0, 0, -0.6), box: { left: -21, right: 21, top: 21, bottom: -21, near: 1, far: 70 } },
+});
+
 // ---------- checks (the sandbox prints these with ?check=1) ----------
 export function checks() {
   const issues = [], info = {};

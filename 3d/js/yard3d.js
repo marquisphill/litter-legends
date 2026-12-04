@@ -741,8 +741,9 @@ const YARD_FOV = 30;
 const cam = { fovGoal: YARD_FOV, yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: VIEW.zoom, target: VIEW.target.clone(), vYaw: 0, spin: false, goal: null };
 function fitDistance() {
   const tan0 = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanV = tan0 * yardFitK, tanH = tan0 * camera.aspect;
-  const dW = (camera.aspect < 1 ? 10.4 : 9.9) / tanH;                                          // fit the yard's width
-  const dH = (7.9 * Math.sin(cam.pitch) + 2.2 * Math.cos(cam.pitch) + 0.6) / tanV; // and its depth
+  const F = MAPX ? MAPX.fit : FIT;
+  const dW = (camera.aspect < 1 ? F.wTall : F.w) / tanH;                                          // fit the yard's width
+  const dH = (F.d * Math.sin(cam.pitch) + 2.2 * Math.cos(cam.pitch) + 0.6) / tanV; // and its depth
   return Math.max(dW, dH);
 }
 function placeCamera() {
@@ -754,9 +755,11 @@ function placeCamera() {
   camera.lookAt(cam.target);
   scene.fog.near = d + 8; scene.fog.far = d + 55;
 }
+const FIT = { w: 9.9, wTall: 10.4, d: 7.9, x: 10, z0: -11, z1: 9 }; // the old yard's half width (wide / tall screens), half depth, and how far the view may pan
 function clampTarget() {
-  cam.target.x = THREE.MathUtils.clamp(cam.target.x, -10, 10);
-  cam.target.z = THREE.MathUtils.clamp(cam.target.z, -11, 9);
+  const F = MAPX ? MAPX.fit : FIT;
+  cam.target.x = THREE.MathUtils.clamp(cam.target.x, -F.x, F.x);
+  cam.target.z = THREE.MathUtils.clamp(cam.target.z, F.z0, F.z1);
 }
 function panBy(dxPx, dyPx) {
   const d = fitDistance() * cam.zoom, k = (2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / canvas.clientHeight;
@@ -781,6 +784,7 @@ export function takeShadowDirty() { const d = shadowDirty; shadowDirty = false; 
 const houseOf = (n) => LAYOUT.houses[n - 1];
 // a point in front of house n's door, `out` units from the door (0 = in the doorway)
 export function doorPoint(n, out = 0.9, side = 0) {
+  if (MAPX) return MAPX.doorPoint(n, out, side);
   const h = houseOf(n), k = HOUSE.D / 2 + 0.05 + out, s = Math.sin(h.yaw), c = Math.cos(h.yaw);
   return new THREE.Vector3(h.x + s * k + c * side, 0, h.z + c * k - s * side);
 }
@@ -788,6 +792,7 @@ export function doorPoint(n, out = 0.9, side = 0) {
 // the slab and stepping stones at the main gate; 0 on the grass. Walkers stand on this so they never sink
 // into the stones (Phill 2026-12-02: cats looked like they were swimming in the cobbles).
 export function groundY(x, z) {
+  if (MAPX) return MAPX.groundY(x, z);
   let y = 0;
   const { r, cz, half, curb } = LAYOUT.path;
   if (z <= LAYOUT.frontZ - 0.05) {
@@ -912,7 +917,7 @@ export function yardCatTop(id, out) {
   const a = yardCats.get(id); if (!a || !a.rig.root.visible) return null;
   return out.copy(a.rig.root.position).setY(a.rig.root.position.y + 0.85);
 }
-export function houseTop(n, out) { const h = houseOf(n); return out.set(h.x, 3.55, h.z); }
+export function houseTop(n, out) { const h = MAPX ? MAPX.houseOf(n) : houseOf(n); return out.set(h.x, 3.55, h.z); }
 export function bounceHouse(n) { const g = houses[n - 1]; if (g) g.userData.bounce = 0; }
 
 // ---------- camera input: drag to turn, pinch or wheel to zoom, two fingers (or right-drag) to pan ----------
@@ -985,6 +990,7 @@ function tap(x, y, hooks) {
 }
 // Kitten pen view (Phill): from the back of the inner lawn, dead center, looking straight out at the front gates
 export function penYardView() {
+  if (MAPX) return mapView(MAPX.views.pen());
   const target = new THREE.Vector3(0, 0, PEN_VIEW.lookZ), d = camera.aspect < 1 ? PEN_VIEW.distTall : PEN_VIEW.dist;
   const yaw = Math.round((cam.yaw - Math.PI) / (Math.PI * 2)) * Math.PI * 2 + Math.PI;
   cam.fovGoal = PEN_VIEW.fov;
@@ -992,6 +998,7 @@ export function penYardView() {
 }
 // Check for giants (Phill): the kitten pen's spot, tilted up to the horizon, where giants walk in from
 export function giantYardView() {
+  if (MAPX) return mapView(MAPX.views.giants());
   const eye = new THREE.Vector3(...GIANT_VIEW.eye), target = new THREE.Vector3(...GIANT_VIEW.look);
   const off = eye.clone().sub(target), flat = Math.hypot(off.x, off.z), pitch = Math.atan2(off.y, flat), d = off.length();
   const want = Math.atan2(off.x, off.z), yaw = want + Math.round((cam.yaw - want) / (Math.PI * 2)) * Math.PI * 2; // the nearest turn, never a full spin
@@ -1060,6 +1067,24 @@ export function animateYard(dt) {
     s.material.opacity = 1 - age * age;
     s.scale.setScalar(s.userData.size * (0.6 + 0.4 * Math.min(1, age * 5)));
   }
+}
+
+// ---------- the new map (js/map3d.js, Phill 2026-12-03 "Yes, swap it in"): it hands over its places, its ground, its size and its views ----------
+let MAPX = null;
+export function useMap(m) {
+  MAPX = m;
+  OBSTACLES.length = 0; OBSTACLES.push(...m.OBST);
+  VIEW.pitch = m.view.pitch; VIEW.target.copy(m.view.target);
+  cam.pitch = VIEW.pitch; cam.target.copy(VIEW.target);
+  sun.position.copy(m.sun.pos); sun.target.position.copy(m.sun.target);
+  Object.assign(sun.shadow.camera, m.sun.box); sun.shadow.camera.updateProjectionMatrix();
+  shadowDirty = true;
+}
+// a fixed view given as { target, yaw, pitch, dist, fov } (the new map's sandbox views)
+function mapView(v) {
+  const yaw = v.yaw + Math.round((cam.yaw - v.yaw) / (Math.PI * 2)) * Math.PI * 2; // the nearest turn, never a full spin
+  cam.fovGoal = v.fov;
+  cam.goal = { yaw, pitch: v.pitch, zoom: v.dist / fitDistance(), target: v.target.clone(), d: v.dist };
 }
 
 // ---------- build the yard (the mock's start-up, minus the ball and lawn cat) ----------

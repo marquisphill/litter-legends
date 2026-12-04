@@ -1,5 +1,5 @@
 /* 3D lines at the room doors (Phill 2026-12-03: "wait their turn like civilized cats"; only Gremlins may try to skip the line).
-   No browser: runs the real path, solid-body and line code from 3d/js/game3d.js (pulled out by text) on the real yard layout,
+   No browser: runs the real path, solid-body and line code from 3d/js/game3d.js (pulled out by text) on the real map (map3d.js),
    with a small copy of render.js's stall rules (approach -> arriveStall -> lineTick) driving the cats.  node tests/sim_lines3d.js */
 const fs = require('fs'), path = require('path'), os = require('os');
 const ROOT = path.join(__dirname, '..'), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lines3d-'));
@@ -7,10 +7,10 @@ fs.cpSync(path.join(ROOT, '3d/js'), path.join(TMP, 'js'), { recursive: true });
 fs.writeFileSync(path.join(TMP, 'js/package.json'), '{"type":"module"}');
 const deep = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : deep()), apply: () => deep(), set: () => true });
 globalThis.document = { fonts: null, createElement: () => ({ getContext: () => deep(), width: 0, height: 0, style: {} }), getElementById: () => null, querySelector: () => null };
-globalThis.window = globalThis; globalThis.addEventListener = () => {};
+globalThis.window = globalThis; globalThis.addEventListener = () => {}; globalThis.CLT_MAP = 'new'; // the new map (map3d.js), as the game
 
 (async () => {
-  const Yard = await import(path.join(TMP, 'js/yard3d.js'));
+  const Yard = await import(path.join(TMP, 'js/yard3d.js')), Map3D = await import(path.join(TMP, 'js/map3d.js'));
   const src = fs.readFileSync(path.join(ROOT, '3d/js/game3d.js'), 'utf8'), cfg = fs.readFileSync(path.join(ROOT, '3d/js/config.js'), 'utf8');
   const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error('missing ' + a); return src.slice(i, j); };
   const grab = (name) => { const m = cfg.match(new RegExp('const ' + name + '=\\{[^;]*\\};')); return m[0]; };
@@ -20,8 +20,8 @@ globalThis.window = globalThis; globalThis.addEventListener = () => {};
     cut('const WALK = 1.25;', '// each rushing cat'),
     'return { PLEN, HOUSE_S, pathXZ, stepPath, planLines, lineDir, SOLID, QUEUE, STALL_USE, angleTo, damp };'].join('\n');
   const env = { agents: new Map(), dogAgents: new Map(), attAgents: new Map(), giantA: null, walkers: new Map(), S: { rooms: [1, 1, 1, 1, 1, 1, 1] } };
-  const G = new Function('Yard', 'agents', 'dogAgents', 'attAgents', 'giantA', 'walkers', 'S', 'catOfW', 'fin', code)(
-    Yard, env.agents, env.dogAgents, env.attAgents, null, env.walkers, env.S, (w) => w.cat, (v) => typeof v === 'number' && Number.isFinite(v));
+  const G = new Function('Yard', 'Map3D', 'agents', 'dogAgents', 'attAgents', 'giantA', 'walkers', 'S', 'catOfW', 'fin', code)(
+    Yard, Map3D, env.agents, env.dogAgents, env.attAgents, null, env.walkers, env.S, (w) => w.cat, (v) => typeof v === 'number' && Number.isFinite(v));
   const { PLEN, HOUSE_S, pathXZ, stepPath, planLines, SOLID, QUEUE, STALL_USE, angleTo, damp } = G;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -120,15 +120,15 @@ globalThis.window = globalThis; globalThis.addEventListener = () => {};
   check(s.squeeze < 1, `solid: closest two cats ${s.minD.toFixed(2)}; closer than 0.40 for ${s.squeeze.toFixed(2)} s in all`);
   check(s.orderBad === 0 && s.spaceBad === 0, `lines stay single file and spaced after cuts (${s.orderN} checks)`);
 
-  console.log('## two stalls at house 6 (line runs the other way), 10 cats');
+  console.log('## two stalls at house 6 (its door is on the short stretch walked both ways), 10 cats');
   s = run({ n: 10, stage: 5, stalls: 2, secs: 300, seed: 3 });
   fifo = 0; fifoN = 0; const q2 = s.turns.filter((t) => t.qT != null);
   for (let i = 1; i < q2.length; i++) { fifoN++; if (q2[i].qT < q2[i - 1].qT) fifo++; }
   check(fifo === 0 && s.orderBad === 0, `in order and single file (${fifoN} line turns, ${s.orderN} checks)`);
   check(s.stuck === 0 && s.squeeze < 1, `nobody stuck, solid (closest ${s.minD.toFixed(2)}; pairs closer than 0.40 for ${s.squeeze.toFixed(2)} s of 300)`); if (process.env.DBG) console.log('    ', s.minWho, s.stuck);
 
-  console.log('## house 1 and house 7 (line next to the path ends), 6 cats each');
-  for (const st of [0, 6]) { s = run({ n: 6, stage: st, stalls: 1, secs: 240, seed: 5 + st });
+  console.log('## every other house, 6 cats each (house 1: by the main gate; house 7: the line runs the other way)');
+  for (const st of [0, 2, 3, 4, 6]) { s = run({ n: 6, stage: st, stalls: 1, secs: 240, seed: 5 + st });
     check(s.stuck === 0 && s.orderBad === 0 && s.spaceBad === 0 && s.squeeze < 1, `house ${st + 1}: ${s.turns.length} turns, nobody stuck, single file, closest ${s.minD.toFixed(2)}`); }
 
   console.log('## 14 cats spread over all seven rooms');

@@ -555,7 +555,7 @@ function growKittens(){const k=S.kittens||[],grown=k.filter(x=>S.day>=x.grows);i
 /* a graduated orphan: keep as an attendant, or release (they come back as a client with a little human) */
 function keepAttendant(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.orphanAsk)return null;S.slots[i].cat=null;
   const a={id:c.id,name:c.name,char:c.char,coat:c.coat,focus:null,until:0,last:-99};(S.attendants=S.attendants||[]).push(a);
-  log(`🧹 ${c.name} is an attendant now. Open a room and send them there to boost the cats in it.`);if(t3on())t3Kept();else openUp();save();return a;}
+  log(`🧹 ${c.name} is an attendant now. They'll walk over to dirty rooms and clean them.`);if(t3on())t3Kept();else openUp();save();return a;}
 function releaseOrphan(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.orphanAsk||(c.keepOnly&&t3on()))return null;S.slots[i].cat=null;
   (S.released=S.released||[]).push({name:c.name,char:c.char,coat:c.coat,at:S.day+KITTEN.releaseBackDays});
   if(t3on())(S.t3.rels=S.t3.rels||[]).push({name:c.name,char:c.char,coat:c.coat,day:S.day}); // the tutorial's first giant is a cat you released

@@ -156,10 +156,10 @@ const KITTEN={everyDays:2,turnAways:3,perDays:5,growDays:4,pers:'steady',walkSec
   coats:['Leek','Lavender','Teal','Peach','Cloud','Snow','Cocoa'], // kitten coats: KITTEN_PRESETS in Phill's mock (js/kitten3d.js)
   people:['Blue shirt','Dave','Cardigan','Bun','Beret','Lilac'], // drop-off people: PERSON_PRESETS in the mock
   orphanSize:1.3}; // a grown orphan is the kitten drawn bigger (Phill: "adult orphans are just bigger versions of the kitten"); 1.3 is Claude's pick
-/* attendants (Phill): a graduated orphan you keep. Each looks after one room for focusDays days, then you pick the next; walking past it they may
-   boost a cat there by stages. chance per pass, coolDays between boosts and lingerChance (how often they head to their room rather than wander)
-   are Claude's picks */
-const ATTEND={focusDays:10,stages:2,chance:.25,coolDays:2,lingerChance:.65,sweepSec:1.5} // sweepSec: seconds an attendant spends sweeping a pile or cleaning a room (Claude's pick; Phill 2026-12-01: attendants sweep and clean toilets, before their other walks)
+/* attendants (Phill): a graduated orphan you keep. They clean dirty rooms on their own, walking over to each one (Phill 2026-12-04: no sending them
+   to a room), and when they walk past a cat on the path they may boost it by stages (Phill 2026-12-04: "boost any cat they pass").
+   chance per cat passed, coolDays between one attendant's boosts and passReach (how close counts as passing, yard units) are Claude's picks */
+const ATTEND={stages:2,chance:.25,coolDays:2,passReach:.8,sweepSec:1.5} // sweepSec: seconds an attendant spends sweeping a pile or cleaning a room (Claude's pick; Phill 2026-12-01: attendants sweep and clean toilets, before their other walks)
 
 /* ===== LEVELS (Phill, 2026-11-29) — each level after the first brings new toilets that start LOCKED; buying a New stall
    in the shop unlocks the next one, and unlocking them all takes you to the next level (through Level 5).

@@ -82,7 +82,8 @@ const t3Fill=(s,o)=>esc(s).replaceAll('{cat}',esc(o.name||'')).replaceAll('{n}',
 function t3Show(key,o={}){const d=TUT3.tips[key];if(!d)return;
   if(o.sel&&selCat!==o.sel){selCat=o.sel;view='cat';lineChat=null;lastKey='';render();}
   if((stacked.matches||demoL())&&$('side').dataset.tab!=='cats')$('side').dataset.tab='cats';
-  if(key!=='haggle')hushOff();t3Cur={key,d,o,placed:0}; // the haggle card leaves the owner's text showingconst el=tutEl();el.classList.add('t3');el.classList.remove('waiting');
+  if(key!=='haggle')hushOff();t3Cur={key,d,o,placed:0}; // the haggle card leaves the owner's text showing
+  const el=tutEl();el.classList.add('t3');el.classList.remove('waiting');
   el.querySelector('.tutcard').innerHTML=`<b class="tuttitle">${t3Fill(d.title,o)}</b><p>${t3Fill(d.text,o)}${d.more?` <button class="t3morebtn" data-act="t3more">${esc(TUT3.moreBtn)}</button>`:''}</p>`+
     `<div class="tutfoot">${key==='done'?'':`<button class="tutskip" data-act="t3skip">${esc(TUT3.skip)}</button>`}<span class="tutn"></span><button class="tutnext" data-act="t3ok">${esc(TUT3.ok)}</button></div>`;
   el.hidden=false;document.body.classList.add('tutup');t3Place(true);playSound('tutorial'); // silent slot until Phill sends a file

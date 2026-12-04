@@ -163,7 +163,7 @@ function nextDay(){S.day++;if(S.whisperUntil===S.day)log('🔮 The Cat whisperer
   if(skipWait||!S.opened);else if(tutDone()?S.slots.some(s=>s.cat):tutAt(4))for(let k=0;k<WALKOUT.backPerDay&&S.queue.length<lineCap();k++)S.queue.push(newOffer()); // clients come back one a day once cats are in again (in the tutorial: from T4)
   if(S.day>=S.nextEvt){if(tutDone())disaster(); // the practice tutorial sets up its own trouble
     S.nextEvt=S.day+Math.round(rand(CFG.evtMinDays,CFG.evtMaxDays))-(S.slots.some(s=>s.cat&&PERS[s.cat.pers].chaos)?CFG.chaosEventDays:0);}
-  kittenDay(); // 3D: kitten droppers, kittens growing up, released orphans coming back, attendants' focus ending
+  kittenDay(); // 3D: kitten droppers, kittens growing up, released orphans coming back, giants
   save();}
 
 /* returns what happened: 'up' | 'grad' | 'stay' (accident, same stage) | 'back' (accident, slipped a stage) */
@@ -554,7 +554,7 @@ function growKittens(){const k=S.kittens||[],grown=k.filter(x=>S.day>=x.grows);i
     Object.assign(c,{orphan:true,kitId:x.id,coat:x.coat||pick(KITTEN.coats)});updateCue(c);S.slots[orphanSlot()].cat=c;log(`🐈 ${c.name} grew up! An orphan now, training in the rooms with no deadline.`);return c;});}
 /* a graduated orphan: keep as an attendant, or release (they come back as a client with a little human) */
 function keepAttendant(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.orphanAsk)return null;S.slots[i].cat=null;
-  const a={id:c.id,name:c.name,char:c.char,coat:c.coat,focus:null,until:0,last:-99};(S.attendants=S.attendants||[]).push(a);
+  const a={id:c.id,name:c.name,char:c.char,coat:c.coat,last:-99};(S.attendants=S.attendants||[]).push(a);
   log(`🧹 ${c.name} is an attendant now. They'll walk over to dirty rooms and clean them.`);if(t3on())t3Kept();else openUp();save();return a;}
 function releaseOrphan(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.orphanAsk||(c.keepOnly&&t3on()))return null;S.slots[i].cat=null;
   (S.released=S.released||[]).push({name:c.name,char:c.char,coat:c.coat,at:S.day+KITTEN.releaseBackDays});
@@ -598,16 +598,13 @@ function releasedTick(){if(t3ph()<4)return; // 3D tutorial: released cats come b
   const keep=t3on()&&S.t3.rels&&S.t3.rels[0]&&S.t3.rels[0].name; // the first cat released in the tutorial is saved for the first giant
   const r=S.released||[],due=r.filter(x=>S.day>=x.at&&x.name!==keep);due.forEach(x=>{if(S.queue.length<CFG.queueSize){S.queue.push(releasedOffer(x));S.released.splice(S.released.indexOf(x),1);
   log(`💌 ${x.name} is back, with a human for you to train!`);}});}
-/* attendants: one focus room each for ATTEND.focusDays days; they boost a cat there by ATTEND.stages when they pass it (at random) */
-const attFree=a=>a.focus==null||S.day>=a.until;
-function setFocus(id,stage){const a=(S.attendants||[]).find(x=>x.id===id);if(!a||!attFree(a))return false;a.focus=stage;a.until=S.day+ATTEND.focusDays;
-  log(`🧹 ${a.name} is looking after Room ${stage+1} for ${ATTEND.focusDays} days.`);save();return true;}
-function attendantPass(id){const a=(S.attendants||[]).find(x=>x.id===id);if(!a||attFree(a)||S.day-a.last<ATTEND.coolDays||Math.random()>=ATTEND.chance)return null;
-  const here=S.slots.map((s,i)=>({c:s.cat,i})).filter(({c})=>c&&c.stage===a.focus&&!c.graduating&&!c.blocked&&!c.orphanAsk&&!c.stayAsk&&c.stage<6);if(!here.length)return null;
-  const {c,i}=pick(here),from=c.stage;c.stage=Math.min(6,c.stage+ATTEND.stages);c.comfort=baseComfort(c);updateCue(c);a.last=S.day;
+/* attendants (Phill 2026-12-04): when one walks past a cat on the path (game3d.js) it may boost that cat by ATTEND.stages, at most once every ATTEND.coolDays */
+function attendantPass(id,catId){const a=(S.attendants||[]).find(x=>x.id===id);if(!a||S.day-(a.last??-99)<ATTEND.coolDays)return null;
+  const i=S.slots.findIndex(s=>s.cat&&s.cat.id===catId),c=i>=0&&S.slots[i].cat;if(!c||c.graduating||c.blocked||c.orphanAsk||c.stayAsk||c.stage>=6)return null;
+  if(Math.random()>=ATTEND.chance)return null;
+  const from=c.stage;c.stage=Math.min(6,c.stage+ATTEND.stages);c.comfort=baseComfort(c);updateCue(c);a.last=S.day;
   log(`🧹 ${a.name} helped ${c.name}: up to ${STAGES[c.stage].toLowerCase()}!`);FX.push({slot:i,text:`🧹 +${c.stage-from} stages`});save();return {a,c,from};}
-function attendantDay(){(S.attendants||[]).forEach(a=>{if(a.focus!=null&&S.day===a.until)log(`🧹 ${a.name}'s ${ATTEND.focusDays} days in Room ${a.focus+1} are up. Pick their next room.`);});}
-function kittenDay(){dropCheck();growKittens();releasedTick();attendantDay();giantDay();}
+function kittenDay(){dropCheck();growKittens();releasedTick();giantDay();}
 /* giants (GIANT, Phill 2026-12-01): cats that missed their deadline wait in S.giantPool; every GIANT.everyDays days one may come */
 function giantWaits(c){if(!S.giantPool)S.giantPool=[];const{chat,...g}=c;const gc=JSON.parse(JSON.stringify(g));gc.backDay=S.day+GIANT.backDays;S.giantPool.push(gc);}
 const giantChance=()=>{const n=(S.giantPool||[]).length;return n?Math.min(1,GIANT.chance+GIANT.perExtra*(n-1)):0;};

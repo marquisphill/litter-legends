@@ -8,7 +8,7 @@
 // Reference for Claude Code, not game code: see proto3d/HANDOFF.md.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import { buildCat, poseCat, LOOKS } from './room3d.js?v=202612040327';
+import { buildCat, poseCat, LOOKS } from './room3d.js?v=202612040416';
 // ---------- palette ----------
 const PAL = { // from the 2D game (v2 skin): cream faces, plum lines, lavender bands, gold glow, leaf greens
   grass: '#93cf88', grassDark: '#7dbd78', grassLight: '#ace0a2',
@@ -743,7 +743,7 @@ function fitDistance() {
   const tan0 = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanV = tan0 * yardFitK, tanH = tan0 * camera.aspect;
   const F = MAPX ? MAPX.fit : FIT;
   const dW = (camera.aspect < 1 ? F.wTall : F.w) / tanH;                                          // fit the yard's width
-  const dH = (F.d * Math.sin(cam.pitch) + 2.2 * Math.cos(cam.pitch) + 0.6) / tanV; // and its depth
+  const dH = ((camera.aspect < 1 && F.dTall || F.d) * Math.sin(cam.pitch) + 2.2 * Math.cos(cam.pitch) + 0.6) / tanV; // and its depth (tall screens: with the street in front)
   return Math.max(dW, dH);
 }
 function placeCamera() {
@@ -1016,13 +1016,17 @@ export function distToFit(size, fill) {
   const tan0 = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   return Math.max(size / (2 * fill * tan0 * yardFitK), size / (2 * fill * tan0 * camera.aspect));
 }
-export function resetYardView() { cam.fovGoal = YARD_FOV; cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: VIEW.target.clone() }; }
+// where the whole-yard view aims; on tall screens the new map aims a little nearer the front fence (MAPX.view.tallDz)
+// so the street with the client line shows above the floating camera buttons
+export function homeTarget() { const t = VIEW.target.clone(); if (MAPX && MAPX.view.tallDz && camera.aspect < 1) t.z += MAPX.view.tallDz; return t; }
+export function resetYardView() { cam.fovGoal = YARD_FOV; cam.goal = { yaw: Math.round(cam.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: VIEW.pitch, zoom: 1, target: homeTarget() }; }
 
 // ---------- size + per-frame update ----------
 export function resizeYard(w, h, top, dock) {
   // center the yard in the open window between the top bar and the dock (as the mock does with its buttons)
-  const s = Math.max(0, dock - top * 0.6);
+  const s = Math.max(0, dock - top * 0.6), home0 = homeTarget();
   camera.aspect = w / (h + s);
+  if (MAPX && !cam.goal && Math.abs(cam.zoom - 1) < 1e-3 && cam.target.distanceTo(home0) < 0.01) cam.target.copy(homeTarget()); // still on the whole-yard view: keep it framed for the new shape
   camera.setViewOffset(w, h + s, 0, s, w, h);
   camera.updateProjectionMatrix();
   yardFitK = Math.max(120, h - top - dock) / (h + s);
@@ -1075,7 +1079,7 @@ export function useMap(m) {
   MAPX = m;
   OBSTACLES.length = 0; OBSTACLES.push(...m.OBST);
   VIEW.pitch = m.view.pitch; VIEW.target.copy(m.view.target);
-  cam.pitch = VIEW.pitch; cam.target.copy(VIEW.target);
+  cam.pitch = VIEW.pitch; cam.target.copy(homeTarget());
   sun.position.copy(m.sun.pos); sun.target.position.copy(m.sun.target);
   Object.assign(sun.shadow.camera, m.sun.box); sun.shadow.camera.updateProjectionMatrix();
   shadowDirty = true;

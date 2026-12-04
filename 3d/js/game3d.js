@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612040324';
-import * as Kit from './kitten3d.js?v=202612040324';
-import * as Room from './room3d.js?v=202612040324';
+import * as Yard from './yard3d.js?v=202612040326';
+import * as Kit from './kitten3d.js?v=202612040326';
+import * as Room from './room3d.js?v=202612040326';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1634,6 +1634,8 @@ const CLOSE = { pitch: 0.15, frame: 0.9, fill: 0.28, mid: 0.32, glide: 3, turn: 
 // View mode (Phill 2026-12-03, the tracker lines): the overview the game starts in and ⟲ View brings back. Kitten pen, Check for giants,
 // the close-up and Follow end it; dragging, pinching and zooming the overview keep it. Only ⟲ View starts it again.
 let viewCam = true;
+let attLockId = null; // the attendant the camera is locked on (Phill 2026-12-04: tapping an attendant locks the camera on them like a cat's profile does)
+function dropAtt() { if (!attLockId) return; attLockId = null; if (typeof lastKey !== 'undefined') lastKey = ''; if (typeof render === 'function') render(); }
 let closeId = null, closeOff = null, closeOwnLock = false, closeLocked = false; // closeLocked: Follow took the cat too (not on layouts without Follow)
 const closeAim = new THREE.Vector3();
 function startClose(id) {
@@ -1646,6 +1648,7 @@ function startClose(id) {
   leaveGiantMode();
 }
 function endClose(release) {
+  dropAtt();
   if (!closeId) return;
   if (release && closeOwnLock && typeof camLock !== 'undefined' && camLock === closeId && typeof setCamLock === 'function') setCamLock(null);
   closeId = null; closeOff = null; closeOwnLock = false; closeLocked = false;
@@ -1696,7 +1699,7 @@ function zoomTo(z) {
   if (z > YC.zoom && YC.fovGoal === 30) { const f = YC.zoom >= 1 ? 1 : THREE.MathUtils.clamp((z - YC.zoom) / (1 - YC.zoom), 0, 1); YC.target.lerp(YARD_MID, f); }
   YC.zoom = z; followZoom = false; endClose(false);
 }
-function letGoFollow() { endClose(false); if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null); followZoom = false; }
+function letGoFollow() { endClose(false); dropAtt(); if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null); followZoom = false; }
 const twoUp = () => { const [a, b] = [...pointers.values()]; return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
 wrap.addEventListener('pointerdown', (e) => {
   if (e.button === 1 || e.button > 2) return;
@@ -2086,8 +2089,10 @@ function loopBody(now) {
       if (closeId && (closeLocked ? lkNow !== closeId : !!lkNow)) endClose(false); // Follow let go or moved to another cat
       if (closeId && (typeof selCat === 'undefined' || selCat !== closeId || !document.getElementById('portrait'))) endClose(true); // the profile closed
       if (lockId !== followId && !(closeId && !lockId)) { followId = lockId; followZoom = !!lockId && !closeId; if (lockId) { YC.goal = null; YC.fovGoal = 30; } }
-      const closeA = closeId && agents.get(closeId);
+      if (attLockId && (lockId || closeId || !attAgents.has(attLockId))) dropAtt(); // a cat took the camera, or the attendant is gone
+      const closeA = closeId && agents.get(closeId), attA = attLockId && attAgents.get(attLockId);
       if (closeA && closeA.rig.root.visible) closeUp(closeA, dt);
+      else if (attA && attA.rig.root.visible) closeUp(attA, dt);
       else if (lockA && lockA.rig.root.visible) {
         const p = lockA.rig.root.position; YC.target.x = damp(YC.target.x, p.x * K, followZoom ? 1.0 : 1.6, dt); YC.target.z = damp(YC.target.z, p.z * K, followZoom ? 1.0 : 1.6, dt);
         if (followZoom) { YC.zoom = damp(YC.zoom, ZOOM_MIN, 0.6, dt); if (YC.zoom - ZOOM_MIN < 0.004) followZoom = false; }
@@ -2113,12 +2118,14 @@ function loopBody(now) {
 }
 resize();
 requestAnimationFrame(loop);
-function goAtt(id) { // HUD Attendants list (Phill 2026-12-02): glide over to that attendant
+function goAtt(id) { // HUD Attendants list: the camera locks on that attendant, close up like a cat's profile picture (Phill 2026-12-04)
   const a = attAgents.get(id); if (!a) return;
-  if (view.mode === 'room') setView('map');
-  const [x, z] = pathXZ(a.s, a.o); YC.fovGoal = 30; YC.goal = { yaw: Math.round(YC.yaw / (Math.PI * 2)) * Math.PI * 2, pitch: 0.8, zoom: 0.45, target: new THREE.Vector3(x, 0, z) };
+  if (view.mode === 'room') { if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); }
+  endClose(false); if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null);
+  viewCam = false; closeOff = null; followId = null; followZoom = false; YC.goal = null; YC.fovGoal = 30; YC.vYaw = 0;
+  attLockId = id;
   if (typeof leaveGiantMode === 'function') leaveGiantMode();
 }
 // render.js asks whether a cat on its way to its stall has reached its place in line (true), is still walking (false), or isn't in 3D (undefined)
 function atLine(id) { const a = agents.get(id); if (!a || !a.seen || a.role !== 'approach') return undefined; return !!a.lineArrived; }
-window.__g3d = { atLine, goAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };
+window.__g3d = { atLine, goAtt, get attLock() { return attLockId; }, dropAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };

@@ -4,9 +4,9 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612040327';
-import * as Kit from './kitten3d.js?v=202612040327';
-import * as Room from './room3d.js?v=202612040327';
+import * as Yard from './yard3d.js?v=202612040329';
+import * as Kit from './kitten3d.js?v=202612040329';
+import * as Room from './room3d.js?v=202612040329';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1417,16 +1417,16 @@ function agentFromRig(rig, key) {
   a.zzz = makeZzz(); a.zzz.visible = false; world.add(a.zzz);
   return a;
 }
-// attendants walk the cobblestones; they head to their focus room more often than they wander, and may boost a cat there
+// attendants walk the cobblestones: cleaning first, otherwise wandering; a cat they walk past may get a boost (Phill 2026-12-04)
 function updateAttendants(dt, t) {
   const seen = new Set();
   (S.attendants || []).forEach((m) => {
     seen.add(m.id);
     let a = attAgents.get(m.id);
     if (!a) { a = m.coat ? agentFromRig(orphanRig(m.coat), 'att' + m.coat) : newAgent(lookOf({ char: m.char, pers: 'steady' }), 'att' + m.char); a.s = 0; a.o = 0; a.goal = null; a.wait = 0; a.ring = new THREE.Mesh(G.tor(0.46, 0.05, Math.PI * 2, 28), attRingMat); a.ring.rotation.x = -Math.PI / 2; world.add(a.ring); a.solid = true; a.rad = SOLID.cat * ATT_SCALE * (m.coat ? KITTEN.orphanSize * SOLID.kitten / SOLID.cat : 1); attAgents.set(m.id, a); }
-    const free = m.focus == null || S.day >= m.until;
     if (!a.goal) a.goal = cleanJob(a); // sweeping and cleaning first (Phill: attendants sweep and clean toilets)
-    if (!a.goal) { const toRoom = !free && Math.random() < ATTEND.lingerChance; a.goal = toRoom ? { s: HOUSE_S[m.focus + 1], o: 0.8, room: true } : { s: Math.random(), o: rnd(-0.7, 0.7) }; }
+    if (!a.goal) a.goal = { s: Math.random(), o: rnd(-0.7, 0.7) };
+    attPassBy(m, a);
     let moving = false;
     if (a.wait > 0) a.wait -= dt;
     else {
@@ -1439,8 +1439,7 @@ function updateAttendants(dt, t) {
         } else if (a.goal.clean != null) { // clean the dirty room it walked to
           if (typeof cleanRoom === 'function' && cleanRoom(a.goal.clean)) { if (typeof playSound === 'function') { playSound('litterscrub'); playSound('litterchange'); } const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 1, z), 4, 0.4); if (typeof render === 'function') { lastKey = ''; render(); } }
           a.wait = ATTEND.sweepSec;
-        } else if (a.goal.room) { a.wait = rnd(3, 5); const r = attendantPass(m.id); if (r) { const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 1, z), 5, 0.4); if (typeof playSound === 'function') playSound('up'); if (typeof render === 'function') { lastKey = ''; render(); } } }
-        else a.wait = rnd(1, 3);
+        } else a.wait = rnd(1, 3);
         a.goal = null;
       }
     }
@@ -1454,6 +1453,18 @@ function updateAttendants(dt, t) {
     poseCat(a, dt, t, { speed: 0.9, tailPeriod: 2 });
   });
   for (const [id, a] of attAgents) if (!seen.has(id)) { world.remove(a.ring); dropAgent(a); attAgents.delete(id); }
+}
+// a cat the attendant walks past (within ATTEND.passReach on the path) gets one roll for a boost, until the two part again
+function attPassBy(m, a) {
+  if (!fin(a.s) || !fin(a.o)) return;
+  const [ax, az] = pathXZ(a.s, a.o), near = a.near || (a.near = new Set());
+  agents.forEach((b, id) => {
+    const close = b.solid && fin(b.s) && fin(b.o) && b.rig.root.visible && (() => { const [x, z] = pathXZ(b.s, b.o); return Math.hypot(x - ax, z - az) < ATTEND.passReach; })();
+    if (!close) { near.delete(id); return; }
+    if (near.has(id)) return;
+    near.add(id);
+    if (attendantPass(m.id, id)) { const [x, z] = pathXZ(b.s, b.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 1, z), 5, 0.4); if (typeof playSound === 'function') playSound('up'); if (typeof render === 'function') { lastKey = ''; render(); } }
+  });
 }
 // an attendant's next cleaning job: the nearest litter pile on the path, else a dirty room's door; one attendant per job
 function cleanJob(a) {
@@ -1583,7 +1594,7 @@ function syncRoom(dt, t) {
   const dirtyHere = typeof roomDirty === 'function' && roomDirty(view.stage);
   Room.setRoom(view.stage, n, t, dirtyHere);
   roomCleanBtn.hidden = !dirtyHere;
-  syncAddBtn(); syncAttBtn();
+  syncAddBtn();
   const shown = [];
   list.forEach(({ c }, k) => {
     const a = agents.get(c.id), w = a && a.w;
@@ -1603,8 +1614,7 @@ function syncRoom(dt, t) {
   Room.syncRoomCats(shown, dt, t);
   Room.updateRoom(dt, t);
   const who = shown.length ? shown.map((x) => (S.slots.find((sl) => sl && sl.cat && sl.cat.id === x.id) || {}).cat).filter(Boolean).map((c) => c.name).join(', ') : '';
-  const att = (S.attendants || []).filter((m) => !attFree(m) && m.focus === view.stage).map((m) => m.name + ' (' + (m.until - S.day) + 'd)');
-  const txt = (who ? who + (shown.length > 1 ? ' are' : ' is') + ' in here' : 'Nobody in here right now') + ' · ' + (n ? n + (n > 1 ? ' stalls' : ' stall') : 'No stalls (a giant wrecked them): buy new ones') + (dirtyHere ? ' · Dirty' : '') + (att.length ? ' · Attendant: ' + att.join(', ') : '');
+  const txt = (who ? who + (shown.length > 1 ? ' are' : ' is') + ' in here' : 'Nobody in here right now') + ' · ' + (n ? n + (n > 1 ? ' stalls' : ' stall') : 'No stalls (a giant wrecked them): buy new ones') + (dirtyHere ? ' · Dirty' : '');
   if (roomNote.textContent !== txt) roomNote.textContent = txt;
 }
 
@@ -1938,24 +1948,6 @@ roomCleanBtn.type = 'button'; roomCleanBtn.className = 'clean3d inroom'; roomCle
 roomCleanBtn.setAttribute('aria-label', 'Clean this room');
 roomCleanBtn.addEventListener('click', (e) => cleanTap(view.stage, e));
 roomBar.appendChild(roomCleanBtn);
-// send a free attendant to look after this room (Phill: the player picks each attendant's focus room, for ATTEND.focusDays days)
-const attBtn = document.createElement('button');
-attBtn.type = 'button'; attBtn.className = 'att3d'; attBtn.hidden = true;
-attBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const m = (S.attendants || []).find(attFree);
-  if (!m || !setFocus(m.id, view.stage)) return;
-  if (typeof playSound === 'function') playSound('chatsend');
-  attKey = '';
-});
-roomBar.appendChild(attBtn);
-let attKey = '';
-function syncAttBtn() {
-  const free = (S.attendants || []).filter(attFree), k = free.length + '|' + (free[0] ? free[0].name : '');
-  if (k === attKey) return; attKey = k;
-  attBtn.hidden = !free.length;
-  if (free.length) { attBtn.innerHTML = 'Send ' + esc(free[0].name) + (free.length > 1 ? ' <small>+' + (free.length - 1) + ' free</small>' : ''); attBtn.setAttribute('aria-label', 'Send attendant ' + free[0].name + ' to look after this room'); }
-}
 let addKey = '';
 function syncAddBtn() {
   const price = ROOMS.stallPrice, can = S.coins >= price, k = price + '|' + can;

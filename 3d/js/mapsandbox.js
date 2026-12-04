@@ -5,9 +5,9 @@
 // Nothing here is saved and nothing in the game changes: the game (index.html) still draws the old map.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import * as Y from './yard3d.js?v=202612040327';
-import * as M from './map3d.js?v=202612040327';
-import * as C from './chars3d.js?v=202612040327';
+import * as Y from './yard3d.js?v=202612040329';
+import * as M from './map3d.js?v=202612040329';
+import * as C from './chars3d.js?v=202612040329';
 
 const K = Y.YARD_CAT; // characters live in a group scaled like the game's (the room's cats shrunk to the yard)
 const scene = Y.yardScene;

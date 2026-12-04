@@ -10,7 +10,7 @@
 // Units are the old yard's (a house is 2.6 wide); game3d.js's characters live in a group scaled by Y.YARD_CAT.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import * as Y from './yard3d.js?v=202612040327';
+import * as Y from './yard3d.js?v=202612040329';
 
 const { PAL, GEO, frame, add, bake } = Y;
 const scene = Y.yardScene;

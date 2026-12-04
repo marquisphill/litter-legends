@@ -113,17 +113,17 @@ const OPENING={welcome:'Welcome to your academy. Corner and Panela are your own 
    is kept) → 4 shop, dings, kittens, treat rush (that client's cat graduates) → 5 the first giant (TUT3.giantAfter client graduations).
    The phases are a loose guide (Phill 2026-12-03): most tips wait for their own moment in play, whatever the phase (the days tip when a
    client cat is down to daysAt days, the escape tip as a cat starts slipping out, the ding tip while a countdown runs…). Treats come with the
-   first client cat. One short tip per moment, at least gapSec seconds of play apart; a tip about something about to happen doesn't wait.
+   first client cat. One short card per moment, shown when it happens (Phill 2026-12-04: never randomly).
    Reset replays it; Skip tutorial opens everything at once ===== */
 const TUT3={on:true,
-  gapSec:60,       // at least this many seconds of play between two tips (Claude's pick)
+  gapSec:2,        // a short breath between two cards that come one after the other (Claude's pick; was 60, Phill 2026-12-04: cards come as things happen)
+  liveSec:30,      // a card held back (another card up, a big moment) is dropped after this many seconds of free play: its moment has passed (Claude's pick)
   firstSec:3,      // the first tip shows this many seconds after a new game starts (Claude's pick)
   kitsAt:3,        // a practice cat reaching this stage (0 = stage 1, so 3 = stage 4) starts the orphan phase (Phill)
   firstKits:2,     // kittens in the first drop-off (Phill)
   giantAfter:4,    // client cats graduated before the first giant comes (Phill: "maybe 4")
   readyAt:.7,      // how ready a practice cat must look before the "ready" tip points it out (Claude's pick)
   daysAt:5,        // the days tip shows when a client cat is down to this many days (Phill: "when a cat is about to run out of days"; 5 = when its days turn red)
-  treatSec:30,     // the treat tip only shows within this many seconds of the failed Advance (Claude's pick)
   welcome:'Welcome to your academy. Corner and Panela are your own cats: no deadline, no pressure.',
   /* the tips: title, one line, and an optional "More" line. {cat} = the cat it's about, {n} = a number it needs */
   tips:{

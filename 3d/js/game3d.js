@@ -4,10 +4,10 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612050300';
-import * as Map3D from './map3d.js?v=202612050300';
-import * as Kit from './kitten3d.js?v=202612050300';
-import * as Room from './room3d.js?v=202612050300';
+import * as Yard from './yard3d.js?v=202612050303';
+import * as Map3D from './map3d.js?v=202612050303';
+import * as Kit from './kitten3d.js?v=202612050303';
+import * as Room from './room3d.js?v=202612050303';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1423,7 +1423,7 @@ giantBtn.addEventListener('click', (e) => {
   if (left < 0) return;
   if (left === 0) { if (giantA) Yard.pop(Yard.starTex, new THREE.Vector3(giantA.x, 1.6, giantA.z), 8, 0.7); if (typeof playSound === 'function') playSound('giantpoof'); freeGiant(); return; }
   const b = giantBtn.querySelector('b'); if (b) b.textContent = left; giantBtn.classList.remove('bump'); void giantBtn.offsetWidth; giantBtn.classList.add('bump');
-  if (giantA) { giantA.a.shake = 1; giantA.flinch = 1; } // it flinches and stops for a moment (the tutorial never says to tap it: Phill)
+  if (giantA) giantA.flinch = 1; // it squashes and stops for a moment, no shaking (Phill 2026-12-05: giants never shake the screen or map; the tutorial never says to tap it: Phill)
 });
 function freeGiant() { if (giantA) { dropAgent(giantA.a); giantA = null; } giantBtn.hidden = true; }
 function giantRoute(n) { // from far out in front of the main gate, in through it, then along the cobbles to the house's doorstep
@@ -1454,7 +1454,7 @@ function updateGiant(dt, t) {
     if (!G.back) {
       if (G.k < G.pts.length - 1) G.k++;
       else { // touched the house
-        if (typeof giantHit === 'function' && giantHit()) { Yard.bounceHouse(g.target + 1); if (typeof playSound === 'function') playSound('giantsmash'); if (typeof render === 'function') { lastKey = ''; render(); } }
+        if (typeof giantHit === 'function' && giantHit()) { if (typeof playSound === 'function') playSound('giantsmash'); if (typeof render === 'function') { lastKey = ''; render(); } }
         G.back = true; G.k--;
       }
     } else if (G.k > 0) G.k--;
@@ -1463,7 +1463,7 @@ function updateGiant(dt, t) {
   } else { const st = Math.min(dist, sp * dt); G.x += dx / dist * st; G.z += dz / dist * st; a.yaw += angleTo(a.yaw, Math.atan2(dx, dz)) * (1 - Math.exp(-6 * dt)); }
   if (Math.hypot(G.x - MAIN.x, G.z - MAIN.z) < 2.6) Yard.openGate('main', 3);
   a.wWalk = damp(a.wWalk, moving ? 1 : 0, 8, dt);
-  a.shake = damp(a.shake, 0, 6, dt);
+  a.shake = 0; // a giant never shakes (Phill 2026-12-05)
   poseCat(a, dt, t, { speed: 1 / GIANT.slow, tailPeriod: 2.4 });
   const sc = GIANT.size, fl = Math.sin(Math.min(1, G.flinch || 0) * Math.PI); // a tapped giant squashes down and back up
   a.rig.root.scale.set(sc * (1 + 0.08 * fl), sc * (1 - 0.14 * fl), sc * (1 + 0.08 * fl));

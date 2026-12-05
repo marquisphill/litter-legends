@@ -70,7 +70,7 @@ function renderCore(){document.documentElement.classList.toggle('demo',demoL());
   if(camLock&&(!camAvail()||!S.slots.some(s=>s.cat&&s.cat.id===camLock&&!s.cat.graduating)))camLock=null; // the followed cat left (or the academy fits on screen): let go
   {const t=$('camtag'),al=!camLock&&window.__g3d&&window.__g3d.attLock,c=camLock?S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock):al&&(S.attendants||[]).find(m=>m.id===al);t.hidden=!c;if(c){t.textContent=`🎯 Following ${c.name} ✕`;t.title=`The camera is following ${c.name}. Tap to stop`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
-  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,dingsLeft(s.cat),!!s.cat.orphanAsk,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)+':'+(o.leaveSec!=null?(o.final?'F':'L'):o.backSec!=null?'B':'')),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,seeFloat,S.up,S.rooms,(S.attendants||[]).length,attSel()&&[selAtt,attSel().helped,attSel().cleaned],
+  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,dingsLeft(s.cat),!!s.cat.orphanAsk,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)+':'+(o.leaveSec!=null?(o.final?'F':'L'):o.backSec!=null?'B':'')),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,seeFloat,S.up,S.rooms,(S.attendants||[]).length,attSel()&&[selAtt,attSel().helped,attSel().cleaned,!!(window.__g3d&&window.__g3d.attLock)],
     clientCats().map(o=>(canReunite(o)?1:0)+(twinGlow(o)?2:0)).join(''),lent.size,stacked.matches,demoL(),book.matches,catsOpen,foldQ.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,whisperLeft(),lvl(),stallCap(),messy(),levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(lvl()>LAST_LEVEL?`<div class="alert win">🏁 Level ${lvl()} coming soon</div>`:lvl()>1?`<div class="alert win">🏁 Level ${lvl()}</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
@@ -98,7 +98,7 @@ ${dirty?`<button class="scrub" data-act="scrub" data-i="${i}" style="left:${(at[
     }else if(demoL()){
       /* V2 demo layout: the contract strip, then the cat card; Chat, Cats, Contracts and Shop open from the nav */
       const am=attSel(),sc=am?null:pick&&pick[0];
-      $('catdetail').innerHTML=(phone?catRow(sc,cats):am?'':contractStrip(sc))+`<div class="${phone||tabletQ.matches?'stackmain ':''}demomain"><div class="swipe" id="swipe"><section class="panel" aria-label="${am?'Attendant profile':'Cat profile'}">${am?attDetail(am):sc?catDetail(sc,pick[1],fl):'<p class="empty">No cat selected. Tap a cat, or take a client from Contracts.</p>'}</section></div></div>`;
+      $('catdetail').innerHTML=(phone?catRow(sc,cats,am):am?'':contractStrip(sc))+`<div class="${phone||tabletQ.matches?'stackmain ':''}demomain"><div class="swipe" id="swipe"><section class="panel" aria-label="${am?'Attendant profile':'Cat profile'}">${am?attDetail(am):sc?catDetail(sc,pick[1],fl):'<p class="empty">No cat selected. Tap a cat, or take a client from Contracts.</p>'}</section></div></div>`;
       placeStack();
       $('catlist').innerHTML=cats.length?cats.map(([c])=>stackCard(c)).join(''):'<p class="note">No cats inside yet. Take a client from Contracts.</p>';
     }else{
@@ -141,9 +141,11 @@ function contractStrip(c){
 function faceHTML(c){const ch=rigOf(c),F=ch&&CAT_FACE[ch];let cx=0,cy=-40,sd=31;
   if(F){const m=RIG[ch],W=(ch==='dog'?DOG_H:CAT_H)*m.w/m.h,H=ch==='dog'?DOG_H:CAT_H;cx=-W/2+W*F[0]/100;cy=-H+H*F[1]/100;sd=W*F[2]/100*1.3;}
   return `<svg viewBox="${(cx-sd/2).toFixed(1)} ${(cy-sd/2).toFixed(1)} ${sd.toFixed(1)} ${sd.toFixed(1)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${catArt(0,0,c)}</svg>`;}
-function catFace(c){return `<button class="catface ${c.id===selCat?'sel':''} ${unread.has(c.id)?'dot':''}" data-act="catface" data-id="${c.id}" aria-label="${esc(c.name)}${unread.has(c.id)?' (new message)':''}">${faceHTML(c)}<i>${esc(c.name)}</i>${napping(c)?'<u aria-hidden="true">💤</u>':''}</button>`;}
-function catRow(sc,cats){const all=cats.map(x=>x[0]);
-  const acts=sc&&!sc.graduating?`${camAvail()?`<button class="rowbtn camlock ${camLock===sc.id?'on':''}" data-act="camlock" data-id="${sc.id}" aria-pressed="${camLock===sc.id}">🎯<span class="rl"> ${camLock===sc.id?'Following':'Follow'}</span></button>`:''}${canReunite(sc)?`<button class="rowbtn reunitebtn" data-act="reunite" data-id="${sc.id}" aria-label="Reunite the twins">💞<span class="rl"> Reunite</span></button>`:moodChip(sc).replace('class="mchip','class="rowbtn mchip')}${sc.tutorial?'':`<button class="rowbtn expel ${expelArm===sc.id?'armed':''}" data-act="expel" data-id="${sc.id}" title="Cancel the contract: ${esc(sc.name)} and their owner leave">${expelArm===sc.id?'Tap again':'🚪<span class="rl"> Expel</span>'}</button>`}`:'';
+function catFace(c){return `<button class="catface ${c.id===selCat&&!attSel()?'sel':''} ${unread.has(c.id)?'dot':''}" data-act="catface" data-id="${c.id}" aria-label="${esc(c.name)}${unread.has(c.id)?' (new message)':''}">${faceHTML(c)}<i>${esc(c.name)}</i>${napping(c)?'<u aria-hidden="true">💤</u>':''}</button>`;}
+function catRow(sc,cats,am){const all=cats.map(x=>x[0]);
+  /* an attendant's profile (Phill 2026-12-05: no empty bar over it): the row holds Follow / Following for that attendant */
+  const aOn=am&&window.__g3d&&window.__g3d.attLock===am.id;
+  const acts=am?`<button class="rowbtn camlock ${aOn?'on':''}" data-act="attfollow" data-id="${am.id}" aria-pressed="${!!aOn}">🎯<span class="rl"> ${aOn?'Following':'Follow'}</span></button>`:sc&&!sc.graduating?`${camAvail()?`<button class="rowbtn camlock ${camLock===sc.id?'on':''}" data-act="camlock" data-id="${sc.id}" aria-pressed="${camLock===sc.id}">🎯<span class="rl"> ${camLock===sc.id?'Following':'Follow'}</span></button>`:''}${canReunite(sc)?`<button class="rowbtn reunitebtn" data-act="reunite" data-id="${sc.id}" aria-label="Reunite the twins">💞<span class="rl"> Reunite</span></button>`:moodChip(sc).replace('class="mchip','class="rowbtn mchip')}${sc.tutorial?'':`<button class="rowbtn expel ${expelArm===sc.id?'armed':''}" data-act="expel" data-id="${sc.id}" title="Cancel the contract: ${esc(sc.name)} and their owner leave">${expelArm===sc.id?'Tap again':'🚪<span class="rl"> Expel</span>'}</button>`}`:'';
   const nfBtn=''; // No follow lock is a floating pill with the camera buttons now (Phill 2026-12-03; game3d.js nfBtn)
   if(foldQ.matches)return `<div class="catrow fold"><div class="catfaces">${all.slice(0,ROW_MAX).map(catFace).join('')}${all.length>ROW_MAX?seeAllTile(all.length):''}</div>${all.length?'<span class="rowsep"></span>':''}<div class="rowacts">${acts}${nfBtn}</div></div>`;
   const others=all.filter(c=>c.id!==selCat);
@@ -330,8 +332,9 @@ function attDetail(m){
       <div class="portrait attpic" data-act="attgo" data-id="${m.id}" title="Show ${esc(m.name)} up close"><div class="walker" id="attportrait">${walkerArt(attLook(m))}</div></div>
       <div class="ccinfo"><b class="pname">${esc(m.name)}</b>
         <span class="ccpers"><span class="tag">${attTitle(m)}</span><span class="ccsub"> · Kept orphan</span></span>
-        <div class="attstats"><span class="astat"><b>${m.helped||0}</b><small>${(m.helped||0)===1?'cat helped':'cats helped'}</small></span><span class="astat"><b>${m.cleaned||0}</b><small>${(m.cleaned||0)===1?'room cleaned':'rooms cleaned'}</small></span></div></div>
+      </div>
     </div>
+    <div class="attstats"><span class="astat"><b>${m.helped||0}</b><small>${(m.helped||0)===1?'cat helped':'cats helped'}</small></span><span class="astat"><b>${m.cleaned||0}</b><small>${(m.cleaned||0)===1?'room cleaned':'rooms cleaned'}</small></span></div>
   </div>`;}
 
 /* ===== POP-UP SHEETS: help, graduation wall, history ===== */
@@ -1139,6 +1142,7 @@ document.addEventListener('click',e=>{
     const m=L[selAtt&&k>=0&&locked?(k+1)%L.length:k>=0?k:0];selAtt=m.id;listPop=null;catsOpen=false;if(!$('chatsheet').hidden)closeChat();
     if(demoL()&&$('side').dataset.tab!=='cats')$('side').dataset.tab='cats';
     if(camLock)setCamLock(null);if(window.__g3d&&window.__g3d.goAtt)window.__g3d.goAtt(m.id);lastKey='';render();return;} // the camera glides over to that attendant; their profile takes the card
+  if(a==='attfollow'){const g=window.__g3d;if(g&&g.attLock===b.dataset.id)g.dropAtt();else{if(camLock)setCamLock(null);if(g&&g.goAtt)g.goAtt(b.dataset.id);}lastKey='';render();return;} // Follow / stop following the attendant whose profile is up
   if(a==='attgo'){listPop=null;selAtt=b.dataset.id;if(camLock)setCamLock(null);if(window.__g3d&&window.__g3d.goAtt)window.__g3d.goAtt(b.dataset.id);lastKey='';render();return;} // the camera glides over to that attendant
   if(a==='contacts'){listPop='contacts';render();return;}
   if(a==='listclose'){listPop=null;render();return;}

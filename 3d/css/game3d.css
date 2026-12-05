@@ -285,3 +285,12 @@ html body #tut .tutfoot button:focus-visible, html body #tut .t3morebtn:focus-vi
   html body #tut .tutnext { font-size: 15px; padding: 0 10px; min-width: 76px; }
   html body #tut .tutskip { font-size: 13px; }
 }
+
+/* attendant profile fills the card (Phill 2026-12-05: no white space): on two-column cards the stats take the whole right half,
+   like the cat card's steps + buttons; on one-column cards they run the full width under the name */
+html body .attcard > .attstats { margin-top: 0; align-self: stretch; }
+html body .attcard .astat { justify-content: center; }
+@media (min-width:600px) and (max-width:1000px) and (min-height:540px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:7/5),(min-width:600px) and (min-height:540px) and (min-aspect-ratio:1/1) and (hover:hover){
+  html.demo body .stackmain .v2card.attcard > .attstats { grid-column: 2; grid-row: 1 / 3; }
+  html.demo body .stackmain .v2card.attcard .cchead { align-self: center; }
+}

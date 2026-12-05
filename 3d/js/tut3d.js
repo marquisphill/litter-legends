@@ -113,7 +113,7 @@ function t3Place(card){if(!t3Cur)return;const el=$('tut'),spot=el.querySelector(
     Object.assign(spot.style,{left:r.left+'px',top:r.top+'px',width:(r.right-r.left)+'px',height:(r.bottom-r.top)+'px'});}
   if(!card)return;
   const a=r?tutArea((r.left+r.right)/2,(r.top+r.bottom)/2):tutArea(innerWidth/2,innerHeight/2),m=10;
-  cd.style.width=Math.min(340,a.r-a.l-2*m)+'px';const cw=cd.offsetWidth,ch=cd.offsetHeight;let x,y;
+  cd.style.width=Math.min(matchMedia(DESK_Q).matches?Math.round(Math.max(340,Math.min(460,innerHeight*.45))):340,a.r-a.l-2*m)+'px';const cw=cd.offsetWidth,ch=cd.offsetHeight;let x,y;
   if(!r){x=(a.l+a.r-cw)/2;y=(a.t+a.b-ch)/2;}
   else{x=(r.left+r.right-cw)/2;const below=a.b-r.bottom,above=r.top-a.t;
     if(below>=ch+m*2)y=r.bottom+m;else if(above>=ch+m*2)y=r.top-m-ch;

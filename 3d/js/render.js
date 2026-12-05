@@ -59,7 +59,7 @@ const clockLabel=h=>`${(h+11)%12+1} ${h<12?'AM':'PM'}`;
    are refreshed, so its scroll position is never touched */
 function render(){const fr=document.querySelector('.catfaces'),x=fr?fr.scrollLeft:0;renderCore();const nf=document.querySelector('.catfaces');
   if(fr&&nf&&fr!==nf){if(fr.innerHTML!==nf.innerHTML)fr.innerHTML=nf.innerHTML;nf.replaceWith(fr);if(fr.scrollLeft!==x)fr.scrollLeft=x;}
-  listPopRender();}
+  listPopRender();seeFloatRender();}
 function renderCore(){document.documentElement.classList.toggle('demo',demoL());
   if(!S.queue.find(o=>o.id===selClient))selClient=S.queue[0]&&S.queue[0].id;
   if(lineChat&&!S.queue.some(o=>o.id===lineChat))lineChat=null;
@@ -70,7 +70,7 @@ function renderCore(){document.documentElement.classList.toggle('demo',demoL());
   if(camLock&&(!camAvail()||!S.slots.some(s=>s.cat&&s.cat.id===camLock&&!s.cat.graduating)))camLock=null; // the followed cat left (or the academy fits on screen): let go
   {const t=$('camtag'),al=!camLock&&window.__g3d&&window.__g3d.attLock,c=camLock?S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock):al&&(S.attendants||[]).find(m=>m.id===al);t.hidden=!c;if(c){t.textContent=`🎯 Following ${c.name} ✕`;t.title=`The camera is following ${c.name}. Tap to stop`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
-  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,dingsLeft(s.cat),!!s.cat.orphanAsk,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)+':'+(o.leaveSec!=null?(o.final?'F':'L'):o.backSec!=null?'B':'')),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,S.rooms,(S.attendants||[]).length,attSel()&&[selAtt,attSel().helped,attSel().cleaned],
+  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,dingsLeft(s.cat),!!s.cat.orphanAsk,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)+':'+(o.leaveSec!=null?(o.final?'F':'L'):o.backSec!=null?'B':'')),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,seeFloat,S.up,S.rooms,(S.attendants||[]).length,attSel()&&[selAtt,attSel().helped,attSel().cleaned],
     clientCats().map(o=>(canReunite(o)?1:0)+(twinGlow(o)?2:0)).join(''),lent.size,stacked.matches,demoL(),book.matches,catsOpen,foldQ.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,whisperLeft(),lvl(),stallCap(),messy(),levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(lvl()>LAST_LEVEL?`<div class="alert win">🏁 Level ${lvl()} coming soon</div>`:lvl()>1?`<div class="alert win">🏁 Level ${lvl()}</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
@@ -149,7 +149,24 @@ function catRow(sc,cats){const all=cats.map(x=>x[0]);
   const others=all.filter(c=>c.id!==selCat);
   return `<div class="catrow"><button class="catsbtn ${catsOpen?'on':''}" data-act="catsopen" aria-expanded="${catsOpen}" aria-label="Cats in the academy" ${all.length?'':'disabled'}>🐱${all.length?`<b>${all.length}</b>`:''}</button><div class="rowacts">${acts}${nfBtn}</div>
     ${catsOpen&&others.length?`<div class="catstack">${others.slice(0,ROW_MAX).map(catFace).join('')}${others.length>ROW_MAX?seeAllTile(others.length):''}</div>`:''}</div>`;}
-function seeAllTile(n){return `<button class="catface seeall" data-act="seeall" aria-label="See all ${n} cats"><span class="sa">See all</span><i>${n} cats</i></button>`;}
+/* See all on a computer (Phill 2026-12-05, desktop only): instead of the pop-up, every cat's face floats in the free space right of the
+   game (the grass beside the panel), and each face gets a blue tracker line to its cat on the map (placeTrackers in game3d.js).
+   See all again or ✕ closes it; tapping a face picks that cat as usual and the faces stay. Claude's picks: 60 px faces in a grid,
+   and when the screen has no room right of the game (under 140 px) the faces float inside the academy's right edge instead */
+let seeFloat=false;const deskQ=matchMedia(DESK_Q);
+function seeFloatRender(){let el=$('seefloat');const cats=S.slots.map(s=>s.cat).filter(c=>c&&!c.graduating);
+  if(!seeFloat||!deskQ.matches||cats.length<=ROW_MAX){if(el)el.remove();if(seeFloat&&cats.length<=ROW_MAX)seeFloat=false;return;}
+  if(!el){el=document.createElement('div');el.id='seefloat';el.className='seefloat';el.setAttribute('role','dialog');el.setAttribute('aria-label','All cats');document.body.appendChild(el);}
+  const h=`<div class="sfhead"><b>All cats · ${cats.length}</b><button class="sfclose" data-act="seefloatclose" aria-label="Close">✕</button></div><div class="sfgrid">${cats.map(catFace).join('')}</div>`;
+  if(el.dataset.h!==h){const g=el.querySelector('.sfgrid'),y=g?g.scrollTop:0;el.dataset.h=h;el.innerHTML=h;const ng=el.querySelector('.sfgrid');if(ng)ng.scrollTop=y;}
+  placeSeeFloat();}
+function placeSeeFloat(){const el=$('seefloat'),w=document.querySelector('.yardwrap');if(!el||!w)return;const r=w.getBoundingClientRect(),m=16,room=innerWidth-r.right;
+  const inside=room<140;el.classList.toggle('inside',inside);
+  const st={top:(r.top+(inside?50:m))+'px',bottom:(innerHeight-r.bottom+(inside?60:m))+'px',left:'',right:'',width:''};
+  if(inside){st.right=(room+10)+'px';st.width='150px';}else{st.left=(r.right+m)+'px';st.width=Math.min(room-2*m,420)+'px';}
+  const k=JSON.stringify(st);if(el.dataset.p!==k){el.dataset.p=k;Object.assign(el.style,st);}}
+addEventListener('resize',()=>placeSeeFloat());
+function seeAllTile(n){return `<button class="catface seeall${seeFloat&&deskQ.matches?' on':''}" data-act="seeall" aria-pressed="${seeFloat&&deskQ.matches}" aria-label="See all ${n} cats"><span class="sa">See all</span><i>${n} cats</i></button>`;}
 /* ===== the See all and Contacts pop-ups (Phill 2026-12-01): tap a row to go to that cat or that client's chat ===== */
 /* 3D attendants (Phill 2026-12-02): the first orphan kept is the Attendant Leader, the rest are Attendants; their own square at the far left of the HUD row opens the list */
 const attTitle=m=>(S.attendants||[])[0]===m?'Attendant Leader':'Attendant';
@@ -1116,7 +1133,8 @@ document.addEventListener('click',e=>{
   if(catsOpen&&!e.target.closest('.catrow,.catstack')){catsOpen=false;lastKey='';setTimeout(render,0);} // a tap anywhere else closes the cat faces
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
   if(selAtt&&/^(select|catface|rosterpick|tocat|pick|ownerchat)$/.test(a)){selAtt=null;lastKey='';} // picking a cat puts its card back in place of the attendant's
-  if(a==='seeall'){listPop='cats';catsOpen=false;lastKey='';render();return;}
+  if(a==='seeall'){if(deskQ.matches){seeFloat=!seeFloat;listPop=null;}else listPop='cats';catsOpen=false;lastKey='';render();return;}
+  if(a==='seefloatclose'){seeFloat=false;lastKey='';render();return;}
   if(a==='attfloat'){const L=S.attendants||[];if(!L.length)return;const k=L.findIndex(m=>m.id===selAtt),locked=window.__g3d&&window.__g3d.attLock===selAtt;
     const m=L[selAtt&&k>=0&&locked?(k+1)%L.length:k>=0?k:0];selAtt=m.id;listPop=null;catsOpen=false;if(!$('chatsheet').hidden)closeChat();
     if(demoL()&&$('side').dataset.tab!=='cats')$('side').dataset.tab='cats';

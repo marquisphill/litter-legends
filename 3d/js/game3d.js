@@ -4,10 +4,10 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612050155';
-import * as Map3D from './map3d.js?v=202612050155';
-import * as Kit from './kitten3d.js?v=202612050155';
-import * as Room from './room3d.js?v=202612050155';
+import * as Yard from './yard3d.js?v=202612050206';
+import * as Map3D from './map3d.js?v=202612050206';
+import * as Kit from './kitten3d.js?v=202612050206';
+import * as Room from './room3d.js?v=202612050206';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1943,11 +1943,12 @@ function clipEnd(s, e, b) {
 }
 const trackV = new THREE.Vector3();
 function placeTrackers() {
-  const st = document.querySelector('body > .catstack'), side = document.getElementById('side'), chat = document.getElementById('chatsheet');
+  // the desktop See all faces (Phill 2026-12-05) get their lines in any camera mode on the map; the phone column only in View mode
+  const fl = document.getElementById('seefloat'), st = fl ? fl.querySelector('.sfgrid') : document.querySelector('body > .catstack'), side = document.getElementById('side'), chat = document.getElementById('chatsheet');
   const lk = typeof camLock !== 'undefined' ? camLock : null;
   if (lk) viewCam = false; // Follow took over the camera
-  const on = !!st && viewCam && view.mode === 'map' && !closeId && !lk && !giantMode && cr
-    && (typeof foldQ === 'undefined' || !foldQ.matches) && (!chat || chat.hidden) && !(side && /^(door|catlist|ups)$/.test(side.dataset.tab || ''));
+  const on = !!st && view.mode === 'map' && cr && (fl ? true : viewCam && !closeId && !lk && !giantMode && (typeof foldQ === 'undefined' || !foldQ.matches))
+    && (!chat || chat.hidden) && !(side && /^(door|catlist|ups)$/.test(side.dataset.tab || ''));
   const used = new Set();
   if (on) {
     const wr = wrap.getBoundingClientRect(), sr = st.getBoundingClientRect();

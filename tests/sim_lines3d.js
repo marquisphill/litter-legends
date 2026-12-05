@@ -135,6 +135,20 @@ globalThis.window = globalThis; globalThis.addEventListener = () => {}; globalTh
   s = run({ n: 14, spread: true, stalls: 1, secs: 300, gremlins: 4, seed: 19 });
   check(s.stuck === 0 && s.squeeze < 1 && s.orderBad === 0, `${s.turns.length} turns, nobody stuck, single file, closest ${s.minD.toFixed(2)}`);
 
+  // Phill 2026-12-05: "when there are a lot of cats... make sure the cats form long lines so they can stay single file"
+  const spotGap = () => { const sa = [...env.agents.values()].filter((a) => a.spot && !a.spot.door && !a.spot.cut), sp = sa.map((a) => pathXZ(a.spot.s, a.spot.o)); spotGap.sa = sa; let m = 9;
+    for (let i = 0; i < sp.length; i++) for (let j = i + 1; j < sp.length; j++) { const d = Math.hypot(sp[i][0] - sp[j][0], sp[i][1] - sp[j][1]); if (d < m) { m = d; if (process.env.DBG) spotGap.who = [i, j, sp[i], sp[j]]; } } return [m, sp.length]; };
+  for (const [n, st, label] of [[30, 0, 'house 1 (by the main gate)'], [30, 2, 'house 3'], [30, 5, 'house 6']]) {
+    console.log(`## a busy academy: ${n} cats waiting for ${label}, 1 stall`);
+    s = run({ n, stage: st, stalls: 1, secs: 240, seed: 23 + st }); const [g, cnt] = spotGap(); if (process.env.DBG && spotGap.who) { const [i, j] = spotGap.who; console.log('   ', [i, j].map((k) => [spotGap.sa[k].role, spotGap.sa[k].house, spotGap.sa[k].spot.s.toFixed(4), spotGap.sa[k].spot.o.toFixed(2)])); }
+    check(g > STALL_USE.lineGap * 0.9, `every planned spot (${cnt}) at least ${(STALL_USE.lineGap * 0.9).toFixed(2)} from every other: closest ${g.toFixed(2)}`);
+    check(s.stuck === 0 && s.spaceBad === 0 && s.squeeze < 15, `stuck ${s.stuck}, too close in line ${s.spaceBad}/${s.orderN}, order ${s.orderBad}; closest cats ${s.minD.toFixed(2)} (closer than 0.40 for ${s.squeeze.toFixed(2)} s)`);
+  }
+  console.log('## a busy academy: 42 cats over all seven rooms');
+  s = run({ n: 42, spread: true, stalls: 1, secs: 240, seed: 31 }); { const [g, cnt] = spotGap();
+    check(g > STALL_USE.lineGap * 0.9, `lines and lingering cats never share a stretch: ${cnt} spots, closest ${g.toFixed(2)}`);
+    check(s.stuck === 0 && s.squeeze < 3, `nobody stuck, closest cats ${s.minD.toFixed(2)} (closer than 0.40 for ${s.squeeze.toFixed(2)} s)`); }
+
   console.log('## ready cats lingering at the next door, and stall cats at the same door');
   { env.walkers.clear(); env.agents.clear(); env.S.rooms = [1, 1, 1, 1, 1, 1, 1];
     const mk = (i, stage, o) => { const w = Object.assign({ id: 'L' + i, cat: { id: 'L' + i, stage, pers: 'steady' }, el: { isConnected: true, style: {} } }, o); env.walkers.set(w.id, w);
@@ -144,7 +158,7 @@ globalThis.window = globalThis; globalThis.addEventListener = () => {}; globalTh
     const door = HOUSE_S[3] * PLEN, dl = G.lineDir(3), side = (a) => Math.sign(a.spot.s * PLEN - door);
     check(L.every((a) => side(a) === -dl) && Q.every((a) => side(a) === dl), 'lingering ready cats stand on the other side of the door from the stall line');
     const ls = L.map((a) => Math.abs(a.spot.s * PLEN - door)).sort((x, y) => x - y);
-    check(ls.every((d, k) => !k || d - ls[k - 1] > 0.55), 'lingering cats single file, spaced ' + ls.map((d) => d.toFixed(2)).join(', '));
+    check(ls.every((d, k) => !k || d - ls[k - 1] > 0.5), 'lingering cats single file, spaced (along the middle of the path; 0.6 on their own lane) ' + ls.map((d) => d.toFixed(2)).join(', '));
     check(Math.abs(L[2].spot.s * PLEN - door) < Math.abs(L[0].spot.s * PLEN - door), 'the first one there stands nearest the door');
     const g = mk(9, 2, { toStall: true, cutTry: true }); planLines(0);
     check(g.spot.cut && Math.abs(g.spot.s - Q[0].spot.s) < 1e-9 && g.spot.o < 0.2, 'a Gremlin trying to cut heads for the inner lane beside the first in line'); }

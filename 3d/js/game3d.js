@@ -4,10 +4,10 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612050229';
-import * as Map3D from './map3d.js?v=202612050229';
-import * as Kit from './kitten3d.js?v=202612050229';
-import * as Room from './room3d.js?v=202612050229';
+import * as Yard from './yard3d.js?v=202612050253';
+import * as Map3D from './map3d.js?v=202612050253';
+import * as Kit from './kitten3d.js?v=202612050253';
+import * as Room from './room3d.js?v=202612050253';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1026,6 +1026,42 @@ function lineRole(w, c) {
   if (w.toNext || w.atNext) return house >= 7 ? { role: 'linger', house: 8 } : { role: 'linger', house: house + 1 };
   return null;
 }
+// Long lines (Phill 2026-12-05: "make sure the cats form long lines so they can stay single file... the lines can go as far back as
+// needed"). Spots are laid by real ground distance along the line's own lane (on the inside of a bend the lane is shorter, so spots
+// laid by the middle of the path squeezed together there and pushed cats into a double row). Every line on the path shares one map
+// of taken stretches: spot k of every line is laid before spot k+1 of any line, so lines grow outward together and the front of each
+// stays put; a line that reaches another line, or another house's doorway (LINE_SKIP.door either side, kept clear for cats going in),
+// steps past it and carries on behind, single file, as far back as it needs. LINE_SKIP numbers are Claude's picks.
+const LINE_SKIP = { door: 0.5, step: 0.05, maxRun: 400 };
+function laneSide(o) { return o > 0.4 ? 1 : o < -0.4 ? -1 : 0; }
+function lineTaken(taken, sp, xz, gap) { // is this spot too close to a spot someone already has (or in another house's doorway)?
+  // measured on the ground: on the inside of a hairpin the lane folds over itself, and two stretches of the winding path can run close
+  if (laneSide(sp.o) === 1) for (let m = 1; m <= 7; m++) if (m !== sp.house && Math.abs(sp.s - HOUSE_S[m]) * PLEN < LINE_SKIP.door + gap / 2) return true;
+  for (const q of taken) if (Math.hypot(q[0] - xz[0], q[1] - xz[1]) < gap) return true;
+  return false;
+}
+function laneLines(lines) { // lines: [{n, dir, o, count, out: []}]; fills each line's `out` with `count` spots, round-robin by place in line
+  const taken = [], gap = STALL_USE.lineGap;
+  for (const L of lines) { L.dist = QUEUE.front; L.prev = null; L.out = []; }
+  for (let k = 0, more = true; more; k++) {
+    more = false;
+    for (const L of lines) {
+      if (L.out.length >= L.count) continue;
+      let sp = null, run = 0, walked = 0, last = L.prev ? pathXZ(L.prev.s, L.prev.o) : null;
+      while (run++ < LINE_SKIP.maxRun) { // walk the lane in small steps until a free spot at least one gap past the last one
+        const c = lineSpotAt(L.n, L.dir, L.dist, L.o), xz = pathXZ(c.s, c.o);
+        if (last) { walked += Math.hypot(xz[0] - last[0], xz[1] - last[1]); last = xz; }
+        c.house = L.n;
+        if ((!L.prev || walked >= gap) && !lineTaken(taken, c, xz, gap * 0.98)) { sp = c; break; }
+        if (!last) last = xz;
+        L.dist += LINE_SKIP.step;
+      }
+      if (!sp) sp = lineSpotAt(L.n, L.dir, L.dist, L.o); // nowhere left: stand on the end (can't happen on this map)
+      delete sp.house; taken.push(pathXZ(sp.s, sp.o)); L.out.push(sp); L.prev = sp;
+      if (L.out.length < L.count) more = true;
+    }
+  }
+}
 function planLines(t) {
   const doors = new Map(), at = (n) => { let d = doors.get(n); if (!d) doors.set(n, d = { q: [], ap: [], lg: [] }); return d; };
   for (const w of walkers.values()) {
@@ -1035,6 +1071,16 @@ function planLines(t) {
     const d = at(r.house); (r.role === 'line' ? d.q : r.role === 'approach' ? d.ap : d.lg).push(a);
   }
   const gap = STALL_USE.lineGap, xz = (sp) => pathXZ(sp.s, sp.o);
+  // lay every door's spots first, together, so lines and lingering ready cats never stand on the same stretch
+  const lanes = [];
+  for (const [n, d] of doors) {
+    if (n === 8) continue;
+    const cut = d.q.length ? d.ap.filter((a) => a.w.cutTry).length : 0;
+    d.line = { n, dir: lineDir(n), o: 0.85, count: d.q.length + d.ap.length - cut + 1 }; // +1: the spot behind the last, where newcomers aim
+    d.ling = { n, dir: -lineDir(n), o: 0.85, count: d.lg.length };
+    lanes.push(d.line); if (d.lg.length) lanes.push(d.ling);
+  }
+  laneLines(lanes);
   const byLinger = (s0) => (x, y) => ((x.lingerT ? 0 : 1) - (y.lingerT ? 0 : 1)) || (x.lingerT && y.lingerT ? x.lingerT - y.lingerT : Math.abs(x.s - s0) - Math.abs(y.s - s0));
   for (const [n, d] of doors) {
     if (n === 8) { // stage 7: ready cats hang round the arch out, the first right by it, the rest back along the inner lane
@@ -1042,7 +1088,7 @@ function planLines(t) {
       d.lg.forEach((a, k) => { a.spot = k ? { s: 1 - k * gap / PLEN, o: -0.4 } : { s: 1, o: 0 }; a.faceTo = k ? xz(d.lg[k - 1].spot) : ARCH_XZ(); });
       continue;
     }
-    const dir = lineDir(n), door = Yard.doorPoint(n, 0), spot = (k) => lineSpotAt(n, dir, QUEUE.front + k * gap, 0.85);
+    const dir = lineDir(n), door = Yard.doorPoint(n, 0), spot = (k) => d.line.out[Math.min(k, d.line.out.length - 1)];
     d.q.sort((x, y) => (x.w.qT || 0) - (y.w.qT || 0)); // the order they got there
     d.q.forEach((a, k) => { a.spot = spot(k); a.faceTo = k ? xz(spot(k - 1)) : [door.x, door.z]; });
     let free = 0; // stalls nobody is using, when nobody is waiting: the first ones on their way walk straight to the door
@@ -1054,9 +1100,8 @@ function planLines(t) {
       const j = d.q.length + k - free; a.spot = spot(j); a.faceTo = j ? xz(spot(j - 1)) : [door.x, door.z];
     });
     cutters.forEach((a, k) => { a.spot = { s: spot(k).s, o: 0.05, cut: true }; a.faceTo = [door.x, door.z]; }); // beside the first in line, on the inner lane
-    const lside = lineSpotAt.bind(null, n, -dir); // lingering ready cats: single file on the door's other side
-    d.lg.sort(byLinger(HOUSE_S[n]));
-    d.lg.forEach((a, k) => { a.spot = lside(QUEUE.front + k * gap, 0.85); a.faceTo = k ? xz(d.lg[k - 1].spot) : [door.x, door.z]; });
+    d.lg.sort(byLinger(HOUSE_S[n])); // lingering ready cats: single file on the door's other side
+    d.lg.forEach((a, k) => { a.spot = d.ling.out[k]; a.faceTo = k ? xz(d.lg[k - 1].spot) : [door.x, door.z]; });
   }
 }
 
@@ -2295,4 +2340,4 @@ function endRoomShot() {
   if (view.mode === 'room' && view.stage === st) setView('map');
   if (view.mode === 'map') { viewCam = true; resetView(); }
 }
-window.__g3d = { atLine, goAtt, startShot, startRoomShot, endRoomShot, get shot() { return shot; }, get attLock() { return attLockId; }, dropAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };
+window.__g3d = { atLine, goAtt, startShot, startRoomShot, endRoomShot, get shot() { return shot; }, get attLock() { return attLockId; }, dropAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ, PLEN };

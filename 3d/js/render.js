@@ -70,7 +70,7 @@ function renderCore(){document.documentElement.classList.toggle('demo',demoL());
   if(camLock&&(!camAvail()||!S.slots.some(s=>s.cat&&s.cat.id===camLock&&!s.cat.graduating)))camLock=null; // the followed cat left (or the academy fits on screen): let go
   {const t=$('camtag'),al=!camLock&&window.__g3d&&window.__g3d.attLock,c=camLock?S.slots.map(s=>s.cat).find(x=>x&&x.id===camLock):al&&(S.attendants||[]).find(m=>m.id===al);t.hidden=!c;if(c){t.textContent=`🎯 Following ${c.name} ✕`;t.title=`The camera is following ${c.name}. Tap to stop`;t.setAttribute('aria-label',`Stop following ${c.name}`);}} // swipeable views: a small corner button
   const fl=flash&&flash.until>Date.now()?flash:null;
-  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,dingsLeft(s.cat),!!s.cat.orphanAsk,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)+':'+(o.leaveSec!=null?(o.final?'F':'L'):o.backSec!=null?'B':'')),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,S.rooms,(S.attendants||[]).length,
+  const key=JSON.stringify([S.slots.map(s=>s.cat&&[s.cat.id,s.cat.stage,dingsLeft(s.cat),!!s.cat.orphanAsk,s.cat.blocked,!!s.cat.graduating,s.cat.stayAsk,napping(s.cat)&&s.cat.napUntil,!!s.cat.spammed]),S.slots.map(s=>(s.uses||0)+':'+(s.scrub||0)),S.queue.map(o=>o.id+':'+o.fee+':'+o.days+':'+(o.chat?o.chat.length:0)+':'+(o.mood||0)+':'+(o.leaveSec!=null?(o.final?'F':'L'):o.backSec!=null?'B':'')),selClient,lineChat,[...unread.keys()],expelArm,S.slots.map(s=>s.cat&&!s.cat.tutorial&&[s.cat.fee,s.cat.due,(s.cat.chat||[]).length,s.cat.goldenOffer,s.cat.veteran,s.cat.mood||0,s.cat.reunited]),typing,bump&&bump.id+bump.field,moodPop&&moodPop.id+moodPop.until,catSay&&catSay.until>Date.now()&&catSay.id,selCat,S.up,S.rooms,(S.attendants||[]).length,attSel()&&[selAtt,attSel().helped,attSel().cleaned],
     clientCats().map(o=>(canReunite(o)?1:0)+(twinGlow(o)?2:0)).join(''),lent.size,stacked.matches,demoL(),book.matches,catsOpen,foldQ.matches,view,camLock,doorPage&&squareQ.matches,freeSlot()>=0,rushStart()&&[rushOffer().ids,rushOffer().used.length,rushing],[...walkers.values()].filter(w=>w.mode==='escape'||w.mode==='demand').map(w=>w.id+w.mode),S.event&&S.event.spots.length,S.grads.length,S.won,whisperLeft(),lvl(),stallCap(),messy(),levelUntil>Date.now(),lateUntil>Date.now(),fl&&fl.i+fl.type]);
   if(key!==lastKey){lastKey=key;
     $('alerts').innerHTML=(lateUntil>Date.now()?`<div class="alert win">${esc(lateText)}</div>`:'')+(levelUntil>Date.now()?`<div class="alert win">⬆ Level up! New stall</div>`:'')+(lvl()>LAST_LEVEL?`<div class="alert win">🏁 Level ${lvl()} coming soon</div>`:lvl()>1?`<div class="alert win">🏁 Level ${lvl()}</div>`:S.won?`<div class="alert win">🏆 Legend!</div>`:'')+(S.event?`<div class="alert">🧹 Sweep!</div>`:'');
@@ -97,8 +97,8 @@ ${dirty?`<button class="scrub" data-act="scrub" data-i="${i}" style="left:${(at[
       $('catdetail').innerHTML=`<section class="solochat" aria-label="Chat with ${esc(lc.name)}'s owner">${chatView(lc)}</section>`;
     }else if(demoL()){
       /* V2 demo layout: the contract strip, then the cat card; Chat, Cats, Contracts and Shop open from the nav */
-      const sc=pick&&pick[0];
-      $('catdetail').innerHTML=(phone?catRow(sc,cats):contractStrip(sc))+`<div class="${phone||tabletQ.matches?'stackmain ':''}demomain"><div class="swipe" id="swipe"><section class="panel" aria-label="Cat profile">${sc?catDetail(sc,pick[1],fl):'<p class="empty">No cat selected. Tap a cat, or take a client from Contracts.</p>'}</section></div></div>`;
+      const am=attSel(),sc=am?null:pick&&pick[0];
+      $('catdetail').innerHTML=(phone?catRow(sc,cats):am?'':contractStrip(sc))+`<div class="${phone||tabletQ.matches?'stackmain ':''}demomain"><div class="swipe" id="swipe"><section class="panel" aria-label="${am?'Attendant profile':'Cat profile'}">${am?attDetail(am):sc?catDetail(sc,pick[1],fl):'<p class="empty">No cat selected. Tap a cat, or take a client from Contracts.</p>'}</section></div></div>`;
       placeStack();
       $('catlist').innerHTML=cats.length?cats.map(([c])=>stackCard(c)).join(''):'<p class="note">No cats inside yet. Take a client from Contracts.</p>';
     }else{
@@ -154,8 +154,12 @@ function seeAllTile(n){return `<button class="catface seeall" data-act="seeall" 
 /* 3D attendants (Phill 2026-12-02): the first orphan kept is the Attendant Leader, the rest are Attendants; their own square at the far left of the HUD row opens the list */
 const attTitle=m=>(S.attendants||[])[0]===m?'Attendant Leader':'Attendant';
 const attLook=m=>({...m,orphan:true,pers:'steady'});
+/* Phill 2026-12-05: tapping the square only swings the camera close up on an attendant (no more list pop-up); their profile, with their stats,
+   shows in the cat card's place (attDetail). With more than one, each tap moves on to the next attendant (Claude's pick) */
+let selAtt=null;
+const attSel=()=>selAtt&&(S.attendants||[]).find(m=>m.id===selAtt);
 function attBtn(){const L=S.attendants||[];if(!L.length)return '';const m=L[0];
-  return `<button class="catface attbtn" data-act="attlist" aria-label="Attendants (${L.length})" title="Attendants">${faceHTML(attLook(m))}<i>${esc(m.name)}</i>${L.length>1?`<b class="attn">${L.length}</b>`:''}</button>`;}
+  return `<button class="catface attbtn" data-act="attfloat" aria-label="Attendants (${L.length}): show ${esc(m.name)} up close" title="Attendants">${faceHTML(attLook(m))}<i>${esc(m.name)}</i>${L.length>1?`<b class="attn">${L.length}</b>`:''}</button>`;}
 function catKind(c){return c.human?'Little human':c.orphan?'Orphaned adult':c.tutorial?'Practice cat':'Client cat';}
 function moodGauge(o){const m=Math.max(MOOD.min,Math.min(MOOD.max,o.mood||0)),pct=Math.round((m-MOOD.min)/(MOOD.max-MOOD.min)*100),lab=m>=1?'Positive':m<=-1?'Negative':'Neutral';
   return `<span class="gauge ${lab.toLowerCase()}" title="Conversation: ${lab}"><span class="gbar"><b style="width:${pct}%"></b></span><small>${lab}</small></span>`;}
@@ -301,6 +305,18 @@ function catDetail(c,i,fl){const p=PERS[c.pers];
       +`<div class="actions"><button class="advance" data-act="adv" data-i="${i}" ${rushing?'disabled':''}>${c.stage===6?'Graduate':'Advance'}</button><button class="treat" data-act="treat" data-i="${i}" id="dt"><b>🐟 Give treat</b><small id="dtl"></small></button></div>`}
   </div>`;}
 
+/* an attendant's profile (Phill 2026-12-05): no Advance, treat or training progress, just who they are and what they've done.
+   Tapping the picture brings the camera back to them */
+function attDetail(m){
+  return `<div class="detail v2card attcard">
+    <div class="cchead">
+      <div class="portrait attpic" data-act="attgo" data-id="${m.id}" title="Show ${esc(m.name)} up close"><div class="walker" id="attportrait">${walkerArt(attLook(m))}</div></div>
+      <div class="ccinfo"><b class="pname">${esc(m.name)}</b>
+        <span class="ccpers"><span class="tag">${attTitle(m)}</span><span class="ccsub"> · Kept orphan</span></span>
+        <div class="attstats"><span class="astat"><b>${m.helped||0}</b><small>${(m.helped||0)===1?'cat helped':'cats helped'}</small></span><span class="astat"><b>${m.cleaned||0}</b><small>${(m.cleaned||0)===1?'room cleaned':'rooms cleaned'}</small></span></div></div>
+    </div>
+  </div>`;}
+
 /* ===== POP-UP SHEETS: help, graduation wall, history ===== */
 function modalHTML(m){
   if(m==='wall')return `<h2>Graduation wall</h2>`+(S.grads.length?`<div class="wall">${S.grads.slice(0,30).map(g=>`<div class="chip"><b><span class="dot" style="background:${esc(g.color)}"></span>${esc(g.name)}</b><span>${g.days} days · +${g.pay} coins</span></div>`).join('')}</div>`
@@ -330,7 +346,7 @@ function modalHTML(m){
   <li><b>Giants.</b> A client's cat that misses its deadline comes back as a giant ${GIANT.backDays} day${GIANT.backDays===1?'':'s'} later. If more are waiting, every ${GIANT.everyDays} days one may stomp in (${Math.round(GIANT.chance*100)}% with one waiting, more with more). A giant comes through the front gate and walks slowly to a house: when it touches it, every stall in that house is gone. Tap it ${GIANT.shooTaps} times to shoo it away.</li>
   ${S.t3?`<li><b>Your first orphan.</b> When Corner or Panela reaches stage ${TUT3.kitsAt+1}, someone leaves ${TUT3.firstKits} kittens at the gate. They grow up into orphans; train one through all seven stages and keep it, and your first client comes. Once that client's cat graduates, clients line up and kittens keep coming.</li>`:`<li><b>Your first orphan.</b> The academy opens with Corner and Panela and one kitten someone drops off at the gate. The kitten grows up into an orphan; train it through all seven stages and decide to keep or release it. Only then do clients start lining up and people start leaving more kittens. Until then nobody texts you.</li>`}
   <li><b>Kittens.</b> Every ${KITTEN.everyDays} days someone walks up to the front gate to leave a kitten (they pay nothing). Tap them before they reach the gate to turn them away: ${KITTEN.turnAways} times in any ${KITTEN.perDays} days. Kittens play on the grass and grow up in ${KITTEN.growDays} days into orphans: no owner, no deadline, they train in the rooms like any cat. A cat on stage 1 that loses all its dings turns back into a kitten (a client's owner leaves).</li>
-  <li><b>Attendants.</b> A graduated orphan can stay as an attendant or be released. The first one you keep is your Attendant Leader; the square at the bottom left of the academy lists all your attendants. Attendants clean dirty rooms on their own: they walk over to each room to clean it. When one walks past a cat on the path, it may move that cat up ${ATTEND.stages} stages (each attendant at most once every ${ATTEND.coolDays} days). Tap an attendant in that list and the camera follows them. A released orphan comes back as a client with a little human to train. ${SWEEP_ON?'Attendants also sweep up litter on the path.':''}</li>
+  <li><b>Attendants.</b> A graduated orphan can stay as an attendant or be released. The first one you keep is your Attendant Leader; tap the square at the bottom left of the academy to see one up close, with their profile (cats helped, rooms cleaned) in the cat card's place; tap it again for the next attendant. Attendants clean dirty rooms on their own: they walk over to each room to clean it. When one walks past a cat on the path, it may move that cat up ${ATTEND.stages} stages (each attendant at most once every ${ATTEND.coolDays} days). Tap an attendant in that list and the camera follows them. A released orphan comes back as a client with a little human to train. ${SWEEP_ON?'Attendants also sweep up litter on the path.':''}</li>
   <li><b>Chat mood.</b> Friendly chats make an owner smitten 😻: their cat gets spoiled and learns slower, but they pay a bonus at graduation and come back later with the same cat, who learns much faster the second time. Grumpy owners 😾 mean tough love: their cat learns faster.</li>
   <li><b>Dogs!</b> Once Corner and Panela are done, now and then someone in line has a dog dressed up as a cat. Look closely: floppy ears, a dog nose, a tongue. Take it and it chases your client cats (never Corner and Panela); each cat it catches loses ${DOG.stages} stages. It runs out after catching a few, or tap 👋 Shoo! ${DOG.shooTaps} times.</li>
   <li><b>Escapes:</b> from day ${ESCAPE.fromDay}, a client's cat may sneak out when nobody's watching. Tap 👆 Catch! before it reaches the door.</li>
@@ -1099,15 +1115,19 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(openModal)
 document.addEventListener('click',e=>{
   if(catsOpen&&!e.target.closest('.catrow,.catstack')){catsOpen=false;lastKey='';setTimeout(render,0);} // a tap anywhere else closes the cat faces
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
+  if(selAtt&&/^(select|catface|rosterpick|tocat|pick|ownerchat)$/.test(a)){selAtt=null;lastKey='';} // picking a cat puts its card back in place of the attendant's
   if(a==='seeall'){listPop='cats';catsOpen=false;lastKey='';render();return;}
-  if(a==='attlist'){listPop='att';catsOpen=false;lastKey='';render();return;}
-  if(a==='attgo'){listPop=null;if(camLock)setCamLock(null);if(window.__g3d&&window.__g3d.goAtt)window.__g3d.goAtt(b.dataset.id);render();return;} // the camera glides over to that attendant
+  if(a==='attfloat'){const L=S.attendants||[];if(!L.length)return;const k=L.findIndex(m=>m.id===selAtt),locked=window.__g3d&&window.__g3d.attLock===selAtt;
+    const m=L[selAtt&&k>=0&&locked?(k+1)%L.length:k>=0?k:0];selAtt=m.id;listPop=null;catsOpen=false;if(!$('chatsheet').hidden)closeChat();
+    if(demoL()&&$('side').dataset.tab!=='cats')$('side').dataset.tab='cats';
+    if(camLock)setCamLock(null);if(window.__g3d&&window.__g3d.goAtt)window.__g3d.goAtt(m.id);lastKey='';render();return;} // the camera glides over to that attendant; their profile takes the card
+  if(a==='attgo'){listPop=null;selAtt=b.dataset.id;if(camLock)setCamLock(null);if(window.__g3d&&window.__g3d.goAtt)window.__g3d.goAtt(b.dataset.id);lastKey='';render();return;} // the camera glides over to that attendant
   if(a==='contacts'){listPop='contacts';render();return;}
   if(a==='listclose'){listPop=null;render();return;}
   if(a==='nofollow'){noFollow=!noFollow;try{localStorage.setItem('chat-le-tub-3d-nofollow',noFollow?'1':'0');}catch(err){}if(noFollow&&camLock)camLock=null;lastKey='';render();return;}
   if(listPop&&b.closest('#listpop'))listPop=null; // a row in the pop-up: close it, then the row does its job below
   if(a==='restart'){const g=$('gameover');if(g)g.remove();resetArm=Date.now()+5000;const t=document.createElement('button');t.dataset.act='reset';t.hidden=true;document.body.appendChild(t);t.click();t.remove();return;}
-  if(a==='attkeep'){if(keepAttendant(b.dataset.id)){playSound('coins');if(selCat===b.dataset.id)selCat=null;}lastKey='';render();return;}
+  if(a==='attkeep'){if(keepAttendant(b.dataset.id)){playSound('coins');if(selCat===b.dataset.id){selCat=null;selAtt=b.dataset.id;}}lastKey='';render();return;}
   if(a==='attrelease'){const r=releaseOrphan(b.dataset.id);if(r){WALK_OUT.add(r.id);if(selCat===r.id)selCat=null;playSound('pass');}lastKey='';render();return;}
   if(a==='stayyes'){if(stayYes(b.dataset.id))playSound('coins');lastKey='';render();return;}
   if(a==='stayno'){const r=stayNo(b.dataset.id);if(r){WALK_OUT.add(r.c.id);if(selCat===r.c.id)selCat=null;}lastKey='';render();return;}

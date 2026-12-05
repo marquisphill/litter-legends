@@ -4,10 +4,10 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612040535';
-import * as Map3D from './map3d.js?v=202612040535';
-import * as Kit from './kitten3d.js?v=202612040535';
-import * as Room from './room3d.js?v=202612040535';
+import * as Yard from './yard3d.js?v=202612050147';
+import * as Map3D from './map3d.js?v=202612050147';
+import * as Kit from './kitten3d.js?v=202612050147';
+import * as Room from './room3d.js?v=202612050147';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -1495,7 +1495,7 @@ function updateAttendants(dt, t) {
           if (k >= 0) { sweep(k); if (typeof playSound === 'function') playSound('sweep'); const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 0.8, z), 3, 0.35); if (typeof render === 'function') { lastKey = ''; render(); } }
           a.wait = ATTEND.sweepSec;
         } else if (a.goal.clean != null) { // clean the dirty room it walked to
-          if (typeof cleanRoom === 'function' && cleanRoom(a.goal.clean)) { if (typeof playSound === 'function') { playSound('litterscrub'); playSound('litterchange'); } const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 1, z), 4, 0.4); if (typeof render === 'function') { lastKey = ''; render(); } }
+          if (typeof cleanRoom === 'function' && cleanRoom(a.goal.clean)) { if (typeof attCleaned === 'function') attCleaned(m.id); if (typeof playSound === 'function') { playSound('litterscrub'); playSound('litterchange'); } const [x, z] = pathXZ(a.s, a.o); Yard.pop(Yard.starTex, new THREE.Vector3(x, 1, z), 4, 0.4); if (typeof render === 'function') { lastKey = ''; render(); } }
           a.wait = ATTEND.sweepSec;
         } else a.wait = rnd(1, 3);
         a.goal = null;
@@ -1705,6 +1705,7 @@ const CLOSE = { pitch: 0.15, frame: 0.9, fill: 0.28, mid: 0.32, glide: 3, turn: 
 let viewCam = true;
 let attLockId = null; // the attendant the camera is locked on (Phill 2026-12-04: tapping an attendant locks the camera on them like a cat's profile does)
 function dropAtt() { if (!attLockId) return; attLockId = null; if (typeof lastKey !== 'undefined') lastKey = ''; if (typeof render === 'function') render(); }
+let shot = null; // a tutorial shot (Phill 2026-12-05), see startShot at the end of this file
 let closeId = null, closeOff = null, closeOwnLock = false, closeLocked = false; // closeLocked: Follow took the cat too (not on layouts without Follow)
 const closeAim = new THREE.Vector3();
 function startClose(id) {
@@ -1717,6 +1718,7 @@ function startClose(id) {
   leaveGiantMode();
 }
 function endClose(release) {
+  shot = null; // any other camera move ends a tutorial shot
   dropAtt();
   if (!closeId) return;
   if (release && closeOwnLock && typeof camLock !== 'undefined' && camLock === closeId && typeof setCamLock === 'function') setCamLock(null);
@@ -1837,6 +1839,7 @@ function tapYard(x, y) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act="rosterpick"], [data-act="pick"], [data-act="catface"], [data-act="select"], [data-act="camlock"], .stackcard[data-id], #catpick [data-id], .portrait');
   if (!b) return;
+  if (b.classList.contains('attpic')) return; // an attendant's picture (render.js attgo)
   const id = b.dataset.id || (b.classList.contains('portrait') && typeof selCat !== 'undefined' ? selCat : null); if (!id) return;
   if (b.dataset.act === 'camlock' && typeof camLock !== 'undefined' && camLock === id) return; // turning Follow off
   // the profile picture: the close-up (Phill 2026-12-03). It's a camera button of its own, so it works with No follow lock on too.
@@ -2142,13 +2145,14 @@ function loopBody(now) {
       if (lockId !== followId && !(closeId && !lockId)) { followId = lockId; followZoom = !!lockId && !closeId; if (lockId) { YC.goal = null; YC.fovGoal = 30; } }
       if (attLockId && (lockId || closeId || !attAgents.has(attLockId))) dropAtt(); // a cat took the camera, or the attendant is gone
       const closeA = closeId && agents.get(closeId), attA = attLockId && attAgents.get(attLockId);
-      if (closeA && closeA.rig.root.visible) closeUp(closeA, dt);
+      if (shot) runShot(dt);
+      else if (closeA && closeA.rig.root.visible) closeUp(closeA, dt);
       else if (attA && attA.rig.root.visible) closeUp(attA, dt);
       else if (lockA && lockA.rig.root.visible) {
         const p = lockA.rig.root.position; YC.target.x = damp(YC.target.x, p.x * K, followZoom ? 1.0 : 1.6, dt); YC.target.z = damp(YC.target.z, p.z * K, followZoom ? 1.0 : 1.6, dt);
         if (followZoom) { YC.zoom = damp(YC.zoom, ZOOM_MIN, 0.6, dt); if (YC.zoom - ZOOM_MIN < 0.004) followZoom = false; }
       }
-      if (!closeId && YC.target.y) { YC.target.y = damp(YC.target.y, 0, 3, dt); if (Math.abs(YC.target.y) < 1e-3) YC.target.y = 0; } // the close-up's aim at the cat's middle sinks back to the ground
+      if (!closeId && !shot && YC.target.y) { YC.target.y = damp(YC.target.y, 0, 3, dt); if (Math.abs(YC.target.y) < 1e-3) YC.target.y = 0; } // the close-up's aim at the cat's middle sinks back to the ground
       // outlines (Phill): as now when zoomed all the way in, thinner as the camera pulls back (screen-space lines would look thick on small far cats)
       const of = THREE.MathUtils.clamp(ZOOM_MIN / Math.max(0.05, YC.zoom), OUT_MINF, 1);
       Room.OUTLINE_K.value = 0.6 * of; OUTK.value = 0.55 * of; Kit.KIT_OUTK.value = of;
@@ -2179,4 +2183,83 @@ function goAtt(id) { // HUD Attendants list: the camera locks on that attendant,
 }
 // render.js asks whether a cat on its way to its stall has reached its place in line (true), is still walking (false), or isn't in 3D (undefined)
 function atLine(id) { const a = agents.get(id); if (!a || !a.seen || a.role !== 'approach') return undefined; return !!a.lineArrived; }
-window.__g3d = { atLine, goAtt, get attLock() { return attLockId; }, dropAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };
+/* Tutorial shots (Phill 2026-12-05): the first kitten drop-off, the first client and the first escape don't pause the game.
+   The camera cuts to a close-up of who it's about while the tip shows.
+   - drop: the drop-off person walking up with the kitten; once the kitten is set down the camera follows it to the pen, slowly
+     zooming out, then glides back to the main view (⟲ View).
+   - client: the first client waiting in line, until the tip closes; then the main view.
+   - escape: the cat slipping out, followed, until the tip closes and the escape is over; then the main view.
+   A drag, pinch, wheel, view button, Follow or close-up takes the camera back from it (endClose clears it).
+   SHOT numbers are Claude's picks: frame = the height kept in view around who it's about (yard units; a cat is about 0.7 tall,
+   a person about 1.5), outRate = how fast the kitten shot zooms out (frame grows per second, up to outMax), outPitch = the tilt
+   it rises to as it zooms out, lostSec = how long it waits for someone who isn't on the map before giving up */
+const SHOT = { fill: 0.45, person: 1.6, kitten: 0.8, cat: 0.9, outRate: 0.45, outMax: 8, outPitch: 0.6, lostSec: 4, streetTurn: 0.45, streetPitch: 0.2 }; // streetTurn / streetPitch: people outside the front fence are seen from the street (the fence would hide them from the yard side), turned a little toward the gate
+const shotAim = new THREE.Vector3();
+function startShot(kind, id, kit) {
+  if (view.mode === 'room') { if (view.focusCat && isInside(view.focusCat)) skipRoom = view.focusCat; autoRoom = null; setView('map'); }
+  endClose(false);
+  if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null);
+  leaveGiantMode();
+  viewCam = false; followId = null; followZoom = false; YC.goal = null; YC.fovGoal = 30; YC.vYaw = 0;
+  shot = { kind, id, kit, phase: kind === 'drop' ? 'person' : 'on', t: 0, out: 0, lost: 0, cut: true };
+}
+function shotSubject() { // [root, frame] or null
+  const s = shot;
+  if (s.kind === 'drop') {
+    const k = kitAgents.get(s.kit);
+    if (k) { if (s.phase === 'person') { s.phase = 'kitten'; s.out = 0; } return [k.rig.root, SHOT.kitten]; }
+    if (dropP && dropP.id === s.id) return [dropP.person.rig.root, SHOT.person];
+    return null;
+  }
+  if (s.kind === 'client') { const p = clients3.get(s.id); return p ? [p.rig.root, SHOT.person] : null; }
+  const a = agents.get(s.id); return a && a.rig.root.visible ? [a.rig.root, SHOT.cat * (a.rig.root.scale.x || 1)] : null;
+}
+// a street shot picks the turn (around the street side) with nothing of the map (trees, posts, gate) between the camera and the person
+const shotRay = new THREE.Raycaster(), _so = new THREE.Vector3(), _sd = new THREE.Vector3();
+function shotClear(aim, yaw, pitch, dist) {
+  _sd.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  _so.copy(aim).addScaledVector(_sd, 0.6); // start just off the person, so they don't count
+  shotRay.set(_so, _sd); shotRay.far = dist - 0.6;
+  const map = scene.children.filter((o) => o !== world && o.visible && !o.isLight);
+  return shotRay.intersectObjects(map, true).filter((h) => h.object.visible && !(h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5)).length === 0;
+}
+function streetYaw(s, aim, dist) {
+  if (s.yawAt != null && s.t - s.yawAt < 1) return s.yaw;
+  const base = MAIN.yaw + SHOT.streetTurn;
+  if (s.yaw != null && shotClear(aim, s.yaw, SHOT.streetPitch, dist)) { s.yawAt = s.t; return s.yaw; } // still clear: keep it
+  let pick = base;
+  for (const d of [0, -0.35, 0.35, -0.7, 0.7, -1.05, 1.05]) if (shotClear(aim, base + d, SHOT.streetPitch, dist)) { pick = base + d; break; }
+  s.yaw = pick; s.yawAt = s.t; return pick;
+}
+function shotDone() { shot = null; viewCam = true; resetView(); }
+function runShot(dt) {
+  const s = shot; s.t += dt;
+  const tipUp = typeof t3Cur !== 'undefined' && t3Cur && t3Cur.key === ({ drop: 'kittens', client: 'client', escape: 'escape' })[s.kind];
+  if (s.kind === 'drop' && s.phase === 'kitten') { const k = kitAgents.get(s.kit); if (!k || !k.path) return shotDone(); } // the kitten is in the pen
+  if (s.kind === 'client' && !tipUp) return shotDone();
+  if (s.kind === 'escape' && !tipUp) { const w = typeof walkers !== 'undefined' && walkers.get(s.id); if (!w || w.mode !== 'escape') return shotDone(); }
+  const sub = shotSubject();
+  if (!sub) { s.lost += dt; if (s.lost > SHOT.lostSec) shotDone(); return; }
+  s.lost = 0;
+  const [root, frame0] = sub, p = root.position;
+  let frame = frame0, pitch = CLOSE.pitch;
+  if (s.kind === 'drop' && s.phase === 'kitten') { s.out += dt; frame = Math.min(SHOT.outMax, frame0 + s.out * SHOT.outRate); pitch = CLOSE.pitch + (SHOT.outPitch - CLOSE.pitch) * (frame - frame0) / (SHOT.outMax - frame0); }
+  shotAim.set(p.x * K, p.y * K + frame * 0.4, p.z * K);
+  YC.goal = null; YC.vYaw = 0;
+  const street = s.kind === 'client' || (s.kind === 'drop' && s.phase === 'person');
+  let dist = Yard.distToFit(frame, SHOT.fill);
+  const pen = street ? { yaw: streetYaw(s, shotAim, dist) } : penSide(shotAim.x, shotAim.z);
+  if (pen && !street && frame <= frame0) dist = Math.min(dist, (pen.d + CLOSE.reach) / Math.cos(CLOSE.pitch));
+  const yaw = pen ? pen.yaw : YC.yaw, tilt = street ? SHOT.streetPitch : Math.max(pitch, overProps(shotAim, yaw, dist));
+  if (s.cut) { // a cut, not a glide
+    s.cut = false; YC.yaw = yaw; YC.pitch = tilt; YC.target.copy(shotAim); YC.zoom = Yard.zoomForDist(dist);
+    return;
+  }
+  if (!s.off || s.offKey !== s.phase) { s.off = YC.target.clone().sub(shotAim); s.offKey = s.phase; } // the gap glides shut; then the aim rides with them
+  s.off.multiplyScalar(Math.exp(-CLOSE.glide * dt));
+  YC.target.copy(shotAim).add(s.off);
+  if (pen) YC.yaw += angleTo(YC.yaw, yaw) * (1 - Math.exp(-CLOSE.turn * dt));
+  YC.pitch = damp(YC.pitch, tilt, CLOSE.zoomEase, dt);
+  YC.zoom = damp(YC.zoom, Yard.zoomForDist(dist), s.kind === 'drop' && s.phase === 'kitten' ? 1.2 : CLOSE.zoomEase, dt);
+}
+window.__g3d = { atLine, goAtt, startShot, get shot() { return shot; }, get attLock() { return attLockId; }, dropAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };

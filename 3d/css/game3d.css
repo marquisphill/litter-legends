@@ -180,3 +180,13 @@ html.t3-noshop .side > .tabs [data-t=ups] { opacity: .45; filter: grayscale(1); 
 .track3d .offmap .trd { display: none; }
 .track3d .inroom .trl, .track3d .inroom .trh { stroke-dasharray: 5 4; }
 .track3d .inroom .trd { fill: #fff; stroke: #3b63e0; stroke-width: 2; }
+/* live tips (Phill 2026-12-05): the first drop-off, client and escape play on with the camera on them, so the screen isn't dimmed */
+#tut.t3.live, #tut.t3.live.nospot { background: none; }
+#tut.t3.live .tutspot { box-shadow: none; }
+body.tutup.t3live .yardwrap *, body.tutup.t3live .yardwrap *::before, body.tutup.t3live .yardwrap *::after { animation-play-state: running !important; }
+/* an attendant's profile in the cat card's place (Phill 2026-12-05): two big numbers, no training controls */
+html body .attcard .attstats { display: flex; gap: 8px; margin-top: 6px; }
+html body .attcard .astat { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 12px; background: #f3eefe; border: 2px solid #d9cdf5; line-height: 1.1; }
+html body .attcard .astat b { font: 700 22px/1.1 Fredoka, sans-serif; color: #3c1a4f; }
+html body .attcard .astat small { font: 600 12px/1.2 Fredoka, sans-serif; color: #6b55b0; white-space: nowrap; }
+html body .attcard .portrait.attpic { cursor: pointer; }

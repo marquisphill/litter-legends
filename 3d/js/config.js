@@ -130,6 +130,7 @@ const TUT3={on:true,
     hi:{title:'Meet Corner and Panela',text:'Corner and Panela are your cats. Before you can train clients\' cats, prove you can train your own. But don\'t **advance** them too fast. Only when they are ready!',at:'advance'},
     ready:{title:'{cat} looks ready',text:'See that fast wagging tail? But be careful, some cats are tricky. Divas look readier than they are, Scaredys are more ready than they look, and Gremlins are hardest to read.',at:'advance'},
     treat:{title:'Not yet',text:'Take it easy! {cat} wasn\'t ready. The human toilet is cold, shiny and does not smell like home. Give a **treat** to encourage. Be careful though, too many in a row loses its effectiveness.',at:'treat'},
+    notyet:{title:'Not yet',text:'Take it easy! {cat} wasn\'t ready. The human toilet is cold, shiny and does not smell like home.',at:'advance'}, // the treat card's words without the treat line, for a failed Advance before treats are out (the practice cats; Phill 2026-12-05)
     kittens:{title:'Kittens at the gate!',text:'Look! A person does not want their kitten anymore. Train them and they can help you train your cats faster.',at:'pen'},
     dirty:{title:'Messy rooms',text:'Would you use a dirty toilet? Thought so. Clean up, especially when you have a lot of cats.',at:'clean'},
     orphan:{title:'{cat} grew up',text:'This orphan kitty grew up so fast! They have no one to answer to. They have all the time in the world to learn the ways of the human toilet.',at:'advance'},

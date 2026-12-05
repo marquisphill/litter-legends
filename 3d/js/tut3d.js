@@ -10,10 +10,15 @@ const t3Gap=()=>TUT3.gapSec*1000;
 function t3Restart(){t3Last=Date.now()-t3Gap()+TUT3.firstSec*1000;t3Ref=S.t3;t3Prev=null;for(const k in t3Flags)delete t3Flags[k];}
 t3Restart();
 /* the game waits while a tip is up (frame(), the clock, the drop-off and the giant all ask tutPause) */
-{const _tp=tutPause;tutPause=function(){return _tp()||!!t3Cur;};}
-{const _th=tutHide;tutHide=function(){_th();t3Cur=null;};}
+/* except the live ones (Phill 2026-12-05): the first kitten drop-off, the first client and the first escape play on while the tip shows,
+   with the camera on them (startShot in game3d.js) */
+const T3_LIVE={kittens:'drop',client:'client',escape:'escape'};
+{const _tp=tutPause;tutPause=function(){return _tp()||!!(t3Cur&&!T3_LIVE[t3Cur.key]);};}
+{const _th=tutHide;tutHide=function(){_th();t3Cur=null;document.body.classList.remove('t3live');};}
 /* a failed Advance: the treat tip (once treats are out, with the first client cat) */
-{const _ta=tutAdvanced;tutAdvanced=function(out){_ta(out);if((out==='stay'||out==='back')&&t3on()&&t3cl()){const c=selCatObj();if(c)t3Event('treat',c,{id:c.id});}};}
+/* before treats are out (the practice cats) the same moment gets the "not yet" card without the treat line (Phill 2026-12-05: it must show
+   the first time an Advance fails) */
+{const _ta=tutAdvanced;tutAdvanced=function(out){_ta(out);if((out==='stay'||out==='back')&&t3on()){const c=selCatObj();if(c)t3Event(t3cl()?'treat':'notyet',c,{id:c.id});}};}
 /* something happened that has a tip: ding / kitten (x.id = the walker whose countdown runs), treat. A tip whose moment has passed is
    dropped (t3Live) and waits for the next time it happens */
 function t3Event(k,c,x){if(!t3on()||(S.t3.seen||{})[k])return;t3Flags[k]={name:c&&c.name,n:DING.max,age:0,...(x||{})};}
@@ -22,7 +27,7 @@ function t3Event(k,c,x){if(!t3on()||(S.t3.seen||{})[k])return;t3Flags[k]={name:c
 const t3Counting=f=>{const w=f&&f.id&&walkers.get(f.id);return !!(w&&w.dingLeft!=null);};
 const t3CatIn=id=>S.slots.some(s=>s.cat&&s.cat.id===id&&!s.cat.graduating);
 /* is the moment still on? (the cat is still there, the room still dirty, the countdown still running…) */
-const T3_STILL={ding:t3Counting,kitten:t3Counting,treat:f=>t3CatIn(f.id),orphan:f=>t3CatIn(f.id),days:f=>t3CatIn(f.id),
+const T3_STILL={ding:t3Counting,kitten:t3Counting,treat:f=>t3CatIn(f.id),notyet:f=>t3CatIn(f.id),orphan:f=>t3CatIn(f.id),days:f=>t3CatIn(f.id),
   dirty:()=>(S.roomDirty||[]).some(Boolean),client:()=>S.queue.length>0,
   shop:()=>{const p=t3Price('treats');return p!=null&&S.coins>=p;},whisper:()=>{const p=t3Price('whisper');return p!=null&&S.coins>=p&&!whisperOn();}};
 function t3Live(k){const f=t3Flags[k];if(!f)return null;const st=T3_STILL[k];
@@ -30,14 +35,14 @@ function t3Live(k){const f=t3Flags[k];if(!f)return null;const st=T3_STILL[k];
 /* catch the moments that are a change in the game (a room gets dirty, a kitten grows up, a cat's days run low…) as they happen */
 function t3Watch(){if(!t3on())return;const t=S.t3,cl=S.slots.map(s=>s.cat).filter(c=>c&&!c.tutorial&&!c.orphan&&c.due!=null),tp=t3Price('treats'),wp=t3Price('whisper');
   const now={dirty:(S.roomDirty||[]).filter(Boolean).length,orph:new Set(S.slots.map(s=>s.cat).filter(c=>c&&c.orphan).map(c=>c.id)),
-    low:new Set(cl.filter(c=>daysLeft(c)>=0&&daysLeft(c)<=TUT3.daysAt).map(c=>c.id)),kits:!!t.kitsIn,q:S.queue.length,cg:t.cg||0,
+    low:new Set(cl.filter(c=>daysLeft(c)>=0&&daysLeft(c)<=TUT3.daysAt).map(c=>c.id)),kits:!!t.kitsIn||!!(S.dropper&&S.dropper.tut),q:S.queue.length,cg:t.cg||0,
     shop:t3show('treats')&&tp!=null&&S.coins>=tp,whisper:t3show('whisper')&&wp!=null&&S.coins>=wp&&!whisperOn()};
   const p=t3Prev;t3Prev=now;if(!p)return; // a reload: what was already true before isn't news
   if(now.dirty>p.dirty)t3Event('dirty');
   for(const id of now.orph)if(!p.orph.has(id)){const c=S.slots.map(s=>s.cat).find(x=>x&&x.id===id);if(c&&!c.orphanAsk)t3Event('orphan',c,{id});}
   for(const id of now.low)if(!p.low.has(id)){const c=cl.find(x=>x.id===id);t3Event('days',c,{id,n:c.due});}
-  if(now.kits&&!p.kits)t3Event('kittens');
-  if(now.q>p.q&&t.ph===3&&!cl.length&&!now.cg)t3Event('client');
+  if(now.kits&&!p.kits&&S.dropper&&S.dropper.tut)t3Event('kittens',null,{id:S.dropper.id,kit:S.dropper.kit.id}); // the first drop-off person has set off (Phill 2026-12-05)
+  if(now.q>p.q&&t.ph===3&&!cl.length&&!now.cg)t3Event('client',null,{id:S.queue[S.queue.length-1].id});
   if(now.cg>p.cg)t3Event('paid');
   if(now.shop&&!p.shop)t3Event('shop');
   if(now.whisper&&!p.whisper)t3Event('whisper');}
@@ -54,18 +59,19 @@ const t3Price=id=>{const u=UPS.find(x=>x.id===id);return u?upPrice(u):undefined;
 function t3Due(){const t=S.t3,ph=t.ph,seen=k=>!!(t.seen||{})[k],flag=k=>!seen(k)&&t3Live(k);let f;
   if(!seen('hi'))return['hi']; // the game has just started
   /* about to happen: these show even mid-escape or mid-rush */
-  if(!seen('escape')){const w=[...walkers.values()].find(x=>x.mode==='escape'),c=w&&catOfW(w);if(c)return['escape',{name:c.name,now:true}];}
+  if(!seen('escape')){const w=[...walkers.values()].find(x=>x.mode==='escape'),c=w&&catOfW(w);if(c)return['escape',{name:c.name,id:c.id,now:true}];}
   if(f=flag('kitten'))return['kitten',{...f,sel:f.id,now:true}];
   if(f=flag('ding'))return['ding',{...f,now:true}];
   if(!seen('rush')&&typeof feast!=='undefined'&&feast){const h=S.slots.map(s=>s.cat).find(c=>c&&c.id===feast.id);return['rush',{name:h&&h.name,now:true}];}
   if(!seen('giant')&&S.giant&&S.giant.tut)return['giant',{name:S.giant.cat.name,now:true}];
   /* just happened */
   if(f=flag('treat'))return['treat',f];
+  if(f=flag('notyet'))return['notyet',f];
   if(f=flag('days'))return['days',{...f,sel:f.id}];
-  if(f=flag('kittens'))return['kittens'];
+  if(f=flag('kittens'))return['kittens',{...f,now:true}];
   if(f=flag('dirty'))return['dirty'];
   if(f=flag('orphan'))return['orphan',{...f,sel:f.id}];
-  if(f=flag('client'))return['client'];
+  if(f=flag('client'))return['client',f];
   if(f=flag('haggle'))return['haggle',{name:f.name,sel:f.id&&t3CatIn(f.id)?f.id:null}];
   if(f=flag('paid'))return['paid'];
   if(f=flag('shop'))return['shop'];
@@ -86,17 +92,19 @@ function t3Show(key,o={}){const d=TUT3.tips[key];if(!d)return;
   const el=tutEl();el.classList.add('t3');el.classList.remove('waiting');
   el.querySelector('.tutcard').innerHTML=`<b class="tuttitle">${t3Fill(d.title,o)}</b><p>${t3Fill(d.text,o)}${d.more?` <button class="t3morebtn" data-act="t3more">${esc(TUT3.moreBtn)}</button>`:''}</p>`+
     `<div class="tutfoot">${key==='done'?'':`<button class="tutskip" data-act="t3skip">${esc(TUT3.skip)}</button>`}<span class="tutn"></span><button class="tutnext" data-act="t3ok">${esc(TUT3.ok)}</button></div>`;
+  const live=T3_LIVE[key];el.classList.toggle('live',!!live);document.body.classList.toggle('t3live',!!live);
   el.hidden=false;document.body.classList.add('tutup');t3Place(true);playSound('tutorial'); // silent slot until Phill sends a file
+  if(live&&window.__g3d&&window.__g3d.startShot)window.__g3d.startShot(live,o.id,o.kit);
   const nb=el.querySelector('.tutnext');if(nb&&!stacked.matches)nb.focus({preventScroll:true});}
 function t3Close(){if(!t3Cur)return;const k=t3Cur.key;(S.t3.seen=S.t3.seen||{})[k]=true;if(k==='kitten')S.t3.seen.ding=true; // the kitten warning already explains dings
   delete t3Flags[k];t3Cur=null;
-  const el=$('tut');if(el){el.hidden=true;el.classList.remove('t3');}document.body.classList.remove('tutup');t3Last=Date.now();tutLast=Date.now(); // client texts wait a little after a tip too
+  const el=$('tut');if(el){el.hidden=true;el.classList.remove('t3','live');}document.body.classList.remove('tutup','t3live');t3Last=Date.now();tutLast=Date.now(); // client texts wait a little after a tip too
   if(k==='done')t3Finish();save();lastKey='';render();t3Hud();}
 function t3More(){if(!t3Cur||!t3Cur.d.more)return;const p=$('tut').querySelector('.tutcard p'),b=p&&p.querySelector('.t3morebtn');if(!b)return;
   b.outerHTML=`<span class="t3more">${t3Fill(t3Cur.d.more,t3Cur.o)}</span>`;t3Place(true);}
 function t3SkipTap(b){if(t3Arm<Date.now()){t3Arm=Date.now()+3000;b.classList.add('armed');b.textContent=TUT3.skipSure;
     setTimeout(()=>{if(t3Arm<=Date.now()&&b.isConnected){b.classList.remove('armed');b.textContent=TUT3.skip;}},3100);return;}
-  t3Arm=0;t3Skip();if(t3Cur){t3Cur=null;const el=$('tut');if(el){el.hidden=true;el.classList.remove('t3');}document.body.classList.remove('tutup');}
+  t3Arm=0;t3Skip();if(t3Cur){t3Cur=null;const el=$('tut');if(el){el.hidden=true;el.classList.remove('t3','live');}document.body.classList.remove('tutup','t3live');}
   lastKey='';render();t3Hud();}
 /* the card goes next to what it points at (the old tutorial's placement, for this card) */
 function t3Place(card){if(!t3Cur)return;const el=$('tut'),spot=el.querySelector('.tutspot'),cd=el.querySelector('.tutcard'),at=t3Cur.d.at;
@@ -110,6 +118,9 @@ function t3Place(card){if(!t3Cur)return;const el=$('tut'),spot=el.querySelector(
   else{x=(r.left+r.right-cw)/2;const below=a.b-r.bottom,above=r.top-a.t;
     if(below>=ch+m*2)y=r.bottom+m;else if(above>=ch+m*2)y=r.top-m-ch;
     else{const right=a.r-r.right,left=r.left-a.l;if(right>=cw+m*2){x=r.right+m;y=(r.top+r.bottom-ch)/2;}else if(left>=cw+m*2){x=r.left-m-cw;y=(r.top+r.bottom-ch)/2;}else y=below>=above?a.b-ch-m:a.t+m;}}
+  /* a live tip (the camera is on someone in the middle of the academy) keeps clear of the middle: it goes to the top or bottom of the academy window */
+  if(T3_LIVE[t3Cur.key]){const h=document.querySelector('.hole3d'),hr=h&&h.getBoundingClientRect();
+    if(hr&&hr.height>0){const mid=(hr.top+hr.bottom)/2,band=hr.height*.18;if(y<mid+band&&y+ch>mid-band){x=(a.l+a.r-cw)/2;const up=hr.top+m,down=hr.bottom-ch-m;y=r&&(r.top+r.bottom)/2<mid?down:up;}}}
   cd.style.left=Math.round(Math.max(a.l+m,Math.min(a.r-cw-m,x)))+'px';cd.style.top=Math.round(Math.max(a.t+m,Math.min(a.b-ch-m,y)))+'px';}
 /* ===== THE HUD, A LITTLE MORE EACH PHASE ===== */
 let t3SkipBtn=null;
@@ -121,7 +132,7 @@ function t3Hud(){const h=document.documentElement,on=t3on();
 /* ===== EVERY TICK: move the phases on, show a due tip ===== */
 function t3Tick(){if(!S)return;if(S.t3!==t3Ref)t3Restart(); // a new game (Reset): the tutorial starts over
   t3Hud();
-  if(!t3on()){if(t3Cur){t3Cur=null;const el=$('tut');if(el){el.hidden=true;el.classList.remove('t3');}document.body.classList.remove('tutup');}return;}
+  if(!t3on()){if(t3Cur){t3Cur=null;const el=$('tut');if(el){el.hidden=true;el.classList.remove('t3','live');}document.body.classList.remove('tutup','t3live');}return;}
   const ph=t3Step();if(ph){lastKey='';render();t3Hud();}
   t3Watch();
   if(t3Cur){t3Place(++t3Cur.placed<5);return;}

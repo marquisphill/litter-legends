@@ -602,8 +602,10 @@ function releasedTick(){if(t3ph()<4)return; // 3D tutorial: released cats come b
 function attendantPass(id,catId){const a=(S.attendants||[]).find(x=>x.id===id);if(!a||S.day-(a.last??-99)<ATTEND.coolDays)return null;
   const i=S.slots.findIndex(s=>s.cat&&s.cat.id===catId),c=i>=0&&S.slots[i].cat;if(!c||c.graduating||c.blocked||c.orphanAsk||c.stayAsk||c.stage>=6)return null;
   if(Math.random()>=ATTEND.chance)return null;
-  const from=c.stage;c.stage=Math.min(6,c.stage+ATTEND.stages);c.comfort=baseComfort(c);updateCue(c);a.last=S.day;
+  const from=c.stage;c.stage=Math.min(6,c.stage+ATTEND.stages);c.comfort=baseComfort(c);updateCue(c);a.last=S.day;a.helped=(a.helped||0)+1;
   log(`🧹 ${a.name} helped ${c.name}: up to ${STAGES[c.stage].toLowerCase()}!`);FX.push({slot:i,text:`🧹 +${c.stage-from} stages`});save();return {a,c,from};}
+/* an attendant's stats for their profile (Phill 2026-12-05): cats helped (attendantPass) and rooms cleaned (counted from 2026-12-05 on) */
+function attCleaned(id){const a=(S.attendants||[]).find(x=>x.id===id);if(a){a.cleaned=(a.cleaned||0)+1;save();}}
 function kittenDay(){dropCheck();growKittens();releasedTick();giantDay();}
 /* giants (GIANT, Phill 2026-12-01): cats that missed their deadline wait in S.giantPool; every GIANT.everyDays days one may come */
 function giantWaits(c){if(!S.giantPool)S.giantPool=[];const{chat,...g}=c;const gc=JSON.parse(JSON.stringify(g));gc.backDay=S.day+GIANT.backDays;S.giantPool.push(gc);}

@@ -241,9 +241,6 @@ html body .catface.seeall.on { box-shadow: 0 0 0 3px #3b63e0, 0 2px 0 rgba(60,26
   html.g3d body .viewbtns .viewbtn { font-size: clamp(15px, 2vh, 20px) !important; padding: clamp(6px, .9vh, 10px) clamp(12px, 1.6vh, 18px) !important; }
   html.g3d body #camtag { font-size: clamp(15px, 2vh, 20px) !important; }
   html body .attfloat .catface.attbtn { width: clamp(56px, 7vh, 72px) !important; height: clamp(56px, 7vh, 72px) !important; }
-  html.g3d body #tut .tutcard { font-size: clamp(16px, 2.1vh, 21px) !important; max-width: none; }
-  html.g3d body #tut .tutcard .tuttitle { font-size: clamp(19px, 2.6vh, 26px) !important; }
-  html.g3d body #tut .tutcard button { font-size: clamp(15px, 2vh, 20px) !important; }
   html.g3d body .clean3d, html.g3d body .drop3d, html.g3d body .giant3d, html.g3d body .catchme { font-size: clamp(15px, 2vh, 20px) !important; }
   /* the attendant profile */
   html body .attcard .astat b { font-size: clamp(26px, 3.6vh, 38px) !important; }
@@ -258,4 +255,32 @@ html body .catface.seeall.on { box-shadow: 0 0 0 3px #3b63e0, 0 2px 0 rgba(60,26
 @media (hover: hover) and (min-width: 600px) and (min-height: 700px) {
   html.g3d.demo .side[data-tab=door] > [data-p=door], html.g3d.demo .side[data-tab=catlist] > [data-p=catlist], html.g3d.demo .side[data-tab=ups] > [data-p=ups], html.g3d #listpop .lpbox { zoom: 1.3; }
   html.g3d #chatsheet .phoneframe { zoom: 1.2; }
+
+/* ===== PORCELAIN TIP CARDS (ChatGPT's tutorial card design, GPT-0002; Phill said build it 2026-12-05) =====
+   porcelain card, lavender rim and lip, Nunito 900 title / 700 body, lavender keyword highlight, golden raised Got it.
+   Width (340px max) and placement still come from t3Place in tut3d.js. */
+html body #tut .tutcard { box-sizing: border-box; padding: 12px 14px 10px; border: 2px solid #E3D8F1; border-radius: 22px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFCF5 100%); box-shadow: 0 4px 0 #C8B8E2, 0 10px 24px -7px #30213D55, inset 0 2px 0 #FFFFFF;
+  color: #3C2448; font: 700 18px/1.23 Nunito, sans-serif; max-height: calc(100dvh - 20px); }
+html body #tut .tuttitle { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 5px; font: 900 23px/1.12 Nunito, sans-serif; letter-spacing: -.35px; color: #3C2448; }
+html body #tut .tuttext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+html body #tut .tutmark { width: 27px; height: 27px; flex: none; }
+html body #tut .tutcard p { margin: 0; overflow-wrap: anywhere; }
+html body #tut .tutcard .tutkey { font-family: Nunito, sans-serif; font-weight: 900; font-size: 1em; letter-spacing: 0; color: #50316F; background: #EEE4FC; border-radius: 4px;
+  padding: 0 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+html body #tut .t3morebtn { font: 900 .89em Nunito, sans-serif; color: #654397; text-decoration: underline; text-underline-offset: 2px; padding: 0 2px; min-height: 0; }
+html body #tut .t3more { font-size: .92em; margin: 4px 0 0; opacity: 1; }
+html body #tut .tutfoot { gap: 8px; margin-top: 8px; }
+html body #tut .tutfoot button { box-sizing: border-box; min-height: 40px; font-family: Nunito, sans-serif; font-weight: 900; line-height: 1.1; }
+html body #tut .tutskip { background: transparent; border: 0; box-shadow: none; color: #765B90; font-size: 14px; padding: 0 4px; text-align: left; }
+html body #tut .tutnext { margin-left: auto; border: 1px solid #E5AE2B; border-bottom: 3px solid #DDA323; border-radius: 15px; box-shadow: none;
+  background: linear-gradient(#FFE69A, #FFD254); color: #3C2448; font-size: 17px; padding: 0 16px; min-width: 90px; }
+html body #tut .tutnext:active { transform: translateY(2px); border-bottom-color: transparent; }
+html body #tut .tutfoot button:focus-visible, html body #tut .t3morebtn:focus-visible { outline: 2px solid #654397; outline-offset: 2px; }
+@media (max-width: 359px) {
+  html body #tut .tutcard { padding: 10px 10px 8px; font-size: 16px; border-radius: 19px; }
+  html body #tut .tuttitle { font-size: 20px; gap: 5px; }
+  html body #tut .tutmark { width: 23px; height: 23px; }
+  html body #tut .tutnext { font-size: 15px; padding: 0 10px; min-width: 76px; }
+  html body #tut .tutskip { font-size: 13px; }
 }

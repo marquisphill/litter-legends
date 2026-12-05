@@ -84,13 +84,15 @@ function t3Due(){const t=S.t3,ph=t.ph,seen=k=>!!(t.seen||{})[k],flag=k=>!seen(k)
   if(ph>=5&&t.giantOn&&!S.giant)return['done']; // the first giant has just gone
   return null;}
 /* ===== SHOWING A TIP ===== */
+/* the small toilet-and-sparkle mark in a tip's title row (ChatGPT's porcelain card design, Phill 2026-12-05); decorative only */
+const T3_MARK='<svg class="tutmark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="5" y="3" width="10" height="13" rx="3" fill="#EEE4FC" stroke="#9879BC" stroke-width="1.5"/><path d="M8 7h4" stroke="#D5A03D" stroke-width="2" stroke-linecap="round"/><path d="M6 16h21v2c0 5-4 8-9 8h-1v3H9l2-5c-3-2-5-4-5-8Z" fill="#F4EDFB" stroke="#9879BC" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 16h23" stroke="#9879BC" stroke-width="2.5" stroke-linecap="round"/><path d="M25 4v6m-3-3h6" stroke="#D5A03D" stroke-width="1.5" stroke-linecap="round"/></svg>';
 const t3Fill=(s,o)=>esc(s).replaceAll('{cat}',esc(o.name||'')).replaceAll('{n}',o.n!=null?o.n:'').replace(/\*\*(.+?)\*\*/g,'<b class="tutkey">$1</b>');
 function t3Show(key,o={}){const d=TUT3.tips[key];if(!d)return;
   if(o.sel&&selCat!==o.sel){selCat=o.sel;view='cat';lineChat=null;lastKey='';render();}
   if((stacked.matches||demoL())&&$('side').dataset.tab!=='cats')$('side').dataset.tab='cats';
   if(key!=='haggle')hushOff();t3Cur={key,d,o,placed:0}; // the haggle card leaves the owner's text showing
   const el=tutEl();el.classList.add('t3');el.classList.remove('waiting');
-  el.querySelector('.tutcard').innerHTML=`<b class="tuttitle">${t3Fill(d.title,o)}</b><p>${t3Fill(d.text,o)}${d.more?` <button class="t3morebtn" data-act="t3more">${esc(TUT3.moreBtn)}</button>`:''}</p>`+
+  el.querySelector('.tutcard').innerHTML=`<b class="tuttitle"><span class="tuttext">${t3Fill(d.title,o)}</span>${T3_MARK}</b><p>${t3Fill(d.text,o)}${d.more?` <button class="t3morebtn" data-act="t3more">${esc(TUT3.moreBtn)}</button>`:''}</p>`+
     `<div class="tutfoot">${key==='done'?'':`<button class="tutskip" data-act="t3skip">${esc(TUT3.skip)}</button>`}<span class="tutn"></span><button class="tutnext" data-act="t3ok">${esc(TUT3.ok)}</button></div>`;
   const live=T3_LIVE[key];el.classList.toggle('live',!!live);document.body.classList.toggle('t3live',!!live);
   el.hidden=false;document.body.classList.add('tutup');t3Place(true);playSound('tutorial'); // silent slot until Phill sends a file

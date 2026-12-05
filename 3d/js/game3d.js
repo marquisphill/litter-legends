@@ -4,10 +4,10 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612050147';
-import * as Map3D from './map3d.js?v=202612050147';
-import * as Kit from './kitten3d.js?v=202612050147';
-import * as Room from './room3d.js?v=202612050147';
+import * as Yard from './yard3d.js?v=202612050156';
+import * as Map3D from './map3d.js?v=202612050156';
+import * as Kit from './kitten3d.js?v=202612050156';
+import * as Room from './room3d.js?v=202612050156';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {

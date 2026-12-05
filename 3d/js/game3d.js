@@ -4,10 +4,10 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612050147';
-import * as Map3D from './map3d.js?v=202612050147';
-import * as Kit from './kitten3d.js?v=202612050147';
-import * as Room from './room3d.js?v=202612050147';
+import * as Yard from './yard3d.js?v=202612050155';
+import * as Map3D from './map3d.js?v=202612050155';
+import * as Kit from './kitten3d.js?v=202612050155';
+import * as Room from './room3d.js?v=202612050155';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -2001,7 +2001,7 @@ addBtn.addEventListener('click', (e) => {
   if (typeof playSound === 'function') playSound('flush');
   if (typeof render === 'function') { lastKey = ''; render(); }
   if (typeof live === 'function') live();
-  if (typeof roomStallUp === 'function') roomStallUp(view.stage); // the new-stall celebration (Phill 2026-12-03: only when you buy a stall)
+  // no new-stall celebration in 3D (Phill 2026-12-05: removed); the flush still plays
   Room.setRoom(view.stage, roomStalls(view.stage), performance.now() / 1000, typeof roomDirty === 'function' && roomDirty(view.stage));
 });
 roomBar.appendChild(addBtn);
@@ -2159,6 +2159,7 @@ function loopBody(now) {
       if (Yard.takeShadowDirty()) renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, Yard.yardCamera);
     }
+    lockWatch();
     placeOverlays();
     placeDropBtn();
     placeCleanBtns();
@@ -2183,6 +2184,21 @@ function goAtt(id) { // HUD Attendants list: the camera locks on that attendant,
 }
 // render.js asks whether a cat on its way to its stall has reached its place in line (true), is still walking (false), or isn't in 3D (undefined)
 function atLine(id) { const a = agents.get(id); if (!a || !a.seen || a.role !== 'approach') return undefined; return !!a.lineArrived; }
+/* Nobody left to lock on (Phill 2026-12-05: "whenever there are no more cats for the camera to lock on to, make sure camera goes to
+   the wide view mode"): when the cat or attendant the camera was on (Follow, the profile close-up, an attendant close-up) is gone
+   (left, graduated, kept, released, ran off), the camera goes back to the wide view (⟲ View), also out of a room. Letting go on purpose
+   (a drag, a view button, ✕) leaves the camera where it is, because the cat is still there */
+let lockWas = null; // { id, att } the camera was on last frame
+const subjectHere = (w) => w.att ? (S.attendants || []).some((m) => m.id === w.id) : S.slots.some((sl) => sl && sl.cat && sl.cat.id === w.id && !sl.cat.graduating);
+function lockWatch() {
+  const lk = typeof camLock !== 'undefined' ? camLock : null;
+  const now = lk ? { id: lk } : closeId ? { id: closeId } : attLockId ? { id: attLockId, att: true } : null;
+  if (!now && lockWas && !shot && !subjectHere(lockWas)) {
+    if (view.mode === 'room') { autoRoom = null; setView('map'); }
+    leaveGiantMode(); YC.fovGoal = 30; viewCam = true; resetView();
+  }
+  lockWas = now;
+}
 /* Tutorial shots (Phill 2026-12-05): the first kitten drop-off, the first client and the first escape don't pause the game.
    The camera cuts to a close-up of who it's about while the tip shows.
    - drop: the drop-off person walking up with the kitten; once the kitten is set down the camera follows it to the pen, slowly

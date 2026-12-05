@@ -255,6 +255,7 @@ html body .catface.seeall.on { box-shadow: 0 0 0 3px #3b63e0, 0 2px 0 rgba(60,26
 @media (hover: hover) and (min-width: 600px) and (min-height: 700px) {
   html.g3d.demo .side[data-tab=door] > [data-p=door], html.g3d.demo .side[data-tab=catlist] > [data-p=catlist], html.g3d.demo .side[data-tab=ups] > [data-p=ups], html.g3d #listpop .lpbox { zoom: 1.3; }
   html.g3d #chatsheet .phoneframe { zoom: 1.2; }
+}
 
 /* ===== PORCELAIN TIP CARDS (ChatGPT's tutorial card design, GPT-0002; Phill said build it 2026-12-05) =====
    porcelain card, lavender rim and lip, Nunito 900 title / 700 body, lavender keyword highlight, golden raised Got it.

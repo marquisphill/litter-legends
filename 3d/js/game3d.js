@@ -4,10 +4,10 @@
 // (cats, stalls, clients, dogs, litter piles, treat rushes), puts the cats on the yard's path, sends a cat into
 // its stage's house when it goes to its stall, and moves each invisible V2 button over its 3D model.
 import * as THREE from './vendor/three.module.min.js';
-import * as Yard from './yard3d.js?v=202612050206';
-import * as Map3D from './map3d.js?v=202612050206';
-import * as Kit from './kitten3d.js?v=202612050206';
-import * as Room from './room3d.js?v=202612050206';
+import * as Yard from './yard3d.js?v=202612050214';
+import * as Map3D from './map3d.js?v=202612050214';
+import * as Kit from './kitten3d.js?v=202612050214';
+import * as Room from './room3d.js?v=202612050214';
 
 /* ================= basics: renderer, materials, shape helpers ================= */
 const PAL = {
@@ -2279,4 +2279,20 @@ function runShot(dt) {
   YC.pitch = damp(YC.pitch, tilt, CLOSE.zoomEase, dt);
   YC.zoom = damp(YC.zoom, Yard.zoomForDist(dist), s.kind === 'drop' && s.phase === 'kitten' ? 1.2 : CLOSE.zoomEase, dt);
 }
-window.__g3d = { atLine, goAtt, startShot, get shot() { return shot; }, get attLock() { return attLockId; }, dropAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };
+/* The first dirty room (Phill 2026-12-05: "when the first room gets messy, do a view of the messy room so player can see the room and
+   the clean button"): while the Messy rooms tip is up, the view goes inside that room (its dirt and its Clean room button show);
+   when the tip closes (Got it, or cleaning it) the map comes back in the wide view */
+let roomShotStage = null;
+function startRoomShot(stage) {
+  endClose(false);
+  if (typeof camLock !== 'undefined' && camLock && typeof setCamLock === 'function') setCamLock(null);
+  leaveGiantMode(); viewCam = false; autoRoom = null;
+  setView('room', stage, null); roomShotStage = stage;
+}
+function endRoomShot() {
+  if (roomShotStage == null) return;
+  const st = roomShotStage; roomShotStage = null;
+  if (view.mode === 'room' && view.stage === st) setView('map');
+  if (view.mode === 'map') { viewCam = true; resetView(); }
+}
+window.__g3d = { atLine, goAtt, startShot, startRoomShot, endRoomShot, get shot() { return shot; }, get attLock() { return attLockId; }, dropAtt, K, scene, yc: YC, get camera() { return camera; }, agents, clients3, renderer, resetView, view, setView, HOUSE_S, pathXZ };

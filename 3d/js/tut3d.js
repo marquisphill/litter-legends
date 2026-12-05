@@ -97,10 +97,12 @@ function t3Show(key,o={}){const d=TUT3.tips[key];if(!d)return;
   const live=T3_LIVE[key];el.classList.toggle('live',!!live);document.body.classList.toggle('t3live',!!live);
   el.hidden=false;document.body.classList.add('tutup');t3Place(true);playSound('tutorial'); // silent slot until Phill sends a file
   if(live&&window.__g3d&&window.__g3d.startShot)window.__g3d.startShot(live,o.id,o.kit);
+  if(key==='dirty'&&window.__g3d&&window.__g3d.startRoomShot){const i=(S.roomDirty||[]).findIndex(Boolean);if(i>=0){window.__g3d.startRoomShot(i);t3Cur.placed=0;}} // inside the messy room (Phill 2026-12-05)
   const nb=el.querySelector('.tutnext');if(nb&&!stacked.matches)nb.focus({preventScroll:true});}
 function t3Close(){if(!t3Cur)return;const k=t3Cur.key;(S.t3.seen=S.t3.seen||{})[k]=true;if(k==='kitten')S.t3.seen.ding=true; // the kitten warning already explains dings
   delete t3Flags[k];t3Cur=null;
   const el=$('tut');if(el){el.hidden=true;el.classList.remove('t3','live');}document.body.classList.remove('tutup','t3live');t3Last=Date.now();tutLast=Date.now(); // client texts wait a little after a tip too
+  if(k==='dirty'&&window.__g3d&&window.__g3d.endRoomShot)window.__g3d.endRoomShot(); // back to the map, wide view
   if(k==='done')t3Finish();save();lastKey='';render();t3Hud();}
 function t3More(){if(!t3Cur||!t3Cur.d.more)return;const p=$('tut').querySelector('.tutcard p'),b=p&&p.querySelector('.t3morebtn');if(!b)return;
   b.outerHTML=`<span class="t3more">${t3Fill(t3Cur.d.more,t3Cur.o)}</span>`;t3Place(true);}
@@ -140,9 +142,11 @@ function t3Tick(){if(!S)return;if(S.t3!==t3Ref)t3Restart(); // a new game (Reset
   if(t3Cur){t3Place(++t3Cur.placed<5);return;}
   if(document.hidden||openModal||!$('chatsheet').hidden)return;
   const busy=busyMoment(),dt=Date.now()-(t3Tick.last||Date.now());t3Tick.last=Date.now();
-  if(!busy)for(const k in t3Flags)t3Flags[k].age=(t3Flags[k].age||0)+dt; // a held-back card's moment runs out only while the screen is free
+  const shotOn=!!(window.__g3d&&window.__g3d.shot);
+  if(!busy&&!shotOn)for(const k in t3Flags)t3Flags[k].age=(t3Flags[k].age||0)+dt; // a held-back card's moment runs out only while the screen is free
   const due=t3Due();if(!due)return;const o=due[1]||{};
   if(!o.now&&busy)return; // waits for the big moment to end; the about-to-happen ones show over it
+  if(!o.now&&shotOn)return; // and for a tutorial camera shot to finish (the kitten on its way to the pen)
   if(Date.now()-t3Last<(o.now?0:t3Gap()))return;t3Show(due[0],o);}
 setInterval(t3Tick,250);
 /* buttons: Got it, More, Skip tutorial; the greyed Shop; tapping what a tip points at also closes it (and still does its job) */

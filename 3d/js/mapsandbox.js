@@ -6,9 +6,9 @@
 // label camera angles, saved in this browser, which he sends to Claude (Copy shots) to put into the game.
 // =====================================================================
 import * as THREE from './vendor/three.module.min.js';
-import * as Y from './yard3d.js?v=202612050253';
-import * as M from './map3d.js?v=202612050253';
-import * as C from './chars3d.js?v=202612050253';
+import * as Y from './yard3d.js?v=202612050300';
+import * as M from './map3d.js?v=202612050300';
+import * as C from './chars3d.js?v=202612050300';
 
 const K = Y.YARD_CAT; // characters live in a group scaled like the game's (the room's cats shrunk to the yard)
 const scene = Y.yardScene;

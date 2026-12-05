@@ -558,6 +558,9 @@ function keepAttendant(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=
   log(`🧹 ${c.name} is an attendant now. They'll walk over to dirty rooms and clean them.`);if(t3on())t3Kept();else openUp();save();return a;}
 function releaseOrphan(id){const i=S.slots.findIndex(s=>s.cat&&s.cat.id===id),c=i>=0&&S.slots[i].cat;if(!c||!c.orphanAsk||(c.keepOnly&&t3on()))return null;S.slots[i].cat=null;
   (S.released=S.released||[]).push({name:c.name,char:c.char,coat:c.coat,at:S.day+KITTEN.releaseBackDays});
+  /* Phill 2026-12-05: released orphans also come back as giants. It waits with the other giants (no sure day, the usual GIANT roll every
+     GIANT.everyDays); it still comes back as a client with a human too (Claude's reading) */
+  (S.giantPool=S.giantPool||[]).push({id:uid(),name:c.name,char:c.char,coat:c.coat,orphan:true,pers:'steady',stage:0,released:true});
   if(t3on())(S.t3.rels=S.t3.rels||[]).push({name:c.name,char:c.char,coat:c.coat,day:S.day}); // the tutorial's first giant is a cat you released
   log(`👋 ${c.name} went out into the world. They'll be back with a human of their own.`);if(!t3on())openUp();save();return c;}
 /* 3D opening (Phill 2026-12-03): the first orphan's Keep / Release opens the academy: clients start lining up and drop-offs start */
@@ -583,7 +586,7 @@ function t3Step(){if(!t3on())return null;const t=S.t3;
   return null;}
 /* phase 5: the first giant is a cat you released a while ago (Phill). Never released one: a cat that missed its deadline, else a stray */
 function t3Giant(){const t=S.t3,inLine=new Set(S.queue.filter(o=>o.released).map(o=>o.ownerName)),r=(t.rels||[]).find(x=>!inLine.has(x.name));let cat;
-  if(r){const k=(S.released||[]).findIndex(x=>x.name===r.name);if(k>=0)S.released.splice(k,1); // it comes back big instead of with a human
+  if(r){const k=(S.released||[]).findIndex(x=>x.name===r.name);if(k>=0)S.released.splice(k,1);if(S.giantPool)S.giantPool=S.giantPool.filter(g=>!(g.released&&g.name===r.name)); // it comes back big instead of with a human (and isn't a giant twice)
     cat={id:uid(),name:r.name,char:r.char,coat:r.coat,orphan:true,pers:'steady',stage:0};}
   else if((S.giantPool||[]).length){cat=S.giantPool.shift();delete cat.backDay;}
   else{const k=kittenOf({});cat={id:uid(),name:k.name,char:k.char,coat:k.coat,orphan:true,pers:'steady',stage:0};}

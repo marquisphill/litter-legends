@@ -925,7 +925,7 @@ function levelUp(){levelUntil=Date.now()+3500;newStall(true);setTimeout(render,3
 let stallShow=0; // a new-stall celebration is waiting or on screen (tutorial cards and the star wait for it)
 function newStall(lvl,i=S.slots.length-1){playSound('flush'); // just the toilet flush (Phill: don't layer the level-up sound). lvl: true = tutorial reward, 'bonus' = a new level's bonus toilet
   FX.push({slot:i,text:'⬆ New stall!'});setTimeout(()=>{const st=$('stalls').children[i];if(st){st.classList.add('yay');if(!reduce){confetti(st,36);ripple(st);}}},50);
-  stallShow++;setTimeout(()=>stallUp(lvl),reduce?200:STALLUP.delay);}
+  } // 3D: no center-screen new-stall celebration (Phill 2026-12-05: removed; stallUp / roomStallUp are kept but never called)
 
 /* ===== A NEW STALL: the new toilet bursts into the middle of the screen with rays, party poppers and confetti (Phill, 2026-11-29) =====
    waits while a tutorial card or a star is up; its music (newstall, Phill's file to come) silences the main theme while it plays */
